@@ -93,6 +93,69 @@ function detailTexture() {
   return t;
 }
 
+// The same grain laid over a material that carries a page texture (planking, decks, sails, ropes),
+// so that it holds up at arm's length. Coordinates come from the mesh itself, in metres.
+const GRAIN = {
+  hull: { uv: 'vec2(vDet.x * 0.42, (vDet.y + vDet.z * 0.4) * 1.5)', ch: 'r', a: 0.42, h: 0.0016, broad: 0.22 },
+  planking: { uv: 'vec2(vDet.x * 0.42, (vDet.y + vDet.z * 0.4) * 1.5)', ch: 'r', a: 0.42, h: 0.0016, broad: 0.22, seams: 24 },
+  deck: { uv: 'vec2(vDet.x * 0.45, vDet.z * 1.7)', ch: 'r', a: 0.6, h: 0.0018, broad: 0.3 },
+  sail: { uv: 'vec2(vDet.x + vDet.z, vDet.y) * 3.0', ch: 'g', a: 0.22, h: 0.0007, broad: 0.2 },
+  rope: { lay: true, a: 0.9, h: 0.006, broad: 0.25 },
+};
+export function detailed(mat, kind) {
+  const G = GRAIN[kind], prev = mat.onBeforeCompile, key = mat.customProgramCacheKey();
+  detail ||= { value: detailTexture() };
+  mat.onBeforeCompile = (sh, r) => {
+    prev?.call(mat, sh, r);
+    sh.uniforms.uDetail = detail;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vDet; ${G.lay ? 'varying vec3 vLay;' : ''}`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvDet = position;
+${G.lay ? `#ifdef USE_INSTANCING
+{ float R = length(instanceMatrix[0].xyz); vLay = vec3(uv.x, position.y * length(instanceMatrix[1].xyz) / R, R); vDet = (instanceMatrix * vec4(position, 1.0)).xyz; }
+#else
+vLay = vec3(uv.x, position.y * 20.0, 0.05);
+#endif` : ''}`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vDet; ${G.lay ? 'varying vec3 vLay;' : ''} uniform sampler2D uDetail; float gFine;`)
+      .replace('#include <map_fragment>', `#include <map_fragment>
+{ ${G.lay ? `float turn = vLay.x * 3.0 + vLay.y * 0.42; // three strands laid up right-handed
+  float sharp = clamp(1.0 - fwidth(vLay.y * 0.42) * 1.6, 0.0, 1.0); gFine = mix(0.6, sqrt(abs(sin(turn * 3.14159265))), sharp);
+  float broad = texture2D(uDetail, vDet.xy * 0.3 + vDet.zz * 0.17).a;`
+    : `vec2 at = ${G.uv}; gFine = texture2D(uDetail, at).${G.ch} * 0.65 + texture2D(uDetail, at * 3.7 + 0.31).${G.ch} * 0.35;
+  float broad = texture2D(uDetail, at * vec2(0.23, 0.06) + 0.5).a;`}
+  diffuseColor.rgb *= max(0.0, 1.0 + (gFine - 0.5) * ${G.a.toFixed(3)}) * (1.0 + (broad - 0.5) * ${(G.broad * 2).toFixed(3)}); }`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor + (0.5 - gFine) * 0.25, 0.05, 1.0);')
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+{ vec3 dx = dFdx(-vViewPosition), dy = dFdy(-vViewPosition);
+  vec3 r1 = cross(dy, normal), r2 = cross(normal, dx);
+  float det = dot(dx, r1) * (gl_FrontFacing ? 1.0 : -1.0), h = gFine * ${G.lay ? 'vLay.z * 0.22' : G.h.toFixed(5)};
+${G.seams ? `  // Plank seams, drawn at whatever sharpness the eye can take: 22 cm strakes, payed and painted.
+  float hs = vMapUv.y * ${G.seams.toFixed(1)} / 0.22, pw = max(fwidth(hs), 1e-5), sd = abs(fract(hs + 0.5) - 0.5);
+  float near = smoothstep(0.12, 0.03, pw), groove = smoothstep(0.028 + pw, 0.0, sd) * near;
+  h -= groove * 0.004; diffuseColor.rgb *= 1.0 - 0.45 * groove;` : ''}
+  normal = normalize(abs(det) * normal - sign(det) * (dFdx(h) * r1 + dFdy(h) * r2) * smoothstep(0.02, 0.003, length(dx))); }`);
+  };
+  mat.customProgramCacheKey = () => `${key}|grain-${kind}`;
+  return mat;
+}
+
+// Light from the sky reaches a deck by way of timber, canvas and paint: the environment's blue is
+// taken down for everything but the sea, which keeps it (SKY_BLUE).
+THREE.ShaderChunk.lights_fragment_maps += `
+#ifndef SKY_BLUE
+  { vec3 warm = vec3(1.04, 1.0, 0.94);
+    #if defined( RE_IndirectDiffuse )
+      irradiance = mix(irradiance, dot(irradiance, vec3(0.3, 0.5, 0.2)) * warm, 0.7);
+      #if defined( USE_ENVMAP ) && defined( ENVMAP_TYPE_CUBE_UV )
+        iblIrradiance = mix(iblIrradiance, dot(iblIrradiance, vec3(0.3, 0.5, 0.2)) * warm, 0.7);
+      #endif
+    #endif
+    #if defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )
+      radiance = mix(radiance, dot(radiance, vec3(0.3, 0.5, 0.2)) * warm, 0.6);
+    #endif
+  }
+#endif
+`;
+
 export const life = { uSway: { value: new THREE.Vector2() }, uTime: { value: 0 } };
 const VARIANTS = {}; let detail = null;
 
@@ -107,8 +170,8 @@ export function surface(kind = 'still') {
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uDetail = detail; sh.uniforms.uSway = life.uSway; sh.uniforms.uTime = life.uTime;
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec4 surf; varying vec4 vSurf; varying vec2 vGrain; uniform vec2 uSway; uniform float uTime;')
-      .replace('#include <color_vertex>', `vColor = color; vSurf = surf; vGrain = uv;
+      .replace('#include <common>', '#include <common>\nattribute vec4 surf; varying vec4 vSurf; varying vec2 vGrain; varying vec3 vOwn; uniform vec2 uSway; uniform float uTime;')
+      .replace('#include <color_vertex>', `vColor = color; vSurf = surf; vGrain = uv; vOwn = position;
 #ifdef USE_INSTANCING_COLOR
 if (surf.w > 0.8) vColor.rgb *= instanceColor.rgb;
 #endif`)
@@ -120,16 +183,32 @@ transformed.xz += vec2(sin(uTime * 0.8 + ph), cos(uTime * 0.63 + ph * 1.3)) * 0.
 transformed.y += sin(uTime * 1.7 + ph) * 0.003 * smoothstep(0.7, 1.3, transformed.y);` : ''}
 #endif`);
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec4 vSurf; varying vec2 vGrain; uniform sampler2D uDetail; float gGrain;')
+      .replace('#include <common>', '#include <common>\nvarying vec4 vSurf; varying vec2 vGrain; varying vec3 vOwn; uniform sampler2D uDetail; float gGrain, gEdge, gRelief;')
       .replace('#include <color_fragment>', `#include <color_fragment>
-{ int id = int(vSurf.z * 4.0 + 0.5);
-  vec2 k = id == 1 ? vec2(0.45, 1.4) : id == 2 ? vec2(4.0) : id == 3 ? vec2(3.0, 6.0) : vec2(1.7);
+{ int id = int(vSurf.z * 5.0 + 0.5); // 1 wood, 2 cloth, 3 rope, 4 metal, stone and skin, 5 painted wood
+  vec2 k = id == 1 ? vec2(0.45, 1.4) : id == 2 ? vec2(4.0) : id == 3 ? vec2(3.0, 6.0) : id == 5 ? vec2(0.5, 1.2) : vec2(1.7);
   vec4 q = texture2D(uDetail, vGrain * k);
-  gGrain = id == 0 ? 0.5 : id == 1 ? q.r : id == 2 ? q.g : id == 3 ? q.b : q.a;
-  float a = id == 1 ? 1.15 : id == 2 ? 0.28 : id == 3 ? 0.8 : 0.6;
-  diffuseColor.rgb *= max(0.0, 1.0 + (gGrain - 0.5) * a); }`)
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(vSurf.x + (0.5 - gGrain) * 0.25, 0.04, 1.0);')
+  vec4 broad = texture2D(uDetail, vGrain * 0.21 + 0.37); // slow change over a surface: handling, damp, fading
+  gGrain = id == 0 ? 0.5 : id == 1 ? q.r : id == 2 ? q.g : id == 3 ? q.b : id == 5 ? mix(0.5, q.r, 0.35) : q.a;
+  float a = id == 1 ? 0.95 : id == 2 ? 0.26 : id == 3 ? 0.8 : id == 5 ? 0.34 : 0.4;
+  gRelief = id == 1 ? 0.0016 : id == 2 ? 0.0006 : id == 3 ? 0.004 : id == 5 ? 0.0016 : id == 4 ? 0.0009 : 0.0;
+  // Edges, found by how fast the surface turns: wood and paint rub pale there, metal rubs bright.
+  float turn = length(fwidth(normalize(vNormal))) / max(1e-5, length(fwidth(vOwn)));
+  gEdge = smoothstep(38.0, 130.0, turn) * (id == 1 || id == 5 ? 1.0 : id == 4 ? 0.55 : 0.0) * smoothstep(0.012, 0.002, length(fwidth(vOwn)));
+  gEdge *= 0.55 + 0.9 * (broad.a - 0.3);
+  vec3 c = diffuseColor.rgb * max(0.0, 1.0 + (gGrain - 0.5) * a) * (0.86 + 0.28 * broad.a);
+  vec3 worn = id == 5 ? mix(c, vec3(0.36, 0.25, 0.15), 0.45) * 1.25 : c * 1.75 + 0.012;
+  diffuseColor.rgb = mix(c, worn, clamp(gEdge, 0.0, 1.0)); }`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(vSurf.x + (0.5 - gGrain) * 0.22 - gEdge * 0.12, 0.05, 1.0);')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vSurf.y;')
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+{ // The grain stands in relief: tilt the normal by its slope across the screen.
+  vec3 dx = dFdx(-vViewPosition), dy = dFdy(-vViewPosition);
+  vec3 r1 = cross(dy, normal), r2 = cross(normal, dx);
+  float det = dot(dx, r1) * (gl_FrontFacing ? 1.0 : -1.0);
+  float h = gGrain * gRelief, fade = smoothstep(0.02, 0.003, length(dx));
+  vec3 g = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2) * fade;
+  normal = normalize(abs(det) * normal - g); }`)
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= diffuseColor.rgb * step(0.4, vSurf.w) * step(vSurf.w, 0.6);');
   };
   mat.customProgramCacheKey = () => `surface-${kind}`;

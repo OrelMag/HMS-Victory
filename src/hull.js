@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { bSec, wEnd } from './config.js';
 import { hullTextures, sternTexture, interiorHullTexture, shieldTexture, galleryTexture } from './textures.js';
-import { single } from './models.js';
+import { single, detailed } from './models.js';
 
 export function buildHull() {
   const group = new THREE.Group();
@@ -17,13 +17,13 @@ export function buildHull() {
   const std = (o) => new THREE.MeshStandardMaterial(o);
 
   const tex = hullTextures();
-  const paint = () => std({
+  const paint = () => detailed(std({
     map: tex.map, roughnessMap: tex.metalRough, metalnessMap: tex.metalRough,
-    normalMap: tex.normal, normalScale: new THREE.Vector2(0.8, 0.8), roughness: 1, metalness: 1,
-  });
+    normalMap: tex.normal, normalScale: new THREE.Vector2(0.4, 0.4), roughness: 1, metalness: 1,
+  }), 'planking');
   add('hull_outer_tex', { material: paint() }, 'planking', true);
   add('hull_wales_tex', { material: paint() }, 'wales', true);
-  add('hull_inner_tex', { material: std({ map: interiorHullTexture(), roughness: 0.85 }), shadow: false }, 'innerPlanking', true);
+  add('hull_inner_tex', { material: detailed(std({ map: interiorHullTexture(), roughness: 0.85 }), 'hull'), shadow: false }, 'innerPlanking', true);
   add('hull_bulwark', { shadow: false }, 'bulwark');
   add('hull_ports', { shadow: false });
   add('hull_caps', { shadow: false });

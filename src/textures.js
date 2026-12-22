@@ -291,32 +291,30 @@ export function ballastTexture() {
 
 // ---------- Deck planking (tiles every 8 m) ----------
 export function deckTexture() {
-  const S = 1024, c = canvas(S, S), g = c.getContext('2d');
-  const rand = rng(3);
-  const plank = S / 8 * 0.28;
-  for (let y = 0, row = 0; y < S; y += plank, row++) {
+  // 8 m square: planks 28 cm wide, payed seams, butts on the beams and plugged fastenings.
+  const S = 2048, U = S / 8, c = canvas(S, S), g = c.getContext('2d');
+  const rand = rng(3), rows = 28, plank = S / rows;
+  for (let row = 0; row < rows; row++) {
+    const y = row * plank;
     let x = -rand() * S * 0.5;
     while (x < S) {
-      const len = S / 8 * (5 + rand() * 3);
-      const v = rand();
-      g.fillStyle = `rgb(${(168 + v * 26) | 0},${(146 + v * 22) | 0},${(108 + v * 18) | 0})`;
+      const len = U * (5 + rand() * 3), v = rand();
+      g.fillStyle = `rgb(${(160 + v * 32) | 0},${(138 + v * 27) | 0},${(100 + v * 22) | 0})`;
       g.fillRect(x, y, len, plank);
-      for (let k = 0; k < 14; k++) {
-        g.fillStyle = `rgba(90,60,30,${rand() * 0.08})`;
-        g.fillRect(x, y + rand() * plank, len, 1);
+      for (let k = 0; k < 26; k++) { g.fillStyle = `rgba(${rand() < 0.3 ? '225,200,160' : '80,52,26'},${rand() * 0.09})`; g.fillRect(x + rand() * len * 0.4, y + rand() * plank, len * (0.3 + rand() * 0.7), 1 + rand() * 1.5); }
+      if (rand() < 0.35) { // a knot, with the grain parting round it
+        const kx = x + rand() * len, ky = y + plank * (0.25 + rand() * 0.5);
+        for (let q = 4; q; q--) { g.strokeStyle = `rgba(80,48,22,${0.07 + 0.05 * (4 - q)})`; g.lineWidth = 1.2; g.beginPath(); g.ellipse(kx, ky, 5 * q, 2.4 * q, 0, 0, 7); g.stroke(); }
+        g.fillStyle = 'rgba(70,40,20,0.5)'; g.beginPath(); g.ellipse(kx, ky, 4, 2.6, 0, 0, 7); g.fill();
       }
-      g.fillStyle = 'rgba(40,25,10,0.7)';
-      g.fillRect(x, y, 2, plank);
-      g.fillStyle = 'rgba(60,40,20,0.55)';
-      g.fillRect(x + 6, y + plank * 0.3, 3, 3);
-      g.fillRect(x + 6, y + plank * 0.65, 3, 3);
+      for (const [dx, dy] of [[10, 0.28], [10, 0.7], [-10, 0.28], [-10, 0.7]]) { g.fillStyle = 'rgba(62,40,20,0.6)'; g.beginPath(); g.arc(x + (dx > 0 ? dx : len + dx), y + plank * dy, 3.4, 0, 7); g.fill(); g.fillStyle = 'rgba(190,160,115,0.55)'; g.beginPath(); g.arc(x + (dx > 0 ? dx : len + dx), y + plank * dy, 2.3, 0, 7); g.fill(); }
+      g.fillStyle = 'rgba(32,20,9,0.85)'; g.fillRect(x - 1, y, 2.2, plank);
       x += len;
     }
-    g.fillStyle = 'rgba(25,18,10,0.85)';
-    g.fillRect(0, y, S, 2);
+    g.fillStyle = 'rgba(80,60,35,0.25)'; g.fillRect(0, y - 2.5, S, 6);
+    g.fillStyle = 'rgba(20,15,9,0.92)'; g.fillRect(0, y - 1, S, 2.6);
   }
-  const t = toTexture(c, { repeat: true, aniso: 16 });
-  return t;
+  return toTexture(c, { repeat: true, aniso: 16 });
 }
 
 // ---------- Stern face ----------
@@ -434,11 +432,7 @@ export function sailTexture() {
     g.fillStyle = `rgba(70,75,60,${rand() * 0.1})`;
     g.fillRect(rand() * W, rand() * H, 1 + rand() * 2, 1 + rand() * 2);
   }
-  {
-    const px = Math.floor(rand() * 3) * (W / 3), py = rand() * (H - 120);
-    g.fillStyle = 'rgba(255,252,240,0.35)';
-    g.fillRect(px + 3, py, W / 3 - 3, 90 + rand() * 50);
-  }
+  for (let k = 0; k < 3; k++) { g.fillStyle = `rgba(${rand() < 0.5 ? '120,100,65' : '255,250,235'},${0.03 + rand() * 0.05})`; g.fillRect(k / 3 * W, 0, W / 3, H); } // no two bolts bleach alike
   // Cloth seams every ~0.6 m.
   for (let k = 0; k < 3; k++) {
     const x = (k / 3) * W;
@@ -456,10 +450,10 @@ export function sailNormalTexture() {
   const rand = rng(12);
   g.fillStyle = 'rgb(128,128,128)';
   g.fillRect(0, 0, W, H);
-  for (let i = 0; i < 260; i++) {
-    const v = 105 + rand() * 46;
-    g.fillStyle = `rgba(${v | 0},${v | 0},${v | 0},0.5)`;
-    g.fillRect(rand() * W, rand() * H, 2 + rand() * 6, 20 + rand() * 90);
+  for (let i = 0; i < 420; i++) { // puckers drawn in along the seams
+    const v = 112 + rand() * 32, k = (rand() * 3) | 0, L = 8 + rand() * 16;
+    g.fillStyle = `rgba(${v | 0},${v | 0},${v | 0},0.45)`;
+    g.fillRect(k / 3 * W + (rand() < 0.5 ? 6 : W / 3 - L - 2), rand() * H, L, 3 + rand() * 5);
   }
   for (let k = 0; k < 3; k++) {
     const x = (k / 3) * W;

@@ -125,6 +125,7 @@ export class Sea {
     const waveGLSL = waveData.map((w) =>
       `wave(p, vec2(${w.dx.toFixed(5)}, ${w.dz.toFixed(5)}), ${w.k.toFixed(5)}, ${w.A.toFixed(5)} * uWaveScale, ${w.Q.toFixed(5)}, ${w.c.toFixed(5)}, disp, tx, tz);`,
     ).join('\n');
+    mat.defines = { ...mat.defines, SKY_BLUE: 1 };
     mat.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, U);
       sh.vertexShader = sh.vertexShader

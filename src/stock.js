@@ -63,6 +63,8 @@ export function stock(S) {
   man('m_sit_cards', 'lower', -17.5, -2.15, -H, 'day', { lift: -0.06 });
   man('m_sit_drink', 'lower', -18.3, -1.4, 0, 'day', { lift: -0.06 });
   man('m_talk', 'lower', -16.4, -2.1, 2.4); man('m_arms', 'lower', -16.3, 1.8, 2.8);
+  // The long game: chess by lantern light, with the whole mess giving advice.
+  { const t = S.put('chess_table', 'lower', -14.0, 0.2, 0, { nudge: 1.0 }); S.on(t, 'stool', 0, 0, 0.64, 0, { minor: false }); S.on(t, 'stool', 0, 0, -0.64, 0, { minor: false }); at(t, 'm_chess_move', 0, 0, 0.63, H); at(t, 'm_chess_think', 0, 0, -0.63, -H); at(t, 'm_chess_watch', -0.85, 0, 0.05, 0.05); at(t, 'm_arms', -0.8, 0, 1.0, 0.75); }
   // The watch below asleep forward, in rows; one in three hammocks is empty.
   for (let x = 8.5; x < 20.2; x += 2.45) {
     const w = 3.3;
@@ -106,6 +108,7 @@ export function stock(S) {
   for (const [n, x, z] of [['chest', -10.3, 1.7], ['chest_cards', -10.2, -1.8], ['chest_green', -13.9, 1.9], ['chest', 12.0, -2.2], ['chest_open', 15.6, 1.9], ['hammock_rolls', -13.8, -2.0], ['hammock_rolls', 8.2, 2.2]]) S.put(n, 'middle', x, z);
   { const c = S.put('chest', 'middle', 8.1, -2.4, 0); at(c, 'm_sit_fiddle', 0, -0.06, 0.12, -H); man('m_dance', 'middle', 7.7, -3.6, H); man('m_arms', 'middle', 9.0, -3.5, 1.9); man('m_sit_deck', 'middle', 6.7, -3.4, 0.7); }
   // Wardroom.
+  { const t = S.put('chess_table_fine', 'middle', -26.0, 1.5, 0, { nudge: 1.2 }); S.on(t, 'chair', 0, 0, 0.72, PI, { minor: false }); S.on(t, 'chair', 0, 0, -0.72, 0, { minor: false }); at(t, 'm_officer_chess', 0, 0, 0.66, H); at(t, 'm_officer_chess_think', 0, 0, -0.66, -H); }
   const wt = S.put('table_wardroom', 'middle', -23.6, 0, 0, { nudge: 0.3 });
   for (let i = 0; i < 6; i++) both((s) => { S.on(wt, i % 2 ? 'chair' : 'chair_red', -2.15 + i * 0.86, 0, s * 0.86, s > 0 ? PI : 0, { minor: false }); if ((i * 3 + (s > 0 ? 1 : 0)) % 4 === 0) at(wt, pick(['m_officer_sit', 'm_officer_write']), -2.15 + i * 0.86, 0, s * 0.8, s > 0 ? H : -H); });
   S.put('sideboard', 'middle', -17.3, -2.45, 0, { nudge: 0.3 }); S.put('bookcase', 'middle', -17.5, 2.55, PI, { nudge: 0.3 }); S.put('wine_cooler', 'middle', -20.7, 2.35); S.put('floorcloth', 'middle', -23, 0, 0); S.put('floorcloth', 'middle', -26, 0, 0);
@@ -114,7 +117,7 @@ export function stock(S) {
   man('m_officer', 'middle', -19.9, -1.6, 0.4); S.put('dog', 'middle', -20.8, -2.2, 0.8, { state: 'day' });
   // Officers' cabins: cot, trunk, washstand, desk, coats.
   for (const [x, s] of [[-24.5, 1], [-24.6, -1], [-19.4, -1], [-16.4, -1]]) {
-    S.hang('cot', 'middle', x, s * 5.0, x > -20 ? H : 0, { minor: false }); S.put('officer_trunk', 'middle', x + 0.4, s * 6.1, 0, { nudge: 0.8 }); S.put('washstand', 'middle', x - 1.1, s * 3.5, 0, { nudge: 0.7 });
+    S.hang('cot', 'middle', x, s * 5.0, x > -20 ? H : 0, { minor: false }); S.put('officer_trunk', 'middle', x + 0.4, s * 6.1, 0, { nudge: 0.8 }); S.put('washstand', 'middle', x - 1.1, s * 3.5, 0, { nudge: 1.4 });
     S.side('shelf_officer', 'middle', x, s, 1.35, 0.12); S.fix('coat_officer', 'middle', x + 0.9, s * 2.98, 1.55, s > 0 ? 0 : PI); S.put('commode', 'middle', x + 1.2, s * 4.4, H, { nudge: 0.7, quiet: true });
   }
   { const d = S.put('desk', 'middle', -25.9, 5.9, H, { nudge: 0.9 }); at(d, 'm_officer_write', 0, 0, 0.95, H); S.on(d, 'chair', 0, 0, 0.95, PI, { minor: false }); }
@@ -145,7 +148,7 @@ export function stock(S) {
   S.put('sawhorses', 'upper', 1.6, -3.2, 0, { nudge: 0.9, s: 0.85 }); man('m_saw', 'upper', 2.6, -3.6, -1.2); S.put('cooper', 'upper', 11.9, 3.0, 0.4, { nudge: 0.6 }); man('m_hammer', 'upper', 11.1, 3.3, 0.4); S.put('grindstone', 'upper', 12.0, -3.0, 0.3);
   S.push('spare_spars', 'qd', S.matrix(8.6, deckY('qd', 8.6) + 0.34, 4.35), 'all'); S.push('spare_spars', 'qd', S.matrix(8.6, deckY('qd', 8.6) + 0.34, -4.35), 'all'); S.put('goat', 'upper', 14.6, 2.0, 2.6, { state: 'day' }); S.put('sheep', 'upper', 14.6, -2.0, 0.6, { state: 'day' }); S.put('sheep', 'upper', 15.2, -2.7, 2.2, { state: 'day' }); S.put('hay_bale', 'upper', 16.4, 2.1, 0.3, { nudge: 0.9 }); S.put('wash_tub', 'upper', 0.4, 2.9); man('m_scrub', 'upper', -0.6, -2.6, 0.2); man('m_scrub', 'upper', -1.0, -3.4, 0.1); S.put('holystones', 'upper', -1.8, -2.2); man('m_swab', 'upper', 0.4, -3.6, 0.6);
   for (const x of [5.0, 9.0, 13.0]) S.hang('shirt_line', 'upper', x, x === 9 ? -5.2 : 5.4, 0, { drop: 0.05 });
-  for (const [n, x, z] of [['coop', 16.8, 3.1], ['coop', 16.8, -3.1], ['barrel_stack', 20.4, 1.2], ['crates', 20.3, -2.2], ['rope_coil', 18.9, 2.6], ['rope_coil_tar', 19.6, 2.9], ['chest_cards', -10.2, 1.8], ['chest_blue', -10.4, -1.7], ['fire_bucket', -3.9, 1.7], ['mop_bucket', -4.3, -1.6], ['hammock_rolls', -6.4, 1.9], ['scuttlebutt', -5.5, -1.3], ['shot_pile', -0.2, 0.9]]) S.put(n, 'upper', x, z, 0);
+  for (const [n, x, z] of [['coop', 16.8, -3.1], ['barrel_stack', 20.4, 1.2], ['crates', 20.3, -2.2], ['rope_coil', 18.9, 2.6], ['rope_coil_tar', 19.6, 2.9], ['chest_cards', -10.2, 1.8], ['chest_blue', -10.4, -1.7], ['fire_bucket', -3.9, 1.7], ['mop_bucket', -4.3, -1.6], ['hammock_rolls', -6.4, 1.9], ['scuttlebutt', -5.5, -1.3], ['shot_pile', -0.2, 0.9]]) S.put(n, 'upper', x, z, 0);
   man('m_stand', 'upper', -9.5, 2.5, -2); man('m_talk', 'upper', -10.3, 2.6, 0.2); man('m_basket', 'upper', 17.6, 2.3, 2.9);
   // Sick berth.
   for (const [x, z, full] of [[24.0, 1.35, 1], [24.0, 2.25, 1], [24.0, 3.15, 0], [26.1, 1.35, 0], [26.1, 2.25, 1]]) { S.hang('cot', 'upper', x, z, 0, { minor: false }); if (full) S.hang('m_patient', 'upper', x + 0.02, z, PI, { state: 'day' }); }
@@ -186,13 +189,13 @@ export function stock(S) {
   for (const [n, x, z] of [['chest_blue', -16.3, -5.0], ['chest', -11.7, -4.9], ['officer_trunk', -11.8, -2.5], ['chest_open', -16.3, -2.4]]) S.put(n, 'orlop', x, z, H, { nudge: 0.6 });
   S.hang('hammock_empty', 'orlop', -14.0, -5.4, 0); S.hang('lantern_brass', 'orlop', -13.0, -3.6); S.fix('coat_pegs', 'orlop', -16.92, -3.6, 1.45, H); S.fix('cutlass_rack', 'orlop', -11.12, -3.9, 0.1, -H, { s: 0.8 });
   // Stores aft.
-  for (const x of [-26.0, -24.7]) for (const z of [-3.3, -1.0, 1.3, 3.4]) S.put(z === 1.3 && x === -24.7 ? 'barrel_open_biscuit' : 'bread_bin', 'orlop', x, z, H, { nudge: 0.5, quiet: true });
-  S.put('sacks_flat', 'orlop', -24.3, 5.2, H, { nudge: 1.0, s: 0.8 }); S.put('sacks_flat', 'orlop', -24.3, -5.2, H, { nudge: 1.0, s: 0.8 }); S.put('rat', 'orlop', -23.9, 0.4, 2, { state: 'all' });
+  for (const [x, z] of [[-25.9, -2.9], [-26.3, -1.0], [-26.3, 1.3], [-24.3, -3.3], [-24.3, -1.2]]) S.put('bread_bin', 'orlop', x, z, H, { nudge: 0.3 }); S.put('barrel_open_biscuit', 'orlop', -24.1, 0.9, 0, { nudge: 0.3 });
+  S.put('sacks_flat', 'orlop', -26.0, 3.2, H, { nudge: 1.0, s: 0.7 }); S.put('rat', 'orlop', -23.9, 0.4, 2, { state: 'all' });
   S.put('slop_shelves', 'orlop', -22.3, -5.5, 0, { nudge: 0.8, s: 0.9 }); S.put('purser_desk', 'orlop', -21.0, -2.2, PI, { nudge: 0.5 }); man('m_purser', 'orlop', -21.0, -3.2, -H, 'day', { nudge: 0.5 }); S.put('candle_box', 'orlop', -22.9, -2.3); S.put('scales', 'orlop', -22.9, -3.8, H, { nudge: 0.6 }); S.put('chest', 'orlop', -20.7, -4.4, H, { nudge: 0.6 });
   S.put('marine_shelves', 'orlop', -19.3, -5.7, 0, { nudge: 0.8 }); S.put('chest_green', 'orlop', -19.6, -2.2, 0, { nudge: 0.6 }); S.put('musket_rack', 'orlop', -19.8, -3.8, H, { nudge: 0.6 });
-  S.put('store_shelves', 'orlop', -22.4, 5.4, PI, { nudge: 0.8 }); S.put('cheeses', 'orlop', -21.8, 2.4); S.put('cask_rack', 'orlop', -23.0, 3.0, H, { nudge: 0.9, s: 0.85 }); S.put('crate_bottles', 'orlop', -21.7, 3.4); S.put('sack_pease', 'orlop', -22.4, 4.6, 0, { nudge: 0.9 });
+  S.put('store_shelves', 'orlop', -22.4, 5.4, PI, { nudge: 0.8 }); S.put('cheeses', 'orlop', -21.55, 2.0); S.put('crate_bottles', 'orlop', -21.55, 2.8, H);
   S.hang('cot', 'orlop', -20.3, 4.6, H, { minor: false }); S.put('medicine_chest', 'orlop', -18.7, 5.0, -H, { nudge: 0.8 }); S.put('table_small', 'orlop', -19.4, 2.3, 0, { nudge: 0.5 }); S.put('stool', 'orlop', -19.4, 2.9); S.put('bookcase', 'orlop', -20.7, 2.4, H, { nudge: 0.5, s: 0.95 });
-  S.put('cartridge_rack', 'orlop', -23.0, -0.4, 0, { nudge: 0.4, s: 0.9 }); for (const z of [-0.9, -0.4]) S.put('powder', 'orlop', -21.6, z, 0, { nudge: 0.3 });
+  S.put('cartridge_rack', 'orlop', -22.4, -1.1, 0, { nudge: 0.3, s: 0.8 }); for (const z of [-0.6, -0.1]) S.put('powder', 'orlop', -21.6, z, 0, { nudge: 0.3 });
   // Amidships: cables, casks, spare gear; the carpenter's walk stays open along the side.
   for (const x of [2.7, 7.9, 11.4]) both((s) => S.put('cable_coil', 'orlop', x, s * 4.4, x * s, { nudge: 0.5 }));
   for (const [n, x, z, r] of [['hawser_heap', 4.0, 2.4, 0], ['rope_reel', 8.1, -2.6, 0], ['rope_coil_tar', 4.2, -2.6, 0], ['spare_spars', -5.4, 5.0, 0.05], ['crates', -9.4, 4.7, 0], ['barrel_stack', -7.2, -4.9, 0.4], ['barrel', -5.9, -5.0, 0], ['barrel', -5.2, -4.8, 0], ['sacks', -9.2, -5.0, 0], ['crate_lemons', -3.4, 4.6, 0.1], ['crate_oranges', -1.9, 3.6, 0.2], ['sack_potato', -3.2, -4.8, 0], ['sack_onion', -2.4, -4.9, 0], ['barrel_open_apples', -1.6, -4.8, 0], ['canvas_bolts', -0.8, 4.8, 0], ['pump_case', -3.3, 1.1, 0], ['pump_case', -1.5, -1.1, 0], ['fire_bucket', -4.6, 1.4, 0], ['firewood', 12.4, 2.7, H], ['cat', 0.0, 2.2, 1]]) S.put(n, 'orlop', x, z, r, { nudge: 0.6, ...(n === 'cat' ? { state: 'all' } : {}) });
@@ -217,7 +220,7 @@ export function stock(S) {
     }
   };
   casks(5.1, 13.8, 'leaguer', 1.6, 0.52); casks(-18.4, -10.2, 'butt', 1.3, 0.42); casks(-9.0, -6.2, 'hogshead', 1.0, 0.36);
-  for (const [n, x, z, r] of [['shot_locker', -5.3, 0, H], ['shot_locker', 0.35, 1.5, H], ['ballast_pigs', -5.6, 1.5, 0], ['ballast_pigs', -5.6, -1.6, 0.1], ['sacks_flat', 1.6, 2.4, 0], ['sacks_flat', 2.8, 2.5, 0.1], ['sacks', 1.4, 3.6, 0], ['barrel_open_beef', 2.6, 3.7, 0], ['crates', 3.2, 4.4, 0], ['crate', 0.8, 4.4, 0], ['barrel', 4.0, 1.7, 0], ['barrel', 4.4, 2.4, 0], ['lantern_deck', 4.3, 1.1, 0], ['rat', 5.0, 0.7, 1], ['rat', -8, -0.6, 3], ['barrel_water', 4.4, -1.5, 0], ['bucket', 4.2, -0.8, 0]]) S.put(n, 'hold', x, z, r, { nudge: 0.8 });
+  for (const [n, x, z, r] of [['shot_locker', -5.3, 0.95, H], ['shot_locker', 0.35, 1.5, H], ['ballast_pigs', -5.7, 2.6, 0], ['sacks_flat', 1.6, 2.4, 0], ['sacks_flat', 2.8, 2.5, 0.1], ['sacks', 1.4, 3.6, 0], ['barrel_open_beef', 2.6, 3.7, 0], ['crates', 3.2, 4.4, 0], ['crate', 0.8, 4.4, 0], ['barrel', 4.0, 1.7, 0], ['barrel', 4.4, 2.4, 0], ['lantern_deck', 4.3, 1.1, 0], ['rat', 5.0, 0.7, 1], ['rat', -8, -0.6, 3], ['barrel_water', 4.4, -1.5, 0], ['bucket', 4.2, -0.8, 0]]) S.put(n, 'hold', x, z, r, { nudge: 0.8 });
   man('m_carry_cask', 'hold', 3.4, 0.7, PI, 'all'); man('m_hips', 'hold', 6.2, -0.4, 2.6, 'all'); man('m_carry_bucket', 'hold', -9.2, 0.3, 0.1, 'all');
   // Filling room and grand magazine: nothing of iron.
   S.put('filling_table', 'hold', 16.4, -1.9, 0, { nudge: 0.5 }); S.put('cartridge_rack', 'hold', 17.6, 1.9, PI, { nudge: 0.5, s: 0.9 }); S.put('light_room', 'hold', 15.5, 1.7, H, { nudge: 0.5 }); S.put('powder_open', 'hold', 15.6, -1.3, 0, { nudge: 0.4 }); S.put('felt_slippers', 'hold', 15.3, 0.7, 0.4); S.put('cartridge_box', 'hold', 17.4, -0.8);

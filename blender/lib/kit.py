@@ -17,7 +17,7 @@ def barrel(a, L=.9, R=.32, hoop='iron', wood='oak', seg=14, open_=None):
     prof = [(R * (.80 + .20 * math.sin(pi * i / 8)), i / 8 * L) for i in range(9)]
     a.lathe(prof, seg, mat=wood, tone=.9 + a.r.random() * .2)
     for t in (.045, .14, .3, .7, .86, .955): a.cyl(R * (.80 + .20 * math.sin(pi * t)) + .006, .04, 0, t * L, 0, hoop, seg=seg, caps=False)
-    if open_: a.torus(R * .8, .016, 0, L, 0, wood, seg, 4); a.cyl(R * .77, .02, 0, L * .86, 0, open_, seg=seg)
+    if open_: a.torus(R * .8, .016, 0, L, 0, wood, seg, 4); a.lathe([(R * .775, L), (R * .80, L * .84)], seg, mat=wood, tone=.8); a.cyl(R * .77, .02, 0, L * .86, 0, open_, seg=seg)
     else: a.cyl(R * .77, .02, 0, L - .035, 0, wood, seg=seg, tone=.8)
 def tub(a, R=.3, H=.32, fill=None, wood='oak', taper=.86, hoop='iron', seg=14, handles=True):
     a.lathe([(0, .02), (R * taper, .02), (R * taper, 0), (R, H), (R - .025, H), (R * taper - .02, .05), (0, .05)], seg, mat=wood, smooth=30)

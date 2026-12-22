@@ -78,14 +78,19 @@ for (const pose of ['anchor', 'action']) {
     for (const r of ROOMS) {
       if (r.obj) continue;
       const l = r.deck;
-      let ok = false;
-      for (let x = Math.min(r.x0, r.x1) + 0.2; x < Math.max(r.x0, r.x1) - 0.2 && !ok; x += 0.1) {
-        for (let z = Math.min(r.z0, r.z1) + 0.2; z < Math.max(r.z0, r.z1) - 0.2 && !ok; z += 0.1) {
+      let got = 0, free = 0;
+      for (let x = Math.min(r.x0, r.x1) + 0.2; x < Math.max(r.x0, r.x1) - 0.2 ; x += 0.1) {
+        for (let z = Math.min(r.z0, r.z1) + 0.2; z < Math.max(r.z0, r.z1) - 0.2 ; z += 0.1) {
           const c = M.cell(x, z);
-          if (c >= 0 && seen[l][c]) ok = true;
+          if (c >= 0 && M.grids[l][c]) { free++; got += seen[l][c]; }
         }
       }
-      if (!ok) missing.push(`${r.name} (${r.deck})`);
+      // Half a square metre to stand in, and at least a quarter of the open floor within reach (a gun may split a cabin).
+      if (got < 50 || got < free * 0.25) {
+        let map = `\n    x ${r.x0}..${r.x1} across, z ${r.z0}..${r.z1} down\n`; // '.' reached, 'o' cut off, '#' taken
+        for (let z = r.z0; z <= r.z1; z += 0.25) { map += '    '; for (let x = r.x0; x <= r.x1; x += 0.15) { const c = M.cell(x, z); map += c < 0 || !M.grids[l][c] ? '#' : seen[l][c] ? '.' : 'o'; } map += '\n'; }
+        missing.push(`${r.name} (${r.deck}: ${got} of ${free} cells)${map}`);
+      }
     }
     const counts = Object.fromEntries(Object.keys(seen).map((l) => [l, seen[l].reduce((a, v) => a + v, 0)]));
     return { missing, counts };

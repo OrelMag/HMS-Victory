@@ -7,6 +7,7 @@ from mathutils import Matrix, Vector, noise
 from .mats import MATS, srgb, linear, TINT, GLOW
 pi = math.pi
 ASSETS = []
+FINE = 1.6  # how much rounder turned work is made than the recipes ask
 GROUND, HANG, FREE = 'ground', 'hang', 'free'
 
 def rot(rx=0, ry=0, rz=0): return Matrix.Rotation(rz, 4, 'Z') @ Matrix.Rotation(ry, 4, 'Y') @ Matrix.Rotation(rx, 4, 'X')
@@ -33,7 +34,7 @@ class Asset:
     def at(self, *a, **k): return _At(self, T(*a, **k))
     def mat(self, m): return _At(self, m)
     # --- raw part. verts in part space; uv auto unless given; normals from smoothing angle unless given
-    def part(self, verts, faces, mat='oak', m=None, uv=None, nrm=None, smooth=40, tone=None, col=None, grain=None):
+    def part(self, verts, faces, mat='oak', m=None, uv=None, nrm=None, smooth=40, tone=None, col=None, grain=None, colf=None):
         M = self.stack[-1] @ m if m is not None else self.stack[-1]
         A = np.array(M); vs = np.asarray(verts, float)
         W = vs @ A[:3, :3].T + A[:3, 3]
@@ -58,7 +59,7 @@ class Asset:
             inv = np.linalg.inv(A[:3, :3])
         t = tone if tone is not None else 1 + (self.r.random() - .5) * .16
         c4 = tuple(t * v for v in (col or (1, 1, 1)))
-        for p in W: self.P.append(tuple(p)); self.Cv.append(c4)
+        for p, v0 in zip(W, vs): self.P.append(tuple(p)); self.Cv.append(tuple(t * v for v in colf(Vector(v0))) if colf else c4)
         for i, f in enumerate(faces):
             idx = list(f); ln = []; lu = []
             if uv is None:
@@ -131,6 +132,7 @@ class Asset:
         return self
     def lathe(self, prof, seg=12, x=0, y=0, z=0, mat='oak', axis='y', arc=2 * pi, smooth=40, rx=0, ry=0, rz=0, **k):
         """Turned work: prof is [(radius, height)...] from the bottom up."""
+        if seg >= 8 and arc > 6: seg = round(seg * FINE)
         m = T(x, y, z, rx, ry, rz) @ {'y': Matrix.Identity(4), 'x': rot(0, 0, -pi / 2), 'z': rot(pi / 2, 0, 0)}[axis]
         return self._split_profile(prof, seg, arc, smooth, mat, m, k)
     def _split_profile(self, prof, seg, arc, smooth, mat, m, k):
@@ -169,17 +171,20 @@ class Asset:
         with self.mat(m): self.cyl(r, L, mat=mat, r1=r1, seg=seg, caps=caps, **k)
         return self
     def ball(self, r, x=0, y=0, z=0, mat='oak', seg=10, rings=6, s=(1, 1, 1), rx=0, ry=0, rz=0, top=0, bot=0, **k):
+        if seg >= 9: rings = round(rings * 1.4)
         p = []
         for i in range(rings + 1):
             t = bot + (1 - bot - top) * i / rings; a = -pi / 2 + pi * t; p.append((max(0, r * math.cos(a)) if 0 < t < 1 else 0, r * math.sin(a)))
+        if bot and k.pop('cap', False): p.insert(0, (0, p[0][1]))
         with self.mat(T(x, y, z, rx, ry, rz, s)): self.lathe(p, seg, mat=mat, smooth=80, **k)
         return self
     def torus(self, R, r, x=0, y=0, z=0, mat='rope', seg=16, ring=5, axis='y', arc=2 * pi, rx=0, ry=0, rz=0, s=1, **k):
+        if R > .08 and seg >= 10: seg = round(seg * 1.4)
         full = abs(arc - 2 * pi) < 1e-6; pts = [(R * math.cos(arc * i / seg), 0, -R * math.sin(arc * i / seg)) for i in range(seg + (0 if full else 1))]
         m = T(x, y, z, rx, ry, rz, s) @ {'y': Matrix.Identity(4), 'x': rot(0, 0, pi / 2), 'z': rot(pi / 2, 0, 0)}[axis]
         with self.mat(m): self.tube(pts, r, mat=mat, seg=ring, closed=full, **k)
         return self
-    def tube(self, pts, r=.02, mat='rope', seg=5, closed=False, caps=True, flat=1, res=None, up=None, **k):
+    def tube(self, pts, r=.02, mat='rope', seg=5, closed=False, caps=True, flat=1, res=None, up=None, wob=0, **k):
         """Round (or flattened) section swept through points. r may be a list. res resamples a smooth curve."""
         pts = [Vector(p) for p in pts]
         if res: pts = spline(pts, res, closed)
@@ -200,9 +205,13 @@ class Asset:
             if i: L += (pts[j] - pts[i - 1]).length
             for q in range(m):
                 a = 2 * pi * q / seg; d = fr[j][0] * math.cos(a) * flat + fr[j][1] * math.sin(a); nd = fr[j][0] * math.cos(a) / max(flat, .05) + fr[j][1] * math.sin(a)
-                vs.append(tuple(pts[j] + d * R[j])); ns.append(tuple(nd.normalized())); uv.append((L + o, a * R[j] + o))
+                w = 1 + (wob * noise.noise((pts[j] + d * R[j]) * 17 + Vector((o * 9, 0, 0))) + wob * .7 * noise.noise((pts[j] + d * R[j]) * 41) if wob else 0)
+                vs.append(tuple(pts[j] + d * R[j] * w)); ns.append(tuple(nd.normalized())); uv.append((L + o, a * R[j] + o))
         for i in range(N - 1):
             for q in range(seg): a = i * m + q; fs.append([a, a + 1, a + m + 1, a + m])
+        if wob:  # folds: normals from the displaced surface, continuous round the seam
+            G = np.array(vs).reshape(N, m, 3)[:, :seg]; dl = np.gradient(G, axis=0); dq = np.roll(G, -1, 1) - np.roll(G, 1, 1); nn = np.cross(dq, dl); nn /= np.maximum(np.linalg.norm(nn, axis=2, keepdims=True), 1e-9)
+            nn *= np.sign(np.sum(nn * np.array(ns).reshape(N, m, 3)[:, :seg])); ns = [tuple(v) for v in np.concatenate([nn, nn[:, :1]], 1).reshape(-1, 3)]
         self.part(vs, fs, mat, uv=uv, nrm=ns, **k)
         if caps and not closed:
             for i, s in ((0, -1), (n - 1, 1)):
@@ -376,7 +385,7 @@ def pack(a):
     base = {m: np.array(linear(srgb(MATS[m][0]))) for m in set(a.FM)}
     for f, m, nn, uu in zip(a.F, a.FM, a.N, a.UV):
         h, ro, me, det, *fl = MATS[m]; flag = 1.0 if TINT in fl else .5 if GLOW in fl else 0; b = base[m]
-        for v, nv, u in zip(f, nn, uu): rows.append((*P[v], *nv, *u, *(b * C[v] * (1 if flag == .5 else ao[q])), ro, me, det / 4, flag)); q += 1
+        for v, nv, u in zip(f, nn, uu): rows.append((*P[v], *nv, *u, *(b * C[v] * (1 if flag == .5 else ao[q])), ro, me, det / 5, flag)); q += 1
         if len(f) == 3: tris.append((k, k + 1, k + 2))
         elif len(f) == 4: tris += [(k, k + 1, k + 2), (k, k + 2, k + 3)]
         else:
@@ -389,7 +398,7 @@ def pack(a):
     ul, uh = R[:, 6:8].min(0), R[:, 6:8].max(0); us = np.maximum(uh - ul, 1e-6)
     pos = np.round((R[:, :3] - lo) / sc * 65535).astype('<u2'); uv = np.round((R[:, 6:8] - ul) / us * 65535).astype('<u2')
     nr = np.round(R[:, 3:6].clip(-1, 1) * 127).astype('i1'); c = R[:, 8:11].clip(0, 1); c = np.where(c <= .0031308, c * 12.92, 1.055 * c ** (1 / 2.4) - .055)
-    col = np.round(c * 255).astype('u1'); sf = np.round(R[:, 11:15] * 255).astype('u1')
+    col = np.round(np.clip(c, 0, 1) * 255).astype('u1'); sf = np.round(R[:, 11:15] * 255).astype('u1')
     raw = np.concatenate([pos.view('u1').reshape(len(R), -1), uv.view('u1').reshape(len(R), -1), nr.view('u1'), col, sf], 1)
     un, inv = np.unique(raw, axis=0, return_inverse=True); inv = inv.reshape(-1); ix = inv[np.array(tris)]
     ix = ix[(ix[:, 0] != ix[:, 1]) & (ix[:, 1] != ix[:, 2]) & (ix[:, 0] != ix[:, 2])]

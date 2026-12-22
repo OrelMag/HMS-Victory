@@ -43,6 +43,14 @@ with a.at(.16, 1.17, -.1, ry=.9, rx=.2): a.extrude([(-.14, 0), (-.1, .075), (-.0
 a.rod((.36, 1.12, .22), (.2, 1.24, -.2), .005, mat='pine', seg=4)
 a = man('m_sit_deck', 'bare', pelvis=(0, .12, 0), lean=.12, feet=((.32, .07, -.12), (.36, .07, .14)), knee=((.3, 1, .9), (.3, 1, -.9)), hands=((.36, .42, .1), (.34, .42, -.1)), head=(.3, 0)); a.tube([(.3, .4, .1), (.42, .42, 0), (.36, .38, -.12), (.5, .1, -.3), (.6, .02, -.1), (.8, .02, .2)], .014, 'rope', 5, res=3)
 a = man('m_dance', 'sailor', pelvis=(0, .96, 0), side=.06, hands=((.2, 1.12, .12), (.2, 1.1, -.12)), feet=((.05, .1, .08), (.2, .38, -.2)), elbow=((-.1, -.1, 1), (-.1, -.1, 1)), knee=((1, 0, .2), (.8, .3, -.7)), head=(-.1, .2), toes=((1, -.3, .3), (.9, -.7, -.3)))
+# --- at the chessboard: one ponders, one moves, one looks on
+CH = dict(pelvis=(0, .5, 0), feet=((.36, .07, .16), (.3, .07, -.17)))
+man('m_chess_think', 'sailor', **CH, lean=.38, hands=((.34, 1.06, .015), (.36, .79, -.2)), elbow=((.1, -1, .5), (-.4, -.6, .5)), head=(.12, 0))
+a = man('m_chess_move', 'cap', **CH, lean=.36, hands=((.56, .93, .06), (.3, .79, -.2)), elbow=(-.3, -.7, .4), head=(.3, 0))
+from libs.chess import piece
+with a.at(.63, .885, .05): piece(a, 'N', 'ivory')
+for n, h, hd in (('m_officer_chess', ((.5, .93, .06), (.3, .79, -.2)), (.25, 0)), ('m_officer_chess_think', ((.33, 1.05, .015), (.34, .79, -.2)), (.1, 0))): man(n, 'officer', **CH, lean=.33, hands=h, elbow=((.1, -1, .5), (-.4, -.6, .5)), head=hd)
+man('m_chess_watch', 'sailor', pelvis=(-.12, .86, 0), lean=.55, hands=((.22, .62, .16), (.22, .62, -.16)), feet=((.06, .07, .16), (-.05, .07, -.16)), elbow=(-.6, .1, .8), head=(.0, .15))
 # --- asleep and hurt
 a = Asset('m_hammock', HANG, clear=True)  # asleep in his hammock
 n = 15; rings_ = []
@@ -93,32 +101,14 @@ a = man('m_barber', 'cap', lean=.15, hands=((.4, 1.2, .1), (.36, 1.28, -.12)), e
 
 # --- a walking man in parts, each hanging from its joint at the origin (player and strollers)
 def walker(tag, kit):
-    K = KIT[kit]; a = Asset(f'w_{tag}_body', FREE); NO = dict(K)
-    # torso and head only: legs and arms folded away inside, then dropped
-    full = Asset('tmp', FREE); ASSETS.pop(); full.r = a.r; figure(full, kit, hands=((0, .3, .3), (0, .3, -.3)))
-    figure_parts(a, K)
-    b = Asset(f'w_{tag}_uarm', FREE); b.ball(.068, mat=K['sleeve'], seg=9, rings=6); b.tube([(0, 0, 0), (0, -.15, 0), (0, -UA, 0)], [.063, .056, .05], K['sleeve'], 9)
-    c = Asset(f'w_{tag}_farm', FREE); c.ball(.05, mat=K['sleeve'], seg=8, rings=5); c.tube([(0, 0, 0), (0, -.14, 0), (0, -.24, 0)], [.05, .047, .043], K['sleeve'], 9); K.get('cuff') and c.cyl(.053, .06, 0, -.21, 0, K['cuff'], seg=9); c.ball(.04, .005, -.29, 0, 'skin', 8, 6, s=(.85, 1.25, .7))
-    d = Asset(f'w_{tag}_thigh', FREE); d.ball(.095, mat=K['legs'], seg=9, rings=6); d.tube([(0, 0, 0), (0, -.21, 0), (0, -TH, 0)], [.095, .086, .072 if K.get('slops') else .062], K['legs'], 10)
+    K = KIT[kit]; a = Asset(f'w_{tag}_body', FREE)
+    figure(a, kit, limbs=False)  # torso and head; the limbs swing as their own models
+    b = Asset(f'w_{tag}_uarm', FREE); b.ball(.068, mat=K['sleeve'], seg=9, rings=6); b.tube([(0, 0, 0), (0, -.15, 0), (0, -UA, 0)], [.065, .058, .053], K['sleeve'], 13, res=5, wob=.17)
+    c = Asset(f'w_{tag}_farm', FREE); c.ball(.05, mat=K['sleeve'], seg=8, rings=5); c.tube([(0, 0, 0), (0, -.14, 0), (0, -.24, 0)], [.053, .049, .044], K['sleeve'], 13, res=5, wob=.15); K.get('cuff') and c.cyl(.053, .06, 0, -.21, 0, K['cuff'], seg=9); hand(c, (0, -.245, 0), (.12, -1, 0), (1, 0, 0), 1, True)
+    d = Asset(f'w_{tag}_thigh', FREE); d.ball(.095, mat=K['legs'], seg=9, rings=6); d.tube([(0, 0, 0), (0, -.21, 0), (0, -TH, 0)], [.098, .089, .075 if K.get('slops') else .064], K['legs'], 14, res=5, wob=.14)
     e = Asset(f'w_{tag}_shin', FREE); e.ball(.07 if K.get('slops') else .06, mat=K['legs'], seg=9, rings=6)
-    if K.get('slops'): e.tube([(0, 0, 0), (0, -.2, 0), (0, -.36, 0)], [.071, .069, .074], K['legs'], 10)
-    else: e.tube([(0, 0, 0), (0, -.12, 0), (0, -.3, 0), (0, -.4, 0)], [.056, .056, .038, .036], 'linen', 9)
+    if K.get('slops'): e.tube([(0, 0, 0), (0, -.2, 0), (0, -.36, 0)], [.075, .071, .077], K['legs'], 14, res=5, wob=.16)
+    else: e.tube([(0, 0, 0), (0, -.12, 0), (0, -.3, 0), (0, -.4, 0)], [.056, .056, .038, .036], 'linen', 13, res=3)
     e.rod((0, -.34, 0), (0, -SH, 0), .036, mat='skin', seg=7); shoe(e, (0, -SH - .02, 0), (1, 0, 0), K['shoe'])
-def figure_parts(a, K):
-    """Everything of a standing figure except the limbs."""
-    keep = Asset.tube, Asset.ball; import lib.figure as F
-    o_ik, o_shoe = F.ik, F.shoe; st = dict(on=True)
-    F.shoe = lambda *q, **k: None
-    class Limb(Exception): pass
-    n0 = {}
-    # limbs are added last to known vertex ranges: build, then cut out by region
-    figure(a, K, hands=((0, -9, .3), (0, -9, -.3)), feet=((0, -9, .1), (0, -9, -.1)))
-    F.ik, F.shoe = o_ik, o_shoe
-    P = np.array(a.P); drop = set()
-    for i, f in enumerate(a.F):
-        q = P[f]; c = q.mean(0)
-        if (abs(c[2]) > .19 and c[1] < 1.44) or (c[1] < .80 and not K.get('tails')) or (c[1] < .83 and c[0] > -.09): drop.add(i)
-    for nm in ('F', 'FM', 'N', 'UV'): setattr(a, nm, [v for i, v in enumerate(getattr(a, nm)) if i not in drop])
-    used = sorted({v for f in a.F for v in f}); m = {v: i for i, v in enumerate(used)}; a.P = [a.P[v] for v in used]; a.Cv = [a.Cv[v] for v in used]; a.F = [[m[v] for v in f] for f in a.F]
 walker('sailor', 'sailor'); walker('officer', 'officer'); walker('marine', 'marine')
 

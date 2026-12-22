@@ -12,6 +12,7 @@ import { IsoMode } from './iso.js';
 import { Post } from './post.js';
 import { sailLight } from './materials.js';
 import { loadModels } from './models.js';
+import { studio } from './studio.js';
 
 // Build everything once the loading screen has had a chance to paint.
 function start() {
@@ -30,8 +31,10 @@ function start() {
   renderer.shadowMap.type = THREE.PCFShadowMap;
   document.getElementById('app').appendChild(renderer.domElement);
 
+  if (params.has('models')) { studio(params, renderer); return; }
+
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.2, 9000);
+  const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.15, 9000);
   scene.userData.camera = camera;
 
   // Sky, light and time of day.
@@ -63,7 +66,7 @@ function start() {
   controls.enableDamping = true;
   controls.dampingFactor = 0.08;
   controls.maxPolarAngle = Math.PI * 0.495;
-  controls.minDistance = 4;
+  controls.minDistance = 0.8;
   controls.maxDistance = 600;
 
   // Camera presets: [position, target] in ship coordinates.

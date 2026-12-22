@@ -33,7 +33,7 @@ export class IsoMode {
     el.addEventListener('wheel', (e) => {
       if (!this.active) return;
       e.preventDefault();
-      this.zoom = THREE.MathUtils.clamp(this.zoom * (e.deltaY > 0 ? 1.12 : 1 / 1.12), 4, 40);
+      this.zoom = THREE.MathUtils.clamp(this.zoom * (e.deltaY > 0 ? 1.12 : 1 / 1.12), 1.4, 40);
     }, { passive: false });
     // Touch: a joystick to walk, buttons to turn the view, pinch to zoom.
     this.stick = { x: 0, y: 0 };
@@ -76,7 +76,7 @@ export class IsoMode {
       touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (pinch0 && touches.size === 2) {
         const [a, c] = [...touches.values()];
-        this.zoom = THREE.MathUtils.clamp(pinch0.zoom * pinch0.d / Math.max(10, Math.hypot(a.x - c.x, a.y - c.y)), 4, 40);
+        this.zoom = THREE.MathUtils.clamp(pinch0.zoom * pinch0.d / Math.max(10, Math.hypot(a.x - c.x, a.y - c.y)), 1.4, 40);
       }
     });
     const lift = (e) => { touches.delete(e.pointerId); if (touches.size < 2) pinch0 = null; };

@@ -1,6 +1,6 @@
 """Material table: colour, roughness, metalness, surface detail (grain), flag.
 The page draws every prop with one shader; these values travel per vertex."""
-NONE, WOOD, CLOTH, ROPE, NOISE = 0, 1, 2, 3, 4
+NONE, WOOD, CLOTH, ROPE, NOISE, PAINT = 0, 1, 2, 3, 4, 5
 TINT, GLOW = 'tint', 'glow'
 MATS = {
     # woods
@@ -8,8 +8,8 @@ MATS = {
     'dark': ('#523b28', .78, 0, WOOD), 'mahog': ('#6b3420', .38, 0, WOOD), 'mahogd': ('#4a2417', .42, 0, WOOD),
     'old': ('#6e6250', .9, 0, WOOD), 'scrub': ('#c9b38a', .85, 0, WOOD), 'char': ('#241d18', .95, 0, WOOD),
     # paint
-    'ochre': ('#cfa65a', .6, 0, WOOD), 'cream': ('#ddd0b0', .62, 0, WOOD), 'white': ('#e6e2d6', .6, 0, WOOD),
-    'slate': ('#2a2d30', .6, 0, WOOD), 'red': ('#8c2b20', .6, 0, WOOD), 'green': ('#3e5a48', .6, 0, WOOD), 'blue': ('#2c466a', .6, 0, WOOD),
+    'ochre': ('#c99d4e', .5, 0, PAINT), 'cream': ('#d9cba8', .52, 0, PAINT), 'white': ('#e2dccb', .5, 0, PAINT),
+    'slate': ('#2a2c2e', .5, 0, PAINT), 'red': ('#8c2b20', .5, 0, PAINT), 'green': ('#35513f', .5, 0, PAINT), 'blue': ('#2c466a', .5, 0, PAINT),
     # metals
     'iron': ('#2b2d30', .55, .6, NOISE), 'ironw': ('#4a4a4a', .45, .75, NOISE), 'rust': ('#5b3a28', .85, .3, NOISE),
     'steel': ('#9a9ea2', .3, .9, NOISE), 'brass': ('#b58d3e', .3, .9, NOISE), 'copper': ('#b06a42', .36, .85, NOISE),
@@ -26,6 +26,7 @@ MATS = {
     # leather, rope, paper
     'leather': ('#5c3a22', .55, 0, NOISE), 'bleather': ('#1b1816', .42, 0, NOISE), 'rope': ('#8f7a57', .95, 0, ROPE), 'tar': ('#3b2f22', .9, 0, ROPE),
     'paper': ('#e6dabb', .9, 0, NOISE), 'map': ('#d8c79c', .9, 0, NOISE), 'ink': ('#1a1714', .7, 0, NONE), 'wax': ('#e8dcb8', .5, 0, NONE), 'tallow': ('#d8c48c', .6, 0, NONE),
+    'ivory': ('#dccfae', .42, 0, NONE), 'ebony': ('#1d1512', .25, 0, WOOD), 'eye': ('#e8e2d8', .15, 0, NONE), 'lip': ('#a4594a', .5, 0, NONE), 'cheek': ('#c07a5c', .6, 0, NOISE),
     # bodies and food
     'skin': ('#c8936f', .6, 0, NOISE), 'hair': ('#3a2718', .8, 0, NOISE), 'hairf': ('#8a8478', .8, 0, NOISE), 'fur': ('#ffffff', .95, 0, NOISE),
     'bread': ('#b88a4c', .9, 0, NOISE), 'biscuit': ('#d0b27a', .9, 0, NOISE), 'meat': ('#8a3a30', .55, 0, NOISE), 'fat': ('#e0cdb0', .5, 0, NOISE), 'cheese': ('#d8a840', .6, 0, NOISE),
