@@ -320,7 +320,14 @@ export function deckTexture() {
 // ---------- Stern face ----------
 // u: 0..1 across (port..starboard), v: height from h0..h1.
 export const STERN_H0 = -2.4, STERN_H1 = 13.6;
-export function sternTexture(widthAt) {
+// The same face seen from the cabins: no ship's name, at half the size.
+export function sternInsideTexture(widthAt) {
+  const full = sternTexture(widthAt, false), c = canvas(1024, 1024);
+  c.getContext('2d').drawImage(full.image, 0, 0, 1024, 1024);
+  full.dispose(); full.userData.glow.dispose();
+  return toTexture(c);
+}
+export function sternTexture(widthAt, named = true) {
   const W = 2048, H = 2048, c = canvas(W, H), g = c.getContext('2d');
   const gc = canvas(512, 512), gg = gc.getContext('2d'); // lit windows after dark
   gg.fillStyle = '#000';
@@ -342,7 +349,7 @@ export function sternTexture(widthAt) {
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   g.fillStyle = COLORS.gold;
-  g.fillText('V I C T O R Y', W / 2, py(deck('middle') - 0.75));
+  if (named) g.fillText('V I C T O R Y', W / 2, py(deck('middle') - 0.75));
 
   // Three tiers of stern windows with balustrade bands.
   const tiers = [

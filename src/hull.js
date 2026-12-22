@@ -1,7 +1,7 @@
 // Hull and head, modelled in Blender (blender/libs/hull.py); the painted textures are laid on here.
 import * as THREE from 'three';
 import { bSec, wEnd } from './config.js';
-import { hullTextures, sternTexture, interiorHullTexture, shieldTexture, galleryTexture } from './textures.js';
+import { hullTextures, sternTexture, sternInsideTexture, interiorHullTexture, shieldTexture, galleryTexture } from './textures.js';
 import { single, detailed } from './models.js';
 
 export function buildHull() {
@@ -34,7 +34,7 @@ export function buildHull() {
   const lit = (map, glow) => std({ map, roughness: 0.45, emissiveMap: glow, emissive: '#ffffff', emissiveIntensity: 0 });
   const sternMat = lit(sternMap, sternMap.userData.glow);
   add('hull_stern_tex', { material: sternMat }, 'stern', true);
-  add('hull_stern_in_tex', { material: std({ map: sternMap, roughness: 0.7, color: '#e6dcc4' }), shadow: false }, 'innerPlanking', true);
+  add('hull_stern_in_tex', { material: std({ map: sternInsideTexture((h) => bSec(h) * wEnd(h)), roughness: 0.7, color: '#e6dcc4' }), shadow: false }, 'innerPlanking', true);
   const gal = galleryTexture();
   const galMat = lit(gal, gal.userData.glow);
   add('gallery_tex', { material: galMat }, 'quarterGalleries', true);

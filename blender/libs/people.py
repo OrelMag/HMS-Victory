@@ -45,11 +45,12 @@ a = man('m_sit_deck', 'bare', pelvis=(0, .12, 0), lean=.12, feet=((.32, .07, -.1
 a = man('m_dance', 'sailor', pelvis=(0, .96, 0), side=.06, hands=((.2, 1.12, .12), (.2, 1.1, -.12)), feet=((.05, .1, .08), (.2, .38, -.2)), elbow=((-.1, -.1, 1), (-.1, -.1, 1)), knee=((1, 0, .2), (.8, .3, -.7)), head=(-.1, .2), toes=((1, -.3, .3), (.9, -.7, -.3)))
 # --- at the chessboard: one ponders, one moves, one looks on
 CH = dict(pelvis=(0, .5, 0), feet=((.36, .07, .16), (.3, .07, -.17)))
-man('m_chess_think', 'sailor', **CH, lean=.38, hands=((.34, 1.06, .015), (.36, .79, -.2)), elbow=((.1, -1, .5), (-.4, -.6, .5)), head=(.12, 0))
-a = man('m_chess_move', 'cap', **CH, lean=.36, hands=((.56, .93, .06), (.3, .79, -.2)), elbow=(-.3, -.7, .4), head=(.3, 0))
+man('m_chess_think', 'sailor', **CH, lean=.38, hands=((.33, .955, .03), (.36, .79, -.2)), elbow=((.1, -1, .5), (-.4, -.6, .5)), head=(.12, 0))
+a = man('m_chess_move', 'cap', **CH, lean=.42, hands=((.55, .90, .05), (.3, .79, -.2)), elbow=((-.25, -.55, .9), (-.4, -.6, .5)), head=(.3, 0))
 from libs.chess import piece
-with a.at(.63, .885, .05): piece(a, 'N', 'ivory')
-for n, h, hd in (('m_officer_chess', ((.5, .93, .06), (.3, .79, -.2)), (.25, 0)), ('m_officer_chess_think', ((.33, 1.05, .015), (.34, .79, -.2)), (.1, 0))): man(n, 'officer', **CH, lean=.33, hands=h, elbow=((.1, -1, .5), (-.4, -.6, .5)), head=hd)
+t = a.tips[0]
+with a.at(t.x + .012, t.y - .066, t.z - .012, ry=.6): piece(a, 'N', 'ivory')
+for n, h, hd in (('m_officer_chess', ((.52, .88, .05), (.3, .79, -.2)), (.25, 0)), ('m_officer_chess_think', ((.32, .955, .03), (.34, .79, -.2)), (.1, 0))): man(n, 'officer', **CH, lean=.38, hands=h, elbow=((-.25, -.55, .9) if n == 'm_officer_chess' else (.1, -1, .5), (-.4, -.6, .5)), head=hd)
 man('m_chess_watch', 'sailor', pelvis=(-.12, .86, 0), lean=.55, hands=((.22, .62, .16), (.22, .62, -.16)), feet=((.06, .07, .16), (-.05, .07, -.16)), elbow=(-.6, .1, .8), head=(.0, .15))
 # --- asleep and hurt
 a = Asset('m_hammock', HANG, clear=True)  # asleep in his hammock

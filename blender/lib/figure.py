@@ -51,12 +51,12 @@ def openhand(t):
     t.tube([(.012, .03, -.004), (.034, .054, -.008), (.06, .068, -.014)], [.0135, .0115, .0088], 'skin', 8, res=2)
 def hand(a, h, d, up, side, grip):
     """At the wrist h, pointing along d, thumb towards up."""
-    P, F = sculpt('fist' if grip else 'openhand', fist if grip else openhand, .0052, .11, 1)
+    P, F = sculpt('fist' if grip else 'openhand', fist if grip else openhand, .0052, .075, 1)
     d = Vector(d).normalized(); u = Vector(up); u = u - d * u.dot(d); u = u.normalized() if u.length > .1 else Vector((0, 0, 1)); m = Matrix((d, u, d.cross(u) * side)).transposed().to_4x4(); m.translation = Vector(h)
     with a.mat(m): a.part(P, F, 'skin', smooth=80, tone=1)
 def headshape(a, m, kit, r):
     """m: matrix of the head (origin at the top of the neck, x forward)."""
-    old = kit['hair'] == 'hairf'; n = r.randrange(4); P, F = sculpt(f'face{n}', lambda t: face(t, **FACES[n]), .0062, .1, 2)
+    old = kit['hair'] == 'hairf'; n = r.randrange(4); P, F = sculpt(f'face{n}', lambda t: face(t, **FACES[n]), .0062, .08, 2)
     with a.mat(m):
         a.part(P, F, 'skin', smooth=80, tone=r.uniform(.86, 1.08))
         for s in (1, -1):
@@ -67,7 +67,7 @@ def headshape(a, m, kit, r):
         if r.random() < .3 and not kit.get('stock'): a.blob(.058, .046, .036, 0, kit['hair'], (.9, .75, .92), .22, 4, sub=2, tone=1.1)  # a beard
         # hair: combed back in locks to a tarred queue with its ribbon
         k = 'hair%d%s' % (n % 2, old); lk = lambda t: (t.ball(.11, -.01, .137, 0, 'skin', 16, 12, s=(1.0, 1.0, .87), bot=.42, rz=.5, cap=True), t.ball(.09, -.034, .095, 0, 'skin', 12, 8, s=(.86, 1.05, .95)), [t.tube([(.08, .186 - abs(q) * .06, q * .07), (.015, .243 - abs(q) * .15, q * .09), (-.07, .205 - abs(q) * .2, q * .085), (-.112, .11, q * .04), (-.118, .05, q * .015)], [.008, .014, .015, .013, .008], 'skin', 7, res=3) for q in np.linspace(-.95, .95, 9)])
-        HP, HF = sculpt(k, lk, .0075, .14, 1)
+        HP, HF = sculpt(k, lk, .0075, .09, 1)
         def strand(p): u = math.atan2(p.z, p.y - .1); return .5 + .5 * math.sin(u * 23 + 5 * noise.noise(p * 14))
         g0 = r.uniform(.8, 1.5); a.part([p + (Vector(p) - Vector((-.02, .12, 0))) * (.055 * strand(Vector(p)) - .02) for p in HP], HF, kit['hair'], smooth=45, tone=g0, colf=lambda p: (.62 + .7 * strand(p),) * 3)
         [a.ball(.0135 - .0011 * i, -.123 - .003 * i, .035 - i * .017, 0, kit['hair'], 7, 5, s=(.9, .95, 1.1)) for i in range(8)]; a.torus(.0135, .005, -.123, .042, 0, 'black', 10, 4); [a.tube([(-.13, .042, 0), (-.142, .03, s * .02), (-.14, .005, s * .026)], [.004, .008, .003], 'black', 5, flat=.4) for s in (1, -1)]
@@ -79,7 +79,7 @@ def headshape(a, m, kit, r):
                 q = [(-.25, .005), (-.17, -.004), (0, -.012), (.17, -.004), (.25, .005), (.215, .06), (.12, .135), (0, .168), (-.12, .135), (-.215, .06)]
                 for s in (1, -1): a.extrude(q, .014, 0, .004, s * .092, 'black', rx=s * -.3, c=.006); a.tube([(x, y + .006, s * (.101 - .3 * y)) for x, y in q[4:] + q[:1]], .0055, 'gold', 5, res=3)
                 a.ball(.103, 0, -.01, 0, 'black', 14, 7, s=(1.0, 1.0, .9), bot=.5); a.box(.04, .1, .006, .07, .085, .1, 'gold', c=.002, rx=-.3); a.lathe([(0, 0), (.026, .003), (.02, .01), (0, .008)], 12, .075, .135, .083, 'black', 'z'); a.ball(.008, .07, .045, .105, 'gold', 7, 5)
-        elif h == 'cap': a.blob(.111, -.013, .152, 0, a.r.choice(('kerch', 'navy', 'wool')), (1.0, .92, .9), .07, 3, flat=-.02, sub=3); a.torus(.105, .013, -.012, .152, 0, 'wool', 18, 7, s=(1, .9, .88)); a.ball(.017, -.02, .258, 0, 'wool', 8, 6)
+        elif h == 'cap': a.blob(.12, -.013, .152, 0, a.r.choice(('kerch', 'navy', 'wool')), (1.0, .92, .9), .07, 3, flat=-.02, sub=3); a.torus(.112, .013, -.012, .152, 0, 'wool', 18, 7, s=(1, .9, .88)); a.ball(.017, -.02, .266, 0, 'wool', 8, 6)
         elif h == 'band': a.torus(.101, .014, -.008, .162, 0, 'kerch', 18, 6, flat=1.7, s=(1.02, 1, .88), rz=.12); a.ball(.016, -.11, .148, .012, 'kerch', 8, 5); [a.tube([(-.112, .148, .01), (-.145, .1, .02 + s * .015), (-.15, .035, .02 + s * .03)], [.008, .015, .006], 'kerch', 6, flat=.35, res=2) for s in (1, -1)]
         elif h == 'shako': a.lathe([(.09, .004), (.158, .0), (.17, .008), (.158, .013), (.104, .018), (.103, .03), (.107, .14), (.1, .146), (0, .148)], 20, -.008, .165, 0, 'black', smooth=40); a.torus(.105, .007, -.008, .2, 0, 'gold', 18, 4); a.box(.008, .055, .042, .099, .255, 0, 'brass', c=.004); a.tube([(.095, .29, 0), (.102, .335, 0), (.09, .38, 0)], [.01, .019, .007], 'linen', 8, res=3, wob=.3)
 def shoe(a, p, d, mat, up=(0, 1, 0)):
@@ -149,7 +149,7 @@ def figure(a, kit='sailor', pelvis=(0, .92, 0), lean=0, hands=((.1, .8, .28), (.
         if bare: a.tube([sh, sh.lerp(e, .5), e, e.lerp(h, .12)], [.064, .057, .053, .053], K['sleeve'], 13, res=4, wob=.2 if K['sleeve'] != 'skin' else .03); K['sleeve'] != 'skin' and a.torus(.05, .009, *e.lerp(h, .12), K['sleeve'], 12, 5, ry=.3, rz=.4); a.tube([e.lerp(h, .05), e.lerp(h, .28), e.lerp(h, .7), h], [.04, .044, .032, .025], 'skin', 12, res=2)
         else: a.tube([sh, sh.lerp(e, .5), e, e.lerp(h, .5), e.lerp(h, .93)], [.065, .058, .053, .049, .044], K['sleeve'], 13, res=4, wob=.17)
         if K.get('cuff'): a.rod(e.lerp(h, .74), e.lerp(h, .95), .053, .054, K['cuff'], 9)
-        d = (h - e).normalized(); hand(a, h - d * .005, d, up + fx * .15 - fz * s2 * .3, s2, grip)
+        d = (h - e).normalized(); a.tips = getattr(a, 'tips', []) + [h + d * .082]; hand(a, h - d * .005, d, up + fx * .15 - fz * s2 * .3, s2, grip)
     if K.get('stars'): [a.cyl(.032 - .004 * q, .008, *(chest + fx * .128 - fz * (.075 + .05 * (q % 2)) - up * (.0 + .06 * (q // 2))), 'silver' if q else 'gold', axis='x', seg=8) for q in range(4)]; a.tube([chest + up * .13 + fz * .06, chest + fx * .13 - up * .02 + fz * .01, chest + up * .13 - fz * .06], .011, 'bluec', 4, res=3, flat=.4)
     hm = Matrix.Translation(neck + up * .045 + fx * .01) @ (Matrix.Rotation(twist + head[1], 4, 'Y') @ Matrix.Rotation(-lean * .45 - head[0], 4, 'Z'))
     headshape(a, hm, K, r)

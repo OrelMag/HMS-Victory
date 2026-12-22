@@ -99,7 +99,7 @@ export function stock(S) {
   S.hang('hams', 'middle', 22.9, -0.9, H); S.hang('pan_rail', 'middle', 21.9, 1.75, 0, { drop: 0.1 }); S.hang('herbs', 'middle', 24.3, 1.8, 0.4);
   S.put('dresser', 'middle', 16.55, -0.95, H, { nudge: 0.2 }); S.put('store_shelves', 'middle', 16.55, 0.98, H, { nudge: 0.3, s: 0.9 });
   S.put('barrel_open_flour', 'middle', 25, 1.0); S.put('barrel_open_beef', 'middle', 24.9, -0.4); S.put('sacks', 'middle', 25.4, -2.0, 1); S.put('barrel_water', 'middle', 22.2, 3.4); S.put('crate_cabbage', 'middle', 25.0, 3.2, -0.6); S.put('basket_bread', 'middle', 23.0, 3.6);
-  S.put('coop', 'middle', 26.4, 0.9, H); S.put('coop', 'middle', 26.4, -0.9, H);
+  S.put('coop', 'middle', 26.4, 0.9, -H); S.put('coop', 'middle', 26.4, -0.9, -H);
   for (const [n, x, z, r] of [['hen', 25.6, 0.5, 2.6], ['hen_white', 25.8, -0.5, 1], ['cat_ginger', 18.75, -1.55, 0]]) S.put(n, 'middle', x, z, r, { state: 'day' });
   man('m_hips', 'middle', 17.6, 2.7, -0.6); man('m_carry_sack', 'middle', 15.4, -2.6, 0.3);
   // Capstans: spare bars and swifters.

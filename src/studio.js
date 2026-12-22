@@ -13,7 +13,7 @@ export function studio(params, renderer) {
   renderer.toneMappingExposure = 1;
   const W = innerWidth, H = innerHeight, n = names.length;
   let cols = 1; while (Math.ceil(n / cols) > Math.max(1, Math.floor(cols * H / W + 0.001)) && cols < 60) cols++;
-  if (n === 1) cols = W / H;
+  if (n === 1) cols = W / H * 1.05;
   const rows = Math.ceil(n / cols);
   document.head.insertAdjacentHTML('beforeend', '<style>body > :not(#app) { display: none !important }</style>');
   const cam = new THREE.OrthographicCamera(-cols / 2, cols / 2, cols / 2 * H / W, -cols / 2 * H / W, 0.1, 100);

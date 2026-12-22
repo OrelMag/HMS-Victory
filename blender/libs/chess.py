@@ -27,18 +27,20 @@ def piece(a, k, m):
     if k == 'K': turned(a, foot(.018) + [(.0082, .029), (.0058, .059), (.0118, .0635), (.0122, .0665), (.0072, .069), (.0074, .073), (.0118, .0845), (.0108, .087), (.0058, .0905), (.0026, .0925), (.0034, .095), (0, .0965)], m); a.box(.0024, .0125, .0024, 0, .1015, 0, m, c=.0005, tone=1); a.box(.0024, .0025, .0085, 0, .1025, 0, m, c=.0005, tone=1)
 # files along x (a..h), ranks along z (1 nearest +z): ivory at +z
 GAME = {'ivory': 'Kg1 Qd1 Ra1 Rf1 Bc4 Bg5 Nc3 Nf3 Pa2 Pb2 Pc2 Pf2 Pg2 Ph2 Pe4 Pd3', 'ebony': 'Kg8 Qe7 Ra8 Rf8 Bc5 Bg4 Nd4 Nf6 Pa7 Pb7 Pc7 Pf7 Pg7 Ph6 Pe5 Pd6'}
-def game(a, taken=True):
+# the crew's game, further on: the men taken stand beside the board, the king's knight is in the player's hand
+CREW = {'ivory': 'Kg1 Qd1 Ra1 Rf1 Bc4 Nc3 Pa2 Pb2 Pc2 Pf2 Pg2 Pe4', 'ebony': 'Kg8 Qe7 Ra8 Rf8 Bc5 Bg4 Nf6 Pa7 Pb7 Pc7 Pf7 Pg7 Pe5'}
+def game(a, pos=GAME):
     W = SQ * 8; a.box(W + .05, .022, W + .05, 0, .011, 0, 'dark', c=.004); a.box(W + .012, .002, W + .012, 0, .0225, 0, 'maple', c=0, tone=.9)
     for i in range(8):
         for j in range(8): a.box(SQ - .0006, .002, SQ - .0006, (i - 3.5) * SQ, .0238, (3.5 - j) * SQ, 'maple' if (i + j) % 2 else 'dark', c=0, tone=a.r.uniform(.86, 1.06))
-    for m, men in GAME.items():
+    for m, men in pos.items():
         for q in men.split():
             with a.at((ord(q[1]) - 100.5) * SQ + a.r.uniform(-.003, .003), .0248, (4.5 - int(q[2])) * SQ + a.r.uniform(-.003, .003), ry=(pi / 2 if m == 'ivory' else -pi / 2) + a.r.uniform(-.3, .3)): piece(a, q[0], m)
 def table(a, h=.72):
     a.box(.74, .026, .62, 0, h - .013, 0, 'oak', c=.008); a.box(.6, .07, .48, 0, h - .06, 0, 'oak'); [a.lathe([(.016, 0), (.024, .03), (.018, .06), (.028, h * .5), (.02, h * .72), (.03, h * .78), (.03, h - .03)], 9, x, 0, z, 'oak', smooth=55) for x in (-.27, .27) for z in (-.21, .21)]
 if __import__('sys').argv[-1] == 'chess':
     a = Asset('chess_set', GROUND, aod=.12); game(a)
-    a = Asset('chess_table', GROUND, aod=.3, solid=True, clear=True); table(a); a.use(game, 0, .72, 0)
+    a = Asset('chess_table', GROUND, aod=.3, solid=True, clear=True); table(a); a.use(game, 0, .72, 0, pos=CREW)
     for i, (k, m) in enumerate((('P', 'ebony'), ('P', 'ebony'), ('N', 'ebony'))): a.use(piece, .29 + (i % 2) * .035, .72, .2 - i * .04, k=k, m=m)
     for i, (k, m) in enumerate((('P', 'ivory'), ('P', 'ivory'), ('B', 'ivory'))): a.use(piece, -.3 - (i % 2) * .03, .72, -.22 + i * .042, k=k, m=m)
     a.use(mug, .31, .72, -.24); a.use(mug, -.32, .72, .23, ry=2); a.use(candle, .32, .72, -.08, h=.07, stick='pewter')
