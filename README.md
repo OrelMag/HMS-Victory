@@ -66,7 +66,7 @@ tap to walk, pinch to zoom and buttons to turn the view. The control panel colla
 - **Free camera** with deck peel, cutaway slider, X-ray hull, and clickable room labels
 
 ## Models
-Every object is modelled in Blender by the scripts in `blender/libs/` ( models: hull,
+Every object is modelled in Blender by the scripts in `blender/libs/` (402 models: hull,
 decks, rig, guns, stores, furniture, trades, people, animals and the chess sets). Each library is
 also saved as a `.blend` file in `blender/`, to open and look at. Shapes, ambient occlusion and
 colours are baked into the mesh; the grain of wood, cloth, rope and metal is drawn by one shader.
