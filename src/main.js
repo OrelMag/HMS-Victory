@@ -11,6 +11,7 @@ import { DECK_NAMES, ROOMS } from './roomData.js';
 import { IsoMode } from './iso.js';
 import { Post } from './post.js';
 import { sailLight } from './materials.js';
+import { loadModels } from './models.js';
 
 // Build everything once the loading screen has had a chance to paint.
 function start() {
@@ -235,4 +236,8 @@ function start() {
   if (loading) { loading.classList.add('done'); setTimeout(() => loading.remove(), 700); }
   window.__victory = { ship, camera, controls, scene, setView, cut, iso, setMode, ROOMS, post, clashes: () => findClashes(ship) };
 }
-requestAnimationFrame(() => setTimeout(start, 30));
+requestAnimationFrame(() => setTimeout(() => loadModels().then(start).catch((e) => {
+  console.error(e);
+  const l = document.getElementById('loading');
+  if (l) l.innerHTML = `The ship could not be loaded<small>${e.message}</small>`;
+}), 30));
