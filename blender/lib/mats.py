@@ -26,7 +26,7 @@ MATS = {
     # leather, rope, paper
     'leather': ('#5c3a22', .55, 0, NOISE), 'bleather': ('#1b1816', .42, 0, NOISE), 'rope': ('#8f7a57', .95, 0, ROPE), 'tar': ('#3b2f22', .9, 0, ROPE),
     'paper': ('#e6dabb', .9, 0, NOISE), 'map': ('#d8c79c', .9, 0, NOISE), 'ink': ('#1a1714', .7, 0, NONE), 'wax': ('#e8dcb8', .5, 0, NONE), 'tallow': ('#d8c48c', .6, 0, NONE),
-    'ivory': ('#dccfae', .42, 0, NONE), 'ebony': ('#1d1512', .25, 0, WOOD), 'eye': ('#e8e2d8', .15, 0, NONE), 'lip': ('#a4594a', .5, 0, NONE), 'cheek': ('#c07a5c', .6, 0, NOISE),
+    'maple': ('#d6bf90', .7, 0, WOOD), 'ivory': ('#dccfae', .42, 0, NONE), 'ebony': ('#1d1512', .25, 0, WOOD), 'eye': ('#e8e2d8', .15, 0, NONE), 'lip': ('#a4594a', .5, 0, NONE), 'cheek': ('#c07a5c', .6, 0, NOISE),
     # bodies and food
     'skin': ('#c8936f', .6, 0, NOISE), 'hair': ('#3a2718', .8, 0, NOISE), 'hairf': ('#8a8478', .8, 0, NOISE), 'fur': ('#ffffff', .95, 0, NOISE),
     'bread': ('#b88a4c', .9, 0, NOISE), 'biscuit': ('#d0b27a', .9, 0, NOISE), 'meat': ('#8a3a30', .55, 0, NOISE), 'fat': ('#e0cdb0', .5, 0, NOISE), 'cheese': ('#d8a840', .6, 0, NOISE),

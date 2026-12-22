@@ -101,7 +101,7 @@ export class Fittings {
       const d = V(Math.cos(1.05), Math.sin(1.05), side * 0.05).normalize();
       const ring = cat.clone().add(V(0, -0.5, 0));
       const crown = ring.clone().addScaledVector(d, -5.65);
-      crown.z = side * (halfBreadth(crown.x, crown.y) + 1.25);
+      crown.z = side * (halfBreadth(crown.x, crown.y) + 2.0);
       const yAxis = ring.clone().sub(crown).normalize();
       const xAxis = V(0, 0, side).sub(yAxis.clone().multiplyScalar(yAxis.z * side)).normalize();
       const zAxis = V().crossVectors(xAxis, yAxis);

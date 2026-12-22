@@ -145,6 +145,7 @@ def figure(a, kit='sailor', pelvis=(0, .92, 0), lean=0, hands=((.1, .8, .28), (.
         a.tube([neck - up * .045 + fz * s2 * .05, sh.lerp(neck, .32) - up * .012, sh - up * .006, sh.lerp(e, .22)], [.05, .06, .064, .048], K['sleeve'], 13, res=3)
         if K.get('epaul') and (K['epaul'] == 2 or i == 0): a.box(.07, .012, .1, *(sh + up * .072 - fz * s2 * .035), 'gold', rx=s2 * .25, c=.005); a.lathe([(.058, .0), (.05, .016), (0, .02)], 14, *(sh + up * .058), 'gold'); [a.rod(sh + up * .06 + fx * .056 * math.cos(t) + fz * .056 * math.sin(t), sh + up * .015 + fx * .068 * math.cos(t) + fz * .068 * math.sin(t), .0065, .005, 'gold', 5) for t in np.arange(0, 6.2, .42)]
         if not limbs: continue
+        a.ball(.065, *sh.lerp(e, .06), K['sleeve'], 11, 8)
         if bare: a.tube([sh, sh.lerp(e, .5), e, e.lerp(h, .12)], [.064, .057, .053, .053], K['sleeve'], 13, res=4, wob=.2 if K['sleeve'] != 'skin' else .03); K['sleeve'] != 'skin' and a.torus(.05, .009, *e.lerp(h, .12), K['sleeve'], 12, 5, ry=.3, rz=.4); a.tube([e.lerp(h, .05), e.lerp(h, .28), e.lerp(h, .7), h], [.04, .044, .032, .025], 'skin', 12, res=2)
         else: a.tube([sh, sh.lerp(e, .5), e, e.lerp(h, .5), e.lerp(h, .93)], [.065, .058, .053, .049, .044], K['sleeve'], 13, res=4, wob=.17)
         if K.get('cuff'): a.rod(e.lerp(h, .74), e.lerp(h, .95), .053, .054, K['cuff'], 9)

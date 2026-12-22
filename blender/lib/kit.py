@@ -88,7 +88,7 @@ def trencher(a, food=None): # square wooden plate
     if food:
         a.blob(.05, 0, .02, 0, food, (1.1, .5, .8), sub=1); a.ball(.02, .05, .014, .03, 'pease', 6, 4)
 def mug(a, r=.04, h=.105, mat='pewter', x=0, z=0):
-    a.lathe([(0, .003), (r * 1.08, .003), (r, h), (r - .005, h), (r * .95, .012), (0, .012)], 10, x, 0, z, mat, smooth=30); a.torus(.028, .006, x + r + .012, h * .5, z, mat, 8, 4, axis='z'); a.cyl(r * .9, .004, x, h * .8, z, 'dark', seg=8)
+    a.lathe([(0, .003), (r * 1.08, .003), (r, h), (r - .005, h), (r * .95, .012), (0, .012)], 10, x, 0, z, mat, smooth=30); a.torus(.028, .006, x + r + .012, h * .5, z, mat, 16, 7, axis='z'); a.cyl(r * .9, .004, x, h * .8, z, 'dark', seg=8)
 def bottle(a, mat='gglass', h=.28, r=.043): a.lathe([(0, 0), (r, 0), (r, h * .56), (r * .8, h * .68), (r * .34, h * .78), (r * .32, h * .96), (r * .42, h * .97), (r * .42, h), (0, h)], 10, mat=mat, smooth=50); a.cyl(r * .28, .02, 0, h + .008, 0, 'tallow', seg=6)
 def decanter(a, fill='wine'): a.lathe([(0, 0), (.055, 0), (.06, .06), (.052, .12), (.02, .17), (.018, .21), (.03, .225), (0, .225)], 12, mat=fill, smooth=60); a.ball(.02, 0, .245, 0, 'glass', 8, 5)
 def wglass(a, fill='wine'): a.lathe([(0, 0), (.03, 0), (.03, .004), (.005, .01), (.005, .07), (.022, .09), (.028, .125), (0, .118)], 8, mat='glass', smooth=50); a.lathe([(0, .078), (.02, .092), (.025, .112), (0, .112)], 8, mat=fill)

@@ -247,10 +247,10 @@ export class Rigging {
     R.add(bs.P(13.5, -0.3), knee(3.4), 0.08);
     for (const side of [1, -1]) {
       R.tag = 'bowsprit shroud';
-      R.add(bs.P(12, 0), V(28.2, 4.5, side * 2.0), 0.06);
-      R.add(bs.P(16, 0), V(28.4, 5.0, side * 2.1), 0.06);
+      R.add(bs.P(12, 0), V(28.3, 4.5, side * halfBreadth(28.3, 4.5)), 0.06);
+      R.add(bs.P(16, 0), V(28.5, 5.0, side * halfBreadth(28.5, 5.0)), 0.06);
       R.tag = 'martingale back rope';
-      R.add(bs.striker, V(27.5, deckY('qd', 27) - 0.6, side * 2.2), 0.04);
+      R.add(bs.striker, V(27.5, deckY('qd', 27) - 0.6, side * halfBreadth(27.5, deckY('qd', 27) - 0.6)), 0.04);
     }
     R.tag = 'martingale stay';
     R.add(bs.jibEnd, bs.striker, 0.04);
