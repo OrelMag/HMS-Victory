@@ -1,0 +1,93 @@
+"""Officers' furniture: Nelson's and Hardy's quarters, wardroom, cabins. Sources used: the black
+leather armchair with brass studs and the sideboard of Nelson's cabin furniture (Royal Museums Greenwich)."""
+from lib.kit import *
+A = Asset; C = dict(solid=True, clear=True); D = dict(clear=True)
+def leg(a, x, z, h, r=.028, mat='mahog', seg=8): a.lathe([(r * .55, 0), (r * .8, .03), (r * .6, .06), (r, h * .55), (r * .8, h * .78), (r * 1.25, h * .82), (r * 1.25, h)], seg, x, 0, z, mat, smooth=50)
+def dining(a, L=2.6, W=1.15, h=.74, cloth=None):
+    a.box(L, .035, W, 0, h, 0, 'mahog', c=.012); a.box(L - .2, .1, W - .2, 0, h - .065, 0, 'mahogd')
+    n = max(2, round(L / 1.3) + 1)
+    for i in range(n): [leg(a, -L / 2 + .16 + i * (L - .32) / (n - 1), z, h - .02, .034) for z in (-W / 2 + .15, W / 2 - .15)]
+    if cloth: a.box(L + .02, .008, W + .02, 0, h + .02, 0, cloth, c=0); [a.grid(24, 3, lambda i, j, s=s: ((i / 23 - .5) * (L + .02), h + .024 - j * .11, s * ((W + .02) / 2 + .012 * j * (1 + math.sin(i * 1.9)))), cloth, flip=s > 0) for s in (1, -1)]; [a.grid(12, 3, lambda i, j, s=s: (s * ((L + .02) / 2 + .012 * j * (1 + math.sin(i * 1.9))), h + .024 - j * .11, (i / 11 - .5) * (W + .02)), cloth, flip=s < 0) for s in (1, -1)]
+def setting(a, y, x, side, food='meat'):
+    with a.at(x, y, side * .42, ry=0 if side > 0 else pi): plate(a, .12, 'china', food); cutlery(a, .16); a.use(wglass, .12, 0, -.17); a.box(.1, .012, .06, -.22, .006, .06, 'linen', c=.003)
+a = A('table_dining_laid', **C); dining(a, 3.6, 1.2, cloth='linen'); y = .764
+for i in range(5):
+    for s in (1, -1): setting(a, y, -1.35 + i * .68, s, ('meat', 'fruit', 'bread')[(i + s) % 3])
+for x in (-.95, .95): a.use(candelabra, x, y, 0)
+a.lathe([(0, 0), (.09, 0), (.03, .03), (.03, .07), (.17, .13), (.16, .135), (0, .09)], 14, 0, y, 0, 'silver'); heap(a, 'fruit', .11, 9, y + .1, .036); a.use(decanter, -.42, y, .05); a.use(decanter, .42, y, -.06, fill='wine'); a.use(plate, 1.45, y, .05, r=.17, mat='silver'); a.blob(.11, 1.45, y + .07, .05, 'bread', (1.3, .8, 1), .08); a.use(plate, -1.45, y, 0, r=.17, mat='silver'); a.use(loaf, -1.45, y + .02, .0)
+a = A('table_wardroom', **C); dining(a, 5.2, 1.15, cloth='greenc'); y = .764
+for i in range(4): a.use(wglass, -2 + i * 1.25, y, .3 if i % 2 else -.32); a.use(plate, -1.8 + i * 1.25, y, -.3 if i % 2 else .32, r=.11, mat='china', food=('meat', None, 'bread', None)[i])
+a.use(decanter, -.6, y, 0); a.use(decanter, .5, y, .1); a.use(candelabra, 0, y, 0); a.use(candle, 1.9, y, 0); a.use(candle, -1.9, y, .05); a.use(chart, 1.1, y, -.05, s=.8, ry=.2); a.use(book, -1.2, y, .02, open_=True); [a.box(.06, .002, .09, -2.1 + .07 * i, y + .001 * i, .05 * (i % 3), 'paper', c=0, ry=i) for i in range(9)]; a.use(cheese, .1, y, -.32, r=.1)
+a = A('table_chart', **C); dining(a, 1.7, 1.1); y = .758; a.use(chart, -.1, y, 0, w=1.15, d=.8); a.use(chart, .35, y + .004, .1, w=.6, d=.5, ry=.5); a.use(scroll, -.55, y, -.44, L=.5, ry=.1); a.use(scroll, .5, y, -.42, L=.45, ry=-.2, r=.02); a.use(book, .68, y, .3, open_=True, ry=.2); a.use(inkstand, -.7, y, .35, ry=.4); a.use(candle, .72, y, -.12)
+a.tube([(-.1, y + .02, .05), (-.04, y + .05, -.1), (.02, y + .02, .06)], .005, 'brass', 4); a.box(.4, .008, .035, .1, y + .014, .28, 'dark', ry=.4, c=.002); a.use(hourglass, -.68, y, .05, h=.16)
+a = A('table_round', **C); a.cyl(.55, .035, 0, .74, 0, 'mahog', seg=24, c=.012); a.lathe([(.04, .05), (.055, .2), (.035, .32), (.06, .5), (.04, .6), (.09, .72)], 10, mat='mahogd', smooth=60)
+for k in range(3): t = k * TAU / 3; a.tube([(0, .2, 0), (.18 * math.cos(t), .17, .18 * math.sin(t)), (.36 * math.cos(t), .025, .36 * math.sin(t))], [.04, .032, .024], 'mahogd', 6, res=3)
+a.use(jug, .2, .758, .1, mat='silver'); [a.lathe([(0, 0), (.02, 0), (.04, .045), (0, .03)], 10, .1 * math.cos(t) - .1, .758, .24 * math.sin(t), 'china') for t in (.5, 2, 3.6)]; a.use(plate, -.1, .758, -.02, r=.13, mat='china', food='bread')
+a = A('table_small', **C); a.box(.85, .035, .55, 0, .73, 0, 'oak', c=.01); a.box(.75, .09, .45, 0, .67, 0, 'oak'); [a.box(.05, .72, .05, x, .36, z, 'oak') for x in (-.36, .36) for z in (-.21, .21)]; a.use(candle, .28, .748, -.12); a.use(book, -.2, .748, .02, open_=True); a.use(mug, .2, .748, .12)
+a = A('table_bare', **C); a.box(1.5, .045, .8, 0, .73, 0, 'oak', c=.01); [a.box(.07, .72, .07, x, .36, z, 'dark') for x in (-.65, .65) for z in (-.3, .3)]; [a.box(.05, .05, .6, x, .2, 0, 'dark') for x in (-.65, .65)]; a.use(jug, .4, .753, 0); [a.use(mug, x, .753, z, ry=x) for x, z in ((-.3, .2), (0, -.22), (.6, .2))]; a.use(candle, 0, .753, .05, stick='iron'); a.use(trencher, -.45, .753, -.12, food='bread'); a.use(paper, .15, .753, .22, ry=.3)
+def chair(a, seat='bleather', arms=False, back='slat', w=.47):
+    d = .44; [leg(a, x, d / 2 - .03, .43, .024) for x in (-w / 2 + .035, w / 2 - .035)]
+    for s in (1, -1): a.tube([(s * (w / 2 - .03), 0, -d / 2 - .04), (s * (w / 2 - .03), .44, -d / 2 + .01), (s * (w / 2 - .025), .7, -d / 2 - .02), (s * (w / 2 - .03), .95, -d / 2 - .09)], .02, 'mahog', 6, res=2)
+    a.box(w, .06, d, 0, .43, 0, 'mahog', c=.012); a.box(w - .05, .05, d - .05, 0, .48, 0, seat, c=.022); a.box(w - .02, .1, .025, 0, .9, -d / 2 - .075, 'mahog', c=.01, rx=-.2); a.box(w - .05, .04, .02, 0, .66, -d / 2 - .02, 'mahog')
+    if back == 'slat': [a.box(.022, .24, .014, x, .77, -d / 2 - .045, 'mahog', rx=-.2) for x in (-.1, 0, .1)]
+    if back == 'pad': a.box(w - .08, .34, .06, 0, .74, -d / 2 - .02, seat, c=.028, rx=-.18)
+    if arms:
+        for s in (1, -1): a.tube([(s * (w / 2 - .02), .72, -d / 2 - .02), (s * (w / 2 + .02), .69, 0), (s * (w / 2 + .01), .66, d / 2 - .06), (s * (w / 2 - .02), .47, d / 2 - .04)], .018, 'mahog', 6, res=3)
+        [a.ball(.008, x * .035, .455, d / 2 + .002, 'brass', 5, 4) for x in range(-6, 7)]
+a = A('chair', **C); chair(a)
+a = A('chair_red', **C); chair(a, 'scarlet')
+a = A('armchair', **C); chair(a, 'bleather', True, 'pad', .56)
+a = A('windsor', **C); a.box(.44, .035, .42, 0, .44, 0, 'elm', c=.016); [a.rod((x * .16, .44, z * .15), (x * .22, 0, z * .2), .015, mat='elm') for x in (1, -1) for z in (1, -1)]; [a.rod((x * .035, .45, -.17), (x * .042, .92, -.23), .007, mat='elm', seg=4) for x in range(-4, 5)]; a.tube([(-.2, .45, -.15), (-.19, .8, -.21), (-.1, .95, -.235), (.1, .95, -.235), (.19, .8, -.21), (.2, .45, -.15)], .013, 'elm', 6, res=3)
+a = A('stool', **C); a.cyl(.17, .035, 0, .44, 0, 'oak', seg=12, c=.01); [a.rod((.1 * math.cos(t), .43, .1 * math.sin(t)), (.17 * math.cos(t), 0, .17 * math.sin(t)), .016, mat='oak') for t in (0, 2.1, 4.2)]
+a = A('desk', **C)  # bureau with an open flap
+a.box(1.05, .74, .5, 0, .4, 0, 'mahog', c=.012); [a.box(.98, .19, .015, 0, .17 + k * .22, .255, 'mahogd', c=.005) for k in range(3)]; [a.torus(.03, .005, x, .17 + k * .22, .27, 'brass', 8, 4, axis='z') for k in range(3) for x in (-.28, .28)]; [a.box(.1, .05, .1, x, .025, z, 'mahogd') for x in (-.44, .44) for z in (-.18, .18)]
+a.box(1.05, .4, .24, 0, .97, -.13, 'mahog', c=.012); a.box(.98, .02, .36, 0, .775, .42, 'mahogd', c=.004); [a.box(.012, .3, .02, -.42 + k * .14, .95, 0, 'mahogd', c=0) for k in range(7)]; a.box(.96, .012, .02, 0, .95, 0, 'mahogd', c=0); [a.box(.1, .12, .01, -.35 + k * .14, .87 + .14 * (k % 2), -.002, 'paper', c=0) for k in range(6)]
+a.use(paper, -.1, .786, .42, ry=.1); a.use(paper, .2, .786, .44, ry=-.3, w=.16); a.use(inkstand, .33, .786, .33); a.use(books, 0, 1.17, -.14, L=.7); a.use(candle, .42, 1.17, -.12)
+a = A('desk_writing', **C); a.box(1.35, .035, .75, 0, .75, 0, 'mahog', c=.01); a.box(1.2, .006, .6, 0, .77, 0, 'greenc', c=0)
+for s in (1, -1): a.box(.38, .7, .68, s * .45, .38, 0, 'mahog'); [a.box(.32, .18, .012, s * .45, .16 + k * .21, z, 'mahogd', c=.004) for k in range(3) for z in (.345, -.345)]; [a.torus(.025, .005, s * .45, .16 + k * .21, .36, 'brass', 8, 4, axis='z') for k in range(3)]
+a.use(paper, 0, .775, .1, ry=pi + .1); a.use(paper, -.3, .775, .05, ry=pi - .2); a.use(paper, -.28, .778, .07, ry=pi + .3, w=.15); a.use(inkstand, .1, .775, -.2); a.use(candle, -.5, .775, -.2, stick='silver'); a.use(book, .45, .775, 0, ry=.2); a.use(book, .46, .81, .01, ry=.5, mat='navy', w=.13); a.use(chart, .35, .776, .12, s=.45, ry=.5); a.cyl(.03, .3, -.45, .8, .12, 'brass', axis='x', seg=8, ry=.3)
+a = A('sideboard', **C); a.box(1.9, .04, .6, 0, .9, 0, 'mahog', c=.012); a.box(1.84, .26, .55, 0, .75, 0, 'mahog'); [a.box(.5, .2, .012, x, .75, .28, 'mahogd', c=.005) for x in (-.6, 0, .6)]; [a.ball(.018, x, .75, .295, 'brass', 7, 5) for x in (-.6, 0, .6)]; [leg(a, x, z, .64, .034) for x in (-.86, -.3, .3, .86) for z in (-.22, .22)]; a.box(1.84, .2, .02, 0, 1.01, -.28, 'mahog', c=.008)
+y = .92; [a.use(decanter, -.7 + i * .16, y, -.05) for i in range(3)]; [a.use(wglass, -.2 + (i % 4) * .08, y, -.08 + (i // 4) * .1) for i in range(8)]; a.lathe([(0, 0), (.1, 0), (.09, .02), (.13, .1), (.12, .16), (.05, .19), (.02, .22), (0, .22)], 14, .32, y, 0, 'silver'); a.use(plate, .68, y, 0, r=.16, mat='silver', food=None); heap(a, 'fruit', .1, 9, y + .02, .038) if False else None; a.blob(.1, .68, y + .06, 0, 'meat', (1.3, .8, .9), .1)
+a = A('wine_cooler', **C); a.lathe([(.18, .3), (.26, .34), (.3, .55), (.31, .58), (.28, .58), (.22, .36), (0, .36)], 8, mat='mahog', smooth=20); [a.torus(r, .01, 0, y, 0, 'brass', 8, 4) for r, y in ((.262, .35), (.3, .55))]; [leg(a, .17 * math.cos(t), .17 * math.sin(t), .32, .028) for t in (.8, 2.36, 3.93, 5.5)]; [a.use(bottle, .13 * math.cos(t), .4, .13 * math.sin(t), rx=.15 * math.sin(t), rz=-.15 * math.cos(t)) for t in (0, 1.25, 2.5, 3.75, 5)]
+a = A('settee', **C); a.box(2.1, .28, .65, 0, .24, 0, 'mahog', c=.01); [a.box(.5, .2, .01, x, .24, .33, 'mahogd', c=.004) for x in (-.75, -.25, .25, .75)]; [a.box(1.02, .13, .62, x, .44, .01, 'bluec', c=.045) for x in (-.52, .52)]; a.box(2.08, .42, .13, 0, .7, -.28, 'bluec', c=.05, rx=-.12); [a.cyl(.09, .6, s * 1.02, .57, 0, 'bluec', axis='z', seg=10, c=.02) for s in (1, -1)]; [a.box(.36, .32, .1, x, .64, -.12, m, c=.045, rx=-.35, ry=r) for x, m, r in ((-.7, 'scarlet', .2), (.72, 'cream', -.2))]
+a = A('locker_seat', **C); a.box(1.8, .4, .5, 0, .2, 0, 'cream'); [a.box(.5, .28, .012, x, .2, .255, 'white', c=.006) for x in (-.6, 0, .6)]; a.box(1.78, .09, .5, 0, .45, 0, 'scarlet', c=.035)
+a = A('globe', **C); a.ball(.21, 0, .82, 0, 'stonew', 16, 10); a.torus(.25, .014, 0, .82, 0, 'mahog', 20, 5); a.torus(.235, .007, 0, .82, 0, 'brass', 20, 4, axis='z', rx=.4)
+for t in (0, 2.09, 4.19): a.tube([(.24 * math.cos(t), .81, .24 * math.sin(t)), (.2 * math.cos(t), .5, .2 * math.sin(t)), (.24 * math.cos(t), .02, .24 * math.sin(t))], .015, 'mahog', 6, res=3)
+for x, y, z, sx, sy in ((.12, .9, .13, .07, .06), (-.05, .92, .16, .05, .04), (.1, .76, .16, .05, .07), (-.14, .8, .12, .06, .06), (-.1, .9, -.15, .07, .05)): a.blob(.8, x, y, z, 'cabbage', (sx, sy, sx), .3, sub=1)
+a = A('bookcase', solid=True, clear=True); a.box(1.0, .06, .32, 0, .05, 0, 'mahog'); a.box(1.0, .05, .32, 0, 1.55, 0, 'mahog', c=.012); [a.box(.035, 1.5, .3, x, .8, 0, 'mahog') for x in (-.48, .48)]; a.box(.98, 1.5, .02, 0, .8, -.14, 'mahogd')
+for i, y in enumerate((.08, .45, .82, 1.19)): a.box(.95, .025, .28, 0, y, 0, 'mahog', c=.003); a.use(books, -.05 if i % 2 else .03, y + .013, .02, L=.82); a.box(.95, .015, .015, 0, y + .1, .14, 'brass', c=0)
+a = A('washstand', **C); a.box(.5, .03, .42, 0, .8, 0, 'mahog'); a.box(.5, .18, .4, 0, .4, 0, 'mahog'); [a.box(.035, .8, .035, x, .4, z, 'mahog') for x in (-.23, .23) for z in (-.18, .18)]; a.use(bowl, 0, .812, 0, r=.17, h=.09); a.cyl(.13, .01, 0, .86, 0, 'water', seg=12); a.use(jug, .02, .49, 0, r=.09, h=.24, mat='china'); a.box(.14, .3, .012, -.265, .66, .02, 'linen', ry=pi / 2)
+a = A('commode', **C); a.box(.5, .46, .46, 0, .24, 0, 'mahog'); a.box(.52, .03, .48, 0, .48, 0, 'mahogd'); a.box(.4, .3, .012, 0, .24, .235, 'mahogd', c=.005)
+a = A('cot', HANG, clear=True)  # an officer's hanging cot
+for z in (-.36, .36): a.box(1.85, .34, .025, 0, -.95, z, 'canvas', c=.01)
+for x in (-.93, .93): a.box(.025, .34, .72, x, -.95, 0, 'canvas', c=.01)
+a.box(1.86, .04, .74, 0, -1.1, 0, 'canvasd'); a.box(1.76, .12, .64, 0, -.93, 0, 'linen', c=.04); a.box(1.2, .05, .67, .25, -.86, 0, 'wool', c=.02); a.use(pillow, -.68, -.88, 0, w=.32, d=.55)
+for x in (-.93, .93): [a.rod((x, -.78, z * .36), (x, -.05, z * .06), .006, mat='rope', seg=3, caps=False) for z in (-1, -.33, .33, 1)]; a.torus(.035, .007, x, -.03, 0, 'iron', 8, 3, axis='z')
+a = A('cot_nelson', HANG, clear=True)  # with embroidered hangings, as Nelson's cot had
+a.box(1.9, .36, .78, 0, -.95, 0, 'canvas', c=.02); a.box(1.8, .12, .68, 0, -.79, 0, 'linen', c=.04); a.box(1.15, .05, .72, .3, -.73, 0, 'bluec', c=.02); a.use(pillow, -.7, -.74, 0, w=.34, d=.58)
+for s in (1, -1): a.grid(20, 5, lambda i, j, s=s: ((i / 19 - .5) * 1.94, -.15 - j * .19 + .0, s * (.12 + .078 * j + .014 * math.sin(i * 2.1) * (j / 4))), 'linen', flip=s > 0) if False else None
+for s in (1, -1):
+    for x0 in (-.97, .55): a.grid(8, 5, lambda i, j: (x0 + i * .06, -.04 - j * .2, s * (.08 + .085 * j + .018 * math.sin(i * 2.4))), 'linen', flip=s < 0); a.grid(8, 5, lambda i, j: (x0 + i * .06, -.04 - j * .2, s * (.079 + .085 * j + .018 * math.sin(i * 2.4))), 'linen', flip=s > 0)
+a.box(2.0, .05, .16, 0, -.03, 0, 'mahog'); [a.rod((x, -.78, z * .38), (x, -.05, z * .05), .007, mat='rope', seg=3) for x in (-.95, .95) for z in (-1, 1)]
+a = A('coat_admiral', FREE, **D); coat(a, 'navy', 'gold'); [a.ball(.03, -.08, -.2 - i * .07, .085, 'silver' if i else 'gold', 7, 4, s=(1, 1, .3)) for i in range(4)]
+a = A('coat_officer', FREE, **D); coat(a, 'navy', 'cream')
+a = A('coat_marine', FREE, **D); coat(a, 'scarlet', 'cream')
+a = A('coat_pegs', FREE, **D); a.box(1.2, .08, .025, 0, .02, -.05, 'dark'); [a.rod((x, .02, -.04), (x, .05, .04), .01, mat='dark') for x in (-.45, -.1, .25, .5)]; a.use(coat, -.45, .02, .01, mat='navy', trim='cream', L=.8); a.use(hat, -.1, -.02, .06, kind='bicorne', s=.8); a.use(coat, .27, .02, .01, mat='wool', trim=None, L=.7)
+a = A('sword_rack', FREE, **D); a.box(.9, .07, .03, 0, 0, 0, 'mahog'); a.box(.9, .07, .03, 0, -.35, 0, 'mahog'); [a.tube([(-.42, y, .04), (0, y - .035, .05), (.45, y + .02, .04)], .015, 'bleather', 5, res=3) for y in (.0, -.12, -.35)]; [a.torus(.04, .007, -.46, y - .01, .04, 'gold', 8, 4, axis='z') for y in (0, -.12, -.35)]
+a = A('mirror', FREE, **D); a.box(.5, .7, .03, 0, 0, 0, 'gold', c=.01); a.box(.42, .62, .008, 0, 0, .015, 'mirror', c=0); a.ball(.06, 0, .38, 0, 'gold', 8, 5, s=(1.4, .8, .4))
+def frame(a, w, h): a.box(w, h, .03, 0, 0, 0, 'gold', c=.012); a.box(w - .1, h - .1, .012, 0, 0, .012, 'ink', c=0)
+a = A('painting_sea', FREE, **D); frame(a, .95, .65); a.box(.85, .27, .003, 0, .14, .0195, 'delft', c=0, tone=1.8); a.box(.85, .28, .003, 0, -.135, .0195, 'green', c=0); [a.extrude([(0, 0), (.2, 0), (.16, .04), (.02, .04)], .003, x, y, .022, 'dark', c=0) or a.extrude([(.03, .05), (.09, .05), (.08, .2), (.04, .2)], .003, x, y, .022, 'canvas', c=0) or a.extrude([(.11, .05), (.16, .05), (.15, .18), (.12, .18)], .003, x, y, .022, 'canvas', c=0) for x, y in ((-.3, -.06), (.08, -.12))]
+a = A('painting_lady', FREE, **D); frame(a, .5, .62); a.box(.4, .52, .003, 0, 0, .0195, 'soil', c=0); a.ball(.1, 0, -.17, .02, 'linen', 10, 5, s=(1.2, 1, .06)); a.ball(.055, 0, .02, .024, 'skin', 10, 6, s=(.85, 1.1, .08)); a.ball(.075, 0, .045, .02, 'hair', 10, 6, s=(1, 1, .05))
+a = A('barometer', FREE, **D); a.box(.09, .85, .035, 0, 0, 0, 'mahog', c=.012); a.cyl(.09, .04, 0, -.3, .005, 'mahog', axis='z', seg=16); a.cyl(.07, .01, 0, -.3, .028, 'paper', axis='z', seg=16); a.torus(.072, .007, 0, -.3, .03, 'brass', 16, 4, axis='z'); a.box(.003, .1, .003, 0, -.29, .036, 'ink', c=0, rz=.5); a.box(.05, .3, .006, 0, .22, .019, 'silver', c=0)
+a = A('clock_bracket', FREE, **D); a.box(.3, .4, .17, 0, .2, 0, 'mahogd', c=.02); a.cyl(.1, .012, 0, .25, .085, 'china', axis='z', seg=18); a.torus(.1, .008, 0, .25, .09, 'brass', 18, 4, axis='z'); a.box(.004, .07, .003, 0, .28, .094, 'ink', c=0); a.box(.05, .004, .003, .02, .25, .094, 'ink', c=0); a.torus(.05, .007, 0, .4, 0, 'brass', 10, 4, axis='z', arc=pi)
+a = A('sextant_table', **C); a.box(.7, .035, .5, 0, .74, 0, 'mahog', c=.01); [leg(a, x, z, .73, .026) for x in (-.29, .29) for z in (-.19, .19)]; a.box(.36, .05, .32, .1, .78, 0, 'mahogd'); a.torus(.13, .01, .1, .82, .06, 'brass', 14, 4, arc=pi); [a.rod((.1, .82, .06), (.1 + .13 * math.cos(t), .82, .06 - .13 * math.sin(t)), .006, mat='brass', seg=4) for t in (.4, 1.57, 2.7)]; a.cyl(.03, .36, -.2, .79, -.05, 'brass', axis='z', seg=10, ry=.4); a.cyl(.036, .2, -.17, .79, -.13, 'bleather', axis='z', seg=10, ry=.4)
+a = A('chronometer', **C); a.box(.6, .45, .4, 0, .23, 0, 'mahog'); a.box(.22, .14, .22, -.12, .52, 0, 'mahogd'); a.box(.22, .12, .015, -.12, .64, -.1, 'mahogd', rx=.2); a.cyl(.08, .02, -.12, .595, 0, 'brass', seg=16); a.cyl(.07, .006, -.12, .608, 0, 'china', seg=16); a.box(.2, .03, .27, .16, .47, 0, 'leather'); a.use(book, .16, .485, 0, mat='navy')
+a = A('carpet', clear=True); a.box(3.4, .012, 2.4, 0, .008, 0, 'carpet', c=0); a.box(3.0, .003, 2.0, 0, .0155, 0, 'carpetb', c=0); a.box(2.7, .003, 1.7, 0, .0175, 0, 'carpet', c=0); a.cyl(.5, .003, 0, .0195, 0, 'carpetb', seg=20); a.cyl(.34, .003, 0, .021, 0, 'ochre', seg=12); [a.cyl(.13, .003, x, .02, z, 'ochre', seg=8) for x in (-1.1, 1.1) for z in (-.6, .6)]
+a = A('floorcloth', aod=.01, clear=True)  # painted canvas, chequered, under the cabin furniture
+[a.box(.6, .006, .6, -1.2 + i * .6, .004, -1.2 + j * .6, 'floorw' if (i + j) % 2 else 'floorb', c=0, tone=1) for i in range(5) for j in range(5)]
+a = A('shelf_officer', FREE, **D); a.box(.9, .025, .2, 0, 0, 0, 'mahog'); a.box(.9, .05, .012, 0, .035, .1, 'mahog'); [a.extrude([(0, 0), (.16, 0), (0, -.16)], .02, x, -.012, -.09, 'mahog', ry=-pi / 2) for x in (-.35, .35)]; a.use(books, -.15, .013, 0, L=.5); a.use(hourglass, .2, .013, 0, h=.15); a.use(mug, .34, .013, 0, mat='silver')
+a = A('dog_bed'); a.lathe([(.36, 0), (.42, .06), (.38, .12), (.32, .05), (0, .05)], 14, mat='wool', smooth=60)
+a = A('flag_locker', solid=True)  # signal flags in their pigeon-holes
+a.box(2.4, .05, .5, 0, .03, 0, 'slate'); a.box(2.44, .05, .54, 0, 1.0, 0, 'slate'); a.box(2.4, .95, .03, 0, .5, -.24, 'slate'); [a.box(.03, .95, .5, -1.2 + i * .3, .5, 0, 'slate') for i in range(9)]; [a.box(2.4, .03, .5, 0, .34 + k * .33, 0, 'slate') for k in range(2)]
+for i in range(8):
+    for j in range(3): m = ('red', 'linen', 'blue', 'ochre')[(i * 3 + j * 5) % 4]; m2 = ('linen', 'blue', 'ochre', 'red')[(i + j * 2) % 4]; a.cyl(.085, .4, -1.05 + i * .3, .16 + j * .33, .02, m if m != 'linen' else 'linen', axis='z', seg=9); a.cyl(.055, .41, -1.05 + i * .3, .16 + j * .33, .022, m2, axis='z', seg=8)

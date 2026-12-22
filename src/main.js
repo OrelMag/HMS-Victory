@@ -24,10 +24,10 @@ function start() {
   const renderer = new THREE.WebGLRenderer({ antialias: quality !== 'low', preserveDrawingBuffer: params.has('shot') });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, quality === 'high' ? 2 : quality === 'medium' ? 1.5 : 1));
   renderer.setSize(window.innerWidth, window.innerHeight);
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.toneMappingExposure = 0.55;
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
   document.getElementById('app').appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
@@ -57,7 +57,7 @@ function start() {
   const rooms = new Rooms(ship.body, document.body, showRoom);
   ship.clearables.push(rooms);
   rooms.setCleared(ship.isCleared);
-  const cut = new Cutaway(ship, sunLight);
+  const cut = new Cutaway(ship, sunLight, rooms);
 
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
@@ -122,6 +122,7 @@ function start() {
     env.setTime(name, sea);
     ship.wake.uniforms.uLight.value = env.light * (env.night > 0.9 ? 0.45 : 1);
     ship.effects.light = env.light;
+    ship.night = env.night;
     sea.uniforms.uLight.value = env.light;
     ui?.setTime(name);
     if (post) tuneBloom();
@@ -172,6 +173,7 @@ function start() {
       if (rt.samples !== samples) { rt.samples = samples; rt.dispose(); }
     }
     renderer.shadowMap.enabled = q !== 'low';
+    ship.stock.setSparse(q === 'low');
     const ms = q === 'high' ? 4096 : 2048;
     if (env.sun.shadow.mapSize.x !== ms) {
       env.sun.shadow.mapSize.set(ms, ms);
@@ -206,7 +208,7 @@ function start() {
     const dt = Math.min(clock.getDelta(), 0.05);
     t = fixedT ?? t + dt;
     ship.update(t, fixedT != null ? 1 / 30 : dt);
-    cut.update();
+    cut.update(iso.active ? iso.camera : camera);
     sea.update(t, ship.distance);
 
     if (camTween) {

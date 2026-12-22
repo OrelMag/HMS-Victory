@@ -1,7 +1,7 @@
 """Modelling core: an Asset collects parts (chamfered boxes, turned work, lofts, cut-outs, sculpted
 blobs), becomes a Blender object, gets its ambient occlusion baked by Cycles, and is exported.
 Everything is authored in the page's axes (y up); Blender objects are turned to z up."""
-import bpy, bmesh, math, random, struct, json, os
+import bpy, bmesh, math, random, struct, json, os, hashlib
 import numpy as np
 from mathutils import Matrix, Vector, noise
 from .mats import MATS, srgb, linear, TINT, GLOW
@@ -238,7 +238,18 @@ class Asset:
         for j in range(len(rings) - 1):
             for i in range(n if closed else n - 1): a, b = j * n + i, j * n + (i + 1) % n; fs.append([a, b, b + n, a + n])
         if caps and closed: fs += [list(range(n))[::-1], [(len(rings) - 1) * n + i for i in range(n)]]
+        if closed:  # turn the skin right side out whichever way the rings were given
+            q = np.array(vs, float); q = q - q.mean(0); vol = sum(float(np.dot(q[f[0]], np.cross(q[f[i]], q[f[i + 1]]))) for f in fs for i in range(1, len(f) - 1))
+            if vol < 0: fs = [f[::-1] for f in fs]
         return self.part(vs, fs, mat, smooth=smooth, uv=uv, **k)
+    def fuse(self, fn, mat, voxel=.03, ratio=.35, relax=4, m=None, **k):
+        """Sculpt: parts drawn by fn are welded into one skin (voxel remesh), relaxed and thinned out."""
+        t = Asset('fuse'); ASSETS.pop(); t.r = self.r; fn(t)
+        me = bpy.data.meshes.new('fuse'); me.from_pydata([tuple(p) for p in t.P], [], t.F); ob = bpy.data.objects.new('fuse', me); bpy.context.scene.collection.objects.link(ob)
+        r = ob.modifiers.new('r', 'REMESH'); r.mode = 'VOXEL'; r.voxel_size = voxel
+        if relax: s = ob.modifiers.new('s', 'SMOOTH'); s.iterations = relax; s.factor = .5
+        d = ob.modifiers.new('d', 'DECIMATE'); d.ratio = ratio
+        return self.mesh(ob, mat, m, smooth=70, **k)
     def grid(self, nu, nv, fn, mat='canvas', uv=None, flip=False, smooth=60, **k):
         vs = [tuple(fn(i, j)) for j in range(nv) for i in range(nu)]
         fs = [[j * nu + i, j * nu + i + 1, (j + 1) * nu + i + 1, (j + 1) * nu + i] for j in range(nv - 1) for i in range(nu - 1)]
@@ -309,38 +320,53 @@ def reset():
     s = bpy.context.scene; s.render.engine = 'CYCLES'; s.cycles.samples = 48; s.cycles.device = 'CPU'
     s.world = bpy.data.worlds.new('w'); s.world.light_settings.distance = .9
 
+CACHE = os.path.join(os.path.dirname(__file__), '..', '.cache')
+def show(a):
+    """Put the baked shading on the Blender object's vertices."""
+    pv = np.zeros((len(a.P), 2))
+    for v, x in zip([v for f in a.F for v in f], a.aov): pv[v] += (x, 1)
+    c4 = np.ones((len(a.P), 4), np.float32); c4[:, :3] = (pv[:, 0] / np.maximum(pv[:, 1], 1))[:, None] * np.array(a.Cv)[:, :3]; a.ob.data.color_attributes['AO'].data.foreach_set('color', c4.reshape(-1))
 def bake(assets, samples=48):
     """Ambient occlusion into the AO colour attribute, one asset at a time, on a deck if it stands on one."""
-    s = bpy.context.scene; s.cycles.samples = samples
+    os.makedirs(CACHE, exist_ok=True); s = bpy.context.scene; s.cycles.samples = samples
     me = bpy.data.meshes.new('deck'); me.from_pydata([(-60, -60, 0), (60, -60, 0), (60, 60, 0), (-60, 60, 0)], [], [[0, 1, 2, 3]])
     g = bpy.data.objects.new('deck', me); s.collection.objects.link(g)
-    for a in assets: a.ob.hide_render = True
+    for o in s.objects: o.hide_render = True  # every other model too, not only this batch
     for a in assets:
         if not a.ao: a.aov = None; continue
+        # Unchanged models keep their baked result (blender/.cache, keyed by shape and settings).
+        key = hashlib.sha1(repr((4, samples, a.kind, a.meta.get('aod', .9), np.round(np.array(a.P), 5).tobytes(), a.F, np.round(np.array([n for f in a.N for n in f]), 3).tobytes())).encode()).hexdigest()
+        cp = os.path.join(CACHE, key + '.npy'); a.key = cp
+        if os.path.exists(cp): a.aov = np.load(cp); show(a); continue
         o = a.ob; o.hide_render = False; g.hide_render = a.kind != GROUND; s.world.light_settings.distance = a.meta.get('aod', .9)
         g.location.z = min(p[1] for p in a.P) - .002
         # Corners often sit inside a neighbouring part, so each is sampled a little way in from the edge:
         # tiny triangles floating on the surface carry the bake.
-        P = np.array(a.P); vs = []; fs = []; W = []
+        P = np.array(a.P); vs = []; fs = []; W = []; cnt = []
         for f, nn in zip(a.F, a.N):
             q = P[f]; c = q.mean(0); fn = newell(q); ar = np.linalg.norm(sum(np.cross(q[i] - q[0], q[i + 1] - q[0]) for i in range(1, len(q) - 1))) / 2
             for p, n in zip(q, nn):
-                d = c - p; l = np.linalg.norm(d); p2 = p + d * min(.3, .15 / max(l, 1e-6)) + fn * .0015
-                n = fn; u = np.cross(n, (0, 1, 0) if abs(n[1]) < .8 else (1, 0, 0)); u /= max(np.linalg.norm(u), 1e-9); v = np.cross(n, u); k = len(vs)
-                for w in (u, -.5 * u + .87 * v, -.5 * u - .87 * v): r = p2 + w * .0004; vs.append((r[0], -r[2], r[1]))
-                fs.append((k, k + 1, k + 2)); W.append(ar + 1e-7)
+                d = c - p; l = np.linalg.norm(d); W.append(ar + 1e-7)
+                n = fn; u = np.cross(n, (0, 1, 0) if abs(n[1]) < .8 else (1, 0, 0)); u /= max(np.linalg.norm(u), 1e-9); v = np.cross(n, u)
+                pulls = ((.12, .05), (.3, .13), (.5, .4)) if ar > .012 else ((.3, .15),)
+                for pf, cap in pulls:
+                    p2 = p + d * min(pf, cap / max(l, 1e-6)) + fn * .0015; k = len(vs)
+                    for w in (u, -.5 * u + .87 * v, -.5 * u - .87 * v): r = p2 + w * .0004; vs.append((r[0], -r[2], r[1]))
+                    fs.append((k, k + 1, k + 2))
+                cnt.append(len(pulls))
         me = bpy.data.meshes.new('smp'); me.from_pydata(vs, [], fs); ca = me.color_attributes.new('AO', 'FLOAT_COLOR', 'POINT'); so = bpy.data.objects.new('smp', me); s.collection.objects.link(so)
         bpy.ops.object.select_all(action='DESELECT'); so.select_set(True); bpy.context.view_layer.objects.active = so; me.color_attributes.active_color = ca
         bpy.ops.object.bake(type='AO', target='VERTEX_COLORS'); o.hide_render = True
-        r = np.ones(len(vs) * 4, np.float32); me.color_attributes['AO'].data.foreach_get('color', r); r = r.reshape(-1, 3, 4)[:, :, 0].mean(1); bpy.data.objects.remove(so, do_unlink=True)
+        r = np.ones(len(vs) * 4, np.float32); me.color_attributes['AO'].data.foreach_get('color', r); t = r.reshape(-1, 3, 4)[:, :, 0].mean(1); r = []; i = 0
+        for c in cnt:  # samples buried under another part (a strap, a hinge) do not count
+            q = t[i:i + c]; i += c; ok = q[q > .04]; r.append(ok.mean() if len(ok) else q.mean())
+        bpy.data.objects.remove(so, do_unlink=True)
         acc = {}; keys = []; i = 0
         for f, nn in zip(a.F, a.N):
             for v, n in zip(f, nn):
                 k = (tuple(np.round(P[v], 4)), tuple(np.round(n, 1) + 0.)); keys.append(k); t = acc.setdefault(k, [0, 0]); t[0] += r[i] * W[i]; t[1] += W[i]; i += 1
-        a.aov = np.array([acc[k][0] / acc[k][1] for k in keys]).clip(0, 1); pv = np.zeros((len(P), 2))
-        for v, x in zip([v for f in a.F for v in f], a.aov): pv[v] += (x, 1)
-        c4 = np.ones((len(P), 4), np.float32); c4[:, :3] = (pv[:, 0] / np.maximum(pv[:, 1], 1))[:, None]; o.data.color_attributes['AO'].data.foreach_set('color', c4.reshape(-1))
-    for a in assets: a.ob.hide_render = False
+        a.aov = np.array([acc[k][0] / acc[k][1] for k in keys]).clip(0, 1); np.save(cp, a.aov); show(a)
+    for o in s.objects: o.hide_render = False
     bpy.data.objects.remove(g, do_unlink=True)
 
 def pack(a):
@@ -371,8 +397,12 @@ def pack(a):
     order = np.full(len(un), -1, np.int64); fi = np.unique(ix.reshape(-1), return_index=True); so = fi[0][np.argsort(fi[1])]; order[so] = np.arange(len(so)); un = un[so]; ix = order[ix].reshape(-1)
     big = len(un) > 65535
     head = dict(n=a.name, v=len(un), i=len(ix), lo=[round(float(x), 5) for x in lo], sc=[round(float(x), 6) for x in sc], ul=[round(float(x), 5) for x in ul], us=[round(float(x), 6) for x in us], b=big, hang=a.kind == HANG, **{k: v for k, v in a.meta.items() if k != 'aod'})
-    # one plane per component: long runs of similar bytes gzip well
-    return head, un.T.tobytes() + ix.astype('<u4' if big else '<u2').tobytes()
+    # Compact form: differences between neighbouring vertices, low and high bytes in separate planes,
+    # and indices counted back from the newest vertex. gzip then shrinks it about threefold (see read() in src/models.js).
+    q = un[:, :10].copy().view('<u2'); dq = np.diff(q.astype(np.int64), axis=0, prepend=0).astype('<u2'); d8 = np.diff(un[:, 10:20].astype(np.int64), axis=0, prepend=0).astype('u1')
+    hi_ = np.maximum.accumulate(np.concatenate([[-1], ix]))[:-1] + 1; back = (hi_ - ix).astype('<u4')
+    planes = [((dq[:, k] >> s) & 255).astype('u1').tobytes() for k in range(5) for s in (0, 8)] + [d8[:, k].tobytes() for k in range(10)] + [((back >> s) & 255).astype('u1').tobytes() for s in ((0, 8, 16) if big else (0, 8))]
+    return head, b''.join(planes)
 
 def export(assets, path):
     heads, blobs, off = [], [], 0

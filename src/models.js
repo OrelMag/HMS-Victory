@@ -16,14 +16,22 @@ function read(buf) {
   const jl = new DataView(buf).getUint32(4, true);
   const heads = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, jl)));
   for (const h of heads) {
-    const n = h.v, src = new Uint8Array(buf, 8 + jl + h.o, n * 20);
-    // The bytes are stored plane by plane (they compress better that way): see pack() in core.py.
+    const n = h.v, wide = h.b ? 3 : 2, src = new Uint8Array(buf, 8 + jl + h.o, n * 20 + h.i * wide);
+    // Stored as differences, plane by plane, because that compresses well: see pack() in blender/lib/core.py.
     const pos = new Float32Array(n * 3), uv = new Float32Array(n * 2), nor = new Int8Array(n * 4), col = new Uint16Array(n * 4), srf = new Uint8Array(n * 4);
-    for (let k = 0; k < 3; k++) for (let i = 0, a = 2 * k * n, b = a + n; i < n; i++) pos[i * 3 + k] = h.lo[k] + (src[a + i] | (src[b + i] << 8)) / 65535 * h.sc[k];
-    for (let k = 0; k < 2; k++) for (let i = 0, a = (6 + 2 * k) * n, b = a + n; i < n; i++) uv[i * 2 + k] = h.ul[k] + (src[a + i] | (src[b + i] << 8)) / 65535 * h.us[k];
-    for (let k = 0; k < 3; k++) for (let i = 0, a = (10 + k) * n; i < n; i++) nor[i * 4 + k] = (src[a + i] << 24) >> 24;
-    for (let k = 0; k < 3; k++) for (let i = 0, a = (13 + k) * n; i < n; i++) col[i * 4 + k] = LIN[src[a + i]];
-    for (let k = 0; k < 4; k++) for (let i = 0, a = (16 + k) * n; i < n; i++) srf[i * 4 + k] = src[a + i];
+    const wide16 = (k, out, stride, at, lo, size) => {
+      for (let i = 0, v = 0, a = 2 * k * n, b = a + n; i < n; i++) { v = (v + (src[a + i] | (src[b + i] << 8))) & 65535; out[i * stride + at] = lo + v / 65535 * size; }
+    };
+    const bytes = (k, set) => { for (let i = 0, v = 0, a = (10 + k) * n; i < n; i++) { v = (v + src[a + i]) & 255; set(i, v); } };
+    for (let k = 0; k < 3; k++) wide16(k, pos, 3, k, h.lo[k], h.sc[k]);
+    for (let k = 0; k < 2; k++) wide16(3 + k, uv, 2, k, h.ul[k], h.us[k]);
+    for (let k = 0; k < 3; k++) { bytes(k, (i, v) => { nor[i * 4 + k] = (v << 24) >> 24; }); bytes(3 + k, (i, v) => { col[i * 4 + k] = LIN[v]; }); }
+    for (let k = 0; k < 4; k++) bytes(6 + k, (i, v) => { srf[i * 4 + k] = v; });
+    const idx = h.b ? new Uint32Array(h.i) : new Uint16Array(h.i);
+    for (let i = 0, next = 0, a = n * 20; i < h.i; i++) {
+      const v = next - (src[a + i] | (src[a + h.i + i] << 8) | (h.b ? src[a + 2 * h.i + i] << 16 : 0));
+      idx[i] = v; if (v === next) next++;
+    }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     g.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true));
@@ -31,8 +39,7 @@ function read(buf) {
     g.setAttribute('color', new THREE.BufferAttribute(col, 4, true));
     for (let i = 3; i < col.length; i += 4) col[i] = 65535;
     g.setAttribute('surf', new THREE.BufferAttribute(srf, 4, true));
-    const io = 8 + jl + h.o + n * 20, il = h.i * (h.b ? 4 : 2), ib = buf.slice(io, io + il);
-    g.setIndex(new THREE.BufferAttribute(h.b ? new Uint32Array(ib) : new Uint16Array(ib), 1));
+    g.setIndex(new THREE.BufferAttribute(idx, 1));
     g.computeBoundingBox(); g.computeBoundingSphere();
     g.name = h.n;
     store.set(h.n, { geo: g, meta: h });
@@ -89,12 +96,14 @@ function detailTexture() {
 export const life = { uSway: { value: new THREE.Vector2() }, uTime: { value: 0 } };
 const VARIANTS = {}; let detail = null;
 
-// The shared material. hang: swings with the roll of the ship; alive: breathes and shifts its weight.
+// The shared material. hang: swings with the roll of the ship; alive: breathes and shifts its weight;
+// figure: an articulated person.
 export function surface(kind = 'still') {
   if (VARIANTS[kind]) return VARIANTS[kind];
   detail ||= { value: detailTexture() };
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 1, emissive: '#ffffff', emissiveIntensity: 0.9 });
   mat.name = `surface-${kind}`;
+  mat.userData.people = kind === 'alive' || kind === 'figure';
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uDetail = detail; sh.uniforms.uSway = life.uSway; sh.uniforms.uTime = life.uTime;
     sh.vertexShader = sh.vertexShader
@@ -126,7 +135,7 @@ transformed.y += sin(uTime * 1.7 + ph) * 0.003 * smoothstep(0.7, 1.3, transforme
   mat.customProgramCacheKey = () => `surface-${kind}`;
   return (VARIANTS[kind] = mat);
 }
-export const surfaces = () => ['still', 'hang', 'alive'].map(surface);
+export const surfaces = () => ['still', 'hang', 'alive', 'figure'].map(surface);
 
 // Copies of one model. matrices: THREE.Matrix4[]; colors: THREE.Color[] for the parts that take a tint.
 export function copies(name, matrices, { material, colors, shadow = true, cull = true } = {}) {

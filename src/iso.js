@@ -9,7 +9,7 @@ const ELEV = THREE.MathUtils.degToRad(40);
 export class IsoMode {
   constructor({ ship, cut, rooms, renderer, ui }) {
     this.ship = ship; this.cut = cut; this.rooms = rooms; this.renderer = renderer; this.ui = ui;
-    this.sailor = new Sailor(ship.body);
+    this.sailor = new Sailor(ship.body, ship.walkMap);
     this.camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 2000);
     this.zoom = 9;
     this.theta = THREE.MathUtils.degToRad(135); // camera over the starboard quarter

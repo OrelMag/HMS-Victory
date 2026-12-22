@@ -7,6 +7,9 @@ name = sys.argv[sys.argv.index('--') + 1]; t = time.time()
 core.reset(); importlib.import_module(f'libs.{name}'); A = core.ASSETS[:]
 seen = set()
 for a in A: assert a.name not in seen, f'two assets called {a.name}'; seen.add(a.name); a.object()
+sh = os.environ.get('SHARD')
+if sh:  # a helper process: only fills the bake cache for every n-th model
+    i, n = map(int, sh.split('/')); core.bake(A[i::n]); sys.exit(0)
 t1 = time.time(); core.bake(A); t2 = time.time()
 core.export(A, os.path.join(here, '..', 'assets', name + '.vmesh')); core.layout(A)
 for ob in bpy.data.objects: ob.select_set(False)

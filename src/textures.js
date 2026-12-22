@@ -619,3 +619,112 @@ export function woodTexture(base = '#9a7448') {
   }
   return toTexture(c, { repeat: true });
 }
+
+// ---------- Carved and painted work ----------
+// Victory's figurehead: the royal arms, crowned, supported by two cherubs.
+export function shieldTexture() {
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 600;
+  const g = c.getContext('2d');
+  const GOLD = '#e2b33c', RED = '#b8202a', BLUE = '#1f3c8c';
+  // A lion silhouette: passant (walking) or rampant (rearing), facing left, unit size.
+  const lion = (x, y, s, rampant, col) => {
+    g.save();
+    g.translate(x, y);
+    g.scale(s, s);
+    if (rampant) g.rotate(-0.9);
+    g.fillStyle = col;
+    g.beginPath(); g.ellipse(0, 0, 0.42, 0.17, 0, 0, Math.PI * 2); g.fill();            // body
+    g.beginPath(); g.arc(-0.45, -0.12, 0.15, 0, Math.PI * 2); g.fill();                  // head and mane
+    g.beginPath(); g.moveTo(-0.6, -0.12); g.lineTo(-0.72, -0.05); g.lineTo(-0.58, -0.02); g.fill(); // muzzle
+    g.lineWidth = 0.07; g.strokeStyle = col; g.lineCap = 'round';
+    for (const [x0, x1] of [[-0.28, -0.4], [-0.15, -0.05], [0.2, 0.12], [0.32, 0.45]]) {
+      g.beginPath(); g.moveTo(x0, 0.08); g.lineTo(x1, rampant ? 0.42 : 0.38); g.stroke();
+    }
+    g.beginPath(); g.moveTo(0.4, -0.05); g.quadraticCurveTo(0.75, -0.2, 0.62, -0.5); g.stroke();  // tail
+    g.beginPath(); g.arc(0.6, -0.52, 0.06, 0, Math.PI * 2); g.fill();
+    g.restore();
+  };
+  const W = 256, H = 300;
+  // England (1st and 4th): three gold lions passant on red.
+  for (const [x, y] of [[0, 0], [W, H]]) {
+    g.fillStyle = RED; g.fillRect(x, y, W, H);
+    for (let k = 0; k < 3; k++) lion(x + W / 2, y + 60 + k * 85, 120, false, GOLD);
+  }
+  // Scotland (2nd): red lion rampant on gold within a double tressure.
+  g.fillStyle = GOLD; g.fillRect(W, 0, W, H);
+  g.strokeStyle = RED; g.lineWidth = 5;
+  g.strokeRect(W + 18, 18, W - 36, H - 36); g.strokeRect(W + 30, 30, W - 60, H - 60);
+  lion(W + W / 2, H / 2 + 10, 170, true, RED);
+  // Ireland (3rd): a gold harp on blue.
+  g.fillStyle = BLUE; g.fillRect(0, H, W, H);
+  g.strokeStyle = GOLD; g.lineWidth = 12; g.lineCap = 'round';
+  g.beginPath(); g.moveTo(80, H + 240); g.lineTo(80, H + 70); g.quadraticCurveTo(150, H + 40, 190, H + 90); g.lineTo(80, H + 240); g.stroke();
+  g.lineWidth = 3;
+  for (let k = 1; k < 6; k++) { g.beginPath(); g.moveTo(80 + k * 17, H + 70 + k * 5); g.lineTo(80 + k * 17, H + 240 - k * 25); g.stroke(); }
+  // Hanover in pretence, crowned (small red escutcheon with a white horse).
+  g.fillStyle = RED;
+  g.beginPath(); g.moveTo(206, 250); g.lineTo(306, 250); g.lineTo(306, 320); g.quadraticCurveTo(256, 370, 206, 320); g.closePath(); g.fill();
+  g.fillStyle = '#f0ece0';
+  g.beginPath(); g.ellipse(256, 300, 26, 12, -0.3, 0, Math.PI * 2); g.fill();
+  g.beginPath(); g.ellipse(234, 282, 8, 14, 0.5, 0, Math.PI * 2); g.fill();
+  g.fillStyle = GOLD; g.fillRect(226, 232, 60, 14);
+  g.strokeStyle = '#d4a640'; g.lineWidth = 24; g.strokeRect(0, 0, 512, 600);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  return t;
+}
+
+
+// Quarter galleries: painted ground for the modelled sashes, and the same windows lit after dark.
+export function galleryTexture() {
+  const hs = sheer(-25);
+  const hBot = DECK.middle + hs + 0.15, hTop = DECK.qd + hs - 0.1;
+  const hDrop = hBot - 2.6, hDome = hTop + 0.9;
+  // Texture: two tiers of windows between ochre bands, carved drop and dome.
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 512;
+  const cx = c.getContext('2d');
+  const V = (h) => (hDome - h) / (hDome - hDrop) * 512;
+  cx.fillStyle = COLORS.ochre;
+  cx.fillRect(0, 0, 512, 512);
+  cx.fillStyle = COLORS.black;
+  cx.fillRect(0, V(hBot - 0.3), 512, V(hDrop) - V(hBot - 0.3));
+  for (const [a, b] of [[DECK.middle + hs + 0.45, DECK.middle + hs + 1.6], [DECK.upper + hs + 0.45, DECK.upper + hs + 1.6]]) {
+    for (let i = 0; i < 5; i++) {
+      const x = 20 + i * 98;
+      cx.fillStyle = '#e7dcc0';
+      cx.fillRect(x, V(b), 78, V(a) - V(b));
+      cx.fillStyle = '#26323e';
+      for (let r = 0; r < 3; r++) for (let q = 0; q < 2; q++) {
+        cx.fillRect(x + 5 + q * 36, V(b) + 5 + r * (V(a) - V(b) - 10) / 3, 32, (V(a) - V(b) - 10) / 3 - 5);
+      }
+    }
+  }
+  cx.strokeStyle = COLORS.gold;
+  cx.lineWidth = 4;
+  for (let k = 0; k < 6; k++) {
+    cx.beginPath();
+    cx.arc(256, V(hDrop + 0.6) - k * 20, 40 + k * 18, 0, Math.PI, true);
+    cx.stroke();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  // Lit windows after dark.
+  const gc = document.createElement('canvas');
+  gc.width = gc.height = 512;
+  const gx = gc.getContext('2d');
+  gx.fillStyle = '#000';
+  gx.fillRect(0, 0, 512, 512);
+  for (const [a, b] of [[DECK.middle + hs + 0.45, DECK.middle + hs + 1.6], [DECK.upper + hs + 0.45, DECK.upper + hs + 1.6]]) {
+    for (let i = 0; i < 5; i++) {
+      gx.fillStyle = '#ffc883';
+      gx.fillRect(25 + i * 98, V(b) + 5, 68, V(a) - V(b) - 10);
+    }
+  }
+  const glow = new THREE.CanvasTexture(gc);
+  glow.colorSpace = THREE.SRGBColorSpace;
+  tex.userData.glow = glow;
+  return tex;
+}

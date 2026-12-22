@@ -1,0 +1,222 @@
+"""The hull in place: planking with real gunports, the inner skin, wales, rails, nettings, head,
+stern, quarter galleries. Meshes named *_tex take the page's painted textures (uv 0..1)."""
+from lib.kit import *
+from lib.ship import *
+SKIN = C['SKIN']; ip = dict(inplace=True); A = Asset
+ports = portList(); XL, XR = -22.7, 23.2
+# --- a grid whose lines run along every port edge
+rowset = {round(DECK[t['deck']] + t['cy'] + s * t['h'] / 2, 4) for t in TIERS for s in (1, -1)} | {DECK['upper'], DECK['qd'], .6, .3}
+def fill(v, step):
+    v = sorted(v); out = []
+    for a_, b_ in zip(v, v[1:]): n = max(1, math.ceil((b_ - a_) / step - 1e-6)); out += [a_ + (b_ - a_) * i / n for i in range(n)]
+    return out + [v[-1]]
+hsr = fill(rowset, .5); HS_TOP = hsr[-1]
+cols = {round(p['x'] + s * p['tier']['w'] / 2, 4) for p in ports for s in (1, -1)} | {XL, XR, QD_FWD, FC_AFT}
+xc = fill([x for x in cols if XL <= x <= XR], .9)
+NE = 20; NB, NT = 26, 7  # columns at each end; rows below and above the ports
+def height(x, j):
+    if j < NB: return lerp(KEEL + .001, .3 + sheer(x), (j / NB) ** 1.15)
+    j -= NB
+    if j < len(hsr): return hsr[j] + sheer(x)
+    return lerp(HS_TOP + sheer(x), railTop(x), (j - len(hsr) + 1) / NT)
+NJ = NB + len(hsr) + NT; NI = len(xc) + 2 * NE
+def point(i, j):
+    if NE <= i < NE + len(xc): x = xc[i - NE]; h = height(x, j); return x, h, halfBreadth(x, h)
+    s = (NE - i) / NE if i < NE else (i - NE - len(xc) + 1) / NE; s = math.sin(s * pi / 2); x = XL if i < NE else XR; x0 = x
+    for _ in range(7): h = height(x, j); x = lerp(x0, xStern(h) if i < NE else xBow(h), s)
+    return x, h, halfBreadth(min(max(x, xStern(h) + 1e-6), xBow(h)), h)
+G = [[point(i, j) for i in range(NI)] for j in range(NJ)]
+def isport(i, j):
+    a_, b_ = G[j][i], G[j + 1][i + 1]; cx = (a_[0] + b_[0]) / 2; hs = (a_[1] + b_[1]) / 2 - sheer(cx)
+    return any(abs(cx - p['x']) < p['tier']['w'] / 2 and abs(hs - DECK[p['tier']['deck']] - p['tier']['cy']) < p['tier']['h'] / 2 for p in ports) and XL < cx < XR
+PORT = [[isport(i, j) for i in range(NI - 1)] for j in range(NJ - 1)]
+def inward(x, h):
+    """The inner face of the side: set in by the thickness, square to the planking."""
+    e = .04; z = halfBreadth(x, h); dx = (halfBreadth(min(x + e, xBow(h) - 1e-4), h) - halfBreadth(max(x - e, xStern(h) + 1e-4), h)) / (2 * e); l = math.hypot(dx, 1); return x + dx / l * SKIN, max(.02, z - SKIN / l)
+def weather(x, h): return h > (deckY('upper', x) if QD_FWD < x < FC_AFT else deckY('poop', x) if x < POOP_FWD else deckY('qd', x)) - .02
+def shell(name, pts, keep, mat, flip, uv=True, smooth=50):
+    a = A(name, FREE, ao=False, **ip); k = NI
+    for s in (1, -1):
+        vs = [(p[0], p[1], p[2] * s) for r in pts for p in r]; fs = [[j * k + i, j * k + i + 1, (j + 1) * k + i + 1, (j + 1) * k + i] for j in range(NJ - 1) for i in range(NI - 1) if keep(i, j)]
+        fs = [f for f in fs if len({vs[v] for v in f}) > 2]
+        if (s < 0) != flip: fs = [f[::-1] for f in fs]
+        a.part(vs, fs, mat, uv=[(texU(v[0]), texV(v[0], v[1])) for v in vs] if uv else None, smooth=smooth, tone=1)
+    return a
+shell('hull_outer_tex', G, lambda i, j: not PORT[j][i], 'plain', False)
+IN = [[(lambda x, z: (x, p[1], z))(*inward(p[0], p[1])) for p in r] for r in G]
+mid = lambda i, j: ((G[j][i][0] + G[j][i + 1][0]) / 2, (G[j][i][1] + G[j + 1][i][1]) / 2)
+shell('hull_inner_tex', IN, lambda i, j: not PORT[j][i] and not weather(*mid(i, j)), 'plain', True)
+shell('hull_bulwark', IN, lambda i, j: not PORT[j][i] and weather(*mid(i, j)), 'ochre', True, uv=False)
+# port linings and cills, moulding round the inside
+a = A('hull_ports', FREE, ao=False, **ip)
+for p in ports:
+    t = p['tier']; w, h = t['w'] / 2, t['h'] / 2
+    for s in (1, -1):
+        R = []
+        for dx, dy in ((-w, -h), (w, -h), (w, h), (-w, h)): x = p['x'] + dx; y = DECK[t['deck']] + t['cy'] + dy + sheer(x); ix, iz = inward(x, y); R.append((V(x, y, s * halfBreadth(x, y)), V(ix, y, s * iz)))
+        c = sum((q[0] + q[1] for q in R), V(0, 0, 0)) / 8
+        for i in range(4):
+            o0, i0 = R[i]; o1, i1 = R[(i + 1) % 4]; vs = [o0, o1, i1, i0]; n = Vector(newell(np.array(vs))); f = [0, 1, 2, 3]
+            if n.dot(c - (o0 + i1) / 2) < 0: f = f[::-1]
+            a.part(vs, [f], 'cream', tone=.92)
+            d = (i1 - i0).normalized(); a.beam(i0 - d * .05, i1 + d * .05, .1, .05, 'ochre', up=(0, 0, 1) if i in (0, 2) else (0, 0, 1), c=.008)
+# timber heads showing where a deck is cut away
+a = A('hull_caps', FREE, ao=False, **ip)
+for hs in (DECK['poop'] - .52, DECK['qd'] - .52, DECK['upper'] - .52, DECK['middle'] - .52, .6):
+    xs = fill([-28.3, XL, XR, 28.9], .55)
+    for i, (u, v) in enumerate(zip(xs, xs[1:])):
+        for s in (1, -1):
+            q = []
+            for x in (u, v): h = hs + sheer(x) - .012; x = min(max(x, xStern(h) + .02), xBow(h) - .02); ix, iz = inward(x, h); q.append(((x, h, s * halfBreadth(x, h)), (ix, h, s * iz)))
+            vs = [q[0][0], q[1][0], q[1][1], q[0][1]]; f = [0, 1, 2, 3]
+            if newell(np.array(vs))[1] < 0: f = f[::-1]
+            a.part(vs, [f], 'oak', tone=1.05 if i % 2 else .72)
+# wales, mouldings, rail cap
+def strip(a, hsA, hsB, th, ch=.02):
+    prof = [(hsA, 0), (hsA + ch, th), (hsB - ch, th), (hsB, 0)]; m = (hsA + hsB) / 2; xa, xb = max(xStern(q + sheer(-27.5)) for q in (hsA, hsB)) + .12, xBow(m) - .2; n = 110
+    for s in (1, -1):
+        def f(i, j): x = lerp(xa, xb, .5 - .5 * math.cos(pi * i / (n - 1)) if False else i / (n - 1)); hs, o = prof[j]; h = hs + sheer(x); b = halfBreadth(x, h); return x, h, s * (b + o * min(1, b / 1.5) if b > .05 else 0)
+        a.grid(n, 4, f, 'plain', uv=lambda i, j: (lambda p: (texU(p[0]), texV(p[0], p[1])))(f(i, j)), flip=s < 0, smooth=25, tone=1)
+a = A('hull_wales_tex', FREE, ao=False, **ip); [strip(a, *q) for q in ((.6, 1.1, .09), (2.53, 3.22, .08), (4.54, 5.31, .07), (DECK['qd'] + 1.03, DECK['qd'] + 1.1, .04, .01))]
+a = A('hull_trim', FREE, ao=False, **ip); top = [G[NJ - 1][i] for i in range(NI) if G[NJ - 1][i][2] > .5]
+for s in (1, -1): a.loft([[(x, y - .02, s * (z + .06)), (x, y + .07, s * (z + .05)), (x, y + .07, s * (z - SKIN - .04)), (x, y - .02, s * (z - SKIN - .05))] for x, y, z in top], 'slate', smooth=30); [a.tube([(x, sheer(x) + hs, s * (halfBreadth(x, sheer(x) + hs) + .012)) for x in np.linspace(-26.8, 27.5, 90)], .035, 'gold' if k == 1 else 'ochre', 4) for k, hs in enumerate((8.12,))]
+ex = 2.0; tp = deckY('middle', ex) + .1  # entry steps and fenders, and the ornate entry port
+for s in (1, -1):
+    h = .75
+    while h < tp: a.box(.6, .1, .17, ex, h, s * (halfBreadth(ex, h) + .12), 'oak', c=.02); h += .32
+    [a.tube([(ex + dx, h, s * (halfBreadth(ex + dx, h) + .1)) for h in np.arange(.55, tp + .7, .25)], .08, 'slate', 6) for dx in (-.44, .44)]; [a.tube([(ex + dx, tp + .7, s * (halfBreadth(ex, tp + .7) + .14)), (ex + dx * 1.1, 2.5, s * (halfBreadth(ex, 2.5) + .24)), (ex + dx, .9, s * (halfBreadth(ex, .9) + .2))], .02, 'red', 5, res=4) for dx in (-.34, .34)]
+# hammock nettings: iron cranes, rolled hammocks shoulder to shoulder, tarpaulin on part of it
+a = A('hull_nettings', FREE, ao=False, **ip)
+for s in (1, -1):
+    x = -25
+    while x < 25:
+        y = railTop(x) + .08; z = halfBreadth(x, y) - SKIN / 2
+        if abs(x - ex) > .55: a.lathe([(0, 0), (.115, .01), (.13, .12), (.125, .36), (.09, .47), (0, .5)], 7, x, y + a.r.uniform(-.02, .03), s * z + a.r.uniform(-.015, .015), a.r.choice(('canvas', 'canvas', 'canvasd', 'linen')), smooth=80, rx=a.r.uniform(-.08, .08), rz=a.r.uniform(-.08, .08))
+        x += .245
+    for x0 in np.arange(-25.1, 25.3, 1.4):
+        y = railTop(x0) + .06; z = halfBreadth(x0, y) - SKIN / 2; a.tube([(x0, y + .5, s * (z + .19)), (x0, y + .05, s * (z + .17)), (x0, y, s * z), (x0, y + .05, s * (z - .17)), (x0, y + .5, s * (z - .19))], .016, 'iron', 4)
+        for hh in (.18, .34, .5):
+            x1 = x0 + 1.4
+            if x1 > 25.2: continue
+            y1 = railTop(x1) + .06; z1 = halfBreadth(x1, y1) - SKIN / 2; [a.rod((x0, y + hh, s * (z + o)), (x1, y1 + hh, s * (z1 + o)), .009, mat='rope', seg=3, caps=False) for o in (.185, -.185)]
+# keel, stem, rudder with its irons
+a = A('hull_keel', FREE, **ip); a.tube([(xBow(h) + .06, h, 0) for h in np.linspace(KEEL, railTop(28.5) - .3, 20)], .26, 'slate', 8); a.box(50.5, .5, .42, -.5, KEEL - .2, 0, 'copper', c=.03)
+t = WING + .6; a.extrude([(xStern(KEEL), KEEL), (xStern(t) + .3, t), (xStern(t) - .6, t), (xStern(WING) - 1.0, WING - .6), (xStern(-2) - 1.35, -2.4), (xStern(KEEL) - 1.75, KEEL + .3)], .36, mat='copper', c=.04); a.extrude([(xStern(.4) + .1, .4), (xStern(t) + .3, t + .02), (xStern(t) - .62, t + .02), (xStern(WING) - 1.03, .55)], .4, mat='slate', c=.04)
+for y in (-6, -4.2, -2.3, -.5, 1.2): x = xStern(y); a.box(1.5, .16, .44, x - .45, y, 0, 'brass', rz=.0, c=.02); a.cyl(.09, .3, x - .02, y, 0, 'brass', seg=8)
+[a.tube([(xStern(1.2) - 1.0, .9, s * .2), (xStern(2) - .5, 1.2, s * 1.4), (xStern(2.4) + .1, 2.3, s * 3.2)], .035, 'iron', 4, res=4) for s in (1, -1)]
+# --- the head
+fx, fy = 33.35, deckY('upper', 30) + 2.3; yU = deckY('upper', 27); a = A('hull_head', FREE, aod=1.0, **ip)
+poly = [(xBow(-2.2), -2.2)] + [(xBow(h) - .05, h) for h in np.linspace(-2.2, fy - .2, 10)] + [(fx - .4, fy + .1)]
+def bez(p, q, r, n=8): return [((1 - t) ** 2 * p[0] + 2 * t * (1 - t) * q[0] + t * t * r[0], (1 - t) ** 2 * p[1] + 2 * t * (1 - t) * q[1] + t * t * r[1]) for t in np.linspace(0, 1, n + 1)[1:]]
+poly += bez(poly[-1], (fx + .2, fy - 1.6), (fx - 1.0, fy - 3.6)) + bez((fx - 1.0, fy - 3.6), (29.8, -.2), (xBow(-2.2) + .4, -2.2)); a.extrude(poly, .5, mat='slate', c=.05)
+tb = [(xBow(fy - 2.5) + .2, fy - 2.5)] + bez((xBow(fy - 2.5) + .2, fy - 2.5), (fx - 1.3, fy - 1.0), (fx - .6, fy - .3)) + [(fx - .9, fy - .9)] + bez((fx - .9, fy - .9), (fx - 2.2, fy - 2.3), (xBow(fy - 3.2) + .3, fy - 3.2)); a.extrude(tb, .62, mat='ochre', c=.02)
+def volute(a, c, u, v, R=.3, turns=1.6, r=.045, tail=0, mat='gold'):
+    c, u, v = V(*c), V(*u), V(*v); n = 26; a.tube([c + u * (math.cos(q * turns * TAU) * R * (1 - .82 * q) - tail * (1 - q) ** 3) + v * (math.sin(q * turns * TAU) * R * (1 - .82 * q)) for q in np.linspace(0, 1, n)], [r * (1 - .55 * q) for q in np.linspace(0, 1, n)], mat, 6)
+def leaf(a, L=.4, w=.13, mat='gold', curl=.3): a.loft([[(-w * k * .5, y * L, curl * L * y * y), (-w * k * .2, y * L, curl * L * y * y + .03 * k), (0, y * L, curl * L * y * y + .012), (w * k * .2, y * L, curl * L * y * y + .03 * k), (w * k * .5, y * L, curl * L * y * y), (0, y * L, curl * L * y * y - .015)] for y, k in ((0, .5), (.25, 1), (.5, .95), (.75, .6), (1, .08))], mat)
+for s in (1, -1):
+    pts = [(fx - 1.15, fy - 1.15, .22), (fx - 1.85, fy - 1.85, .25), (fx - 2.55, fy - 2.45, .24), (fx - 3.2, fy - 2.9, .2)]
+    for k, (x, y, r) in enumerate(pts): volute(a, (x, y, s * .33), (-1 if k % 2 else 1, 0, 0), (0, 1, 0), r, 1.5, .038, .3); [a.use(leaf, x + .12 * math.cos(q), y + .12 * math.sin(q), s * .33, rz=q - pi / 2, L=.26, w=.12, ry=0 if s > 0 else pi) for q in (.8, 2.4, 4.4)]
+    a.tube([(x + .15, y + .25, s * .33) for x, y, r in pts], .03, 'gold', 5, res=6); rl = []
+    for r in range(3): dy = -r * .55; q = spline([(26, yU + 2.2 + dy, s * (halfBreadth(26, yU + 2.2 + dy) + .05)), (28.4, yU + 1.75 + dy * .9, s * 2.5), (30.6, yU + 1.55 + dy * .75, s * 1.25), (fx - .55, fy - .35 + dy * .55, s * .32)], 8); rl.append(q); a.tube(q, .1 if r == 0 else .075, 'ochre', 7); a.tube([p + V(0, .1 if r == 0 else .075, 0) for p in q], .03, 'gold', 5); volute(a, (fx - .62, fy - .42 - r * .3, s * .36), (-1, 0, 0), (0, .95, .3 * s), .16, 1.3, .05)
+    for q in (4, 7, 10, 13, 16, 19): a.rod(rl[0][q] + V(0, .04, 0), rl[2][q] - V(0, .5, 0), .065, .055, 'slate', 6)
+    # seats of ease, and the catheads with their sheaves and carved faces
+    a.box(.55, .5, .5, 29.3, yU + .75, s * 1.35, 'cream', c=.02); a.cyl(.13, .02, 29.3, yU + 1.01, s * 1.35, 'ink', seg=12)
+    x, y = 25.6, deckY('qd', 25.6) + .55; z = halfBreadth(x, y) - .4; p, q = V(x - .6, y, s * (z - .6)), V(x + 1.4, y + .25, s * (z + 1.9)); a.beam(p, q, .42, .42, 'slate', c=.03); d = (q - p).normalized(); a.beam(q - d * .5, q - d * .06, .48, .48, 'iron', c=.02)
+    with a.mat(Matrix.Translation(q + d * .02) @ V(0, 0, 1).rotation_difference(d).to_matrix().to_4x4()): a.ball(.17, 0, 0, 0, 'gold', 10, 6, s=(1, 1, .45)); [a.ball(.055, .19 * math.cos(t), .19 * math.sin(t), -.01, 'gold', 6, 4) for t in np.arange(0, 6.2, .7)]; [a.ball(.02, sx * .06, .05, .07, 'ink', 5, 4) for sx in (1, -1)]
+    for dx in (0, .75):
+        x = 26.9 + dx; y = deckY('middle', x) + .9; z = halfBreadth(x, y); n = V(halfBreadth(x - .2, y) - halfBreadth(x + .2, y), 0, s * .4).normalized()
+        with a.mat(Matrix.Translation((x, y, s * z)) @ V(0, 1, 0).rotation_difference(n).to_matrix().to_4x4()): a.lathe([(.17, .08), (.26, .06), (.3, 0), (.3, -.05)], 14, mat='lead', smooth=60); a.cyl(.17, .02, 0, .045, 0, 'ink', seg=14)
+for i in range(12): x = lerp(28.9, 31.6, i / 11); w = lerp(2.15, .65, i / 11); a.box(.1, .06, 2 * w, x, yU + .5 + i / 11 * .5, 0, 'oak', c=.012)
+for z in np.arange(-1.8, 1.81, .3): xe = 28.9 + 2.7 * min(1, max(0, (2.15 - abs(z)) / 1.5)); a.beam((28.85, yU + .47, z), (xe, yU + .47 + (xe - 28.9) / 2.7 * .5, z), .07, .05, 'oak', c=.008)
+# --- figurehead: the royal arms, crowned, between two cherubs
+F = T(fx - .2, fy, 0, rz=-.28); S = 1.45
+def shield(a, w, top, waist, bot, d): return [(-w, top), (-w, waist)] + bez((-w, waist), (-w, bot * .74), (0, bot)) + bez((0, bot), (w, bot * .74), (w, waist)) + [(w, top)]
+def shieldtex(name, m, w, top, waist, bot, d, uvf):
+    a = A(name, FREE, ao=False, **ip)
+    with a.mat(m): p = shield(a, w, top, waist, bot, d); n = len(p); c = (0, (top + bot) / 2); vs = [(d, y, -x) for x, y in p] + [(d + .06, c[1], 0)]; a.part(vs, [[(i + 1) % n, i, n][::-1] for i in range(n)], 'plain', uv=[uvf(-v[2], v[1]) for v in vs], smooth=60, tone=1)
+    return p
+shieldtex('fig_shield_tex', F @ T(.25, .9, 0, s=S), .58, .73, -.1, -.92, .16, lambda x, y: ((-x + .66) / 1.32 if False else (x + .66) / 1.32, (y + 1.0) / 1.8))
+a = A('figurehead', FREE, aod=.6, **ip)
+def cherub(t, s):
+    t.ball(.19, 0, .1, 0, 'skin', 12, 8, s=(.9, 1.2, 1)); t.ball(.175, .03, -.12, 0, 'skin', 12, 8, s=(1, .88, 1.05)); t.ball(.165, .04, .5, .02 * s, 'skin', 12, 9); t.ball(.07, .06, .33, .01 * s, 'skin', 8, 6); t.ball(.028, .2, .48, .03 * s, 'skin', 7, 5); [t.ball(.05, .14, .45, .02 * s + q * .06, 'skin', 7, 5) for q in (1, -1)]
+    t.tube([(.02, .27, -.14 * s), (.12, .3, -.28 * s), (.18, .47, -.42 * s)], [.07, .055, .045], 'skin', 8, res=2); t.tube([(.02, .25, .14 * s), (.12, .08, .25 * s), (.24, -.02, .2 * s)], [.07, .055, .045], 'skin', 8, res=2)
+    t.tube([(.03, -.2, -.09 * s), (.18, -.42, -.12 * s), (.05, -.66, -.14 * s), (.12, -.7, -.15 * s)], [.105, .08, .055, .04], 'skin', 8, res=2); t.tube([(.03, -.2, .09 * s), (.26, -.32, .13 * s), (.18, -.56, .16 * s), (.26, -.6, .17 * s)], [.105, .08, .055, .04], 'skin', 8, res=2)
+with a.mat(F):
+    with a.at(.25, .9, 0, s=S): a.extrude(shield(a, .6, .75, -.1, -.95, .16), .16, .08, 0, 0, 'gold', ry=pi / 2, c=.03); 
+    with a.at(.15, .95, 0, s=S):
+        a.torus(.82, .075, 0, 0, 0, 'bluec', 34, 8, axis='x', s=(1, 1.18, 1)); a.torus(.9, .03, .01, 0, 0, 'gold', 34, 5, axis='x', s=(1, 1.17, 1)); a.box(.06, .16, .2, .06, -.96, .18, 'gold', c=.02)
+        for k in range(18): t = k / 18 * TAU; a.use(leaf, -.02, math.sin(t) * 1.02, math.cos(t) * .9, rx=pi / 2 - t if False else -(t - pi / 2), ry=0, L=.34, w=.17) if False else a.mat(T(-.02, math.sin(t) * 1.02, math.cos(t) * .88) @ Matrix.Rotation(pi / 2 - t, 4, 'X') @ rot(0, pi / 2, 0)).__enter__() and (leaf(a, .36, .18), a.stack.pop())
+    with a.at(.2, 2.15, 0, s=S):
+        a.lathe([(.35, -.15), (.4, -.12), (.38, -.04), (.42, .02), (.4, .06), (.43, .12)], 18, mat='gold', smooth=50); [a.torus(.36, .04, 0, .12, 0, 'gold', 14, 6, axis='z', arc=pi, ry=q) for q in (0, pi / 2)]; a.ball(.33, 0, .1, 0, 'red', 12, 6, bot=.5); a.ball(.1, 0, .54, 0, 'gold', 9, 7); a.box(.05, .22, .05, 0, .73, 0, 'gold', c=.01); a.box(.05, .05, .16, 0, .75, 0, 'gold', c=.01)
+        [a.ball(.04, .42 * math.cos(t), .0, .42 * math.sin(t), 'linen' if i % 2 else 'scarlet', 6, 5) for i, t in enumerate(np.arange(0, 6.2, .52))]; [a.use(leaf, .4 * math.cos(t), .1, .4 * math.sin(t), ry=-t + pi / 2, L=.18, w=.12, curl=.1) for t in np.arange(0, 6.2, .785)]
+    for s in (1, -1):
+        with a.at(0, 1.05, s * 1.55, s=S * 1.1):
+            a.fuse(lambda t: cherub(t, s), 'skin', .022, .45, 3, tone=1.08)
+            for k in range(15): t = k * 2.4; q = (k / 15) ** .5; a.torus(.035, .018, .04 - .16 * q * abs(math.cos(t)) - .02, .665 - .16 * q * q - .02, .02 * s + .15 * q * math.sin(t), 'gold', 8, 5, rx=t, ry=k)
+            for L in range(3):
+                for k in range(5 - (L == 2)): q = .25 + k * .24 + L * .1; ln = .62 - L * .15 - k * .03; b = V(-.17 - L * .025, .3 - L * .02 + k * .015, s * (.1 + L * .02)); d = V(-.22, math.cos(q), s * math.sin(q)).normalized(); a.tube([b, b + d * ln * .4, b + d * ln * .8, b + d * ln + V(-.02, -.03, 0)], [.03, .06, .05, .012], 'gold', 6, res=2, flat=.3, up=(1, 0, 0))
+            a.tube([(.12 + .1 * math.sin(q * 6), -.05 - q * .6, s * (.2 + .22 * q + .06 * math.cos(q * 7))) for q in np.linspace(0, 1, 11)] , [.03, .07, .08, .075, .09, .07, .08, .09, .08, .07, .03], 'bluec' if s > 0 else 'red', 7, flat=.35); [a.ball(.012, .185, .52, .02 * s + e * .055, 'ink', 5, 4) for e in (1, -1)]
+    volute(a, (.05, -.25, 0), (1, 0, 0), (0, 1, 0), .5, 1.7, .11, .3); [a.use(leaf, .1, -.35, s * .16, rz=-.5, ry=s * .8, L=.9, w=.3) for s in (1, -1)]
+# --- the stern
+rows = [G[j][0] for j in range(NJ) if G[j][0][2] > .01 or (j + 1 < NJ and G[j + 1][0][2] > .01)]; H0, H1 = -2.4, 13.6; sW = lambda h: bSec(h) * wEnd(h)
+def sX(z, h): w = sW(h); return xStern(h) - .45 * smoothstep(1, 3, h) * (1 - ((z / w) ** 2 if w > 0 else 1))
+NK = 40
+for nm, fl in (('hull_stern_tex', False), ('hull_stern_in_tex', True)):
+    a = A(nm, FREE, ao=False, **ip); a.grid(NK, len(rows), lambda k, j: (lambda w, h: (sX(lerp(-w, w, k / (NK - 1)), h) + (.12 if fl else 0), h, lerp(-w, w, k / (NK - 1))))(rows[j][2], rows[j][1]), 'plain', uv=lambda k, j: (k / (NK - 1), (rows[j][1] - H0) / (H1 - H0)), flip=fl, tone=1)
+def onstern(z, h, out=.02):
+    e = .05; dz = (sX(z + e, h) - sX(z - e, h)) / (2 * e); dh = (sX(z, h + e) - sX(z, h - e)) / (2 * e); n = V(-1, dh, dz).normalized(); r = V(0, 1, 0).cross(n).normalized(); u = n.cross(r); m = Matrix((r, u, n)).transposed().to_4x4(); m.translation = V(sX(z, h), h, z) + n * out; return m
+s0 = sheer(-28.5); dk = lambda n: DECK[n] + s0; tiers = [(dk('middle') + .45, dk('middle') + 1.75), (dk('upper') + .45, dk('upper') + 1.75), (dk('qd') + .4, dk('qd') + 1.6)]
+a = A('stern_carving', FREE, aod=.5, **ip)
+for lo, hi in tiers:
+    w = sW((lo + hi) / 2); sp = 2 * w; n = 9; ww = (sp - .5) / n
+    for i in range(n + 1):
+        u = (-w + .25 + i * ww + (-.1 if i == n else .09)) / sp; zat = lambda h: u * 2 * sW(h); hh = hi + .15 - lo
+        with a.mat(onstern(zat(lo + hh / 2), lo + hh / 2)): a.box(.17, hh, .09, 0, 0, .045, 'ochre', c=.012); a.box(.07, hh * .72, .02, 0, -.02, .095, 'gold', c=.006); a.ball(.045, 0, hh * .3, .1, 'gold', 7, 5, s=(1, 1.4, .6))
+        with a.mat(onstern(zat(hi + .12), hi + .12)): a.box(.26, .09, .13, 0, .02, .06, 'gold', c=.015); [volute(a, (q * .08, -.05, .1), (q, 0, 0), (0, 1, 0), .055, 1.4, .017) for q in (1, -1)]
+        with a.mat(onstern(zat(lo + .04), lo + .04)): a.box(.24, .09, .12, 0, 0, .055, 'gold', c=.012)
+        if i < n:  # sashes standing proud of the glass
+            zm = -w + .25 + i * ww + (.22 + ww - .05) / 2; wl = ww - .27
+            with a.mat(onstern(zm / w * sW((lo + hi) / 2), (lo + hi) / 2, .0)):
+                [a.box(.05, hi - lo, .05, q * wl / 2, 0, .02, 'white', c=.006) for q in (1, -1)]; [a.box(wl, .05, .05, 0, q * (hi - lo) / 2, .02, 'white', c=.006) for q in (1, -1)]; [a.box(.02, hi - lo, .035, (q - .5) * wl / 3, 0, .015, 'white', c=.003) for q in (0, 1)]; [a.box(wl, .02, .035, 0, (q - 1) * (hi - lo) / 4, .015, 'white', c=.003) for q in range(3)]
+    for hr in (lo - .06, lo - .42): a.tube([(sX(z, hr) - .07, hr, z) for z in np.linspace(-sW(hr) + .15, sW(hr) - .15, 25)], .042, 'gold', 6)
+    z = -sW(lo - .4) + .3
+    while z < sW(lo - .4) - .3: a.lathe([(.05, 0), (.05, .04), (.034, .06), (.058, .14), (.045, .22), (.028, .27), (.045, .3), (.045, .34)], 7, sX(z, lo - .4) - .07, lo - .4, z, 'gold', smooth=50); z += .22
+    a.tube([(sX(z, hi + .3) - .05, hi + .3, z) for z in np.linspace(-sW(hi + .3) + .05, sW(hi + .3) - .05, 25)], .06, 'ochre', 6)
+# taffrail: arms between lion and unicorn, Fame-like figures at the corners, garlands
+hc = dk('poop') + .45; xs = sX(0, hc + .9); K = T(xs - .12, hc, 0, rz=.1)
+shieldtex('stern_shield_tex', K @ T(-.02, .85, 0, ry=pi), .43, .53, -.05, -.65, .1, lambda x, y: ((x + .49) / .98, (y + .72) / 1.31))
+def beast(t, s, uni):
+    t.tube([(0, .34, s * 1.12), (0, .66, s * .98), (-.02, .95, s * .8)], [.13, .16, .15], 'gold', 9, res=2); t.tube([(-.01, .4, s * 1.1), (-.1, .22, s * .96), (-.03, .06, s * 1.02), (-.08, .03, s * .92)], [.11, .07, .05, .04], 'gold', 7, res=2); t.tube([(.03, .38, s * 1.12), (.02, .2, s * 1.18), (.02, .04, s * 1.16), (0, .02, s * 1.06)], [.1, .065, .05, .04], 'gold', 7, res=2)
+    t.tube([(-.04, 1.0, s * .76), (-.08, 1.02, s * .6), (-.06, 1.16, s * .47)], [.07, .05, .045], 'gold', 7, res=2); t.tube([(-.04, .86, s * .78), (-.1, .8, s * .62), (-.06, .72, s * .47)], [.07, .05, .045], 'gold', 7, res=2)
+    if uni: t.tube([(-.02, .98, s * .82), (-.02, 1.2, s * .84), (-.02, 1.36, s * .78)], [.13, .09, .075], 'gold', 8, res=2); t.tube([(-.02, 1.4, s * .82), (-.03, 1.36, s * .66), (-.03, 1.28, s * .54)], [.08, .06, .042], 'gold', 8, res=2)
+    else: t.ball(.15, -.02, 1.22, s * .8, 'gold', 10, 7); t.ball(.12, -.02, 1.32, s * .74, 'gold', 10, 7); t.ball(.065, -.03, 1.27, s * .62, 'gold', 8, 6, s=(1, .8, 1.2)); [t.ball(.055, -.02 + .08 * math.cos(q), 1.26 + .15 * math.sin(q * 1.7), s * (.84 + .06 * math.cos(q * 2)), 'gold', 6, 5) for q in np.arange(0, 6.2, .7)]
+with a.mat(K):
+    with a.at(0, .85, 0): a.extrude([(x, y) for x, y in shield(a, .45, .55, -.05, -.68, .1)], .12, 0, 0, 0, 'gold', ry=-pi / 2, c=.035)
+    a.lathe([(.26, 1.48), (.31, 1.52), (.28, 1.58), (.32, 1.68)], 16, mat='gold', smooth=50); [a.torus(.27, .035, 0, 1.66, 0, 'gold', 12, 5, axis='z', arc=pi, ry=q) for q in (0, pi / 2)]; a.ball(.24, 0, 1.64, 0, 'red', 10, 5, bot=.5); a.ball(.07, 0, 1.98, 0, 'gold', 8, 6)
+    for s, uni in ((1, True), (-1, False)):
+        a.fuse(lambda t: beast(t, s, uni), 'gold', .028, .5, 2); volute(a, (.0, .52, s * 1.32), (0, 0, s), (0, 1, 0), .16, 1.3, .028)
+        if uni: a.rod((-.03, 1.42, .66), (-.05, 1.72, .5), .022, .003, 'gold', 6)
+        else: a.lathe([(.08, 1.41), (.1, 1.5), (0, 1.47)], 8, -.02, 0, s * .75, 'gold')
+        for k in range(3): z = s * (1.75 + k * 1.05); dx = sX(z, hc + .5) - sX(0, hc + .5); volute(a, (dx - .03, .6, z), (0, 0, s), (0, 1, 0), .32 - k * .05, 1.6, .05, .35); [a.use(leaf, dx - .03, .55, z + s * q, rx=s * (-1.2 + q), ry=-pi / 2, L=.36, w=.17) for q in (.1, .35)]; a.tube([(dx - .02, .25, z - s * .45), (dx - .05, .12, z), (dx + .03, .25, z + s * .5)], [.04, .075, .04], 'gold', 6, res=4)
+# --- quarter galleries
+x0, x1 = -27.3, -22.4; hq = sheer(-25); hB, hT = DECK['middle'] + hq + .15, DECK['qd'] + hq - .1; hD, hM = hB - 2.6, hT + .9; dp = .85
+def env(h):
+    if h < hB: return math.sin((h - hD) / (hB - hD) * pi / 2) ** 1.3
+    if h > hT: return math.sqrt(max(0, (hM - h) / (hM - hT)))
+    return 1
+def surf(t, h, o=0): e = env(h); xm = (x0 + x1) / 2; hf = (x1 - x0) / 2 * (.25 + .75 * min(1, e * 1.4)); x = xm + (t * 2 - 1) * hf; return x, halfBreadth(x, h) + dp * e * max(0, math.sin(t * pi)) ** .45 + o
+a = A('gallery_tex', FREE, ao=False, **ip)
+for s in (1, -1): a.grid(24, 36, lambda i, j: (lambda h: (lambda p: (p[0], h, s * p[1]))(surf(i / 23, h)))(lerp(hD, hM, j / 35)), 'plain', uv=lambda i, j: (i / 23, j / 35), flip=s < 0, tone=1)
+a = A('gallery_carving', FREE, aod=.5, **ip); VT = [(DECK[n] + hq + .45, DECK[n] + hq + 1.6) for n in ('middle', 'upper')]
+for s in (1, -1):
+    for h, r, m in ((hB - .05, .055, 'gold'), (DECK['upper'] + hq + .3, .055, 'gold'), (hT + .02, .06, 'gold'), (DECK['middle'] + hq + .38, .03, 'ochre'), (DECK['upper'] + hq + 1.68, .03, 'ochre'), (DECK['middle'] + hq + 1.68, .03, 'ochre'), (hB - .32, .035, 'gold')): a.tube([(lambda p: (p[0], h, s * p[1]))(surf(q, h, .035)) for q in np.linspace(.03, .97, 21)], r, m, 6)
+    for lo, hi in VT:
+        for i in range(5):
+            u0, u1 = (20 + i * 98) / 512, (98 + i * 98) / 512; mm = (hi - lo) / 3
+            for u in (u0, (u0 + u1) / 2, u1): a.tube([(lambda p: (p[0], h, s * p[1]))(surf(u, h, .015)) for h in (lo, (lo + hi) / 2, hi)], .028 if u != (u0 + u1) / 2 else .014, 'white', 4)
+            for k in range(4): a.tube([(lambda p: (p[0], lo + k * mm, s * p[1]))(surf(u, lo + k * mm, .015)) for u in np.linspace(u0, u1, 4)], .026 if k in (0, 3) else .013, 'white', 4)
+            if i < 4: u = (u1 + u0 + 98 / 512) / 2; a.tube([(lambda p: (p[0], h, s * p[1]))(surf(u, h, .03)) for h in (lo - .05, lo + .3, hi - .3, hi + .05)], [.05, .035, .035, .055], 'gold', 6)
+    for q in np.linspace(.1, .9, 12): p = surf(q, DECK['upper'] + hq + .08, .06); a.lathe([(.04, 0), (.045, .09), (.024, .16), (.036, .2)], 6, p[0], DECK['upper'] + hq + .05, s * p[1], 'gold')
+    for k in range(5): 
+        q = .2 + .15 * k; pts = [(lambda p: (p[0], h, s * p[1]))(surf(.5 + (q - .5) * (h - hD) / (hB - hD), h, .02)) for h in np.linspace(hD + .4, hB - .4, 6)]; a.tube(pts, [.02, .035, .045, .045, .04, .02], 'gold', 5)
+    xm = (x0 + x1) / 2; a.lathe([(0, -.9), (.06, -.8), (.04, -.62), (.12, -.5), (.08, -.32), (.16, -.2), (.18, 0), (0, .02)], 12, xm, hD + .25, s * (halfBreadth(xm, hD + .25) + .08), 'gold', smooth=60); a.lathe([(.2, 0), (.22, .06), (.1, .2), (.14, .32), (.05, .5), (.08, .6), (0, .75)], 12, xm, hM - .05, s * (halfBreadth(xm, hM) + .12), 'gold', smooth=60)
