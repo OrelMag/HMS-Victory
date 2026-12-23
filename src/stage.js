@@ -14,7 +14,7 @@ const UP = new THREE.Vector3(0, 1, 0);
 
 // Height of a deck at (x, z), with its camber.
 export function floor(deck, x, z) {
-  if (deck === 'hold') return HOLD_FLOOR + 0.135 * Math.min(1, Math.max(0, (0.42 - Math.abs(z)) / 0.05)); // (one steps up on the keelson)
+  if (deck === 'hold') return HOLD_FLOOR + 0.135 * Math.min(1, Math.max(0, (0.5 - Math.abs(z)) / 0.05)); // (one steps up on the keelson)
   const y = deckY(deck, x), w = Math.max(0.5, halfBreadth(x, y + 0.25) - 0.1);
   return y + 0.1 * (1 - Math.min(1, (z / w) ** 2));
 }
@@ -33,11 +33,12 @@ export function headroom(deck, x, z) {
   if (deck === 'lower' && x < -19.4) return 1.4; // (under the sweep of the tiller)
   if (deck === 'hold' || (!gangway && !beamOver(deck, x, 9))) return 9;
   if (gangway) return beamUnder(deck, x, z) - floor(deck, x, z);
-  const planks = floor(ABOVE[deck], x, z) - 0.06 - floor(deck, x, z); return beamOver(deck, x, 0.5) ? beamUnder(deck, x, Math.abs(z) > 4 ? 9 : z) - floor(deck, x, z) - (Math.abs(z) > 4 ? 0.03 : 0) : planks;
+  const planks = floor(ABOVE[deck], x, z) - 0.06 - floor(deck, x, z); return beamOver(deck, x, 0.5) ? beamUnder(deck, x, Math.abs(z) > 4 ? 9 : z) - floor(deck, x, z) - 0.03 : planks;
 }
 // How a thing stands on a deck: square to it, for the deck slopes with the sheer and is cambered. (cx, cz) is the middle of
 // what it stands on, if that is not its origin.
 export function onDeck(deck, x, z, ry = 0, s = 1, lift = 0, cx = x, cz = z) {
+  if (deck === 'hold' && Math.abs(cz) > 0.3) cz = Math.sign(cz) * Math.max(0.7, Math.abs(cz)); // (beside the keelson, not half upon it)
   const e = 0.15, dx = (floor(deck, cx + e, cz) - floor(deck, cx - e, cz)) / (2 * e), dz = (floor(deck, cx, cz + e) - floor(deck, cx, cz - e)) / (2 * e);
   const up = new THREE.Vector3(-dx, 1, -dz).normalize(), a = new THREE.Vector3(Math.cos(ry), 0, -Math.sin(ry)); a.addScaledVector(up, -a.dot(up)).normalize();
   const y = floor(deck, cx, cz) + (x - cx) * dx + (z - cz) * dz + lift;
@@ -191,7 +192,7 @@ export class Stage {
     // From the nearest beam; a line is made fast to two of them.
     if (o.snap !== false) { const b = beamNear(ABOVE[level], x); x = name === 'shirt_line' ? b + (x < b ? -1 : 1) * BEAM_STEP / 2 : b; }
     const m = this.matrix(x, beamUnder(level, x, z) - (o.drop ?? 0), z, ry, o.s ?? 1);
-    if (!/hammock/.test(name)) { const f = this.footprint(name, m, o.s ?? 1); if (f.y0 - floor(level, x, z) < 1.7) this.hung.push({ ...f, level, state, name, soft: /lantern/.test(name) }); }
+    if (!/m_hammock|hammock_(low_)?empty/.test(name)) { const f = this.footprint(name, m, o.s ?? 1); if (f.y0 - floor(level, x, z) < 1.86) this.hung.push({ ...f, level, state, name, soft: /lantern/.test(name) }); }
     return this.push(name, level, m, state, o);
   }
 

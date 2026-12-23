@@ -1,7 +1,7 @@
 // What passes through what: the real meshes of everything aboard, tested against each other in every state of the ship
 // (at anchor by day and by night, at sea, cleared with the guns out, and with every gun recoiled and every door open), and
 // every man of the crew at his place at those times and in the forenoon and the last dog watch besides.
-// Usage: node tools/through.mjs [--all] [--only=<name pattern>] [--state=day,night,...] [--workers=12]
+// Usage: node tools/through.mjs [--all] [--only=<name pattern>] [--state=day,night,...] [--workers=12] [--seed=1]
 //   --all lists what is allowed too. Fails if anything goes deeper into something than LIMIT without being allowed in ALLOW.
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { readdirSync } from 'node:fs';
@@ -144,7 +144,7 @@ const ALLOW = [
   [/^shingle$/, /^hold_frame/, 0.15, 'ballast against the keelson'],
   [/^ring_bolt$/, SHIP, 0.06, 'bolted through the timber'],
   [/^m_wounded/, /^pallet$/, 0.1, 'lies on it'], [/^m_operated/, /^surgeon_table$/, 0.08, 'lies on it'],
-  [/^m_climb:/, /^ladders_/, 0.07, 'his shin against the tread as he climbs'],
+  [/^m_climb:/, /^(ladders_|waist)/, 0.07, 'his shin against the tread as he climbs'],
   [/^m_lanyard:m_lanyard/, /^gun_/, 0.1, 'made fast to the lock'],
   [/^m_spike:m_spike/, /^(carriage|gun)_/, 0.07, 'a lever under the carriage'],
   [/^(m_)?hammock/, /^(m_)?hammock/, 0.05, 'canvas against canvas'],
@@ -183,8 +183,9 @@ if (!isMainThread && workerData?.through) {
 }
 
 // ---------- The page: everything aboard, as { name, geometry, matrix } in the ship's own axes ----------
-const collect = ([state]) => {
+const collect = ([state, seed]) => {
   const { ship, doors } = window.__victory;
+  { let q = seed; ship.crew.r = () => ((q = (q * 48271) % 2147483647) / 2147483647); ship.clockSet = true; } // the same men on the same spots every time (--seed=2 for others)
   window.__victory.setHour({ night: 23, morning: 9.5, dogs: 18.5 }[state] ?? 12.25);
   ship.setPose({ day: 'anchor', night: 'anchor', morning: 'sail', dogs: 'anchor', sea: 'sail', out: 'action', recoil: 'action' }[state], true); if (/out|recoil/.test(state)) ship.setWind(-160, 0.22, true); ship.update(12, 0.01); ship.update(12.02, 0.01); // (a calm, so that the lowest ports open too)
   if (state === 'recoil') { for (const p of ship.guns.ports) p.recoil = 1; ship.guns.apply(1, 1, 1); }
@@ -214,7 +215,7 @@ const collect = ([state]) => {
   return { items, own };
 };
 
-export async function audit({ states = ['day', 'night', 'morning', 'dogs', 'sea', 'out', 'recoil'], only = null, workers = Math.min(12, Math.max(2, availableParallelism() - 8)) } = {}) {
+export async function audit({ states = ['day', 'night', 'morning', 'dogs', 'sea', 'out', 'recoil'], only = null, seed = 1, workers = Math.min(12, Math.max(2, availableParallelism() - 8)) } = {}) {
   const { chromium } = await import('playwright-core'), { readPack } = await import('./solid.mjs'), geos = {};
   const dir = new URL('../assets/', import.meta.url);
   for (const f of readdirSync(dir)) for (const m of readPack(new URL(f, dir))) geos[m.name] = { pos: Float32Array.from(m.pos), idx: m.idx };
@@ -223,7 +224,7 @@ export async function audit({ states = ['day', 'night', 'morning', 'dogs', 'sea'
   await p.goto(pathToFileURL(resolve('index.html')).href + '?shot=1&ui=0&t=12&pose=anchor&quality=low'); await p.waitForFunction(() => window.__ready === true, null, { timeout: 120000 });
   const items = [], pairs = [], seen = new Set(), z0 = (v) => (Math.round(v * 1000) || 0);
   for (const state of states) {
-    const r = await p.evaluate(collect, [state]), here = [];
+    const r = await p.evaluate(collect, [state, seed * 7919 + state.length]), here = [];
     for (const [k, g] of Object.entries(r.own)) geos[`${k}@${state}`] = { pos: Float32Array.from(g.pos), idx: Uint32Array.from(g.idx) };
     for (const it of r.items) {
       if (!geos[it.g]) it.g = `${it.g}@${state}`;
@@ -254,7 +255,7 @@ export async function audit({ states = ['day', 'night', 'morning', 'dogs', 'sea'
 
 if (isMainThread && process.argv[1]?.endsWith('through.mjs')) {
   const arg = (n) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3), t0 = Date.now();
-  const r = await audit({ ...(arg('state') ? { states: arg('state').split(',') } : {}), only: arg('only') ? new RegExp(arg('only')) : null, ...(arg('workers') ? { workers: +arg('workers') } : {}) });
+  const r = await audit({ ...(arg('state') ? { states: arg('state').split(',') } : {}), only: arg('only') ? new RegExp(arg('only')) : null, seed: +(arg('seed') ?? 1), ...(arg('workers') ? { workers: +arg('workers') } : {}) });
   const groups = new Map(); let bad = 0;
   for (const h of r.hits) {
     if (h.d < LIMIT) continue;

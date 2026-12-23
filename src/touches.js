@@ -121,7 +121,7 @@ export function touches(S) {
   for (let x = -17.8; x < -10.4; x += 1.9) both((s) => lay('cask_wedges', 'hold', x, s * 1.08, r() < 0.5 ? 0 : PI));
   S.hang('cask_tackle', 'hold', 1.8, 0.75, 0, { drop: -0.75, snap: false });
   // (The way aft lies along the port side of the well: leave it clear.)
-  put('dunnage', 'hold', 3.4, 1.8, 0.1, { nudge: 0.6 }); put('shooks', 'hold', -5.4, 3.7, 0.3, { nudge: 1 }); put('shooks', 'hold', 1.6, 4.3, 2.6, { nudge: 1.4 }); put('cooper_kit', 'hold', -7.3, 0.6, 0.5, small); put('rat_trap', 'hold', 4.6, -2.4, 0.4, small); man('m_haul2', 'hold', 2.9, 1.0, PI, 'all'); put('lantern_deck', 'hold', -9.0, 0.7, 0, { nudge: 0.8 });
+  put('dunnage', 'hold', 3.4, 1.8, 0.1, { nudge: 0.6 }); put('shooks', 'hold', -5.4, 3.7, 0.3, { nudge: 1 }); put('shooks', 'hold', 1.6, 4.3, 2.6, { nudge: 1.4 }); put('cooper_kit', 'hold', -7.3, 1.2, 0.0, small); put('rat_trap', 'hold', 4.6, -2.4, 0.4, small); man('m_haul2', 'hold', 2.9, 1.0, PI, 'all'); put('lantern_deck', 'hold', -9.0, 0.7, 0, { nudge: 0.8 });
 
   // ================= After dark =================
   // A hammock for every man (crew.js says whose): slung in rows from side to side of the lower and middle decks and under the
@@ -132,7 +132,7 @@ export function touches(S) {
     if (HATCHES.some((h) => Math.abs(x - h.x) < h.w / 2 + 1.1 && Math.abs(z) < h.d / 2 + 1.2)) return false;
     if (slung.some(([ll, hx, hz, down]) => ll === l && Math.abs(hx - x) < 2.3 && Math.abs(hz - z) < (!!down === low ? 0.5 : 0.35)) || inWay.some(([ll, hx, hz]) => ll === l && Math.abs(hx - x) < 1.35 && Math.abs(hz - z) < 0.6) || S.near(/^gun_tools$/, l, x, z, 2.4, 1.7)) return false;
     if (guns[l].fixed.some((b) => /mast|flue|pillar/.test(b.tag) && overlap({ cx: x, cz: z, hx: 1.2, hz: 0.28, c: 1, s: 0 }, b, 0))) return false;
-    const over = beamUnder(l, x, z) - (low ? 0.8 : 0.53); if ([...S.solids, ...S.hung].some((b) => b.level === l && b.state !== 'sun' && b.y1 > over && b.y0 < over + 0.8 && overlap({ cx: x, cz: z, hx: 1.05, hz: 0.27, c: 1, s: 0 }, b, 0))) return false;
+    const over = beamUnder(l, x, z) - (low ? 0.8 : 0.53); if ([...S.solids, ...S.hung].some((b) => b.level === l && b.name !== 'hammock_battens' && b.state !== 'sun' && b.y1 > over && b.y0 < over + 0.8 && overlap({ cx: x, cz: z, hx: 1.05, hz: 0.27, c: 1, s: 0 }, b, 0))) return false;
     if (low && guns[l].fixed.some((b) => overlap({ cx: x, cz: z, hx: 1.05, hz: 0.27, c: 1, s: 0 }, b, 0))) return false; // over a gun there is no room for long clews
     S.hang(low ? 'hammock_low_empty' : 'hammock_empty', l, x, z, r() < 0.5 ? 0 : PI, { minor: false, state: 'dark' }); slung.push([l, x, z, low]); return true;
   };
