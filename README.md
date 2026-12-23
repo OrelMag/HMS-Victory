@@ -55,13 +55,18 @@ built with Three.js. Opens as a static page, no install needed.
   before it with its patch of sky (`PORTS_GLSL` in `src/cutaway.js`), and its lid hangs from a tackle under the beams.
 
 ### Rigging
-- Standing rigging: shrouds and ratlines, futtock, topmast and topgallant shrouds, backstays,
-  stays, bobstays, bowsprit shrouds and martingale; chainplates between the gunports.
+Both ends of every rope shown are fast to something, and the ropes lead as Steel's *Art of Rigging* (1806) has them
+(`src/masts.js` for the stays, `src/rigging.js` for the rest of the standing rigging, `src/running.js` for the running rigging).
+- Standing rigging: ten lower shrouds a side on the fore and the main and six on the mizzen, up through the lubber's hole and over the
+  masthead; futtock, topmast and topgallant shrouds (these through the crosstrees and down to the top), backstays to stools abaft the channels,
+  stays with their collars, the fore topmast stay through the bees and down to the bow; bobstays, bowsprit shrouds and martingale; chainplates between the gunports.
 - Steering and ground tackle: tiller ropes from the wheel down through two decks to the tiller (their route is assumed), and, at anchor, the
   messenger from the main capstan to the bow and back, nipped to the cable. An elm-tree pump brings up sea water to wash the decks.
-- Running rigging: lifts, braces, ties, halyards, course sheets and tacks, headsail sheets,
-  buntlines, leechlines, clewlines, topsail sheets down to the bitts at the masts, spanker brails, boom lifts, gaff vangs; footropes and stirrups,
-  studding-sail booms, reef bands on the topsails.
+- Running rigging: slings, jeers, ties and halyards (those of the fore and main topsails to the channels); lifts; braces (fore to the main stay, main to the quarters,
+  main topsail to the mizzen stay, crossjack across to the main shrouds, upper mizzen to the peak of the gaff); sheets, and tacks to the boomkins and the chesstrees;
+  halyards and sheets of the headsails, staysails and studding sails; boom lifts, vangs, peak and throat halyards; buntlines, leechlines, clewlines, brails; footropes and stirrups,
+  studding-sail booms and yards, reef bands on the topsails.
+- At the bow each bower hangs from its cathead by a stopper, with a shank painter to her side. The breechings of the guns go to ringbolts inside her side.
 - Sails lie against the lee shrouds and backstays when braced sharp, instead of passing through.
 
 ### Interior (fully furnished, deck by deck)
@@ -243,6 +248,11 @@ No survey of Victory's own spars survives that we could find, so the rig follows
 Hull figures follow Wikipedia's sources (Winfield, Lavery, Goodwin). Bowsprit steeve is 33 deg: no
 Victory figure was found; Steel gives "nearly thirty-six", Goodwin is cited as 25-30, and at 30 the jib stay would foul the fore topsail
 yard. Its heel is stepped on the upper deck before the foremast; how it was stepped in her is assumed.
+Where each rope leads follows Steel's *Art of Rigging* (1806), and Darcy Lever's *Sheet Anchor* (first printed in 1808, read in the printing of 1827) where Steel leaves a choice; the number of shrouds and backstays
+is that of Steel's 1794 tables for ships of 110 to 74 guns (no number was found there for the mizzen's backstays). Assumed: which pin or cleat a rope is belayed to on each mast,
+and how far before the mainmast the chesstrees stand. Different from Steel: the mizzen topgallant stay goes to the main lower masthead, not the topmast head, which would lead it uphill;
+the spritsail braces' standing part is on the fore top, not the stay collar; and the main royal brace is at the royal masthead: there they clear the sails.
+Not modelled: bowlines, reef tackles, breast and shifting backstays, trusses and parrels, the fore topmast preventer stay, gun tackles, and the falls of the buntlines, leechlines and clewlines below the yards.
 Sail carried follows Beaufort's scale, speed the 8 to 9 knots she was known for (11 at most), and the
 swell, wind and course at Trafalgar the ships' logs. How far the yards brace is measured against this
 model's own rigging. The shapes of the head, galleries, davits and rudder irons were read off photographs of the ship (Wikimedia Commons),
@@ -277,6 +287,7 @@ Tools (need Microsoft Edge, or set `SHOT_CHANNEL=chrome`):
 - `node tools/tasks.mjs`: the wheel, the bell, a gun and the sailor's own eyes (`--phone`, `--shots`).
 - `node tools/rooms.mjs`: every room opens from the list and shuts again, and the sailor's opening follows him (`--phone`).
 - `node tools/ambient.mjs`: each kind of weather, and that the sounds follow the ship (`--shots`).
+- `node tools/moor.mjs`: checks that every rope is made fast at both ends and at each block, to what it belongs to (the table in it), and every corner of every sail (`--all` lists what each is fast to).
 - `node tools/through.mjs`: finds things that go through each other (about a minute and a quarter; `--seed=2` scatters the men who walk about differently. Two of them may brush shoulders in passing: they do not dodge one another).
 - `node tools/crew.mjs`: that every man has a berth, work, meals and a station of his own, can walk to each, and gets there when the clock runs.
 - `node tools/cuts.mjs`: finds things that a cut would show hollow.

@@ -1,13 +1,18 @@
 // Standing and running rigging as instanced rope segments, plus channels and deadeyes.
 import * as THREE from 'three';
 import { mats } from './materials.js';
-import { deckY, railTop, halfBreadth, BEAK, BOOMKIN, MAST_BITTS, TIERS, lerp } from './config.js';
+import { deckY, railTop, halfBreadth, BEAK, TIERS, lerp } from './config.js';
 import { beamBetween, merge } from './geom.js';
 import { geo, surface } from './models.js';
 import { xform } from './sails.js';
 import { REEFS } from './sailing.js';
+import { BEE } from './masts.js';
+import { layRunning, EYES, CHESSTREE } from './running.js';
 
-const UP = new THREE.Vector3(0, 1, 0);
+const UP = new THREE.Vector3(0, 1, 0), rl = (mast) => mast.r.lower;
+// Shrouds a side on the lower, topmast and topgallant masts, and topmast backstays: Steel's table for ships of 110 to 74 guns (1794;
+// he gives no number for the mizzen's backstays).
+const SHROUDS = { fore: [10, 6, 3, 3], main: [10, 6, 3, 3], mizzen: [6, 4, 2, 2] };
 
 export class Ropes {
   constructor(parent, material, capacity) {
@@ -89,16 +94,33 @@ export class Blocks {
   end() { this.mesh.count = this.n; this.mesh.instanceMatrix.needsUpdate = true; }
 }
 
+// Cleats that ropes are belayed to (instanced): two horns on a base.
+class Cleats extends Blocks {
+  constructor(parent, capacity) {
+    super(parent, capacity);
+    this.mesh.geometry = merge([new THREE.BoxGeometry(0.05, 0.34, 0.045).translate(0, 0, 0.065), new THREE.BoxGeometry(0.07, 0.13, 0.07).translate(0, 0, 0.02)]);
+    this.mesh.material = mats().black.clone(); this.mesh.name = 'cleats';
+    this._z = new THREE.Vector3(0, 0, 1);
+  }
+  // Its base at p, standing out along the unit vector n.
+  put(p, n) { if (this.n >= this.capacity) return; this._q.setFromUnitVectors(this._z, n); this._m.makeRotationFromQuaternion(this._q).setPosition(p); this.mesh.setMatrixAt(this.n++, this._m); }
+}
+
 export class Rigging {
   constructor(rig) {
     const M = mats();
     this.rig = rig;
     this.space = rig.group;
     this.standing = new Ropes(this.space, M.rope, 9000);
-    this.running = new Ropes(this.space, M.ropeLight, 600);
+    this.running = new Ropes(this.space, M.ropeLight, 1600);
     // Lines that lie on the sails (buntlines, leechlines, clewlines, brails).
     this.sailLines = new Ropes(this.space, M.ropeLight, 7000);
-    this.blocks = new Blocks(this.space, 400);
+    this.blocks = new Blocks(this.space, 300);
+    this.cleats = new Cleats(this.space, 80);
+    this.knots = []; // where the running rigging turns through a block, for tools/moor.mjs
+    this.fixed = []; // and where the standing rigging goes round something
+    this.toRig = new THREE.Matrix4();
+    this.channelEnd = {}; // the after end of each channel, on its middle line
     this.sailLines.mesh.castShadow = false;
     this.fittings = new THREE.Group();
     this.space.add(this.fittings);
@@ -119,7 +141,7 @@ export class Rigging {
     const R = this.standing;
     R.begin();
     const rig = this.rig;
-    const channels = [], deadeyes = [], chain = [];
+    const channels = [], deadeyes = [], chain = [], eyes = [];
     const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
     const ratlines = (left, right, y0, y1, step, r) => {
@@ -137,15 +159,15 @@ export class Rigging {
     for (const mast of Object.values(rig.masts)) {
       const s = mast.scale;
       const col = this.colliders[mast.name] = { lower: [], lowerHead: [], futtock: [], topmast: [], tg: [], backstay: [] };
-      const n = mast.name === 'main' ? 9 : mast.name === 'fore' ? 8 : 6;
+      const [n, nTop, nTg, nBack] = SHROUDS[mast.name], h = mast.h, rl = mast.r.lower, rt = mast.r.top;
       const x0 = mast.x + 0.4 * s, x1 = Math.max(mast.x - 7.8 * s, mast.name === 'mizzen' ? -21.9 : -99);
       const yc = deckY('upper', mast.x) + 1.95;
+      this.channelEnd[mast.name] = { x: x1, y: yc };
       for (const side of [1, -1]) {
         // Channel.
         const za = halfBreadth(x0, yc), zb = halfBreadth(x1, yc);
         channels.push(beamBetween(V(x0, yc, side * (za + 0.5)), V(x1, yc, side * (zb + 0.5)), 1.2, 0.2));
         const shrouds = [], staves = [];
-        const head = this.P(mast, 'shroudHead');
         // The deadeyes are gathered between the upper-deck ports, so that no chainplate crosses one.
         const up = TIERS[2], gap = (x) => Math.round((x - up.x0) / up.dx - 0.5), even = Array.from({ length: n }, (_, k) => x0 - 0.3 - k * (x0 - x1 - 0.6) / (n - 1));
         const placed = even.map((x) => {
@@ -164,17 +186,17 @@ export class Rigging {
           const gc = up.x0 + (gap(x) + 0.5) * up.dx, bx = gc + Math.max(-0.85, Math.min(0.85, x - gc));
           const zh = halfBreadth(bx, yc - 2.6) + 0.12;
           chain.push([lower.clone().add(V(0, -0.15, 0)), V(bx, yc - 2.6, side * zh)]);
-          const top = head.clone().add(V(0, 0, side * (mast.r.lower + 0.12)));
+          // They go up through the lubber's hole, bear on the trestle-trees, and their eyes lie over one another round the masthead.
+          const hx = rl * (0.6 - 1.5 * k / (n - 1)), over = this.L(mast, V(hx, h.topY + 0.16, side * (rl + 0.24))), eye = this.L(mast, V(hx * 0.8, h.topY + 0.38 + (k % 4) * 0.09, side * (rl + 0.03)));
           R.tag = `${mast.name} lower shroud`;
           // Below the top the shrouds are bowsed in towards the mast by the catharpins, which gives
           // the lower yard room to brace round.
-          const cy = mast.h.topY - 2.3 * s, stave = upper.clone().lerp(top, (cy - upper.y) / (top.y - upper.y));
-          stave.z = side * Math.max(mast.r.lower + 0.3, Math.abs(stave.z) * 0.48);
+          const top = this.L(mast, V(0, h.topY - 0.4, side * (rl + 0.12))), cy = h.topY - 2.3 * s, stave = upper.clone().lerp(top, (cy - upper.y) / (top.y - upper.y));
+          stave.z = side * Math.max(rl + 0.3, Math.abs(stave.z) * 0.48);
           const rr = 0.06 * (0.8 + 0.2 * s);
-          R.add(upper, stave, rr);
-          R.add(stave, top, rr);
+          R.add(upper, stave, rr); R.add(stave, over, rr); R.add(over, eye, rr);
           col.lower.push([upper, stave]);
-          col.lowerHead.push([stave, top]);
+          col.lowerHead.push([stave, over]);
           shrouds.push([upper, stave]);
           staves.push(stave);
         }
@@ -184,83 +206,100 @@ export class Rigging {
         R.tag = `${mast.name} lower ratline`;
         ratlines(shrouds, null, yc + 1.8, staves[0].y - 0.1, 0.42, 0.016);
 
-        // Futtock shrouds and topmast shrouds from the top's edge.
-        const tops = [];
-        const m = mast.h;
-        for (let k = 0; k < 4; k++) {
-          const lx = -m.topLen * (0.45 - k * 0.1); // all abaft the mast, so the yards can brace round
+        // Futtock shrouds from the staves to the plates in the edge of the top, whose deadeyes the topmast shrouds are set up to.
+        const tops = [], m = h, dT = mast.dTop;
+        for (let k = 0; k < nTop; k++) {
+          const f = k / (nTop - 1), lx = -m.topLen * (0.45 - f * 0.3); // all abaft the mast, so the yards can brace round
           const edge = this.L(mast, V(lx, m.topY + 0.2, side * m.topW * 0.48));
-          deadeyes.push(edge);
-          const fut = staves[0].clone().lerp(staves[n - 1], (3 - k) / 3); // made fast to the futtock stave
+          const fut = staves[0].clone().lerp(staves[n - 1], 1 - f); // made fast to the futtock stave
           R.tag = `${mast.name} futtock shroud`;
           R.add(edge, fut, 0.035);
           col.futtock.push([fut, edge]);
           R.tag = `${mast.name} topmast shroud`;
-          const th = this.L(mast, V(mast.dTop, m.crossY - 0.3, side * 0.3));
-          R.add(edge.clone().add(V(0, 0.9, 0)), th, 0.045);
-          col.topmast.push([edge.clone().add(V(0, 0.9, 0)), th], [edge, edge.clone().add(V(0, 0.9, 0))]);
-          R.add(edge, edge.clone().add(V(0, 0.9, 0)), 0.02);
-          tops.push([edge.clone().add(V(0, 0.9, 0)), th]);
+          const foot = edge.clone().add(V(0, 0.9, 0)), over = this.L(mast, V(dT - 0.2 - 0.25 * (1 - f) * s, m.crossY + 0.1, side * (rt + 0.17))), eye = this.L(mast, V(dT - 0.08, m.crossY + 0.18 + (k % 3) * 0.06, side * (rt + 0.02)));
+          deadeyes.push(edge, foot);
+          R.add(foot, over, 0.045); R.add(over, eye, 0.045); R.add(edge, foot, 0.02);
+          col.topmast.push([foot, over], [edge, foot]);
+          tops.push([foot, over]);
         }
         R.tag = `${mast.name} topmast ratline`;
         ratlines(tops, null, m.topY + 1.6, m.crossY - 1.2, 0.4, 0.013);
 
-        // Topgallant shrouds from the crosstrees.
+        // Topgallant shrouds: through the ends of the crosstrees, in between the topmast shrouds, and down along them to the futtock plates.
         R.tag = `${mast.name} topgallant shroud`;
-        const ce = this.P(mast, 'crossEnd', side);
-        const tgh = this.L(mast, V(mast.dTg, m.tgHead - 0.4, side * 0.14));
-        R.add(ce.clone().add(V(-0.5, 0, 0)), tgh, 0.03);
-        R.add(ce.clone().add(V(-1.1, 0, 0)), tgh, 0.03);
-        col.tg.push([ce.clone().add(V(-0.5, 0, 0)), tgh], [ce.clone().add(V(-1.1, 0, 0)), tgh]);
+        for (let k = 0; k < nTg; k++) {
+          const [cx, cz] = [[-0.85 * s - 0.12, 0.985], [-0.1 * s - 0.115, 0.89], [-0.85 * s - 0.1, 0.8]][k];
+          const arm = this.L(mast, V(dT + cx, m.crossY + 0.12, side * cz * m.crossW / 2)), eye = this.L(mast, V(mast.dTg, m.tgHead + 0.1 + k * 0.03, side * (mast.r.tg * 1.2 + 0.02)));
+          const [a, b] = tops[Math.min(nTop - 1, k + 1)], y = m.crossY - 1.5 * s, along = (q) => a.clone().lerp(b, (q - a.y) / (b.y - a.y)).add(V(0.05, 0, side * -0.06));
+          R.add(arm, eye, 0.03); R.add(arm, along(y), 0.03); R.add(along(y), along(a.y + 0.1), 0.02); R.add(along(a.y + 0.1), tops[Math.min(nTop - 1, k + 1)][0].clone().add(V(0, -0.8, 0)), 0.015);
+          col.tg.push([arm, eye]);
+        }
 
-        // Backstays to stools aft of the channels.
+        // Backstays, to stools abaft the channels: those of the topmast, then those of the topgallant and royal masts.
         R.tag = `${mast.name} backstay`;
-        const bsY = yc + 0.15;
+        const bsY = yc + 0.1, mz = mast.name === 'mizzen';
         const stool = (k) => {
-          if (mast.name === 'mizzen') {
-            const x = -24.3 - k * 0.7, y = railTop(x) - 0.3;
-            return V(x, y, side * (halfBreadth(x, y) + 0.6));
-          }
-          const x = x1 - 0.9 - k * 1.1;
+          if (mz) { const x = -24.3 - k * 0.7, y = railTop(x) - 0.3; return V(x, y, side * (halfBreadth(x, y) + 0.6)); }
+          const x = x1 - 0.7 - k * 0.6 - (k >= nBack ? 0.15 : 0);
           return V(x, bsY, side * (halfBreadth(x, bsY) + 0.9));
         };
-        for (let k = 0; k < 2; k++) {
-          const st = stool(k);
-          deadeyes.push(st);
-          channels.push(beamBetween(st.clone().add(V(0.4, -0.1, -side * 0.6)), st.clone().add(V(-0.4, -0.1, -side * 0.6)), 1.2, 0.2));
-          const bt = this.L(mast, V(mast.dTop, m.topmastHead - 0.6, side * 0.25));
-          R.add(st, bt, 0.05);
-          col.backstay.push([st, bt]);
+        const plank = (i, j) => { const a = stool(i).add(V(0.3, -0.1, 0)), b = stool(j).add(V(-0.3, -0.1, 0)); for (const p of [a, b]) p.z = side * (halfBreadth(p.x, p.y) + (mz ? 0.27 : 0.42)); channels.push(beamBetween(a, b, mz ? 0.75 : 1.1, 0.16)); };
+        plank(0, nBack - 1); plank(nBack, nBack + (mz ? 0 : 1));
+        const back = (k, head, r) => {
+          const lo = stool(k), up = lo.clone().lerp(head, 0.9 / lo.distanceTo(head)), plate = V(lo.x, lo.y - 0.85, side * (halfBreadth(lo.x, lo.y - 0.85) + 0.03));
+          if (!deadeyes.some((d) => d.distanceTo(lo) < 0.01)) { deadeyes.push(lo, up); chain.push([lo.clone().add(V(0, -0.12, 0)), plate]); }
+          R.add(lo, up, 0.02); R.add(up, head, r);
+          col.backstay.push([lo, head]);
+        };
+        for (let k = 0; k < nBack; k++) {
+          const over = this.L(mast, V(dT - 0.5 * s - 0.06 * k, m.crossY + 0.1, side * (rt + 0.18)));
+          back(k, over, 0.05); R.add(over, this.L(mast, V(dT - 0.06, m.crossY + 0.36 + k * 0.05, side * (rt + 0.02))), 0.05);
         }
-        const b1 = this.L(mast, V(mast.dTg, m.tgHead - 0.3, side * 0.12));
-        const b2 = this.L(mast, V(mast.dTg, m.poleHead - 0.2, side * 0.1));
-        R.add(stool(2), b1, 0.035);
-        R.add(stool(2), b2, 0.025);
-        col.backstay.push([stool(2), b1], [stool(2), b2]);
+        const tg = (y, o = 0) => this.L(mast, V(mast.dTg, y, side * (mast.r.tg * 1.2 + o)));
+        back(nBack, tg(m.tgHead + 0.2, 0.02), 0.035);
+        if (!mz) back(nBack + 1, tg(m.tgHead + 0.24, 0.02), 0.035);
+        back(nBack + (mz ? 0 : 1), tg(m.poleHead - 0.2), 0.025);
       }
     }
 
+    // Eyebolts for the sheets, braces and vangs, and the chesstrees for the main tacks.
+    for (const s of [1, -1]) {
+      for (const [x, y] of Object.values(EYES)) eyes.push([V(x, y, s * (halfBreadth(x, y) + 0.05)), s]);
+      const { x, lo, hi, out } = CHESSTREE, p = (y) => V(x, y, s * (halfBreadth(x, y) + out / 2)); channels.push(beamBetween(p(lo), p(hi), out + 0.04, 0.24));
+    }
+
     // Stays.
-    const bs = rig.bowsprit;
-    const F = rig.masts.fore, Mn = rig.masts.main, Mz = rig.masts.mizzen;
-    const stays = [
-      ['fore stay', this.P(F, 'stayLower'), bs.P(16.2, 0.4), 0.13],
-      ['fore preventer stay', this.P(F, 'stayLower').add(V(0, -0.3, 0)), bs.P(18.4, 0.4), 0.1],
-      ['fore topmast stay', this.P(F, 'topmastShroudHead').add(V(1.0, 0, 0)), bs.cap, 0.08],
-      ['jib stay', this.P(F, 'topmastShroudHead').add(V(0.7, 0.1, 0)), bs.jibEnd, 0.06],
-      ['fore topgallant stay', this.P(F, 'tgHead'), bs.flyEnd, 0.045],
-      ['fore royal stay', this.P(F, 'poleHead'), bs.flyEnd, 0.03],
-      ['main stay', this.P(Mn, 'stayLower'), V(F.x - 1.9, deckY('qd', F.x) + 2.55, 0), 0.14],
-      ['main preventer stay', this.P(Mn, 'stayLower').add(V(0, -0.3, 0)), V(F.x - 2.3, deckY('qd', F.x) + 1.95, 0), 0.1],
-      ['main topmast stay', this.P(Mn, 'topmastShroudHead'), this.P(F, 'lowerHead'), 0.08],
-      ['main topgallant stay', this.P(Mn, 'tgHead'), this.P(F, 'topmastShroudHead'), 0.045],
-      ['main royal stay', this.P(Mn, 'poleHead'), this.P(F, 'tgHead'), 0.03],
-      ['mizzen stay', this.P(Mz, 'stayLower'), this.L(Mn, V(0, deckY('qd', Mn.x) + 3.5, 0)), 0.1],
-      ['mizzen topmast stay', this.P(Mz, 'topmastShroudHead'), this.P(Mn, 'topBack'), 0.06],
-      ['mizzen topgallant stay', this.P(Mz, 'tgHead'), this.P(Mn, 'lowerHead'), 0.035],
-    ];
-    this.stayLines = {};
-    for (const [tag, a, b, r] of stays) { R.tag = tag; R.add(a, b, r); this.stayLines[tag] = [a, b]; }
+    const bs = rig.bowsprit, F = rig.masts.fore, Mn = rig.masts.main, Mz = rig.masts.mizzen;
+    const THICK = { 'fore stay': 0.13, 'fore preventer stay': 0.1, 'fore topmast stay': 0.08, 'jib stay': 0.06, 'fore topgallant stay': 0.045, 'flying jib stay': 0.035, 'fore royal stay': 0.03, 'main stay': 0.14, 'main preventer stay': 0.1,
+      'main topmast stay': 0.08, 'main topgallant stay': 0.045, 'main royal stay': 0.03, 'mizzen stay': 0.1, 'mizzen topmast stay': 0.06, 'mizzen topgallant stay': 0.035 };
+    this.stayLines = rig.stays;
+    for (const [tag, [a, b]] of Object.entries(rig.stays)) {
+      const r = THICK[tag], mast = rig.masts[tag.split(' ')[0]], lower = / (preventer )?stay$/.test(tag) && !/top|royal|jib/.test(tag);
+      R.tag = tag;
+      if (!lower && !/topmast stay/.test(tag)) { R.add(a, b, r); continue; }
+      // The collar: two legs from round the masthead, over the eyes of the shrouds, either side of the heel of the mast above, to the mouse.
+      const [xh, rh, ph, x1, r1] = lower ? [0, rl(mast), mast.h.topY + (tag.includes('prev') ? 1.05 : 0.82), mast.dTop + 0.33 + 0.12, 0.33] : [mast.dTop, mast.r.top, mast.local.topmastStay.y + 0.18, mast.dTg + 0.19 + 0.12, 0.19];
+      const L = a.distanceTo(b), on = (d) => a.clone().lerp(b, d / L), reach = (x1 - xh) / Math.abs((b.x - a.x) / L), mouse = on(reach + (lower ? 2.4 : 1.3) * mast.scale);
+      const back = this.L(mast, V(xh - rh - 0.03, ph, 0)); this.fixed.push({ p: back, tag, r });
+      for (const side of [1, -1]) { const q = on(reach); q.z = side * (r1 + r + (lower ? 0.2 : 0.06)); const p = this.L(mast, V(xh, ph, side * (rh + 0.03))); R.add(back, p, r * 0.8); R.add(p, q, r * 0.8); R.add(q, mouse, r * 0.8); }
+      R.add(mouse, b, r);
+    }
+    // Where they are set up. The fore topmast stay and its preventer go through the bees and down to the bow; those that come to a mast
+    // go through a block or a thimble in a collar there, and down: to the deck, the top, or a second collar.
+    const bees = rig.bowsprit.P(20.9, 0.27), down = (tag, r, ...p) => { R.tag = tag; for (let i = 1; i < p.length; i++) R.add(p[i - 1], p[i], r); };
+    const collar = (mast, p, up, r = 0.035) => { const q = mast.group.worldToLocal(this.space.localToWorld(p.clone())), w = Math.abs(q.x) - 0.1; R.tag = 'stay collar'; for (const s of [1, -1]) { R.add(p, this.L(mast, V(0, q.y + up, s * w)), r); R.add(this.L(mast, V(0, q.y + up, s * w)), this.L(mast, V(w * 0.8, q.y + up, 0)), r); } };
+    for (const s of [1, -1]) {
+      channels.push(beamBetween(rig.bowsprit.P(20.2, 0.3).add(V(0, 0, s * BEE)), rig.bowsprit.P(21.6, 0.3).add(V(0, 0, s * BEE)), 0.3, 0.1, bs.P(0, 1).sub(bs.P(0, 0))));
+      const e = V(27.6, 5.55, s * (halfBreadth(27.6, 5.55) + 0.05)); if (s < 0) continue; // (her preventer stay, which would go through the other bee, is not modelled)
+      eyes.push([e, s]); down('fore topmast stay fall', 0.03, bees.clone().add(V(0, 0, s * BEE)), bs.P(20.6, -0.05).add(V(0, 0, s * 0.44)), e);
+    }
+    const end = (n) => this.stayLines[n][1].clone(), deckAt = (x, z = 0) => V(x, deckY('qd', x) + 0.1, z);
+    collar(F, end('main topmast stay'), 0.12); down('main topmast stay fall', 0.04, end('main topmast stay'), this.L(F, V(-0.62, F.h.topY - 1, 0)), deckAt(F.x - 0.8));
+    down('main topgallant stay fall', 0.022, end('main topgallant stay'), this.L(F, V(-0.5, F.h.topY + 0.05, F.r.lower + 0.08)));
+    down('main royal stay fall', 0.016, end('main royal stay'), this.L(F, V(F.dTop - F.r.top - 0.03, F.h.crossY + 0.75, 0.1)));
+    collar(Mn, end('mizzen stay'), 0.1, 0.06); down('mizzen stay fall', 0.05, end('mizzen stay'), deckAt(Mn.x - 0.8));
+    collar(Mn, end('mizzen topmast stay'), 0.12); down('mizzen topmast stay fall', 0.035, end('mizzen topmast stay'), this.L(Mn, V(-0.72, Mn.h.topY - 3.1, 0))); collar(Mn, this.L(Mn, V(-0.72, Mn.h.topY - 3.1, 0)), 0);
+    for (const n of ['fore stay', 'fore preventer stay']) deadeyes.push(end(n).add(V(-0.06, 0.08, 0))); // hearts, on their collars round the bowsprit
     // The main stay and its preventer end in hearts abaft the foremast; their collars pass either side of it to the beakhead.
     for (const [tag, r, dy] of [['main stay', 0.1, 0.75], ['main preventer stay', 0.075, 0.45]]) {
       const heart = this.stayLines[tag][1]; deadeyes.push(heart.clone());
@@ -282,8 +321,9 @@ export class Rigging {
       R.tag = 'martingale back rope';
       R.add(bs.striker, V(26.6, deckY('qd', 26.6) - 0.6, side * halfBreadth(26.6, deckY('qd', 26.6) - 0.6)), 0.04);
     }
+    this.fixed.push({ p: bs.striker, tag: 'martingale back rope', r: 0.04 });
     R.tag = 'martingale stay';
-    R.add(bs.jibEnd, bs.striker, 0.04);
+    R.add(bs.P(32.3, 0.72), bs.striker, 0.04);
     R.add(bs.flyEnd, bs.striker, 0.035);
     R.end();
 
@@ -294,6 +334,7 @@ export class Rigging {
     chainR.end();
 
     const chMesh = new THREE.Mesh(merge(channels), M.black.clone());
+    chMesh.name = 'channels'; chainR.mesh.name = 'chainplates';
     chMesh.userData.side = chainR.mesh.userData.side = true; // they belong to the ship's side, and are cut away with it
     chMesh.castShadow = true;
     this.fittings.add(chMesh);
@@ -302,6 +343,10 @@ export class Rigging {
     const mm = new THREE.Matrix4();
     deadeyes.forEach((p, i) => { mm.makeTranslation(p.x, p.y, p.z); de.setMatrixAt(i, mm); });
     this.fittings.add(de);
+    // Eyebolts in her side: a ring in a plate.
+    const ring = merge([new THREE.TorusGeometry(0.07, 0.02, 7, 14), new THREE.CylinderGeometry(0.1, 0.1, 0.03, 12).rotateX(Math.PI / 2).translate(0, 0, -0.06)]), er = new THREE.InstancedMesh(ring, chainR.mesh.material, eyes.length);
+    eyes.forEach(([p, s], i) => er.setMatrixAt(i, mm.makeRotationY(s > 0 ? 0 : Math.PI).setPosition(p)));
+    er.name = 'eyebolts'; er.userData.side = true; this.fittings.add(er);
   }
 
   // Running rigging follows the yards; call after yards move.
@@ -313,129 +358,7 @@ export class Rigging {
   }
 
   updateRunning(sails, state, W) {
-    const R = this.running;
-    const rig = this.rig;
-    const V = (x, y, z) => new THREE.Vector3(x, y, z);
-    R.begin();
-    const B = this.blocks;
-    B.begin();
-    const Mn = rig.masts.main, Mz = rig.masts.mizzen;
-    const braceTarget = (mast, yard, side) => {
-      const s = side;
-      if (mast.name === 'fore') {
-        if (yard.name === 'course') return V(Mn.x + 3.5, railTop(Mn.x + 3.5) + 0.3, s * 7.2);
-        // The upper braces lead to blocks on the main stays, ahead of the main sails, and so down.
-        const [name, f] = { topsail: ['main topmast stay', 0.3], topgallant: ['main topgallant stay', 0.28], royal: ['main royal stay', 0.25] }[yard.name];
-        const [a, b] = this.stayLines[name];
-        return a.clone().lerp(b, f).add(V(0, -0.1, s * 0.12));
-      }
-      if (mast.name === 'main') {
-        if (yard.name === 'course') return V(-21.5, railTop(-21.5) + 0.3, s * (halfBreadth(-21.5, 9) + 0.1));
-        if (yard.name === 'topsail') return V(Mz.x + 1.0, railTop(Mz.x + 1.0) + 0.6, s * (halfBreadth(Mz.x + 1.0, 9) + 0.4));
-        return this.P(Mz, 'poleHead').add(V(0, 0.2, 0));
-      }
-      if (yard.name === 'course') return this.L(Mn, V(-1.5, deckY('qd', Mn.x) + 6, s * 3));
-      if (yard.name === 'topsail') return this.L(Mn, V(-Mn.r.lower - 0.3, Mn.h.topY + 0.9, s * 0.5));
-      return this.L(Mn, V(Mn.dTop - 0.4, Mn.h.crossY - 0.6, s * 0.35));
-    };
-    const liftHead = { course: 'lowerHead', topsail: 'topmastHead', topgallant: 'tgHead', royal: 'poleHead' };
-    for (const mast of Object.values(rig.masts)) {
-      for (const yard of Object.values(mast.yards)) {
-        if (!yard.group.visible) continue; // sent down
-        const head = this.P(mast, liftHead[yard.name]);
-        for (const side of [1, -1]) {
-          const arm = xform(V(0, 0, side * yard.L * 0.48), yard.group, this.space);
-          R.tag = `${mast.name} ${yard.name} lift`;
-          const lh = head.clone().add(V(0, 0, side * 0.3));
-          R.add(arm, lh, 0.025);
-          B.add(lh, arm, 0.25, 0.8 + 0.2 * mast.scale);
-          B.add(arm, lh, 0.3, 0.7 + 0.2 * mast.scale);
-          R.tag = `${mast.name} ${yard.name} brace`;
-          const bt = braceTarget(mast, yard, side);
-          R.addSag(arm, bt, 0.022, 0.012, 3);
-          B.add(arm, bt, 0.9, 0.8 + 0.2 * mast.scale);
-          B.add(bt, arm, 0.3, 0.8);
-        }
-        // Tie, and the halyard fall coming down abaft the mast to the deck.
-        R.tag = `${mast.name} ${yard.name} tie`;
-        R.add(xform(V(0, yard.r, 0), yard.group, this.space), head, 0.04);
-        if (yard.name !== 'course') {
-          R.tag = `${mast.name} ${yard.name} halyard`;
-          const side = yard.name === 'topgallant' ? -1 : 1;
-          const foot = V(mast.x - 1.3, deckY('upper', mast.x) + (mast.x > 1 && mast.x < 15 ? 0.6 : 2.6), side * 0.9);
-          R.add(head.clone().add(V(-0.35, -0.3, side * 0.2)), foot, 0.03);
-        }
-      }
-    }
-    // The topsail sheets, from the sheaves in the lower yardarms in along the yard to the slings, and down to the bitts at the mast.
-    for (const [n, i] of [['main', 0], ['fore', 1]]) for (const side of [1, -1]) {
-      const y = rig.masts[n].yards.course, x = MAST_BITTS[i][1], q = xform(V(n === 'fore' ? -0.4 : 0, -y.r - 0.12, side * 0.75), y.group, this.space);
-      R.tag = `${n} topsail sheet`;
-      R.add(xform(V(0, -y.r - 0.05, side * y.L * 0.46), y.group, this.space), q, 0.022); R.add(q, V(x, deckY('qd', x) + 0.45, side * 0.62), 0.028);
-    }
-    // Course sheets & tacks when set.
-    for (const s of sails.square) {
-      if (s.kind !== 'course' || !s.mesh.visible) continue;
-      const pos = s.geo.attributes.position;
-      const cl = [pos.count - s.NU, pos.count - 1];
-      R.tag = `${s.mastName} course sheet/tack`;
-      cl.forEach((vi, k) => {
-        const p = xform(V(pos.getX(vi), pos.getY(vi), pos.getZ(vi)), s.yard.group, this.space);
-        const side = Math.sign(p.z) || (k === 0 ? -1 : 1);
-        const x = s.mastName === 'fore' ? 9 : -12;
-        R.addSag(p, V(x, railTop(x) + 0.3, side * (halfBreadth(x, 9) + 0.1)), 0.03, 0.01, 3);
-        // The tack: the main goes to her side, the fore down to its boomkin and in along that to the head.
-        if (s.mastName === 'fore') { const [e, h] = [BOOMKIN.end, BOOMKIN.heel].map(([a, b, c]) => V(a, b, side * c)), b = e.clone().lerp(h, 0.045).add(V(0, 0.24, 0)); R.add(p, b, 0.03); R.add(b, h.clone().add(V(0.3, 0.42, 0)), 0.025); }
-        else R.add(p, V(p.x + 6, railTop(p.x + 6) + 0.2, side * (halfBreadth(p.x + 6, 9) - 0.1)), 0.03);
-      });
-    }
-    // Headsail sheets.
-    for (const s of sails.stay) {
-      if (!s.mesh.visible) continue;
-      const pos = s.geo.attributes.position;
-      const c = V(pos.getX(s.NU - 1), pos.getY(s.NU - 1), pos.getZ(s.NU - 1));
-      const between = s.kind === 'mainTopmastStaysail' || s.kind === 'mizzenStaysail';
-      const x = between ? c.x + 3 : Math.min(23, c.x - 4);
-      R.tag = `${s.name} sheet`;
-      R.addSag(c, V(x, railTop(x) + 0.3, Math.sign(c.z) * (halfBreadth(x, 9) - 0.2)), 0.025, 0.02, 3);
-    }
-    // Spanker boom topping lifts and sheet; gaff vangs.
-    const boomEnd = xform(V(rig.boom.L - 0.3, 0, 0), rig.boom.group, this.space);
-    const peak = xform(V(rig.gaff.L - 0.2, 0, 0), rig.gaff.group, this.space);
-    R.tag = 'boom topping lift';
-    // One lift each side of the sail: offset across the boom at the bottom, across the mast at the top.
-    // The leeward lift lies slack over the belly of the spanker.
-    const belly = 1.3 * W.belly * state['set.spanker'];
-    for (const side of [1, -1]) {
-      const lo = xform(V(rig.boom.L - 0.3, 0, side * 0.45), rig.boom.group, this.space);
-      const hi = this.P(Mz, 'lowerHead').add(V(0, 0, side * 0.9));
-      const bow = side === W.lee ? belly + 0.35 : 0;
-      let prev = lo;
-      for (let k = 1; k <= 8; k++) {
-        const t = k / 8;
-        const p = lo.clone().lerp(hi, t);
-        p.z += side * bow * Math.sin(Math.PI * Math.min(1, t * 1.25));
-        R.add(prev, p, 0.03);
-        prev = p;
-      }
-    }
-    R.tag = 'spanker sheet';
-    R.addSag(boomEnd, V(-29.0, railTop(-29) + 0.3, 0), 0.04, 0.01, 2);
-    R.tag = 'gaff vang';
-    R.addSag(peak, xform(V(rig.boom.L - 0.4, 0.15, 0), rig.boom.group, this.space), 0.02, 0.02, 3);
-    R.addSag(peak, V(-28.5, railTop(-28.5) + 0.2, -W.lee * (halfBreadth(-28.5, railTop(-28.5)) - 0.1)), 0.02, 0.02, 3);
-    R.tag = 'peak halyard';
-    R.add(peak, this.P(Mz, this.gone ? 'lowerHead' : 'topmastShroudHead'), 0.03);
-    // Spritsail yard lifts.
-    const sy = rig.spritYard;
-    R.tag = 'spritsail yard rigging';
-    for (const side of [1, -1]) {
-      const arm = xform(V(0, 0, side * sy.L * 0.48), sy.group, this.space);
-      R.add(arm, rig.bowsprit.cap, 0.022);
-      R.addSag(arm, V(26.5, railTop(26.5) + 0.3, side * 3.5), 0.02, 0.02, 3);
-    }
-    R.end();
-    B.end();
+    layRunning(this, sails, state, W);
     this.updateSailLines(sails);
   }
 
@@ -492,7 +415,7 @@ export class Rigging {
       for (const u of BUNT[s.kind]) {
         const i = Math.round(u * (s.NU - 1));
         const z = -hw + (2 * hw * i) / (s.NU - 1);
-        along(s, i, 0.06, FWD, 0.018, new THREE.Vector3(s.yard.r + 0.05, s.yard.r * 0.6, z));
+        along(s, i, 0.06, FWD, 0.018, new THREE.Vector3(s.yard.r * 0.8, s.yard.r * 0.5, z));
       }
       R.tag = `${s.name} bolt rope`;
       edgeRope(s, [0, s.NU - 1], s.NV - 1);
@@ -524,7 +447,7 @@ export class Rigging {
       for (const i of [0, s.NU - 1]) {
         const c = point(s, i, s.NV - 1, -0.05, FWD);
         const side = i === 0 ? -1 : 1;
-        R.add(c, new THREE.Vector3(-0.25, -s.yard.r, side * hw * 0.55).applyMatrix4(m), 0.018);
+        const b = new THREE.Vector3(-0.25, -s.yard.r, side * hw * 0.55).applyMatrix4(m); R.add(c, b, 0.018); R.add(b, new THREE.Vector3(0, 0, side * hw * 0.55).applyMatrix4(m), 0.018); // to its block, close behind the yard
       }
     }
     // Bolt ropes on the leech and foot of the headsails and staysails.

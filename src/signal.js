@@ -32,7 +32,7 @@ export class Signal {
   update(dt, head, dir) {
     if (!this.on) return;
     this.t = (this.t + dt) % MESSAGE;
-    const s = Math.sign(dir.z) || 1, x = -27.2, foot = new THREE.Vector3(x, railTop(x) + 0.1, s * (halfBreadth(x, railTop(x)) - 0.15)), foot2 = foot.clone().add(new THREE.Vector3(3.2, 0, s * 0.2)), i = Math.floor(this.t / EACH), hoist = HOISTS[i]?.[0] ?? '', k = (this.t - i * EACH) / EACH;
+    const s = Math.sign(dir.z) || 1, x = -27.2, foot = new THREE.Vector3(x, railTop(x) + 0.1, s * (halfBreadth(x, railTop(x)) - 0.15)), x2 = x + 3.2, foot2 = new THREE.Vector3(x2, railTop(x2) + 0.1, s * (halfBreadth(x2, railTop(x2)) - 0.15)), i = Math.floor(this.t / EACH), hoist = HOISTS[i]?.[0] ?? '', k = (this.t - i * EACH) / EACH;
     const L = head.distanceTo(foot), down = foot.clone().sub(head).divideScalar(L), up = Math.min(ease(k / 0.22), ease((1 - k) / 0.12)); // run up, and hauled down
     this.flags.forEach((f, n) => {
       f.mesh.visible = n < hoist.length; if (!f.mesh.visible) return;

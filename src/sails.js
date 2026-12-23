@@ -165,7 +165,7 @@ export class SquareSail {
       P.set(pos[k], pos[k + 1], pos[k + 2]).applyMatrix4(toSpace);
       const x0 = P.x, n = k / 3, u = (n % this.NU) / (this.NU - 1), v = Math.floor(n / this.NU) / (this.NV - 1);
       // The head is bent to its yard, and the clews are hauled out to the yardarms below.
-      const held = this.foot.yard ? smooth(Math.min(1, v * 8)) * smooth(Math.min(1, Math.hypot(Math.min(u, 1 - u), 1 - v) * 7)) : 1;
+      const held = smooth(Math.min(1, v * (this.foot.yard ? 8 : 5.5))) * (this.foot.yard ? smooth(Math.min(1, Math.hypot(Math.min(u, 1 - u), 1 - v) * 7)) : 1);
       let need = -Infinity;
       for (const [a, b] of this.colliders) {
         if (P.y < Math.min(a.y, b.y) || P.y > Math.max(a.y, b.y) || Math.sign(P.z) !== Math.sign(a.z)) continue;
@@ -318,6 +318,10 @@ export class StunSail {
     this.mesh.castShadow = true;
     this.mesh.frustumCulled = false;
     yard.group.add(this.mesh);
+    // The small yard its head is bent to, which its halyard hoists by the middle.
+    this.headYard = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1, 8).translate(0, 0.5, 0).rotateZ(-Math.PI / 2), mats().spar);
+    this.headYard.castShadow = true; this.headYard.name = 'stunsail_yard';
+    yard.group.add(this.headYard);
     if (lower) {
       // The lower studding-sail boom, swung out from the fore channels.
       this.boom = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.08, 1, 8).translate(0, 0.5, 0).rotateZ(-Math.PI / 2), mats().spar);
@@ -329,6 +333,7 @@ export class StunSail {
   update(set, wind, time) {
     const on = set > 0.02;
     this.mesh.visible = on;
+    this.headYard.visible = on;
     if (this.boom) this.boom.visible = on;
     if (!on) return;
     const y = this.yard, sd = this.side;
@@ -336,6 +341,9 @@ export class StunSail {
     const wHead = Math.min(boomEnd - inner + 0.6, L * 0.32);
     const H0 = new THREE.Vector3(0.25, -y.r, sd * inner);
     const H1 = new THREE.Vector3(0.25, -y.r, sd * (inner + wHead * set));
+    const e0 = H0.clone().add(new THREE.Vector3(0, 0.05, -sd * 0.12)), e1 = H1.clone().add(new THREE.Vector3(0, 0.05, sd * 0.2));
+    this.headYard.position.copy(e0); this.headYard.scale.set(e0.distanceTo(e1), 1, 1);
+    this.headYard.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), e1.sub(e0).normalize());
     let F0, F1;
     if (this.footYard) {
       const fy = this.footYard;
@@ -396,6 +404,7 @@ export function buildSails(rig, body) {
       s.mastName = mast.name; s.kind = key;
       if (key === 'topsail') s.clearY = mast.h.topY + 1.0;
       if (key === 'topgallant') s.clearY = mast.h.crossY + 0.4;
+      if (key === 'royal') s.clearY = mast.h.tgHead + 0.4;
       if (key === 'topsail') { s.reef = true; s.mesh.material = mast.name === 'mizzen' ? mats().canvasReefMizzen : mats().canvasReef; }
       sails.square.push(s);
     };
@@ -414,31 +423,20 @@ export function buildSails(rig, body) {
   }
 
   // Headsails & staysails (points in rig/body space).
-  const bs = rig.bowsprit;
   const fore = rig.masts.fore, main = rig.masts.main, miz = rig.masts.mizzen;
   rig.group.updateMatrixWorld(true);
-  const P = (mast, key) => xform(mast.local[key].clone(), mast.group, rig.group);
   const stay = (name, tack, head, clew, f) => {
     const s = new StaySail(name, rig.group, tack, head, clew, f);
     s.kind = name;
     sails.stay.push(s);
   };
-  const along = (a, b, t) => a.clone().lerp(b, t);
-  const foreTM = P(fore, 'topmastShroudHead'), foreTG = P(fore, 'tgHead');
-  const jibTM = foreTM.clone().add(new THREE.Vector3(0.7, 0.1, 0)); // and the jib stay (as in rigging.js)
-  const onStay = foreTM.clone().add(new THREE.Vector3(1.0, 0, 0)); // where the fore topmast stay starts
-  stay('foreTopmastStaysail', along(bs.cap, onStay, 0.04), along(bs.cap, onStay, 0.82),
-    new THREE.Vector3(fore.x + 4.5, deckY('qd', 24) + 5.0, 1.8), 1.0);
-  stay('jib', along(bs.jibEnd, jibTM, 0.05), along(bs.jibEnd, jibTM, 0.78),
-    new THREE.Vector3(fore.x + 7.0, deckY('qd', 24) + 8.0, 4.0), 1.0);
-  stay('flyingJib', along(bs.flyEnd, foreTG, 0.04), along(bs.flyEnd, foreTG, 0.62),
-    new THREE.Vector3(fore.x + 10.5, deckY('qd', 24) + 13, 6.0), 0.9);
-  const mainTM = P(main, 'topmastShroudHead'), foreTop = P(fore, 'lowerHead');
-  stay('mainTopmastStaysail', along(foreTop, mainTM, 0.14), along(foreTop, mainTM, 0.85),
-    new THREE.Vector3(main.x + 4.5, main.h.topY + 1.5, 0.6), 0.9);
-  const mizTM = P(miz, 'topmastShroudHead'), mainTop = P(main, 'topBack');
-  stay('mizzenStaysail', along(mainTop, mizTM, 0.14), along(mainTop, mizTM, 0.8),
-    new THREE.Vector3(miz.x + 3, miz.h.topY + 0.5, 0.6), 0.8);
+  const on = (name, t) => { const [a, b] = rig.stays[name]; return b.clone().lerp(a, t); }; // t up from the foot of the stay
+  const V = (x, y, z) => new THREE.Vector3(x, y, z), qd = deckY('qd', 24);
+  stay('foreTopmastStaysail', on('fore topmast stay', 0.04), on('fore topmast stay', 0.73), V(fore.x + 4.5, qd + 5.0, 1.8), 1.0);
+  stay('jib', on('jib stay', 0.05), on('jib stay', 0.78), V(fore.x + 7.0, qd + 8.0, 4.0), 1.0);
+  stay('flyingJib', on('flying jib stay', 0.04), on('flying jib stay', 0.62), V(fore.x + 10.5, qd + 13, 6.0), 0.9);
+  stay('mainTopmastStaysail', on('main topmast stay', 0.14), on('main topmast stay', 0.85), V(main.x + 4.5, main.h.topY + 1.5, 0.6), 0.9);
+  stay('mizzenStaysail', on('mizzen topmast stay', 0.2), on('mizzen topmast stay', 0.8), V(miz.x + 3, miz.h.topY + 0.5, 0.6), 0.8);
 
   sails.spanker = new Spanker(miz, rig.gaff, rig.boom);
 
