@@ -152,49 +152,56 @@ export function sternTexture(widthAt) {
 }
 
 // ---------- Flags ----------
+const BLUE = '#1f2f6b', RED = '#b8232c', WHITE = '#efece2', YELLOW = '#dfae33';
+// The union of 1801, in the proportions of the pattern the navy used (Perrin, British Flags, p. 226 and plate V, fig. 8), as parts of its
+// depth: St George's cross 1/5 with a border of 1/15; St Andrew's saltire 1/10 beside St Patrick's of 1/15 with a border of 1/30. The
+// red lies below the broad white next the hoist and above it in the fly.
 function drawUnion(g, x, y, w, h) {
-  g.fillStyle = '#1f2f6b';
-  g.fillRect(x, y, w, h);
-  const diag = (lw, col) => {
-    g.strokeStyle = col;
-    g.lineWidth = lw;
-    g.beginPath();
-    g.moveTo(x, y); g.lineTo(x + w, y + h);
-    g.moveTo(x + w, y); g.lineTo(x, y + h);
-    g.stroke();
-  };
   g.save();
   g.beginPath(); g.rect(x, y, w, h); g.clip();
-  diag(h * 0.2, '#fff');
-  diag(h * 0.07, '#c8202f');
+  g.fillStyle = BLUE; g.fillRect(x, y, w, h);
+  const cx = x + w / 2, cy = y + h / 2, saltire = (lw, col) => {
+    g.strokeStyle = col; g.lineWidth = lw * h;
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x + w, y + h); g.moveTo(x + w, y); g.lineTo(x, y + h); g.stroke();
+  };
+  saltire(1 / 5, WHITE);
+  g.save();
+  g.beginPath(); // the side of each arm that the red lies on
+  for (const [ax, ay, bx, by] of [[x, cy, x, y], [cx, y, x + w, y], [x + w, cy, x + w, y + h], [cx, y + h, x, y + h]]) { g.moveTo(cx, cy); g.lineTo(ax, ay); g.lineTo(bx, by); g.closePath(); }
+  g.clip(); saltire(2 / 15, RED);
   g.restore();
-  g.fillStyle = '#fff';
-  g.fillRect(x + w / 2 - h * 0.17, y, h * 0.34, h);
-  g.fillRect(x, y + h / 2 - h * 0.17, w, h * 0.34);
-  g.fillStyle = '#c8202f';
-  g.fillRect(x + w / 2 - h * 0.1, y, h * 0.2, h);
-  g.fillRect(x, y + h / 2 - h * 0.1, w, h * 0.2);
+  for (const [t, col] of [[1 / 3, WHITE], [1 / 5, RED]]) { g.fillStyle = col; g.fillRect(cx - h * t / 2, y, h * t, h); g.fillRect(x, cy - h * t / 2, w, h * t); }
+  g.restore();
 }
 
-export function flagTexture(kind) {
-  const W = 512, H = 256, c = canvas(W, H), g = c.getContext('2d');
-  if (kind === 'union') {
-    drawUnion(g, 0, 0, W, H);
-  } else if (kind === 'pennant') {
-    g.fillStyle = '#fff';
-    g.fillRect(0, 0, W, H);
-    g.fillStyle = '#c8202f';
-    g.fillRect(0, 0, 40, H);
-    g.fillRect(0, H / 2 - 18, 40, 36);
-  } else {
-    // White ensign (1801) or Vice-Admiral of the White.
-    g.fillStyle = '#f4f2ec';
-    g.fillRect(0, 0, W, H);
-    g.fillStyle = '#c8202f';
-    g.fillRect(W / 2 - 20, 0, 40, H);
-    g.fillRect(0, H / 2 - 20, W, 40);
-    if (kind === 'ensign') drawUnion(g, 0, 0, W / 2 - 20, H / 2 - 20);
-  }
+// A flag w by h metres, its hoist at the left.
+export function flagTexture(kind, w, h) {
+  const H = 384, W = Math.round(H * w / h), c = canvas(W, H), g = c.getContext('2d');
+  const all = (col) => { g.fillStyle = col; g.fillRect(0, 0, W, H); };
+  const cross = (t) => { g.fillStyle = RED; g.fillRect((W - t * H) / 2, 0, t * H, H); g.fillRect(0, (H - t * H) / 2, W, t * H); };
+  ({
+    union: () => drawUnion(g, 0, 0, W, H),
+    ensign: () => { const t = 2 / 15; all(WHITE); cross(t); drawUnion(g, 0, 0, (W - t * H) / 2, (H - t * H) / 2); }, // (the cross 2/15: Perrin)
+    admiral: () => { all(WHITE); cross(1 / 5); }, // Vice-Admiral of the White, at the fore
+    blue: () => all(BLUE), // Collingwood, Vice-Admiral of the Blue
+    france: () => [BLUE, WHITE, RED].forEach((col, i) => { g.fillStyle = col; g.fillRect(i * W / 3, 0, W / 3 + 1, H); }),
+    // The ensign of 1785: on the yellow, toward the hoist, an oval with the castle and the lion under a crown (that of San Ildefonso, Royal Museums Greenwich AAA0567).
+    spain: () => {
+      all(RED); g.fillStyle = YELLOW; g.fillRect(0, H / 4, W, H / 2);
+      const x = W * 0.36, y = H * 0.53, rx = H * 0.12, ry = H * 0.155;
+      g.save(); g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); g.clip();
+      g.fillStyle = RED; g.fillRect(x - rx, y - ry, rx, 2 * ry); g.fillStyle = WHITE; g.fillRect(x, y - ry, rx, 2 * ry);
+      g.fillStyle = YELLOW; for (const [a, b, p, q] of [[-0.8, -0.1, 0.64, 0.5], [-0.8, -0.35, 0.16, 0.3], [-0.56, -0.5, 0.16, 0.45], [-0.32, -0.35, 0.16, 0.3]]) g.fillRect(x + a * rx, y + b * ry, p * rx, q * ry);
+      g.fillStyle = RED; g.beginPath(); g.ellipse(x + rx * 0.45, y + ry * 0.05, rx * 0.15, ry * 0.36, 0.25, 0, 7); g.ellipse(x + rx * 0.36, y - ry * 0.4, rx * 0.17, ry * 0.15, 0, 0, 7); g.fill();
+      g.strokeStyle = RED; g.lineWidth = rx * 0.12; g.beginPath(); g.moveTo(x + rx * 0.4, y - ry * 0.1); g.lineTo(x + rx * 0.14, y - ry * 0.2); g.moveTo(x + rx * 0.45, y + ry * 0.35); g.lineTo(x + rx * 0.25, y + ry * 0.6); g.moveTo(x + rx * 0.55, y + ry * 0.3); g.quadraticCurveTo(x + rx * 0.9, y, x + rx * 0.7, y - ry * 0.35); g.stroke();
+      g.restore();
+      g.strokeStyle = '#8a5a1c'; g.lineWidth = 3; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); g.stroke();
+      g.fillStyle = '#a9641c'; g.fillRect(x - rx * 0.62, y - ry * 1.18, rx * 1.24, ry * 0.12); for (let i = -2; i <= 2; i++) { g.beginPath(); g.ellipse(x + i * rx * 0.27, y - ry * 1.32, rx * 0.12, ry * 0.17, 0, 0, 7); g.fill(); }
+    },
+  })[kind]();
+  // The seams between the breadths, and the canvas of the hoist.
+  g.fillStyle = 'rgba(30,25,20,0.13)'; for (let y = 0.254; y < h - 0.05; y += 0.254) g.fillRect(0, y / h * H, W, 1.5);
+  g.fillStyle = '#cfc6b0'; g.fillRect(0, 0, 0.06 / w * W, H);
   return toTexture(c);
 }
 

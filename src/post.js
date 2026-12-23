@@ -21,7 +21,7 @@ export class Post {
     this.ao.blendIntensity = 0.85;
     this.ao.updateGtaoMaterial({ radius: 0.6, distanceExponent: 1.4, thickness: 1.2, scale: 1.0, samples: 12 });
     this.ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 16 });
-    // Leave out things whose shader moves their vertices (sea, flags) or that have no surface.
+    // Leave out things whose shader moves their vertices (the sea) or that have no surface.
     const orig = this.ao._overrideVisibility.bind(this.ao);
     // The sea itself is left out, so a level sheet stands in for it: without that the keel would be
     // shaded through the water.

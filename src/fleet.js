@@ -2,7 +2,8 @@
 // They lie in the open sea in Victory's own frame (she heads +x, which that day was east: north is -z).
 import * as THREE from 'three';
 import { bSec, wShape, halfBreadth, sheer, MASTS } from './config.js';
-import { mastSpec } from './rigspec.js';
+import { mastSpec, GAFF_L } from './rigspec.js';
+import { Flag, SIZES } from './flags.js';
 import { cylBetween, merge, gridGeometry } from './geom.js';
 
 // A grid given by fractions 0..1 along and across.
@@ -42,6 +43,10 @@ function sideTexture([dark, band, decks]) {
   return t;
 }
 const X0 = -27.6, X1 = 28.6;
+// Under sail the ensign flies at the peak of the gaff. Its size: San Ildefonso's is measured (Royal Museums Greenwich, AAA0567); 22 breadths for a
+// British 74 and the French one's are judged. Collingwood kept his blue flag at the fore of Royal Sovereign, under a white ensign like the rest (Perrin).
+const MZ = mastSpec('mizzen'), FM = mastSpec('fore'), GAFF = { jaws: V(MZ.x - 0.6, MZ.h.topY - 2.4, 0), peak: V(MZ.x - 0.6 - GAFF_L * 0.788, MZ.h.topY - 2.4 + GAFF_L * 0.616, 0) };
+const COLOURS = { britain: ['ensign', [10.06, 5.59], GAFF.peak], france: ['france', [12, 8], GAFF.peak], spain: ['spain', [14.6, 9.72], GAFF.peak], collingwood: ['blue', SIZES.admiral, V(FM.x + 0.3, FM.h.poleHead, 0)] };
 function hullGeometry(decks) {
   const top = TOP[decks], y = (v, x) => -1.6 + v * (top + 1.6 + (x < -13 ? 1.4 : 0)) + sheer(x);
   const half = (x, h) => bSec(h) * wShape((x - X0) / (X1 - X0), h);
@@ -50,7 +55,7 @@ function hullGeometry(decks) {
   return g;
 }
 
-// Everything that is not the side: decks, stern windows, guns, masts, yards, sails, flag.
+// Everything that is not the side: decks, stern windows, guns, masts, yards, sails.
 // far: seen from a distance, without what would not show.
 function upperWorks(decks, rig, flag, far) {
   const out = [], top = TOP[decks], WOOD = '#a98a58', TAR = '#2a2320', CLOTH = '#b5aa8e';
@@ -123,14 +128,7 @@ function upperWorks(decks, rig, flag, far) {
     const f = masts.find((m) => m.name === 'fore'), foot = bow.clone().lerp(tip, a), head = V(f.x + 1.5, f.h.topmastHead * b, 0), clew = V(f.x + 5, top + 5, 1.6);
     const g = new THREE.BufferGeometry().setFromPoints([foot, head, clew]); g.setIndex([0, 1, 2]); g.computeVertexNormals(); out.push(paint(g, CLOTH));
   }
-  if (flag && !wreck) {
-    const at = V(X0 - 1.5, top + 9.5, 0), W = 7, H = 3.9;
-    out.push(paint(cylBetween(V(X0 + 0.5, top + 1, 0), V(X0 - 1.6, top + 9.8, 0), 0.12, 0.07, 5), WOOD));
-    const cloth = (u0, u1, v0, v1, col, off = 0) => { const g = grid(6, 2, (u, v) => { const f = u0 + (u1 - u0) * u; return [at.x + f * W * 0.9, at.y - (v0 + (v1 - v0) * v) * H - f * 0.9, Math.sin(f * 7) * 0.4 * f + 1.4 * f + off]; }, (u, v) => [u, v]); g.computeVertexNormals(); out.push(paint(g, col)); };
-    if (flag === 'france') { cloth(0, 1 / 3, 0, 1, '#1f3277'); cloth(1 / 3, 2 / 3, 0, 1, '#e9e6dc'); cloth(2 / 3, 1, 0, 1, '#b3202a'); }
-    if (flag === 'spain') { cloth(0, 1, 0, 0.25, '#b3202a'); cloth(0, 1, 0.25, 0.75, '#e0b13a'); cloth(0, 1, 0.75, 1, '#b3202a'); }
-    if (flag === 'britain') { cloth(0, 1, 0, 1, '#ece9df'); for (const o of [0.03, -0.03]) { cloth(0, 1, 0.44, 0.56, '#b3202a', o); cloth(0.46, 0.54, 0, 1, '#b3202a', o); cloth(0, 0.44, 0, 0.42, '#1f3277', o); } }
-  }
+  if (!wreck) out.push(paint(cylBetween(GAFF.jaws, GAFF.peak, 0.17, 0.09, 6), WOOD));
   return merge(out);
 }
 
@@ -179,7 +177,7 @@ export class Fleet {
     scene.add(this.group);
     this.sea = sea; this.effects = effects;
     this.ships = []; this.guns = 0; this.scene = null;
-    this.hulls = {}; this.uppers = {}; this.mats = {};
+    this.hulls = {}; this.uppers = {}; this.mats = {}; this.flags = {};
     this.works = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide });
     this.o = new THREE.Object3D(); this.o.rotation.order = 'YXZ';
   }
@@ -206,10 +204,17 @@ export class Fleet {
       this.group.add(m);
       return { m, list };
     });
+    // Their colours: one flag for each nation, flown by all its ships, turned to the wind whichever way they head.
+    this.colours = Object.entries(COLOURS).map(([k, [kind, size, at]]) => {
+      const list = this.ships.filter((s) => s.rig !== 'wreck' && (k === 'collingwood' ? s.id === 'Royal Sovereign' : s.flag === k)), flag = this.flags[k] ??= new Flag(kind, size);
+      const m = new THREE.InstancedMesh(flag.geo, flag.mesh.material, list.length); m.name = `flags_${k}`; m.frustumCulled = false; m.castShadow = true; this.group.add(m);
+      return { m, list, flag, at };
+    });
   }
 
   // t: seconds into the scene (stands still while the reader pauses it); clock: runs on, for the sea.
-  update(t, clock) {
+  // toward: the way the wind blows.
+  update(t, clock, toward) {
     if (!this.ships.length) return;
     this.ships.forEach((s, i) => {
       const o = this.o, x = s.x + (s.vx ?? 0) * t, z = s.z + (s.vz ?? 0) * t, near = Math.hypot(x, z) < 400;
@@ -220,6 +225,12 @@ export class Fleet {
       o.scale.setScalar(s.s ?? 1); o.updateMatrix(); s.obj.copy(o.matrix);
     });
     for (const { m, list } of this.meshes) { list.forEach((s, i) => m.setMatrixAt(i, s.obj)); m.instanceMatrix.needsUpdate = true; }
+    const o = this.o; o.rotation.set(0, Math.atan2(-toward.z, toward.x), 0); o.scale.setScalar(1);
+    for (const { m, list, flag, at } of this.colours) {
+      if (!list.length) continue;
+      flag.place([V(0, 0, 0), V(0, -1, 0)], V(1, 0, 0));
+      list.forEach((s, i) => { o.position.copy(at).applyMatrix4(s.obj); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); m.instanceMatrix.needsUpdate = true;
+    }
   }
 
   // Guns going off among the other ships. rate: a second; reach: how far off (m) they are worth drawing.
