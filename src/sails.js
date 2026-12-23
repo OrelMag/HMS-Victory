@@ -163,13 +163,18 @@ export class SquareSail {
     const gathered = this.foot.yard ? smooth(Math.min(1, this.setNow / 0.4)) : 1; // clewed up, the canvas lies along its yard
     for (let k = 0; k < pos.length; k += 3) {
       P.set(pos[k], pos[k + 1], pos[k + 2]).applyMatrix4(toSpace);
-      const x0 = P.x;
+      const x0 = P.x, n = k / 3, u = (n % this.NU) / (this.NU - 1), v = Math.floor(n / this.NU) / (this.NV - 1);
+      // The head is bent to its yard, and the clews are hauled out to the yardarms below.
+      const held = this.foot.yard ? smooth(Math.min(1, v * 8)) * smooth(Math.min(1, Math.hypot(Math.min(u, 1 - u), 1 - v) * 7)) : 1;
       let need = -Infinity;
       for (const [a, b] of this.colliders) {
         if (P.y < Math.min(a.y, b.y) || P.y > Math.max(a.y, b.y) || Math.sign(P.z) !== Math.sign(a.z)) continue;
         const t = (P.y - a.y) / (b.y - a.y);
         const sx = a.x + (b.x - a.x) * t, sz = Math.abs(a.z + (b.z - a.z) * t);
-        const w = Math.min(1, Math.max(0, (Math.abs(P.z) - (sz - ramp)) / ramp));
+        // Strongest where the rope is, fading inboard and outboard of it: beyond the shrouds a yard
+        // braced sharp runs aft of them, and the canvas with it. (A course hangs forward of its shrouds
+        // altogether: they spread wider than its foot.)
+        const off = Math.abs(P.z) - sz, w = Math.max(0, 1 + (off < 0 ? off / ramp : this.foot.yard ? -off / 2.2 : 0));
         if (w <= 0) continue;
         const target = sx + margin;
         if (P.x < target) need = Math.max(need, P.x + (target - P.x) * w * w * (3 - 2 * w));
@@ -186,7 +191,7 @@ export class SquareSail {
         if (w > 0 && P.x > limit) { P.x -= (P.x - limit) * w * w * (3 - 2 * w); moved = true; }
       }
       if (moved) {
-        P.x = x0 + (P.x - x0) * gathered;
+        P.x = x0 + (P.x - x0) * gathered * held;
         P.applyMatrix4(back);
         pos[k] = P.x; pos[k + 1] = P.y; pos[k + 2] = P.z;
       }

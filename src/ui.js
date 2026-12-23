@@ -8,13 +8,13 @@ const LABELS = {
   all: 'All', quarterdeck: 'Quarterdeck', upper: 'Upper deck', middle: 'Middle deck', lower: 'Lower deck', orlop: 'Orlop', hold: 'Hold',
 };
 
-export function windName(dir, str) {
+export function windName(dir, str, anchored = false) {
   const a = Math.abs(dir);
   const side = dir < 0 ? 'port' : 'starboard';
   const where = a < 22.5 ? 'dead ahead' : a < 67.5 ? `on the ${side} bow` : a < 112.5 ? `on the ${side} beam`
     : a < 157.5 ? `on the ${side} quarter` : 'dead astern';
   const U = windSpeed(str), f = beaufort(U);
-  return `${FORCE_NAMES[f]} (force ${f}, ${Math.round(U / KNOT)} knots), ${where}`;
+  return `${FORCE_NAMES[f]} (force ${f}, ${Math.round(U / KNOT)} knots)${anchored ? '' : `, ${where}`}`;
 }
 
 export class UI {
@@ -112,6 +112,7 @@ export class UI {
       el.querySelector('#fire').appendChild(b);
       return { b, side, name: side < 0 ? 'Port' : 'Starboard' };
     });
+    this.windText = el.querySelector('#windText');
     this.sailText = el.querySelector('#sailText');
     this.windHint = el.querySelector('#windHint');
     const wd = el.querySelector('#windDir'), ws = el.querySelector('#windStr');
@@ -134,6 +135,7 @@ export class UI {
   report(ship) {
     const say = (el, text) => { if (el.textContent !== text) el.textContent = text; };
     const r = ship.report();
+    say(this.windText, windName(ship.windTarget.dir, ship.windTarget.str, r?.anchored));
     if (r) { say(this.sailText, r.sail); say(this.windHint, r.hint); }
     for (const { b, side, name } of this.fireButtons) {
       const left = ship.reloading(side), ready = left <= 0 && ship.loaded(side).length > 0;

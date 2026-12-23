@@ -45,6 +45,22 @@ function sailTris(sail, toBody) {
   return { name: sail.name, tris, box, lines };
 }
 
+// Clews of the upper square sails, fully set, that are not at the yardarm below (metres off).
+export function strayClews(ship) {
+  ship.root.updateMatrixWorld(true);
+  const out = [];
+  for (const s of ship.sails.square) {
+    if (!s.foot.yard || s.setNow < 0.999) continue;
+    const pos = s.mesh.geometry.attributes.position, y = s.foot.yard;
+    for (const [i, side] of [[pos.count - s.NU, -1], [pos.count - 1, 1]]) {
+      const clew = s.mesh.localToWorld(new THREE.Vector3().fromBufferAttribute(pos, i));
+      const d = clew.distanceTo(y.group.localToWorld(new THREE.Vector3(0, y.r, side * y.L * 0.465)));
+      if (d > 0.3) out.push(`1\t${s.name} clew ${side > 0 ? 'starboard' : 'port'} off the yardarm`);
+    }
+  }
+  return out;
+}
+
 // How far each yard cuts into the shrouds, backstays and stays (m), worst first: spars are as thick
 // as they are drawn, tapering to the yardarms.
 export function yardClearance(ship) {
@@ -127,5 +143,5 @@ export function findClashes(ship) {
     }
     if (n && A.name < B.name) note(`sail ${A.name}`, B.name);
   }
-  return [...hits.entries()].sort((x, y) => y[1] - x[1]).map(([k, n]) => `${n}\t${k}`);
+  return [...hits.entries()].sort((x, y) => y[1] - x[1]).map(([k, n]) => `${n}\t${k}`).concat(strayClews(ship));
 }

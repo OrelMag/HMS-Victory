@@ -92,7 +92,7 @@ export class Effects {
     this.rand = rng(99);
     this.lights = [];
     for (let i = 0; i < 2; i++) {
-      const l = new THREE.PointLight('#ffb060', 0, 60, 1.6);
+      const l = new THREE.PointLight('#ffb060', 0, 20, 1.6);
       scene.add(l);
       this.lights.push({ l, t: 1 });
     }

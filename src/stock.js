@@ -74,7 +74,7 @@ export function stock(S) {
       S.hang(S.r() < 0.62 ? 'm_hammock' : 'hammock_empty', 'lower', x + jit(0.06), z, S.r() < 0.5 ? 0 : PI, { minor: false, state: 'dark' });
     }
   }
-  for (const x of [-13.2, -7.4, 2.6, 9]) S.hang('shirt_line', 'lower', x, x % 2 ? 2.5 : -2.5, jit(0.1), { drop: 0.02 });
+  for (const x of [-13.2, -7.4, 2.6, 9]) S.hang('shirt_line', 'lower', x, x % 2 ? 2.5 : -2.5, jit(0.1), { drop: 0.02, state: 'sun' });
   S.put('grog_tub', 'lower', -11, 2.6, 0); man('m_sit_drink', 'lower', -10.7, 3.3, H, 'day', { lift: -0.5 });
   // Pumps by the mainmast.
   const mx = MASTS.main.x;

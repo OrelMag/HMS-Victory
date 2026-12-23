@@ -123,14 +123,16 @@ export function touches(S) {
   put('dunnage', 'hold', 3.4, 1.8, 0.1, { nudge: 0.6 }); put('shooks', 'hold', -5.4, 3.7, 0.3, { nudge: 1 }); put('shooks', 'hold', 1.6, 4.3, 2.6, { nudge: 1.4 }); put('cooper_kit', 'hold', -7.3, 0.6, 0.5, small); put('rat_trap', 'hold', 4.6, -2.4, 0.4, small); man('m_haul2', 'hold', 2.9, 1.0, PI, 'all'); put('lantern_deck', 'hold', -9.0, 0.7, 0, { nudge: 0.8 });
 
   // ================= After dark =================
-  // Hammocks slung all along the lower deck and between the middle-deck guns, clear of the ladders,
+  // Hammocks slung along the lower deck, forward of the tiller sweep, and between the middle-deck guns, clear of the ladders,
   // the walk amidships and what hangs there already. The watch on deck has left its own empty.
   const slung = [...S.batches].filter(([k]) => /^(m_hammock|hammock_empty)\|/.test(k)).flatMap(([k, l]) => l.map(({ m }) => [k.split('|')[1], m.elements[12], m.elements[14]]));
-  for (const [l, x0, x1, step] of [['lower', -20.6, 8.0, 2.45], ['middle', -11.4, 14, 3.05]]) for (let x = x0; x < x1; x += step) {
-    const w = inside(x, deckY(l, x) + 1.4) - (l === 'lower' ? 1.1 : 1.3);
+  const inWay = [...S.batches].filter(([k]) => /^(lantern\w*|pump_\w+|scuttlebutt|wad_net|mess_net|m_marine\w*)\|/.test(k)).flatMap(([k, q]) => q.map(({ m }) => [k.split('|')[1], m.elements[12], m.elements[14]]));
+  for (const [l, x0, x1, step] of [['lower', -18.15, 8.0, 2.45], ['middle', -11.4, 14, 3.05]]) for (let x = x0; x < x1; x += step) {
+    const w = inside(x, deckY(l, x) + 1.4) - 2.0; // (inboard of the slung mess tables)
     for (let z = -w; z <= w; z += 0.58) {
       if (Math.abs(z) < 0.95 || HATCHES.some((h) => Math.abs(x - h.x) < h.w / 2 + 1.1 && Math.abs(z) < h.d / 2 + 1.2)) continue;
       if (slung.some(([ll, hx, hz]) => ll === l && Math.abs(hx - x) < 2.3 && Math.abs(hz - z) < 0.5)) continue;
+      if (inWay.some(([ll, hx, hz]) => ll === l && Math.abs(hx - x) < 1.35 && Math.abs(hz - z) < 0.55)) continue;
       S.hang(r() < 0.6 ? 'm_hammock' : 'hammock_empty', l, x + (r() - 0.5) * 0.1, z + (r() - 0.5) * 0.06, r() < 0.5 ? 0 : PI, { minor: false, state: 'dark' });
     }
   }

@@ -56,7 +56,7 @@ export class WalkMap {
       const down = cleared && l !== 'orlop' && l !== 'hold';
       shapes[l] = [...O[l].fixed.filter((b) => !b.gun), ...(down ? [] : O[l].walls)];
     }
-    for (const p of ship.guns.ports) shapes[p.tier.deck].push(gunBox(p, p.side, p.run));
+    for (const p of ship.guns.ports) shapes[p.tier.deck].push(gunBox(p, p.side, (ship.guns.out(p) + 0.9) / 1.6));
     for (const b of ship.stock.solids) if (present(b.state, ship.when)) shapes[b.level].push(b);
     this.portals = [];
     // A portal: stand at `foot` facing footDir to climb up, or at `top` facing topDir to go down.

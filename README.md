@@ -91,7 +91,7 @@ tap to walk, pinch to zoom and buttons to turn the view. The control panel colla
 - **Free camera** with deck peel, cutaway slider, X-ray hull, and clickable room labels
 
 ## Models
-Every object is modelled in Blender by the scripts in `blender/libs/` (459 models: hull,
+Every object is modelled in Blender by the scripts in `blender/libs/` (467 models: hull,
 decks, rig, guns, stores, furniture, trades, people, animals, chess sets, and the small touches of
 daily life). Each library is
 also saved as a `.blend` file in `blender/`, to open and look at. Shapes, ambient occlusion and
@@ -134,7 +134,7 @@ Tools (need Microsoft Edge, or set `SHOT_CHANNEL=chrome`):
 - `node tools/sailing.mjs`: checks speed, bracing, heel and sail carried for every wind (`--table` prints them).
 - `node tools/phone.mjs`: phone emulation test of touch controls and quality switching.
 - `node tools/fps.mjs`: frame time at 1080p for a few views.
-- `node tools/clash.mjs`: checks that no rope or spar passes through a sail, and no sail through
+- `node tools/clash.mjs`: checks that no rope or spar passes through a sail, every sail is sheeted home, and no sail through
   another, and that no yard is braced through the shrouds or stays, in every pose, across wind directions and strengths, and through every pose change.
 
 ## Phases

@@ -35,7 +35,7 @@ export const POSES = {
   trafalgar: {
     set: { ...allSails(1), sprit: 0 },
     hoist: { topsail: 1, topgallant: 1, royal: 1 },
-    ports: 1, runOut: 1, anchor: 0, gaffEnsign: 1, jack: 0, unionStays: 1, cleared: 1, cables: 1, swell: 0.9, swellTurn: 0.1,
+    ports: 1, runOut: 1, anchor: 0, gaffEnsign: 1, jack: 0, unionStays: 1, cleared: 1, cables: 1, swell: 1.5, swellTurn: -0.35,
     wind: { dir: -160, str: 0.22 },
     sun: { elev: 42, az: -8 }, // about noon on 21 October, steering east: the sun high on the starboard beam
   },
@@ -216,7 +216,7 @@ export class Ship {
     const S = this.state, W = this.W, C = this.carry, words = ['no', 'one reef', 'two reefs', 'three reefs'];
     if (!W) return null;
     const dir = Math.abs(this.windTarget.dir), anchored = this.cur.anchor > 0.5, notes = [];
-    if (anchored) return { sail: 'Riding to her anchor, head to wind.', hint: '' };
+    if (anchored) return { sail: 'Riding to her anchor, swung head to wind.', hint: '', anchored };
     const n = Math.round(C.reefs), set = (k) => S[`set.${k}`] > 0.5;
     if (n) notes.push(`${words[n]} in the topsails`);
     if (!set('topgallant')) notes.push('topgallants furled');
@@ -337,8 +337,10 @@ export class Ship {
       const e = t - p.firedAt, back = (e - p.readyIn) / RUN_OUT, was = p.recoil;
       p.recoil = e < 0 || back >= 1 ? 0 : e < 0.14 ? e / 0.14 : back > 0 ? 1 - back * back * (3 - 2 * back) : 1;
       if (e < 0 || back >= 1) p.firedAt = null;
+      if ((was < 1 && p.recoil === 1) || (was > 0 && p.recoil === 0)) this.gunsMoved = t + 1; // the deck is laid out differently
       if (p.recoil !== was) gunsDirty = true;
     }
+    if (this.gunsMoved && t > this.gunsMoved) { this.gunsMoved = 0; this.layoutVersion++; }
     if (gunsDirty) this.guns.apply(S.ports, S.runOut, this.carry.lowerPorts);
 
     this.rigging.updateRunning(this.sails, S, W);
