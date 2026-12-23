@@ -138,12 +138,18 @@ and sideboard follow pieces shown by Royal Museums Greenwich.
 Still made by the page, because they move or change shape: sails, ropes, flags, sea, smoke, and
 the surfaces of the planking, copper, decks and stern.
 
+### Solid timber
+The ship is built of closed bodies, not sheets: a side 36 cm thick from the ports to the rail and solid at the keel, a stern
+of 25 cm, four-inch decks on beams rounded up to meet them, boats with planking and lining, casks of whole staves. A cut
+through her (the slider, a peeled deck, the sailor's view of the hold) shows the sawn faces: see `section()` in `src/cutaway.js`.
+Paper, cloth and other thin things may still be sheets; `node tools/solid.mjs` lists them, and fails if the ship herself is not closed.
+
 ### Textures
 Nothing is loaded from image files. At start-up the graphics card draws a small library of tiling
 surfaces (`src/detail.js`): oak with its rings and pores, brushed paint, woven cloth, laid rope, worked
 metal, mottling and shingle, each with relief, tone and wear. `src/planks.js` works out the large
 surfaces in metres, so they stay sharp close up and never repeat: strakes, butts and trenails, the
-coppering plate by plate with its nails and verdigris, deck planks with knots and pitched seams, and
+coppering plate by plate with its nails and verdigris, deck planks (broad oak on the gun decks, narrower fir on the open ones) with knots and pitched seams, and
 sails sewn from two-foot bolts with their reef bands. Stains on her side and the wear of the decks are
 painted maps laid over that.
 

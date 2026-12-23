@@ -52,6 +52,7 @@ export async function loadModels() {
   if (!packs) throw new Error('dist/assets.js is missing: run "npm run assets"');
   for (const buf of await Promise.all(Object.values(packs).map(unpack))) read(buf);
   window.VICTORY_ASSETS = null; // free the text
+  for (const n of window.VICTORY_SOLID || []) if (store.has(n) && !model(n).meta.hang && !model(n).meta.alive) geo(n).userData.closed = true; // see section() in cutaway.js
 }
 
 export function model(name) {

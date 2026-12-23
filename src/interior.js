@@ -16,6 +16,9 @@ const PARTS = {
   poop: ['deck_poop', 'frame_poop', 'poop_rail'],
 };
 
+// Planks in metres: broad oak under the heavy guns, narrower fir on the decks that lie open.
+const WIDTH = { orlop: 0.28, lower: 0.31, middle: 0.29, upper: 0.26, qd: 0.22, poop: 0.2 };
+
 export function buildInterior(stage, small) {
   const group = new THREE.Group();
   group.name = 'interior';
@@ -23,7 +26,7 @@ export function buildInterior(stage, small) {
   // Each deck has its own planking material, worn and dirtied by what goes on there.
   const wear = wearMaps(stage, small ? 1024 : 2048);
   group.userData.wear = wear;
-  const planks = (level) => worn(detailed(new THREE.MeshStandardMaterial({ roughness: 0.85 }), 'deck'), wear[level]);
+  const planks = (level) => worn(detailed(new THREE.MeshStandardMaterial({ roughness: 0.85 }), 'deck', { plank: WIDTH[level] }), wear[level]);
   const ballast = detailed(new THREE.MeshStandardMaterial({ roughness: 1 }), 'shingle');
   for (const [level, parts] of Object.entries(PARTS)) {
     const g = new THREE.Group();

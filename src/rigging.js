@@ -270,12 +270,13 @@ export class Rigging {
     R.end();
 
     // Iron chainplates.
-    const chainR = new Ropes(this.space, M.iron, chain.length);
+    const chainR = new Ropes(this.space, M.iron.clone(), chain.length);
     chainR.begin();
     for (const [a, b] of chain) chainR.add(a, b, 0.04);
     chainR.end();
 
-    const chMesh = new THREE.Mesh(merge(channels), M.black);
+    const chMesh = new THREE.Mesh(merge(channels), M.black.clone());
+    chMesh.userData.side = chainR.mesh.userData.side = true; // they belong to the ship's side, and are cut away with it
     chMesh.castShadow = true;
     this.fittings.add(chMesh);
 

@@ -6,11 +6,11 @@ def spar(a, L, r, mat='slate', seg=10, oct_=True, end=.45):
     """Yard along z, thick in the slings."""
     p = [(r * (1 - (1 - end) * (i / 10) ** 1.6), i / 10 * L / 2) for i in range(11)]
     prof = [(q[0], -q[1]) for q in p[:0:-1]] + p; a.lathe([(0, -L / 2)] + prof + [(0, L / 2)], seg, mat=mat, axis='z')
-    if oct_: a.lathe([(r * .98, -L * .122), (r * 1.09, -L * .12), (r * 1.09, L * .12), (r * .98, L * .122)], 8, mat=mat, axis='z', poly=True, smooth=10)
+    if oct_: a.lathe([(0, -L * .122), (r * .98, -L * .122), (r * 1.09, -L * .12), (r * 1.09, L * .12), (r * .98, L * .122), (0, L * .122)], 8, mat=mat, axis='z', poly=True, smooth=10)
 for name, m in RIG['masts'].items():
     h = m['h']; s = m['scale']; d0 = m['d0']; a = Asset(f'mast_{name}', FREE, ao=True, aod=1.2)
     y0 = -5.3 if name != 'mizzen' else -1.2
-    a.lathe([(m['rl0'], y0), (m['rl0'], d0), (m['rl0'] * .97, (d0 + h['topY']) / 2), (m['rl1'] * 1.05, h['topY'])], 18, mat='ochre' if False else 'pine')
+    a.lathe([(0, y0), (m['rl0'], y0), (m['rl0'], d0), (m['rl0'] * .97, (d0 + h['topY']) / 2), (m['rl1'] * 1.05, h['topY']), (0, h['topY'])], 18, mat='ochre' if False else 'pine')
     y = d0 + 3.3
     while y < h['topY'] - 1.6:  # wooldings: turns of rope between wooden hoops
         r = m['rl0'] + (m['rl1'] * 1.05 - m['rl0']) * (y - d0) / (h['topY'] - d0); [a.torus(r + .012, .022, 0, y + k * .042, 0, 'tar', 18, 4) for k in range(6)]; [a.cyl(r + .045, .05, 0, y + q, 0, 'pine', seg=18, c=.008) for q in (-.05, .26)]; y += 1.55
@@ -33,11 +33,11 @@ for name, m in RIG['masts'].items():
     a.blob(1, -tl * .37, T0 + .52, tw * .5, 'canvas', (.18, .2, tw * .4), .1); a.use(coil, tl * .2, T0 + .27, tw * .55, R=.3, layers=2); a.use(coil, tl * .22, T0 + .27, -tw * .6, R=.26, layers=3, mat='tar'); a.use(crate, -tl * .2, T0 + .27, -tw * .75, w=.6, h=.3, d=.4)
     # caps, topmast, crosstrees, topgallant mast and truck
     dT, dG = m['dTop'], m['dTg']; a.extrude([(-m['rl1'] - .3 * s, -.5 * s), (dT + m['rt0'] + .1, -.5 * s), (dT + m['rt0'] + .32, 0), (dT + m['rt0'] + .1, .5 * s), (-m['rl1'] - .3 * s, .5 * s)], .42 * s, 0, H + .15, 0, 'slate', rx=pi / 2, c=.03)
-    a.lathe([(m['rt0'], h['topmastHeel']), (m['rt0'], T0 + 1), (m['rt1'] * 1.05, h['crossY'])], 14, dT, 0, 0, 'pine'); a.box(m['rt0'] * 2.1, .9 * s, m['rt0'] * 2.1, dT, h['topmastHeel'] + .5 * s, 0, 'pine', c=.05); a.box(.12, .12, 1.1 * s, dT, h['topmastHeel'] + .3 * s, 0, 'iron'); a.cyl(m['rt1'], h['topmastHead'] - h['crossY'], dT, (h['topmastHead'] + h['crossY']) / 2, 0, 'slate', r1=m['rt1'] * .9, seg=10)
+    a.lathe([(0, h['topmastHeel']), (m['rt0'], h['topmastHeel']), (m['rt0'], T0 + 1), (m['rt1'] * 1.05, h['crossY']), (0, h['crossY'])], 14, dT, 0, 0, 'pine'); a.box(m['rt0'] * 2.1, .9 * s, m['rt0'] * 2.1, dT, h['topmastHeel'] + .5 * s, 0, 'pine', c=.05); a.box(.12, .12, 1.1 * s, dT, h['topmastHeel'] + .3 * s, 0, 'iron'); a.cyl(m['rt1'], h['topmastHead'] - h['crossY'], dT, (h['topmastHead'] + h['crossY']) / 2, 0, 'slate', r1=m['rt1'] * .9, seg=10)
     cw = h['crossW'] / 2; [a.box(2.3 * s, .14, .11, dT - .05, h['crossY'], q * (m['rt1'] + .07), 'slate', c=.012) for q in (1, -1)]
     for i, x in enumerate((-.85, -.1, .7)): a.tube([(dT + x * s + q * .0 - .12 * (abs(q) ** 2), h['crossY'] + .12, q * cw * (1 - .1 * i)) for q in (-1, -.5, 0, .5, 1)], [.05, .07, .08, .07, .05], 'slate', 5)
     a.box(dG - dT + m['rt1'] + m['rg0'] + .3, .24 * s, .5 * s, (dT + dG) / 2, h['topmastHead'] + .1, 0, 'slate', c=.02)
-    a.lathe([(m['rg0'], h['tgHeel']), (m['rg0'], h['crossY'] + 1), (m['rg1'] * 1.3, h['tgHead']), (m['rg1'] * .7, h['poleHead'])], 10, dG, 0, 0, 'pine'); a.cyl(m['rg1'] * 1.6, .1, dG, h['tgHead'], 0, 'slate', seg=10); a.lathe([(0, 0), (.13 * s, .01), (.2 * s, .08), (.2 * s, .14), (.1 * s, .22), (0, .24)], 12, dG, h['poleHead'], 0, 'gold')
+    a.lathe([(0, h['tgHeel']), (m['rg0'], h['tgHeel']), (m['rg0'], h['crossY'] + 1), (m['rg1'] * 1.3, h['tgHead']), (m['rg1'] * .7, h['poleHead']), (0, h['poleHead'])], 10, dG, 0, 0, 'pine'); a.cyl(m['rg1'] * 1.6, .1, dG, h['tgHead'], 0, 'slate', seg=10); a.lathe([(0, 0), (.13 * s, .01), (.2 * s, .08), (.2 * s, .14), (.1 * s, .22), (0, .24)], 12, dG, h['poleHead'], 0, 'gold')
     for t, r in ((h['crossY'] - 6 * s, m['rt1'] * 1.25), (h['crossY'] - 1.2 * s, m['rt1'] * 1.15)): a.cyl(r, .08, dT, t, 0, 'iron', seg=14)
     [a.torus(m['rl1'] + .1, .05, 0, T0 + .35 + k * .1, 0, 'tar', 14, 5) for k in range(4)]; [a.torus(m['rt1'] + .05, .035, dT, h['crossY'] + .2 + k * .07, 0, 'tar', 12, 4) for k in range(3)]
     for y in m['yards']:
