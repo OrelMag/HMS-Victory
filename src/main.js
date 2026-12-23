@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { HATCHES } from './config.js';
+const PORT_SKY = 32; // brightness of the sky seen through an open gunport
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { Environment, LanternLights } from './environment.js';
 import { Sea } from './sea.js';
@@ -350,6 +351,7 @@ function start() {
     const view = iso.active ? iso.camera : camera, belowDeck = cut.inboard || (iso.active && !['qd', 'poop'].includes(iso.sailor.level));
     weather.update(fixedT != null ? 1 / 30 : dt, { wind: ship.windNow.str, windVec: ship.W.apparent, eye: iso.active && !iso.eyes ? iso.focus : view.position, under: belowDeck });
     env.sky.material.uniforms.time.value = t * 6;
+    { const o = ship.portsOpen, U = cut.uniforms; U.uPortOpen.value.set(o * ship.carry.lowerPorts, o, o); U.uPortSky.value.set('#dfe8f2').lerp(env.sun.color, 0.25).multiplyScalar(env.light * PORT_SKY * (1 - 0.35 * weather.now.grey)); ship.rain = weather.now.rain; }
     cut.uniforms.uWet.value = sea.uniforms.uRain.value = Math.min(1, weather.now.rain * 1.5);
     sound.update(dt, { wind: ship.W.U, speed: ship.W.speed, waves: ship.W.waveScale, rain: weather.now.rain, roll: ship.root.rotation.x, under: belowDeck, night: env.night > 0.9, crest: Math.sin(t * 0.8) * 0.5 + Math.sin(t * 0.53) * 0.5 });
     // Lanterns nearest what you are looking at light up after dark.
@@ -357,7 +359,7 @@ function start() {
     // Between decks with the ship whole the eye loses the sky, and the lanterns do the work.
     const shut = cut.inboard && !cut.active && !cut.xray && (!iso.active || iso.eyes) ? 1 : 0, B = cut.uniforms.uBelow;
     B.value += (1 - shut - B.value) * (fixedT != null ? 1 : 1 - Math.exp(-dt * 3));
-    lanternLights.update(dt, shut ? cut.eye : focus, env.night, cut.uniforms.uCutY.value, 1 - B.value, !cut.active && !cut.xray && !cut.inboard && (!iso.active || iso.eyes), cut.opened * reveal.uRoomLit.value);
+    lanternLights.day = ship.portsOpen * env.light; lanternLights.update(dt, shut ? cut.eye : focus, env.night, cut.uniforms.uCutY.value, 1 - B.value, !cut.active && !cut.xray && !cut.inboard && (!iso.active || iso.eyes), cut.opened * reveal.uRoomLit.value);
     let cam = camera;
     if (iso.active) { iso.update(fixedT != null ? 1 / 30 : dt); cam = iso.camera; } else if (!tour.active) controls.update();
     // Sun direction in view space, for light through the sails.

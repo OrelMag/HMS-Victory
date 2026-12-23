@@ -47,7 +47,8 @@ export const POSES = {
   anchor: {
     set: allSails(0),
     hoist: { topsail: 0, topgallant: 0, royal: 0 },
-    ports: 0, runOut: 0, anchor: 1, gaffEnsign: 0, jack: 1, unionStays: 0, cleared: 0, cables: 1, swell: 0.06, swellTurn: 0.45,
+    ports: 0, airing: 1, runOut: 0, anchor: 1, // (airing: ports triced up by day and in the dry)
+    gaffEnsign: 0, jack: 1, unionStays: 0, cleared: 0, cables: 1, swell: 0.06, swellTurn: 0.45,
   },
 };
 
@@ -196,6 +197,9 @@ export class Ship {
     }
     this.tween = { from: { ...this.cur }, to: target, k: 0, dur: 8 };
   }
+
+  // How far the port lids are up: for the guns, or only to let in the air.
+  get portsOpen() { return Math.max(this.cur.ports, this.aired ?? 0); }
 
   // Guns on a side (+1 starboard, -1 port) that are run out and loaded.
   loaded(side) { return this.guns.ports.filter((p) => p.side === side && p.firedAt == null && p.fireAt < 0 && p.run > 0.98); }
@@ -353,7 +357,10 @@ export class Ship {
       if (p.recoil !== was) gunsDirty = true;
     }
     if (this.gunsMoved && t > this.gunsMoved) { this.gunsMoved = 0; this.layoutVersion++; }
-    if (gunsDirty) this.guns.apply(S.ports, S.runOut, this.carry.lowerPorts);
+    const air = S.airing && this.night < 0.6 && !(this.rain > 0.15) ? S.airing : 0, lids = this.aired ?? air;
+    this.aired = this.snap || Math.abs(air - lids) < 0.004 ? air : lids + (air - lids) * Math.min(1, dt * 0.8);
+    if (this.aired !== this.wasAired) { this.wasAired = this.aired; gunsDirty = true; }
+    if (gunsDirty) this.guns.apply(this.portsOpen, S.runOut, this.carry.lowerPorts);
 
     this.rigging.updateRunning(this.sails, S, W);
     if (this.dirty) this.fittings.setAnchor(S.anchor);

@@ -1,7 +1,7 @@
 // Ways of looking inside: peel the decks away down to a level, cut the near side open,
 // or make the hull see-through. Cuts are done in the ship's own frame, following the sheer.
 import * as THREE from 'three';
-import { DECK, HOLD_FLOOR, deckY, halfBreadth, railTop, sheer } from './config.js';
+import { DECK, HOLD_FLOOR, TIERS, deckY, halfBreadth, railTop, sheer } from './config.js';
 import { SKIN } from './walls.js';
 import { LEVEL_ORDER } from './obstacles.js';
 import { detail, DETAIL_GLSL } from './detail.js';
@@ -19,6 +19,30 @@ export const LEVELS = {
 };
 // Used by the sailor view only (not a button): everything above head height on the poop.
 export const SAILOR_LEVELS = { poop: DECK.poop + 2.1 };
+
+// Daylight through the open ports: each is a pane of sky in the ship's side, and lights what stands before it.
+// The three ports nearest along each side are summed; tiers 0 lower, 1 middle, 2 upper.
+const GUNDECKS = TIERS.slice(0, 3), num = (v) => v.toFixed(3);
+const PORTS_GLSL = `
+uniform vec3 uPortSky, uPortOpen; uniform mat4 uToShip;
+const float PORT_Z[${GUNDECKS.reduce((n, t) => n + t.count, 0)}] = float[](${GUNDECKS.flatMap((t) => Array.from({ length: t.count }, (_, i) => { const x = t.x0 + i * t.dx; return num(halfBreadth(x, DECK[t.deck] + t.cy + sheer(x)) - SKIN); })).join(', ')});
+vec3 portLight(vec3 p, vec3 n) {
+  float up = p.y - 0.85 * pow((p.x - 2.0) / 28.0, 2.0);
+  if (up < 0.95 || up > 7.2) return vec3(0.0);
+  int d = up < 3.05 ? 0 : up < 5.15 ? 1 : 2, first = d == 0 ? 0 : d == 1 ? ${GUNDECKS[0].count} : ${GUNDECKS[0].count + GUNDECKS[1].count};
+  ${['x0', 'dx', 'count', 'w', 'h'].map((k) => `float ${k} = d == 0 ? ${num(GUNDECKS[0][k])} : d == 1 ? ${num(GUNDECKS[1][k])} : ${num(GUNDECKS[2][k])};`).join(' ')}
+  float cy = d == 0 ? ${num(DECK.lower + GUNDECKS[0].cy)} : d == 1 ? ${num(DECK.middle + GUNDECKS[1].cy)} : ${num(DECK.upper + GUNDECKS[2].cy)}, near = floor((p.x - x0) / dx + 0.5), sum = 0.0;
+  for (int k = -1; k <= 1; k++) {
+    float i = near + float(k);
+    if (i < 0.0 || i > count - 0.5) continue;
+    float z = PORT_Z[first + int(i)];
+    for (float s = -1.0; s < 2.0; s += 2.0) {
+      vec3 l = vec3(x0 + i * dx, p.y - up + cy, s * z) - p; float r2 = dot(l, l); l *= inversesqrt(r2);
+      sum += w * h * max(0.0, dot(n, l) * 0.85 + 0.15) * max(0.0, l.z * s) / (3.1416 * r2 + w * h);
+    }
+  }
+  return uPortSky * uPortOpen[d] * sum;
+}`;
 
 // What a cut goes through is solid. Every timber is a closed body, so where the cut has taken its near side
 // away, its far side is seen from within: there the sawn face is drawn, as it lies on the plane of the cut.
@@ -46,6 +70,7 @@ export class Cutaway {
     };
     // Light that finds its way below when you stand between decks with the ship whole: 1 = as outside.
     this.uniforms.uBelow = { value: 1 };
+    this.uniforms.uPortSky = { value: new THREE.Color() }; this.uniforms.uPortOpen = { value: new THREE.Vector3() };
     this.uniforms.uWet = { value: 0 }; // rain on whatever lies open to the sky
     // The rig is never sliced lengthwise (cutaway drawings keep masts and sails whole).
     this.rigCutZ = { value: 1e5 };
@@ -122,6 +147,7 @@ export class Cutaway {
       sh.uniforms.uCutSide = U.uCutSide;
       sh.uniforms.uBelow = U.uBelow;
       sh.uniforms.uWet = U.uWet;
+      if (!depth) Object.assign(sh.uniforms, { uPortSky: U.uPortSky, uPortOpen: U.uPortOpen, uToShip: U.uShipInv });
       sh.vertexShader = sh.vertexShader
         .replace('#include <common>', '#include <common>\nuniform mat4 uShipInv;\nvarying vec3 vCutPos;')
         .replace('#include <project_vertex>', `#include <project_vertex>
@@ -131,7 +157,7 @@ cutP = instanceMatrix * cutP;
 #endif
 vCutPos = (uShipInv * modelMatrix * cutP).xyz;`);
       sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', '#include <common>\nuniform float uCutY, uCutZ, uCutSide, uBelow, uWet;\nvarying vec3 vCutPos;' + REVEAL_GLSL)
+        .replace('#include <common>', '#include <common>\nuniform float uCutY, uCutZ, uCutSide, uBelow, uWet;\nvarying vec3 vCutPos;' + REVEAL_GLSL + (depth || rig ? '' : PORTS_GLSL))
         .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
 { float cutSheer = 0.85 * pow((vCutPos.x - 2.0) / 28.0, 2.0);
   if (vCutPos.y > uCutY + cutSheer || vCutPos.z * uCutSide > uCutZ) discard; }
@@ -158,7 +184,8 @@ if (uRoomK > 0.01) {
 { float up = vCutPos.y - 0.85 * pow((vCutPos.x - 2.0) / 28.0, 2.0), waist = smoothstep(0.0, 2.5, vCutPos.x) * smoothstep(17.5, 15.0, vCutPos.x);
   float deep = mix(0.3, 0.42, smoothstep(0.6, 1.2, up)), k = mix(deep, mix(0.55, 0.95, waist), smoothstep(4.7, 5.3, up));
   k = mix(1.0, mix(k, 1.0, smoothstep(6.7, 7.2, up)), 1.0 - uBelow);
-  reflectedLight.indirectDiffuse *= k; reflectedLight.indirectSpecular *= k; }`);
+  reflectedLight.indirectDiffuse *= k; reflectedLight.indirectSpecular *= k;
+  ${rig ? '' : 'if (uBelow < 0.98) reflectedLight.indirectDiffuse += (1.0 - uBelow) * portLight(vCutPos, mat3(uToShip) * inverseTransformDirection(normal, viewMatrix)) * BRDF_Lambert(material.diffuseColor);'} }`);
     };
     mat.customProgramCacheKey = () => `${prevKey}|cut${rig ? 'R' : ''}${cloth ? 'C' : ''}${shell ? 'S' : ''}${people ? 'P' : ''}`;
     mat.needsUpdate = true;
@@ -257,7 +284,7 @@ if (uRoomK > 0.01) {
     if (this.box) { const b = LEVEL_ORDER.indexOf(this.box.level); if (i === b || i === b - 1) return true; }
     if (this.level === 'all') {
       if (this.cutZ < 50 || this.xray || inboard) return true;
-      return i >= 3 || (i === 2 && this.ship.cur.ports > 0.02); // through the hatches; through open ports
+      return i >= 3 || (i === 2 && this.ship.portsOpen > 0.02); // through the hatches; through open ports
     }
     const top = LEVEL_ORDER.indexOf({ quarterdeck: 'qd' }[this.level] ?? this.level);
     return i <= top && (i >= top - 1 || this.cutZ < 50);
@@ -268,7 +295,7 @@ if (uRoomK > 0.01) {
     const p = this.ship.body.worldToLocal(camera.position.clone());
     const inboard = this.level === 'all' && p.x > -29 && p.x < 29 && p.y < Math.min(railTop(p.x), deckY('qd', p.x) + 1.4) && Math.abs(p.z) < halfBreadth(p.x, p.y);
     this.inboard = inboard; this.eye = p;
-    const key = `${this.box?.level}|${this.level}|${this.cutZ < 50}|${this.xray}|${inboard}|${this.ship.cur.ports > 0.02}`;
+    const key = `${this.box?.level}|${this.level}|${this.cutZ < 50}|${this.xray}|${inboard}|${this.ship.portsOpen > 0.02}`;
     if (key === this.culled) return;
     this.culled = key;
     const S = this.ship;
