@@ -1,5 +1,5 @@
 // The running rigging: every rope from where it is made fast, through its blocks, to where it is belayed. The leads are those of
-// Steel's Art of Rigging (1806, pp. 73-90), and of Lever's Sheet Anchor (1808) where Steel leaves a choice. Which pin or cleat each
+// Steel's Art of Rigging (1806, pp. 73-90), and of Lever's Sheet Anchor (read in the printing of 1827) where Steel leaves a choice. Which pin or cleat each
 // is belayed to on the mast is assumed. Laid afresh each frame, for it follows the yards and the sails.
 import * as THREE from 'three';
 import { deckY, railTop, halfBreadth, BOOMKIN, MAST_BITTS, FC_AFT } from './config.js';
@@ -182,7 +182,7 @@ export function layRunning(G, sails, state, W) {
     else {
       const e = of(y.group, y.r * 0.8, y.r * 0.75, sd * (y.L / 2 + 2.4 * m.scale));
       lead(tag, 0.02, [mid, e, at(m, 0.3, m.h.lowerHead + 0.1, sd * (0.5 * m.scale + 0.1)), ...down(m, sd, 8)], [1, 2], 0.7);
-      lead(`${s.name} inner halyard`, 0.018, [corner(s, 0), of(y.group, 0, -y.r - 0.03, sd * y.L * 0.42)]);
+      lead(`${s.name} inner halyard`, 0.018, [corner(s, 0), of(y.group, 0, -y.r * 0.5, sd * y.L * 0.42)]);
       lead(`${s.name} sheet`, 0.018, [corner(s, N - s.NU), rail(18.6, sd)]);
       lead(`${s.name} tack`, 0.018, [out, outside(9.8, deckY('upper', 9.8) + 1.7, sd, 0)]);
     }

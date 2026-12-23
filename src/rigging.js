@@ -290,8 +290,8 @@ export class Rigging {
     const collar = (mast, p, up, r = 0.035) => { const q = mast.group.worldToLocal(this.space.localToWorld(p.clone())), w = Math.abs(q.x) - 0.1; R.tag = 'stay collar'; for (const s of [1, -1]) { R.add(p, this.L(mast, V(0, q.y + up, s * w)), r); R.add(this.L(mast, V(0, q.y + up, s * w)), this.L(mast, V(w * 0.8, q.y + up, 0)), r); } };
     for (const s of [1, -1]) {
       channels.push(beamBetween(rig.bowsprit.P(20.2, 0.3).add(V(0, 0, s * BEE)), rig.bowsprit.P(21.6, 0.3).add(V(0, 0, s * BEE)), 0.3, 0.1, bs.P(0, 1).sub(bs.P(0, 0))));
-      const e = V(27.6, 5.55, s * (halfBreadth(27.6, 5.55) + 0.05)); eyes.push([e, s]);
-      down('fore topmast stay fall', 0.03, bees.clone().add(V(0, 0, s * BEE)), bs.P(20.6, -0.05).add(V(0, 0, s * 0.44)), e);
+      const e = V(27.6, 5.55, s * (halfBreadth(27.6, 5.55) + 0.05)); if (s < 0) continue; // (her preventer stay, which would go through the other bee, is not modelled)
+      eyes.push([e, s]); down('fore topmast stay fall', 0.03, bees.clone().add(V(0, 0, s * BEE)), bs.P(20.6, -0.05).add(V(0, 0, s * 0.44)), e);
     }
     const end = (n) => this.stayLines[n][1].clone(), deckAt = (x, z = 0) => V(x, deckY('qd', x) + 0.1, z);
     collar(F, end('main topmast stay'), 0.12); down('main topmast stay fall', 0.04, end('main topmast stay'), this.L(F, V(-0.62, F.h.topY - 1, 0)), deckAt(F.x - 0.8));
