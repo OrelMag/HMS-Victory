@@ -193,12 +193,33 @@ for s in (1, -1):
     for i in range(8, len(RL[0]) - 5, 5):  # head timbers, from the knee up through the rails
         t, m, b = (RL[k][i] for k in range(3)); x = b.x + .1; y = min(b.y - .25, kb_ := lerp(5.35, 7.0, clamp01((x - 29.3) / 3.2))) if x > 29.3 else b.y - .3; z = kt(x, y) + .02 if x > 29.3 else halfBreadth(min(x, xBow(y) - .01), y) + .02
         a.tube([(t.x, t.y + .02, s * (t.z - .03)), (m.x, m.y, s * (m.z - .03)), (b.x, b.y, s * (b.z - .03)), (x, y, s * z)], [.075, .078, .08, .07], 'slate', 8, res=4, flat=.8, up=(1, 0, 0))
-    # gratings between the rails and the knee, on beams, and the men's seats of ease
-    P = [p for p in RL[2] if 29.15 < p.x < 32.0]; yg = lambda x: yU + .05 + .55 * clamp01((x - 29.2) / 3)
-    for x in np.arange(29.3, 31.9, .11): w = np.interp(x, [p.x for p in RL[2]], [p.z for p in RL[2]]) - .06; z0 = kt(x, 6.5) - .02; w > z0 + .1 and a.box(.05, .05, w - z0, x, yg(x), s * (w + z0) / 2, 'oak', c=.005)
-    for z in np.arange(.32, 2.3, .11): X = [x for x in np.arange(29.3, 31.9, .11) if np.interp(x, [p.x for p in RL[2]], [p.z for p in RL[2]]) - .1 > z]; len(X) > 2 and a.beam((X[0], yg(X[0]) - .012, s * z), (X[-1], yg(X[-1]) - .012, s * z), .045, .045, 'oak', c=.004)
-    for x in (29.5, 30.4, 31.3): w = np.interp(x, [p.x for p in RL[2]], [p.z for p in RL[2]]); a.beam((x, yg(x) - .1, 0), (x, yg(x) - .1, s * (w + .02)), .14, .12, 'oak', c=.012)
-    for x, z in ((28.15, 2.2), (28.9, 1.55)): yb = BEAK_Y + sheer(x); a.box(.5, .44, .46, x, yb + .21, s * z, 'oak', c=.02); a.box(.56, .04, .52, x, yb + .45, s * z, 'scrub', c=.01); a.cyl(.12, .012, x, yb + .472, s * z, 'ink', seg=18)
+    # gratings between the rails and the knee, on beams; and the men's seats of ease, three a side along the rail, each open to the sea below
+    P = [p for p in RL[2] if 29.15 < p.x < 32.0]; yg = lambda x: yU + .05 + .55 * clamp01((x - 29.2) / 3); railZ = lambda x: float(np.interp(x, [p.x for p in RL[2]], [p.z for p in RL[2]])); SEATS = []
+    for xr in (29.28, 30.05, 30.82):
+        m = (railZ(xr + .15) - railZ(xr - .15)) / .3; l = math.hypot(1, m); SEATS.append((xr + m / l * .37, railZ(xr) - .37 / l, math.atan(-m)))  # square to the rail, a hand's breadth inside it
+    def drop(x, z):
+        """Is this in the way of what falls from a seat?"""
+        return any(abs((x - q) * math.cos(w) - (z - r) * math.sin(w)) < .2 and abs((x - q) * math.sin(w) + (z - r) * math.cos(w)) < .2 for q, r, w in SEATS)
+    def runs(p, q, n=60):
+        """The parts of a bar from p to q that keep clear of the drops."""
+        out, on = [], None; at_ = lambda i: (lerp(p[0], q[0], i / n), lerp(p[1], q[1], i / n))
+        for i in range(n + 1):
+            if not drop(*at_(i)): on = i if on is None else on
+            elif on is not None: out.append((at_(on), at_(i - 1))); on = None
+        return [(u, v) for u, v in out + ([(at_(on), q)] if on is not None else []) if math.dist(u, v) > .06]
+    for x in np.arange(29.3, 31.9, .11): w = railZ(x) - .06; z0 = kt(x, 6.5) - .02; w > z0 + .1 and [a.box(.05, .05, v[1] - u[1], x, yg(x), s * (u[1] + v[1]) / 2, 'oak', c=.005) for u, v in runs((x, z0), (x, w))]
+    for z in np.arange(.32, 2.3, .11): X = [x for x in np.arange(29.3, 31.9, .11) if railZ(x) - .1 > z]; len(X) > 2 and [a.beam((u[0], yg(u[0]) - .012, s * z), (v[0], yg(v[0]) - .012, s * z), .045, .045, 'oak', c=.004) for u, v in runs((X[0], z), (X[-1], z))]
+    for x in (29.45, 30.25, 31.3): w = railZ(x); a.beam((x, yg(x) - .1, 0), (x, yg(x) - .1, s * (w + .02)), .14, .12, 'oak', c=.012)
+    for q, r, w in SEATS:
+        y0 = max(yg(q), BEAK_Y + sheer(q)) + .025; h = .42; sq = lambda e, y: [(e, y, e), (-e, y, e), (-e, y, -e), (e, y, -e)]
+        with a.at(q, y0, s * r, ry=w * s):
+            a.loft([sq(e, y) for e, y in ((.225, 0), (.225, h - .04), (.198, h - .04), (.198, 0), (.225, 0))], 'oak', caps=False, smooth=20)  # the box, of inch board
+            [a.box(.05, h - .05, .05, u * .172, (h - .05) / 2, v * .172, 'oak', c=.006) for u in (1, -1) for v in (1, -1)]
+            n = 32; cir = lambda R, y: [(R * math.cos(t), y, R * math.sin(t) * 1.12) for t in np.linspace(0, TAU, n, endpoint=False)]
+            brd = lambda e, y: [(e * max(-1, min(1, 1.42 * math.cos(t))), y, e * max(-1, min(1, 1.42 * math.sin(t)))) for t in np.linspace(0, TAU, n, endpoint=False)]
+            a.loft([brd(.262, h - .04), brd(.268, h - .012), brd(.258, h), cir(.135, h), cir(.122, h - .014), cir(.122, h - .04), brd(.262, h - .04)], 'scrub', caps=False, smooth=30)  # the seat, its hole rounded off
+            a.loft([sq(e, y) for e, y in ((.165, -.62), (.165, h - .06), (.142, h - .06), (.142, -.62), (.165, -.62))], 'old', caps=False, smooth=20)  # the trunk under it, carried down clear of the gratings
+            [a.box(.35, .03, .02, 0, y, v * .172, 'iron', c=.004) for y in (-.5, -.14) for v in (1, -1)]; [a.box(.02, .03, .35, v * .172, y, 0, 'iron', c=.004) for y in (-.5, -.14) for v in (1, -1)]
     # the roundhouses, a closet at each end of the bulkhead
     zr = ZB_ - .98; yb = BEAK_Y + sheer(BX) - .02
     with a.at(BX - .02, 0, s * zr): hr = lambda r: [(r * math.cos(w), r * math.sin(w)) for w in np.linspace(-pi / 2, pi / 2, 19)]; a.loft([[(x, yb + h, z) for x, z in hr(r)] for r, h in ((.56, 0), (.56, 1.86), (.62, 1.9), (.62, 1.97), (.5, 2.12), (.26, 2.24), (.05, 2.27))], 'ochre', smooth=40); [a.loft([[(x, yb + h + d, z) for x, z in hr(r)] for r, d in ((.54, 0), (.59, .015), (.59, .065), (.54, .08))], 'gold', smooth=30) for h in (.02, 1.02)]; [a.box(.03, .5, .2, .56 * math.cos(w), yb + 1.42, .56 * math.sin(w), 'slate', ry=-w, c=.006) for w in (-.6, .6)]

@@ -4,13 +4,13 @@ import { Doors } from './doors.js';
 const PORT_SKY = 32; // brightness of the sky seen through an open gunport
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { Environment, LanternLights } from './environment.js';
-import { Sea } from './sea.js';
+import { Sea, waterWall } from './sea.js';
 import { Ship, POSES } from './ship.js';
 import { UI } from './ui.js';
 import { findClashes, yardClearance } from './clash.js';
 import { Cutaway, LEVELS } from './cutaway.js';
 import { Rooms } from './rooms.js';
-import { DECK_NAMES, ROOMS, LEVEL_OF } from './roomData.js';
+import { DECK_NAMES, ROOMS, PLACES, LEVEL_OF } from './roomData.js';
 import { reveal, boxForRoom } from './reveal.js';
 import { IsoMode } from './iso.js';
 import { Post } from './post.js';
@@ -80,11 +80,13 @@ function start() {
     info.style.display = 'block';
     info.querySelector('.close').onclick = () => { info.style.display = 'none'; };
   }
-  const rooms = new Rooms(ship.body, document.body, (r) => (iso.active ? showRoom(r) : openRoom(r)));
+  const rooms = new Rooms(ship.body, document.body, (r) => (iso.active ? showRoom(r) : r.eye ? showPlace(r) : openRoom(r)));
   ship.clearables.push(rooms);
   const doors = new Doors(rooms, ship);
   rooms.setCleared(ship.isCleared);
   const cut = new Cutaway(ship, sunLight, rooms);
+  cut.water = waterWall(sea);
+  ship.body.add(cut.water);
 
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
@@ -104,11 +106,13 @@ function start() {
     galleries: [[-44, 9, 24], [-26, 7, 0]],
     head: [[44, 9, 16], [30, 8, 0]],
     inside: [[-26, 34, 46], [0, 2, 0]],
+    section: [[2.5, 5.5, 62], [2.5, 3.6, 0]],
   };
   let follow = true;
   function setView(name, instant = false) {
     const v = VIEWS[name];
     if (!v) return;
+    setSection(name === 'section');
     const p = new THREE.Vector3(...v[0]), t = new THREE.Vector3(...v[1]);
     if (instant) {
       camera.position.copy(p);
@@ -118,6 +122,23 @@ function start() {
     }
   }
   let camTween = null;
+  // The side section: how she was cut before it is put back when it ends (unless something else is wanted: restore false).
+  let whole = null;
+  function setSection(on, restore = true) {
+    if (on === cut.sectioned) return;
+    if (on) {
+      shutRoom();
+      whole = { level: cut.level, cutZ: cut.cutZ, xray: cut.xray };
+      if (whole.xray) cut.setXray(false);
+      setLevel('all');
+      cut.setSection(true);
+    } else {
+      cut.setSection(false);
+      if (restore) { setLevel(whole.level); cut.setCutPlane(whole.cutZ, 1); if (whole.xray) cut.setXray(true); }
+      whole = null;
+    }
+    ui?.setCut(cut.cutZ > 50 ? 0 : (9 - cut.cutZ) / 8.97); ui?.setXray(cut.xray); ui?.setSection(on);
+  }
 
   const ui = params.get('ui') === '0' ? null : new UI({
     onPose: (p) => {
@@ -135,13 +156,13 @@ function start() {
     onWind: (dir, str) => ship.setWind(dir, str),
     wind: { dir: +(params.get('wind') ?? -135), str: +(params.get('windStr') ?? 0.6) },
     levels: Object.keys(LEVELS),
-    onLevel: (l) => { shutRoom(false); setLevel(l); },
-    rooms: Object.entries(DECK_NAMES).map(([d, name]) => [name, ROOMS.filter((r) => r.deck === d).map((r) => r.name)]),
-    onRoom: (name) => { const r = ROOMS.find((q) => q.name === name); if (r) openRoom(r); else shutRoom(); },
+    onLevel: (l) => { setSection(false); shutRoom(false); setLevel(l); },
+    rooms: Object.entries(DECK_NAMES).map(([d, name]) => [name, ROOMS.filter((r) => r.deck === d).map((r) => r.name)]).concat([['In the open', PLACES.map((p) => p.name)]]),
+    onRoom: (name) => { const r = ROOMS.find((q) => q.name === name), p = PLACES.find((q) => q.name === name); if (r) openRoom(r); else if (p) showPlace(p); else { shutRoom(); info.style.display = 'none'; } },
     onWhole: (on) => iso.setWhole(on),
     onLabels: (on) => rooms.setEnabled(on),
-    onCut: (f) => { shutRoom(false); cut.setCut(f); },
-    onXray: (on) => cut.setXray(on),
+    onCut: (f) => { setSection(false, false); shutRoom(false); cut.setCut(f); ui?.setCut(f); },
+    onXray: (on) => { setSection(false); cut.setXray(on); ui?.setXray(on); },
     onMode: (m) => setMode(m),
     onTime: (tm) => setTime(tm),
     onQuality: (q) => setQuality(q),
@@ -153,7 +174,17 @@ function start() {
   function setLevel(l) { cut.setLevel(l); rooms.setLevel(l); ui?.setLevel(l); }
   // Open one room and leave the ship whole. The camera comes round to it from the side it is on.
   let before = null; // how she was cut before a room was opened
+  // Somewhere in the open air: nothing to cut away, only a look at it and its story.
+  function showPlace(p, instant = false) {
+    if (iso.active) { ui?.setRoom(''); showRoom(p); return; }
+    setSection(false); shutRoom();
+    showRoom(p);
+    ui?.setRoom(p.name);
+    const eye = new THREE.Vector3(...p.eye), look = new THREE.Vector3(...p.look);
+    if (instant) { camera.position.copy(eye); controls.target.copy(look); } else camTween = { p0: camera.position.clone(), t0: controls.target.clone(), p1: eye, t1: look, k: 0 };
+  }
   function openRoom(r, instant = false) {
+    setSection(false);
     showRoom(r);
     if (iso.active) { iso.goTo(r); ui?.setRoom(''); return; }
     before ??= { level: cut.level, cutZ: cut.cutZ };
@@ -201,7 +232,7 @@ function start() {
     if (post) tuneBloom();
   }
   function setMode(m) {
-    if (m === 'sailor' && !iso.active) { shutRoom(); iso.enter(); controls.enabled = false; }
+    if (m === 'sailor' && !iso.active) { setSection(false); shutRoom(); iso.enter(); controls.enabled = false; }
     if (m === 'free' && iso.active) { iso.exit(); controls.enabled = true; }
   }
   ui?.setMode('free');
@@ -210,7 +241,8 @@ function start() {
     ship, camera, canvas: renderer.domElement, target: controls.target,
     // Remember how the visitor had things, and give back a way to restore it.
     save() {
-      const sailor = iso.active;
+      const sailor = iso.active, section = cut.sectioned;
+      setSection(false);
       setMode('free');
       shutRoom();
       camTween = null;
@@ -239,6 +271,7 @@ function start() {
         camera.fov = was.fov;
         camera.clearViewOffset(); // (updates the projection too)
         controls.enabled = true;
+        if (section) setSection(true);
         if (sailor) setMode('sailor');
       };
     },
@@ -272,7 +305,7 @@ function start() {
   setWeather(params.get('weather') || 'auto', true);
   if (params.has('level')) { cut.setLevel(params.get('level')); rooms.setLevel(params.get('level')); ui?.setLevel(params.get('level')); }
   if (params.has('cut')) cut.setCut(+params.get('cut'));
-  if (params.has('room')) { const r = ROOMS.find((q) => q.name.toLowerCase().startsWith(params.get('room').toLowerCase())); if (r) openRoom(r, true); }
+  if (params.has('room')) { const r = ROOMS.find((q) => q.name.toLowerCase().startsWith(params.get('room').toLowerCase())), p = PLACES.find((q) => q.name.toLowerCase().startsWith(params.get('room').toLowerCase())); if (r) openRoom(r, true); else if (p) showPlace(p, true); }
   if (params.has('xray')) cut.setXray(true);
   if (params.has('fire')) setTimeout(() => ship.fireBroadside(params.get('fire') === 'port' ? -1 : 1), 300);
   if (params.get('mode') === 'sailor') {
@@ -354,6 +387,7 @@ function start() {
     }
     sea.update(t, ship.distance);
     life.update(fixedT != null ? 0 : dt, { speed: ship.W.speed, waves: ship.W.waveScale, night: env.night, rain: weather.now.rain, far: weather.now.far, quiet: !ship.isCleared, battle: fleet.ships.length > 0 });
+    if (cut.sectioned) for (const m of [life.dolphins, life.whale, life.body, life.wing, life.fold]) m.visible = false; // (they would hang in the air where the sea is cut away)
 
     if (camTween) {
       camTween.k = Math.min(1, camTween.k + dt / 1.6);

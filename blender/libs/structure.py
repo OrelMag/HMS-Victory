@@ -223,9 +223,10 @@ def across(x, dk, inset, gap, h=1.0):
 across(QD_FWD - .1, 'qd', gw, 2.6); across(FC_AFT + .1, 'qd', gw, 2.6)
 for s in (1, -1):
     pts = [(x, deckY('qd', x) + .04, s * (halfBreadth(x, deckY('qd', x) + .4) - BULWARK - gw + .08)) for x in np.linspace(QD_FWD, FC_AFT, 7)]; [rail(p, q, .95, .45) for p, q in zip(pts, pts[1:])]
-for x in (3.6, 7.0, 10.4, 13.8): y = deckY('qd', x) + .2; w = halfBreadth(x, y) - BULWARK - gw + .2; a.box(.26, .28, 2 * w, x, y, 0, 'oak', c=.03)
-for x, zs in ((5.6, (0, 2.95, -2.9)), (11.6, (0, 2.95, -2.9))):  # boat chocks
-    for z, d in zip(zs, (1.0, .75, .75)): a.extrude([(-.75 * d, 0), (.75 * d, 0), (.7 * d, .4), (.35 * d, .16), (0, .1), (-.35 * d, .16), (-.7 * d, .4)], .14, x, deckY('qd', x) + .3, z, 'oak', ry=pi / 2, c=.02)
+for x in SKIDS: y = deckY('qd', x) + .2; w = halfBreadth(x, y) - BULWARK - gw + .2; a.box(.26, .28, 2 * w, x, y, 0, 'oak', c=.03)
+for k in ('launch', 'barge', 'pinnace'):  # the boats' chocks, on the two middle beams
+    b = BOATS[k]; y0 = deckY('qd', b['x']) + SKID_TOP + BOAT_KEEL + b['D']
+    for x in SKIDS[1:3]: chock(a, b, x - b['x'], deckY('qd', x) + SKID_TOP - .03, y0, b['z'], x, b['B'] * .3)
 a = A('poop_rail', FREE, ao=False, **ip); across(POOP_FWD - .1, 'poop', 0, 3.4); y = deckY('poop', POOP_FWD); a.box(.14, .3, 2 * inner(POOP_FWD, y), POOP_FWD + .02, y - .08, 0, 'ochre', c=.02); a.box(.2, .05, 2 * inner(POOP_FWD, y), POOP_FWD + .03, y + .09, 0, 'gold', c=.012)
 # --- the hold: keelson, riders, mast steps, the ballast
 a = A('hold_frame', FREE, **ip); a.beam((-21, HOLD - .02, 0), (20, HOLD - .02, 0), .5, .3, 'oak', c=.03)

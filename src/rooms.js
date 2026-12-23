@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import { deckY } from './config.js';
 import { single } from './models.js';
-import { ROOMS, LEVEL_OF } from './roomData.js';
+import { ROOMS, PLACES, LEVEL_OF } from './roomData.js';
 
 export class Rooms {
   constructor(parent, container, onPick) {
@@ -28,14 +28,14 @@ export class Rooms {
     this.renderer.domElement.className = 'labels';
     container.appendChild(this.renderer.domElement);
     this.labels = [];
-    for (const r of ROOMS) {
+    for (const r of [...ROOMS, ...PLACES]) {
       const el = document.createElement('div');
       el.className = 'room-label';
       el.textContent = r.name;
       el.onclick = (e) => { e.stopPropagation(); onPick(r); };
       const obj = new CSS2DObject(el);
-      const x = r.lx ?? (r.x0 + r.x1) / 2, z = r.lz ?? (r.z0 + r.z1) / 2;
-      obj.position.set(x, deckY(r.deck, x) + (r.ly ?? 1.1), z);
+      const x = r.at?.[0] ?? r.lx ?? (r.x0 + r.x1) / 2, z = r.at?.[2] ?? r.lz ?? (r.z0 + r.z1) / 2;
+      obj.position.set(x, deckY(r.deck, x) + (r.at?.[1] ?? r.ly ?? 1.1), z);
       obj.userData.room = r;
       this.group.add(obj);
       this.labels.push(obj);

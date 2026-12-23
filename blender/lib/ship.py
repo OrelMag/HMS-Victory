@@ -6,6 +6,7 @@ KEEL, BM, ZB, ZTOP, TUMBLE, WING = (C[k] for k in ('KEEL', 'BM', 'ZB', 'ZTOP', '
 DECK, QD_FWD, FC_AFT, POOP_FWD = C['DECK'], C['QD_FWD'], C['FC_AFT'], C['POOP_FWD']
 HATCHES, TIERS, MASTS, RIG = C['HATCHES'], C['TIERS'], C['MASTS'], C['rig']
 BULWARK = 0.32
+BOATS, SKIDS, SKID_TOP, BOAT_KEEL = C['BOATS'], C['SKIDS'], C['SKID_TOP'], C['BOAT_KEEL']
 
 def clamp01(t): return min(1.0, max(0.0, t))
 def lerp(a, b, t): return a + (b - a) * t
@@ -73,3 +74,21 @@ def portList():
 for x, h, hb, rt, sh, xb, xs in C['samples']:
     for a, b in ((halfBreadth(x, h), hb), (railTop(x), rt), (sheer(x), sh), (xBow(h), xb), (xStern(h), xs)):
         assert abs(a - b) < 1e-9, f'ship.py differs from src/config.js at x={x} h={h}: {a} {b}'
+def boatHalf(b, xn):
+    """Half-breadth of a boat at the gunwale, xn from -1 (transom) to 1 (stem)."""
+    return b['B'] / 2 * (max(0, 1 - xn ** 1.9) ** .6 if xn > 0 else 1 - .5 * abs(xn) ** 2.8)
+def boatAt(b, xn, th, k=1):
+    """A point on her skin: th from 0 at the keel to +-90 degrees at the gunwale, k < 1 inside it."""
+    d = b['D'] * (.86 + .14 * (1 - xn * xn)); f = .82 + .18 * min(1, abs(xn) ** 3)  # full in the bilge amidships, finer at the ends
+    return (xn * b['L'] / 2 * (1 - (1 - k) * .03), -d * math.cos(th) * k + .25 * xn * xn * b['D'], boatHalf(b, xn) * math.copysign(abs(math.sin(th)) ** f, th) * k)
+def boatBottom(b, x, z):
+    """Height of her planking over (x, z), for what she rests on."""
+    lo, hi = 0, math.pi / 2; xn = x / (b['L'] / 2)
+    for _ in range(30):
+        m = (lo + hi) / 2; lo, hi = (m, hi) if boatAt(b, xn, m)[2] < abs(z) else (lo, m)
+    return boatAt(b, xn, lo)[1]
+def chock(a, b, x, base, y, z, xw, w):
+    """A chock hollowed to the boat's bottom, with a notch for her keel. Its foot at base; the boat's gunwale amidships at y; at x along her."""
+    q = [w * (i / 9) for i in range(10)]; top = [(-t, y + boatBottom(b, x, t) - .004) for t in q[:0:-1] if t > .07] + [(-.05, y - b['D'] - BOAT_KEEL + .02), (.05, y - b['D'] - BOAT_KEEL + .02)] + [(t, y + boatBottom(b, x, t) - .004) for t in q[1:] if t > .07]
+    lowest = min(p[1] for p in top); foot = min(base, lowest - .02)
+    a.extrude([(-w - .05, foot), (w + .05, foot)] + top[::-1], .14, xw, 0, z, 'oak', ry=math.pi / 2, c=.008)

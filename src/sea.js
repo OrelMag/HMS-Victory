@@ -38,6 +38,7 @@ uniform mat4 uShipInv; uniform float uHB0[${HB_N}], uHB1[${HB_N}], uHB2[${HB_N}]
 ${REVEAL_GLSL}
 bool insideHull(vec3 world) {
   vec3 lp = (uShipInv * vec4(world, 1.0)).xyz;
+  if (lp.z > uSeaCut) return true; // the near side of a section
   if (roomCut(lp, 0.0) == 1) return true; // water before a room opened below the waterline
   float fx = (lp.x - (${HB_X0.toFixed(1)})) / ${(HB_X1 - HB_X0).toFixed(1)} * ${(HB_N - 1).toFixed(1)};
   if (fx <= 0.0 || fx >= ${(HB_N - 1).toFixed(1)}) return false;
@@ -365,4 +366,30 @@ diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.92) * uLight, clamp(cap * 1.4, 0
     for (let k = 0; k < 3; k++) { this.float(px, pz, FLOAT); px += x - FLOAT.x; pz += z - FLOAT.z; }
     return this.float(px, pz, FLOAT).y;
   }
+}
+
+// Behind a ship cut open lengthwise the sea is cut too: a wall of water beyond her far side, from the waves down
+// past the keel. It moves with her (a child of her body); the sea before it is taken away (uSeaCut in reveal.js).
+export const WATER_Z = -9.2;
+export function waterWall(sea) {
+  const mat = new THREE.ShaderMaterial({
+    side: THREE.DoubleSide,
+    uniforms: { ...Object.fromEntries(['uWaveDir', 'uWaveAmp', 'uWavePhase', 'uLight'].map((k) => [k, sea.uniforms[k]])) },
+    vertexShader: 'varying vec3 vAt; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vAt = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+    fragmentShader: `varying vec3 vAt; uniform float uLight;
+${SEA_HEIGHT_GLSL}
+void main() {
+  float down = seaHeight(vAt.xz) + 0.05 - vAt.y;
+  if (down < 0.0) discard;
+  vec3 c = mix(vec3(0.045, 0.19, 0.22), vec3(0.0033, 0.0284, 0.0513), 1.0 - exp(-down * 0.28)); // down to the colour of the deep
+  c = mix(c, vec3(0.32, 0.5, 0.52), 0.55 * smoothstep(0.10, 0.0, down)); // the line of the surface
+  gl_FragColor = vec4(c * uLight, 1.0);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`,
+  });
+  const wall = new THREE.Mesh(new THREE.PlaneGeometry(1500, 60), mat);
+  wall.position.set(0, -24, WATER_Z);
+  wall.name = 'water-wall'; wall.visible = false; wall.userData.noAO = true; wall.frustumCulled = false;
+  return wall;
 }

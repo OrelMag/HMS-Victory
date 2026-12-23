@@ -1,7 +1,7 @@
 // Fittings of the weather decks: where the boats, anchors, wheel, lanterns and the rest stand.
 // The models are made in blender/libs/deck.py.
 import * as THREE from 'three';
-import { deckY, railTop, halfBreadth, xStern, FC_AFT, POOP_FWD, SKYLIGHT, CHIMNEY, lerp } from './config.js';
+import { BOATS, BOAT_KEEL, SKID_TOP, deckY, railTop, halfBreadth, xStern, FC_AFT, POOP_FWD, SKYLIGHT, CHIMNEY, lerp } from './config.js';
 import { onDeck } from './stage.js';
 import { cylBetween, merge } from './geom.js';
 import { mats } from './materials.js';
@@ -50,15 +50,18 @@ export class Fittings {
     G.add(...Object.values(this.levels));
 
     // Boats on the skid beams in the waist.
-    const skidY = (x) => deckY('qd', x) + 0.35;
-    put('boat_launch', 8.8, skidY(8.8) + 1.1, 0);
-    put('boat_barge', 8.4, skidY(8.4) + 0.95, 2.95);
-    put('boat_pinnace', 8.8, skidY(8.8) + 0.9, -2.9);
+    const { launch, barge, pinnace, jolly } = BOATS;
+    const onSkids = (b) => deckY('qd', b.x) + SKID_TOP + BOAT_KEEL + b.D;
+    put('boat_launch', launch.x, onSkids(launch), launch.z);
+    put('boat_barge', barge.x, onSkids(barge), barge.z);
+    put('boat_pinnace', pinnace.x, onSkids(pinnace), pinnace.z);
+    // The smallest stands inside the launch, on chocks over her bottom boards (see boat() in blender/libs/deck.py).
+    put('boat_jolly', jolly.x, onSkids(launch) - launch.D * 0.74 + 0.062 + BOAT_KEEL + jolly.D, jolly.z);
 
     // Quarter boats on davits.
     const falls = [];
     for (const side of [1, -1]) {
-      const x = -26.4, y = railTop(x) - 0.4, z = halfBreadth(x, y) + 2.0;
+      const x = -26.4, y = railTop(x) - 0.12, z = halfBreadth(x, y) + 2.0;
       put('boat_cutter', x, y, side * z);
       for (const dx of [-2.6, 2.6]) {
         // Straight timbers, each stepped in a shoe on her side and guyed fore and aft to the rail.
