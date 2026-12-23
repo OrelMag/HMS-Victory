@@ -1,7 +1,7 @@
 // Guns, carriages and port lids. Lids swing open and guns run out; broadside with recoil.
 import * as THREE from 'three';
-import { portList, halfBreadth } from './config.js';
-import { beamUnder, floor, onDeck } from './stage.js';
+import { portList, halfBreadth, beamNear } from './config.js';
+import { beamUnder, beamOver, floor, onDeck } from './stage.js';
 import { mats } from './materials.js';
 import { copies } from './models.js';
 import { Ropes, Blocks } from './rigging.js';
@@ -64,7 +64,7 @@ export class Guns {
     }
     // Port tackles: the lids are hauled up by ropes led through the side above the port, and joined
     // inboard to a tackle under the beams.
-    this.lidRopes = new Ropes(this.group, M.rope, this.lidPorts.length * 7);
+    this.lidRopes = new Ropes(this.group, M.rope, this.lidPorts.length * 11);
     this.lidBlocks = new Blocks(this.group, this.lidPorts.length * 2);
     this.lidBlocks.mesh.castShadow = false;
     this.lidRopes.mesh.castShadow = false;
@@ -111,10 +111,12 @@ export class Guns {
           const hole = c.clone().addScaledVector(up, p.tier.h / 2 + 0.42).addScaledVector(a, s * p.tier.w).addScaledVector(n, 0.03);
           if (p.open > 0.05) LR.add(corner, hole, 0.018);
           const inner = hole.clone().addScaledVector(p.out, -SKIN - 0.05), join = c.clone().addScaledVector(p.out, -SKIN - 0.4 - 0.55 * p.open); join.y = Math.min(hole.y - 0.05, beamUnder(p.tier.deck, join.x, join.z) - 0.13);
-          LR.add(hole, inner, 0.018); LR.add(inner, join, 0.016);
-                    if (s > 0) {
-            const eye = c.clone().addScaledVector(p.out, -SKIN - 1.75); eye.y = Math.min(hole.y - 0.02, beamUnder(p.tier.deck, eye.x, eye.z) - 0.13); const fall = eye.clone().addScaledVector(p.out, 0.12).addScaledVector(a, 0.1).setY(hole.y - 0.42);
-            LR.add(join, eye, 0.012); LR.add(eye, fall, 0.012); LR.add(fall, eye.clone().addScaledVector(a, 0.16), 0.012);
+          if (p.open > 0.05) LR.add(hole, inner, 0.018);
+          LR.add(inner, join, 0.016);
+          if (s > 0) { // the tackle hangs from an eyebolt in the nearest beam (in the waist, in the planks of the gangway)
+            const eye = c.clone().addScaledVector(p.out, -SKIN - 1.75), up_ = { lower: 'middle', middle: 'upper', upper: 'qd' }[p.tier.deck], beam = beamOver(p.tier.deck, eye.x, 0.7); if (beam) eye.x = beamNear(up_, eye.x); eye.y = Math.min(hole.y - 0.02, beamUnder(p.tier.deck, eye.x, eye.z) - 0.13); const fall = eye.clone().addScaledVector(p.out, 0.12).addScaledVector(a, 0.1).setY(hole.y - 0.42);
+            LR.add(eye, eye.clone().setY(beam ? beamUnder(p.tier.deck, eye.x, eye.z) + 0.03 : floor(up_, eye.x, eye.z) - 0.07), 0.014);
+            LR.add(join, eye, 0.012); LR.add(eye, fall, 0.012); LR.add(fall, eye, 0.012);
             this.lidBlocks.add(join, eye, 0.06, 0.55); this.lidBlocks.add(eye, join, 0.06, 0.55);
           }
         }
@@ -153,14 +155,16 @@ export class Guns {
 
   updateBreeching() {
     const R = this.breeching;
-    R.begin();
+    R.begin(); this.knots = []; // (where each goes round the neck of the cascabel)
     for (const p of this.ports) {
       const t = p.tier;
       if (t.carronade) continue;
       const out = this.out(p);
       const breech = p.basis.p.clone().addScaledVector(p.out, out - t.len - 0.1).setY(p.y - 0.02 + this.rise(p));
+      this.knots.push([breech, 'breeching']);
       for (const s of [1, -1]) {
-        const ring = p.basis.p.clone().addScaledVector(p.basis.a, s * (t.w / 2 + 0.28)).addScaledVector(p.basis.n, -0.04);
+        // To a ringbolt on the inside of her side, by the port.
+        const ring = p.basis.p.clone().addScaledVector(p.basis.a, s * (t.w / 2 + 0.28)).addScaledVector(p.out, -skin(p.x, p.y) - 0.01);
         ring.y = p.y - 0.25;
         R.addSag(ring, breech, 0.028, 0.06, 3);
       }

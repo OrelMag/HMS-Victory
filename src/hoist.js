@@ -1,4 +1,4 @@
-// Hoisting out a boat, as it was done: tackles from the heads of the fore and the main mast lift her off the skid beams, tackles from
+// Hoisting out a boat, as it was done: tackles from the heads of the fore and the main mast (their pendants hang under the tops) lift her off the skid beams, tackles from
 // the lower yardarms sway her out over the side, and she is lowered into the water. Also the lines the windsails hang by.
 import * as THREE from 'three';
 import { BOATS } from './config.js';
@@ -31,9 +31,9 @@ export class Hoist {
     boat.position.set(home.x, k < 0.7 ? home.y + LIFT * part(k, 0, 0.3) : up + (AFLOAT - up) * part(k, 0.7, 1), home.z + (OUT - home.z) * part(k, 0.32, 0.68));
     const R = this.ropes, B = this.blocks, g = this.ship.rigging, { fore, main } = this.ship.rig.masts; R.begin(); B.begin();
     if (k > 0) for (const [mast, e] of [[main, -1], [fore, 1]]) {
-      const ring = boat.position.clone().add(V(e * BOATS.pinnace.L * 0.36, 0.1, 0)), hook = ring.clone().add(V(0, 0.75, 0)), yard = mast.yards.course, arm = V(0, -yard.r - 0.1, -yard.L * 0.4).applyMatrix4(yard.group.matrixWorld).applyMatrix4(this.ship.rig.group.matrixWorld.clone().invert());
-      for (const s of [1, -1]) R.add(hook, boat.position.clone().add(V(e * BOATS.pinnace.L * 0.36, -0.1, s * 0.55)), 0.022); // slings
-      for (const head of [g.P(mast, 'lowerHead').add(V(e * -0.4, -0.6, -0.5)), arm]) {
+      const ring = boat.position.clone().add(V(e * BOATS.pinnace.L * 0.36, 0.1, 0)), hook = ring.clone().add(V(0, 0.75, 0)), yard = mast.yards.course, arm = V(0, -yard.r * 0.6, -yard.L * 0.4).applyMatrix4(yard.group.matrixWorld).applyMatrix4(this.ship.rig.group.matrixWorld.clone().invert());
+      for (const s of [1, -1]) R.add(hook, boat.position.clone().add(V(e * BOATS.pinnace.L * 0.36, -0.2, s * 0.55)), 0.022); // slings
+      for (const head of [g.L(mast, V(e * -0.15, mast.h.topY - 0.3, -mast.r.lower - 0.14)), arm]) {
         for (const o of [-0.05, 0.05]) R.add(head.clone().add(V(o, 0, 0)), hook.clone().add(V(o, 0, 0)), 0.018);
         B.add(head, hook, 0.3, 1.2); B.add(hook, head, 0.3, 1.2);
       }

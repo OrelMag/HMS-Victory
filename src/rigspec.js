@@ -9,8 +9,8 @@ export const MAIN = {
   yards: [
     // Slung clear below the futtock staves, and the upper yards below the stays they hoist under.
     { name: 'course', ySet: 27.5, yLow: 27.5, r: 0.33, head: 'lowerHead' },
-    { name: 'topsail', ySet: 45.4, yLow: 35.0, r: 0.25, head: 'topmastHead' },
-    { name: 'topgallant', ySet: 57.1, yLow: 52.2, r: 0.16, head: 'tgHead' },
+    { name: 'topsail', ySet: 44.7, yLow: 35.0, r: 0.25, head: 'topmastHead' },
+    { name: 'topgallant', ySet: 56.8, yLow: 52.2, r: 0.16, head: 'tgHead' },
     { name: 'royal', ySet: 62.2, yLow: 58.9, r: 0.11, head: 'poleHead' },
   ],
 };
