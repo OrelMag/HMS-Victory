@@ -1,8 +1,10 @@
 // Ways of looking inside: peel the decks away down to a level, cut the near side open,
 // or make the hull see-through. Cuts are done in the ship's own frame, following the sheer.
 import * as THREE from 'three';
-import { DECK, deckY, halfBreadth, railTop } from './config.js';
+import { DECK, HOLD_FLOOR, deckY, halfBreadth, railTop, sheer } from './config.js';
+import { SKIN } from './walls.js';
 import { LEVEL_ORDER } from './obstacles.js';
+import { detail, DETAIL_GLSL } from './detail.js';
 import { reveal, roomEye, roomSun, REVEAL_GLSL } from './reveal.js';
 
 // Cut height for each level: just under the beams of the deck above.
@@ -17,6 +19,19 @@ export const LEVELS = {
 };
 // Used by the sailor view only (not a button): everything above head height on the poop.
 export const SAILOR_LEVELS = { poop: DECK.poop + 2.1 };
+
+// What a cut goes through is solid. Every timber is a closed body, so where the cut has taken its near side
+// away, its far side is seen from within: there the sawn face is drawn, as it lies on the plane of the cut.
+const SAWN = `
+{ // back along the line of sight to where it came in through the cut
+  vec3 eye = (uShipInv * vec4(cameraPosition, 1.0)).xyz, d = isOrthographic ? -mat3(uShipInv) * vec3(viewMatrix[0].z, viewMatrix[1].z, viewMatrix[2].z) * 200.0 : vCutPos - eye;
+  float tz = (vCutPos.z * uCutSide - uCutZ) / (d.z * uCutSide), ty = 0.0; vec3 q = vCutPos;
+  for (int i = 0; i < 3; i++) { float e = (q.x - 2.0) / 28.0; ty += (q.y - uCutY - 0.85 * e * e) / (d.y - 0.0607 * e * d.x); q = vCutPos - ty * d; }
+  if (d.z * uCutSide >= 0.0 || tz < 0.0 || tz > 1.0) tz = 9.0;
+  if (d.y >= 0.0 || ty < 0.0 || ty > 1.0) ty = 9.0;
+  if (min(ty, tz) > 1.0) discard;
+  level = ty < tz; sawnBack = min(ty, tz); sawnAt = vCutPos - min(ty, tz) * d; sawnTo = level ? vec3(0.0, 1.0, 0.0) : vec3(0.0, 0.0, uCutSide);
+}`;
 
 export class Cutaway {
   constructor(ship, sun, rooms) {
@@ -43,13 +58,15 @@ export class Cutaway {
     this.xray = false;
     this.box = null; // the one room opened in the whole ship (see reveal.js)
     this.applied = new WeakSet();
+    this.sections = [];
+    this.section();
     this.applyAll();
   }
 
   applyAll() {
     // Hull, interior and fittings first: a material shared with the rig keeps the hull's cut.
     const rigRoots = [this.ship.rig.group, ...Object.values(this.ship.flags).map((f) => f.mesh)];
-    const inRig = (o) => { for (let p = o; p; p = p.parent) if (rigRoots.includes(p)) return true; return false; };
+    const inRig = (o) => { if (o.userData.side) return false; for (let p = o; p; p = p.parent) if (rigRoots.includes(p)) return true; return false; };
     const pass = (rig) => this.ship.body.traverse((o) => {
       if (!o.material || inRig(o) !== rig) return;
       for (const m of Array.isArray(o.material) ? o.material : [o.material]) this.inject(m, rig, !!o.userData.shell);
@@ -58,6 +75,26 @@ export class Cutaway {
     });
     pass(false);
     pass(true);
+  }
+
+  // A sawn face for everything built of solid timber: drawn only while she is cut.
+  section() {
+    const mats = {}, S = this.ship, masts = Object.values(S.rig.masts).map((m) => m.group.children[0]), hull = S.body.getObjectByName('hull');
+    this.side = new THREE.DataTexture(new Float32Array(SIDE_N * 4), SIDE_N, 1, THREE.RGBAFormat, THREE.FloatType);
+    const within = (o, root) => { for (let p = o; p; p = p.parent) if (p === root) return true; return false; };
+    const add = (o, kind) => {
+      const shell = !!o.userData.shell, key = `${shell}|${kind}`, mat = mats[key] ??= sawn(kind, this.side);
+      const m = o.isInstancedMesh ? new THREE.InstancedMesh(o.geometry, mat, 0) : new THREE.Mesh(o.geometry, mat);
+      if (o.isInstancedMesh) { m.instanceMatrix = o.instanceMatrix; m.count = o.count; m.frustumCulled = o.frustumCulled; m.boundingSphere = o.boundingSphere; }
+      m.name = `${o.name}-section`; m.userData = { shell, section: true, prop: kind === 'prop' && !within(o, hull) }; m.visible = false; m.receiveShadow = false;
+      this.sections.push(m); o.add(m);
+    };
+    const all = []; S.body.traverse((o) => { if (o.isMesh) all.push(o); });
+    for (const o of all) {
+      if (masts.includes(o)) add(o, 'timber'); // (cut with the hull: they share its material)
+      else if (within(o, S.rig.group)) continue;
+      else if (within(o, hull) || within(o, S.interior)) { if (!/hammocks|nettings|shield|carving|figurehead/.test(o.name)) add(o, o.name === 'ballast' ? 'stone' : /^(planking|innerPlanking|bulwark|hull_ports|stern)$/.test(o.name) ? 'wall' : /^hull_(keel|head)$/.test(o.name) ? 'prop' : 'timber'); } else if (o.geometry.userData.closed) add(o, 'prop'); // furniture and guns
+    }
   }
 
   depth(rig, shell, people) {
@@ -170,9 +207,9 @@ if (uRoomK > 0.01) {
     this.refresh();
   }
 
-  // 0 = closed, 1 = cut open to the centreline (the starboard half removed).
+  // 0 = closed, 1 = cut open to the centreline (the starboard half removed, the keel and rudder sawn through).
   setCut(f) {
-    this.cutZ = f <= 0.001 ? 1e5 : 9 - f * 9.2;
+    this.cutZ = f <= 0.001 ? 1e5 : 9 - f * 8.97;
     this.uniforms.uCutZ.value = this.cutZ;
     this.uniforms.uCutSide.value = 1;
     this.refresh();
@@ -189,7 +226,7 @@ if (uRoomK > 0.01) {
   setXray(on) {
     this.xray = on;
     this.ship.body.traverse((o) => {
-      if (!o.isMesh || !o.userData.shell) return;
+      if (!o.isMesh || !o.userData.shell || o.userData.section) return;
       const m = o.material;
       if (!o.userData.solid) o.userData.solid = { transparent: m.transparent, opacity: m.opacity, depthWrite: m.depthWrite };
       const s = o.userData.solid;
@@ -198,11 +235,19 @@ if (uRoomK > 0.01) {
       m.depthWrite = on ? false : s.depthWrite;
       m.needsUpdate = true;
     });
+    this.refresh();
   }
 
   refresh() {
     this.ship.cutOpen = this.level !== 'all' || this.cutZ < 50;
     this.ship.chimneyShown = ['all', 'poop'].includes(this.level) && this.cutZ > 50;
+    // (Few things stand high enough to be cut when a deck is peeled off, so there the furniture is let be.)
+    for (const m of this.sections) m.visible = this.ship.cutOpen && !this.xray && (!m.userData.prop || this.cutZ < 50);
+    if (this.shellCutY.value < 100) { // where the ship's side lies at the height of the cut
+      const d = this.side.image.data, y = (x) => this.shellCutY.value + sheer(x);
+      for (let i = 0; i < SIDE_N; i++) { const x = -31 + 62 * i / (SIDE_N - 1), z = halfBreadth(x, y(x)), s = (halfBreadth(x + 0.05, y(x)) - halfBreadth(x - 0.05, y(x))) * 10; d[i * 4] = z; d[i * 4 + 1] = z - SKIN * Math.hypot(1, s); }
+      this.side.needsUpdate = true;
+    }
     this.culled = null;
   }
 
@@ -233,4 +278,30 @@ if (uRoomK > 0.01) {
     }
     for (const { mesh, list, tampions } of [...S.guns.barrels, ...S.guns.carriages]) for (const m of [mesh, tampions]) if (m) m.visible = this.shown(list[0].tier.deck, inboard) || (this.level === 'all' && this.ship.cur.runOut > 0.02);
   }
+}
+
+// End grain and saw marks. The frames of the side stand shoulder to shoulder, each a tree of its own.
+// kind: wall (the ship's side), timber, stone (the ballast) or prop (furniture and guns, in their own colours).
+const SIDE_N = 512;
+function sawn(kind, side) {
+  const mat = new THREE.MeshStandardMaterial({ side: THREE.BackSide, roughness: 0.85, vertexColors: kind === 'prop' });
+  const wall = kind === 'wall', deep = wall || kind === 'stone', stone = kind === 'stone', prop = kind === 'prop';
+  mat.onBeforeCompile = (sh) => {
+    sh.uniforms.uDetail = detail; sh.uniforms.uSide = { value: side };
+    if (deep) sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nflat varying vec2 vLens;').replace('#include <project_vertex>', '#include <project_vertex>\nvLens = vec2(projectionMatrix[2][2], projectionMatrix[3][2]);');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>\nuniform mat4 uShipInv; uniform sampler2D uSide; vec3 sawnAt, sawnTo; bool level; float sawnBack;${deep ? ' flat varying vec2 vLens;\nvoid atCut() { float z = isOrthographic ? -vViewPosition.z + 200.0 * sawnBack : -vViewPosition.z * (1.0 - sawnBack); gl_FragDepth = clamp((isOrthographic ? vLens.x * z + vLens.y : -(vLens.x * z + vLens.y) / z) * 0.5 + 0.5, 0.0, 1.0); }' : ''}\n${DETAIL_GLSL}`)
+      .replace('#include <map_fragment>', `${SAWN}
+${wall ? `gl_FragDepth = gl_FragCoord.z;
+if (level) { // mouldings and racks let into the side must not show through its sawn top: give that its true depth
+  float i = (sawnAt.x + 31.0) / 62.0 * ${(SIDE_N - 1).toFixed(1)}; vec2 w = mix(texelFetch(uSide, ivec2(int(i), 0), 0).xy, texelFetch(uSide, ivec2(int(i) + 1, 0), 0).xy, fract(i));
+  if (i > 0.0 && i < ${(SIDE_N - 1).toFixed(1)} && abs(sawnAt.z) < w.x && abs(sawnAt.z) > w.y) atCut();
+}` : stone ? `gl_FragDepth = gl_FragCoord.z; if (sawnAt.y < ${(HOLD_FLOOR + 0.03).toFixed(2)}) atCut(); // it lies in the hold's lining, which must not show before it` : ''}
+{ vec2 m = level ? sawnAt.xz : sawnAt.xy; float tone = hash1(vec2(floor(sawnAt.x / 0.55), 3.0));
+  vec4 g = fine(${stone ? 6 : 0}, ${stone ? 'm' : 'm * vec2(1.0, 1.6) + tone * 5.0'}); float saw = 0.5 + 0.5 * sin((m.x + m.y * 0.35) * 190.0), near = smoothstep(0.02, 0.004, length(fwidth(m)));
+  diffuseColor.rgb = ${stone ? 'vec3(0.20, 0.19, 0.17) * (0.35 + 1.3 * g.z)' : prop ? 'vec3(0.75 + 0.5 * g.z) * (1.0 - 0.10 * saw * near)' : 'vec3(0.47, 0.30, 0.145) * (0.80 + 0.34 * tone) * (0.62 + 0.76 * g.z) * (1.0 - 0.10 * saw * near)'}; }`)
+      .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize((viewMatrix * vec4(transpose(mat3(uShipInv)) * sawnTo, 0.0)).xyz);');
+  };
+  mat.customProgramCacheKey = () => `sawn-${kind}`;
+  return mat;
 }

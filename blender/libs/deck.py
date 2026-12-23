@@ -11,14 +11,16 @@ def boat(name, L, B, D, paint, trim='cream', oars=6, gear=True):
     for s in (1, -1):
         for j in range(NS):  # overlapping strakes
             t0, t1 = .06 + (pi / 2 - .06) * j / NS, .06 + (pi / 2 - .06) * (j + 1.12) / NS; t1 = min(t1, pi / 2)
-            a.grid(NU, 2, lambda i, q: tuple((lambda p: (p.x, p.y, p.z * s + s * (.022 if q == 0 else .0)))(pt(xs[i], t0 if q == 0 else t1, 1))), paint if j < NS - 1 else trim, flip=s < 0, smooth=30)
-        a.grid(NU, 7, lambda i, j: tuple((lambda p: (p.x, p.y, p.z * s))(pt(xs[i], .04 + (pi / 2 - .04) * j / 6, .95))), 'cream' if trim != 'cream' else 'oak', flip=s > 0)
+            face = lambda i, q, k=1: tuple((lambda p: (p.x, p.y, p.z * s + s * (.022 if q == 0 else .0)))(pt(xs[i], t0 if q == 0 else t1, k)))
+            a.slab(NU, 2, face, lambda i, q: face(i, q, .97), paint if j < NS - 1 else trim, flip=s < 0, smooth=30)
+        lin = lambda i, j, k=.95: tuple((lambda p: (p.x, p.y, p.z * s))(pt(xs[i], .04 + (pi / 2 - .04) * j / 6, k)))
+        a.slab(NU, 7, lin, lambda i, j: lin(i, j, .968), 'cream' if trim != 'cream' else 'oak', flip=s > 0)
     a.tube([(xn * L / 2, .25 * xn * xn * D + .01, s * half(xn)) for s, r in ((1, xs), (-1, xs[::-1])) for xn in r[(0 if s > 0 else 1):(NU if s > 0 else NU - 1)]], .045, trim, 5, closed=True)
     a.extrude([(-L * .47, -D * .82), (L * .4, -D * .84), (L * .505, .27 * D), (L * .47, .27 * D), (L * .38, -D * .74), (-L * .47, -D * .72)], .07, mat=paint, c=.01); a.box(.05, D * .95, B * .42, -L / 2 + .06, -D * .22, 0, trim, c=.01)
     a.extrude([(0, 0), (-.28, .05), (-.2, D * 1.15), (0, D * 1.2)], .04, -L / 2 - .01, -D * .8, 0, paint, c=.006)
     n = max(4, round(L / 1.5))
     for k in range(1, n): xn = -.8 + 1.55 * k / n; a.box(.24, .045, half(xn) * 1.88, xn * L / 2, -D * .26, 0, 'scrub'); [a.box(.05, .02, .02, xn * L / 2 + .25, .05 + .25 * xn * xn * D, s * half(xn), 'dark') for s in (1, -1)]
-    for k in range(13): xn = -.84 + k * .135; a.tube([pt(xn, t, .94) for t in np.linspace(-1.5, 1.5, 9)], .018, 'oak', 4, caps=False)
+    for k in range(13): xn = -.84 + k * .135; a.tube([pt(xn, t, .94) for t in np.linspace(-1.5, 1.5, 9)], .018, 'oak', 4)
     a.box(L * .7, .025, B * .32, -L * .02, -D * .7, 0, 'scrub')
     if gear:
         for i in range(oars): z = (i - (oars - 1) / 2) * .09 + (B * .16); a.rod((-L * .36, -D * .18 + .03 * (i % 2), z), (L * .3, -D * .18 + .03 * (i % 2), z), .024, mat='pine', seg=6); a.box(.7, .02, .12, -L * .36 - .3, -D * .18 + .03 * (i % 2), z, 'pine', c=.005)
@@ -70,7 +72,7 @@ for x in (.42, -.42):
     for z in (.42, -.42): a.lathe([(.08, 0), (.08, .12), (.05, .2), (.055, .9), (.045, 1.35), (.075, 1.45), (.075, 1.6)], 10, x, 0, z, 'ochre')
 a.box(1.1, .1, 1.1, 0, 1.65, 0, 'ochre', c=.02); a.box(1.2, .05, 1.2, 0, 1.73, 0, 'gold', c=.015); a.lathe([(.8, 1.75), (.7, 1.82), (.55, 1.94), (.36, 2.05), (.2, 2.13), (.11, 2.22), (.07, 2.3)], 4, mat='slate', smooth=40, ry=pi / 4, poly=True); [a.tube([(.565 * sx, 1.77, .565 * sz), (.49 * sx, 1.835, .49 * sz), (.385 * sx, 1.955, .385 * sz), (.25 * sx, 2.065, .25 * sz), (.14 * sx, 2.145, .14 * sz), (.05 * sx, 2.31, .05 * sz)], .018, 'gold', 6, res=2) for sx in (1, -1) for sz in (1, -1)]; a.ball(.07, 0, 2.36, 0, 'gold', 9, 6); [a.torus(.42, .03, *((0, 1.5, s * .42) if ax == 'z' else (s * .42, 1.5, 0)), 'gold', 12, 5, axis=ax, arc=pi if ax == 'z' else TAU / 2, s=(1, .25, 1)) for s in (1, -1) for ax in ('z',)]
 a.lathe([(.27, .98), (.24, 1.03), (.17, 1.14), (.145, 1.28), (.1, 1.36), (0, 1.38)], 18, mat='brass', smooth=60); a.lathe([(.255, .985), (.16, 1.14), (0, 1.3)][::-1], 18, mat='brass', smooth=60); a.ball(.04, 0, .99, 0, 'iron', 8, 5); a.rod((0, 1.0, 0), (0, 1.35, 0), .012, mat='iron'); a.box(.08, .12, .9, 0, 1.46, 0, 'oak'); a.tube([(0, .96, 0), (.03, .8, .02), (.0, .62, 0)], .013, 'linen', 5); a.torus(.15, .005, 0, 1.2, 0, 'gold', 18, 3)
-a = A('chimney', solid=True); a.box(.62, 1.5, .62, 0, .75, 0, 'copper', c=.02); [a.box(.66, .05, .66, 0, y, 0, 'copper', c=.01) for y in (.05, .75, 1.45)]; a.tube([(0, 1.5, 0), (0, 1.75, 0), (-.12, 1.95, 0), (-.42, 2.0, 0)], [.24, .24, .25, .27], 'copper', 12, res=3, caps=False); a.cyl(.25, .01, -.41, 2.0, 0, 'ink', axis='x', seg=12)
+a = A('chimney', solid=True); a.box(.62, 1.5, .62, 0, .75, 0, 'copper', c=.02); [a.box(.66, .05, .66, 0, y, 0, 'copper', c=.01) for y in (.05, .75, 1.45)]; a.tube([(0, 1.5, 0), (0, 1.75, 0), (-.12, 1.95, 0), (-.42, 2.0, 0)], [.24, .24, .25, .27], 'copper', 20, res=6, up=(0, 0, 1)); a.cyl(.235, .012, -.424, 2.0, 0, 'ink', axis='x', seg=20)
 a = A('poop_lantern', FREE)  # origin at the foot of the glass
 S6 = 6
 a.lathe([(.08, -.38), (.16, -.3), (.1, -.2), (.3, -.06), (.36, 0)], S6, mat='gold', smooth=20, poly=True); a.lathe([(.30, 0), (.42, 1.05)], S6, mat='horn', smooth=5, poly=True)

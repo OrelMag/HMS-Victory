@@ -312,6 +312,19 @@ class Asset:
         fs = [[j * nu + i, j * nu + i + 1, (j + 1) * nu + i + 1, (j + 1) * nu + i] for j in range(nv - 1) for i in range(nu - 1)]
         if flip: fs = [f[::-1] for f in fs]
         return self.part(vs, fs, mat, uv=[uv(i, j) for j in range(nv) for i in range(nu)] if uv else None, smooth=smooth, **k)
+    def solid(self, vs, fs, back, mat='oak', edge=None, uv=None, **k):
+        """A slab: the faces fs on points vs, the same faces turned over on points back, and an edge all round."""
+        n = len(vs); E = {}; key = lambda p: tuple(np.round(p, 5))
+        for f in fs:
+            for a, b in zip(f, f[1:] + f[:1]):
+                if key(vs[a]) != key(vs[b]): E.setdefault((key(vs[a]), key(vs[b])), []).append((a, b))
+        rim = [e for (p, q), es in E.items() for e in es[:max(0, len(es) - len(E.get((q, p), [])))]]
+        self.part(vs, fs, mat, uv=uv, **k); self.part(back, [f[::-1] for f in fs], mat, uv=uv, **k)
+        w = [tuple(p) for p in vs] + [tuple(p) for p in back]; self.part(w, [[b, a, n + a, n + b] for a, b in rim], edge or mat, uv=list(uv) * 2 if uv else None, **{**k, 'smooth': 20}); return self
+    def slab(self, nu, nv, f0, f1, mat='oak', uv=None, flip=False, smooth=60, **k):
+        """A grid with thickness: f0 its face, f1 its back."""
+        g = [(i, j) for j in range(nv) for i in range(nu)]; fs = [[j * nu + i, j * nu + i + 1, (j + 1) * nu + i + 1, (j + 1) * nu + i] for j in range(nv - 1) for i in range(nu - 1)]
+        return self.solid([tuple(f0(*q)) for q in g], [f[::-1] for f in fs] if flip else fs, [tuple(f1(*q)) for q in g], mat, uv=[uv(*q) for q in g] if uv else None, smooth=smooth, **k)
     def blob(self, r, x=0, y=0, z=0, mat='canvas', s=(1, 1, 1), amp=.12, freq=2.2, flat=None, sub=None, rx=0, ry=0, rz=0, seed=None, **k):
         """A lumpy sculpted mass (sacks, bundles, loaves, meat). flat: cut level (settled on the deck)."""
         sub = sub or (3 if r * max(s) > .19 else 2)

@@ -94,12 +94,12 @@ diffuseColor.rgb = c;`,
   },
   // Decks: scrubbed oak or fir, payed with pitch. y tells the weather decks, bleached grey, from those below.
   deck: {
-    pars: '',
+    pars: 'uniform float uPlank;', // the width of a plank: each deck has its own
     body: `
-vec2 m = vDet.xz; Plank P = planking(m, 0.27, 5.6, 1.24);
+vec3 nd = abs(normalize(cross(dFdx(vDet), dFdy(vDet)))); vec2 m = nd.y > 0.5 ? vDet.xz : vec2(nd.z > nd.x ? vDet.x : vDet.z, vDet.y * 0.9); Plank P = planking(m, uPlank, 5.6, 1.24);
 vec2 dx = dFdx(m), dy = dFdy(m), o = m + vec2(hash1(P.id) * 9.0, hash1(P.id + 5.0) * 3.0);
 // Some planks have a knot, and the grain parts round it.
-float has = step(0.62, hash1(P.id + 23.0)), v = (fract(m.y / 0.27) - 0.5) * 0.27;
+float has = step(0.62, hash1(P.id + 23.0)), v = (fract(m.y / uPlank) - 0.5) * uPlank;
 vec2 k = vec2(P.end - 0.5 - 1.6 * hash1(P.id + 29.0), v - 0.12 * (hash1(P.id + 31.0) - 0.5)); float r = length(k * vec2(0.55, 1.0)), size = 0.010 + 0.010 * hash1(P.id + 37.0);
 o.y -= has * sign(k.y) * 0.03 * exp(-r * r * 700.0);
 vec4 g = fineGrad(0, o, dx, dy); float tone = hash1(P.id + 11.0), tint = hash1(P.id + 13.0), broad = mottle(m * 0.09), mid = mottle(m * 0.6 + 0.4);
@@ -112,7 +112,7 @@ c *= 1.0 - 0.22 * exp(-P.side * 75.0) - 0.2 * exp(-P.end * 45.0); // tar trodden
 float plug = smoothstep(0.0135, 0.012, P.pin) * near; c = mix(c, c * (0.72 + 0.5 * hash1(P.id + floor(m.x / 1.24))), plug); c *= 1.0 - 0.45 * near * smoothstep(0.0022, 0.0008, abs(P.pin - 0.0135));
 diffuseColor.rgb = mix(c, vec3(0.017, 0.014, 0.011), 0.93 * pitch);
 gFine = clamp(g.z, 0.0, 1.0); gAt = m; gRough = mix(0.80 + 0.25 * (g.w - 0.5), 0.42, pitch);
-gSlope = g.xy * (1.0 - pitch) * 1.1; gSlope.y -= sign(fract(m.y / 0.27) - 0.5) * 0.30 * exp(-P.side * 120.0) * near * (1.0 - pitch);`,
+gSlope = g.xy * (1.0 - pitch) * 1.1; gSlope.y -= sign(fract(m.y / uPlank) - 0.5) * 0.30 * exp(-P.side * 120.0) * near * (1.0 - pitch);`,
   },
   // Sails: bolts of flax two feet wide, sewn edge over edge. (Their uv is 2 m by 4 m, or 1 to the hoist.)
   sail: {
@@ -154,6 +154,7 @@ export function detailed(mat, kind, o = {}) {
   mat.onBeforeCompile = (sh, r) => {
     prev?.call(mat, sh, r);
     sh.uniforms.uDetail = detail;
+    if (o.plank) sh.uniforms.uPlank = { value: o.plank };
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vDet; varying vec2 vUvS;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvDet = position; vUvS = uv;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
@@ -165,7 +166,7 @@ ${DETAIL_GLSL}${K.pars}`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 normal = tilted(normal, -vViewPosition, gSlope, gAt, gl_FrontFacing ? 1.0 : -1.0);`);
   };
-  mat.customProgramCacheKey = () => `${key}|${kind}${JSON.stringify(o)}`;
+  mat.customProgramCacheKey = () => `${key}|${kind}${o.plank ? '' : JSON.stringify(o)}`;
   return mat;
 }
 

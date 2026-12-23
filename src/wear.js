@@ -11,7 +11,7 @@ const DARK = '255,0,0', PALE = '0,255,0', WET = '0,0,255';
 // What drips, spills or sheds, by model name: [pattern, colour, reach in metres, strength].
 const MARKS = [
   [/^(stove|coal|ash_heap)/, DARK, 1.0, 0.5], [/^(sty|goat|sheep|cow|coop|pig)/, DARK, 0.6, 0.38], [/^(tar_barrel|rope_coil_tar|cable_|paint)/, DARK, 0.35, 0.45],
-  [/^(wash_tub|laundry|scuttlebutt|steep_tub|fish_tub|pump_|barrel_water|deck_buckets|bucket_water|mop_bucket|m_swab|m_scrub)/, WET, 0.55, 0.8], [/^(slush_tub|galley_table|chopping|grog_tub|barrel_open_beef)/, DARK, 0.45, 0.45],
+  [/^(wash_tub|laundry|scuttlebutt|steep_tub|fish_tub|pump_|barrel_water|deck_buckets|bucket_water|mop_bucket|m_swab)/, WET, 0.55, 0.8], [/^m_scrub/, WET, 0.6, 1.8], [/^(slush_tub|galley_table|chopping|grog_tub|barrel_open_beef)/, DARK, 0.45, 0.45],
   [/^(barrel_open_flour|sawhorses|workbench|cooper|hewn_spar|bread_bin)/, PALE, 0.55, 0.5], [/^(surgeon_table|operating_tub)/, DARK, 0.6, 0.5],
 ];
 
@@ -67,7 +67,7 @@ export function wearMaps(stage, px) {
     for (const [key, list] of stage.batches) {
       const [n, l, state] = key.split('|');
       if (l !== level || state === 'battle') continue;
-      for (const [re, col, R, al] of MARKS) if (re.test(n)) for (const { m } of list) patch(m.elements[12], m.elements[14], R, col, al);
+      for (const [re, col, R, al] of MARKS) if (re.test(n)) for (const { m } of list) { const e = m.elements, d = n === 'm_scrub' ? 0.5 : 0; patch(e[12] + e[0] * d, e[14] + e[2] * d, R, col, al); } // (it is wet where the stone goes)
     }
     // A working life of spills, drips of tar and dropped tools.
     for (let i = 0; i < 420; i++) {
@@ -95,10 +95,10 @@ export function worn(mat, map) {
   vec3 pale = dot(diffuseColor.rgb, vec3(0.35, 0.45, 0.2)) * vec3(1.42, 1.26, 1.0);
   diffuseColor.rgb = mix(diffuseColor.rgb, pale, clamp(gWear.g * (0.35 + rag) * 0.6, 0.0, 0.6));
   diffuseColor.rgb *= mix(vec3(1.0), vec3(0.3, 0.26, 0.22), dirt);
-  gWear.b = smoothstep(0.25, 0.6, gWear.b * (0.6 + rag * 0.9)); diffuseColor.rgb *= 1.0 - 0.42 * gWear.b; }
+  gWear.b = smoothstep(0.25, 0.6, gWear.b * (0.6 + rag * 0.9)); diffuseColor.rgb *= mix(vec3(1.0), vec3(0.40, 0.35, 0.29), gWear.b); }
 #include <roughnessmap_fragment>`)
       // Water fills the grain and shines.
-      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.34, gWear.b * 0.9);');
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.46, gWear.b * 0.9);');
   };
   mat.customProgramCacheKey = () => `${key}|worn`;
   return mat;

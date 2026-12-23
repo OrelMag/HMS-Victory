@@ -3,7 +3,7 @@ stern, quarter galleries. Meshes named *_tex take the page's painted textures (u
 from lib.kit import *
 from lib.ship import *
 from lib.figure import headskin, complexion, facex
-SKIN = C['SKIN']; ip = dict(inplace=True); A = Asset
+ip = dict(inplace=True); A = Asset
 ports = portList(); XL, XR = -22.7, 23.2
 # --- a grid whose lines run along every port edge
 rowset = {round(DECK[t['deck']] + t['cy'] + s * t['h'] / 2, 4) for t in TIERS for s in (1, -1)} | {DECK['upper'], DECK['qd'], .6, .3}
@@ -27,13 +27,12 @@ def point(i, j):
     for _ in range(7): h = height(x, j); x = lerp(x0, xStern(h) if i < NE else xBow(h), s)
     return x, h, halfBreadth(min(max(x, xStern(h) + 1e-6), xBow(h)), h)
 G = [[point(i, j) for i in range(NI)] for j in range(NJ)]
+for r in G: r[-1] = (*r[-1][:2], 0.); r[0] = (*r[0][:2], r[0][2] if r[0][2] > .012 else 0.)  # both sides meet on the stem and the sternpost,
+G[0] = [(x, y, 0.) for x, y, z in G[0]]  # and along the keel
 def isport(i, j):
     a_, b_ = G[j][i], G[j + 1][i + 1]; cx = (a_[0] + b_[0]) / 2; hs = (a_[1] + b_[1]) / 2 - sheer(cx)
     return any(abs(cx - p['x']) < p['tier']['w'] / 2 and abs(hs - DECK[p['tier']['deck']] - p['tier']['cy']) < p['tier']['h'] / 2 for p in ports) and XL < cx < XR
 PORT = [[isport(i, j) for i in range(NI - 1)] for j in range(NJ - 1)]
-def inward(x, h):
-    """The inner face of the side: set in by the thickness, square to the planking."""
-    e = .04; z = halfBreadth(x, h); dx = (halfBreadth(min(x + e, xBow(h) - 1e-4), h) - halfBreadth(max(x - e, xStern(h) + 1e-4), h)) / (2 * e); l = math.hypot(dx, 1); return x + dx / l * SKIN, max(.02, z - SKIN / l)
 def weather(x, h): return h > (deckY('upper', x) if QD_FWD < x < FC_AFT else deckY('poop', x) if x < POOP_FWD else deckY('qd', x)) - .02
 def shell(name, pts, keep, mat, flip, uv=True, smooth=50):
     a = A(name, FREE, ao=False, **ip); k = NI
@@ -45,39 +44,42 @@ def shell(name, pts, keep, mat, flip, uv=True, smooth=50):
     return a
 shell('hull_outer_tex', G, lambda i, j: not PORT[j][i], 'plain', False)
 IN = [[(lambda x, z: (x, p[1], z))(*inward(p[0], p[1])) for p in r] for r in G]
+for r in IN: r[-1] = (*r[-1][:2], 0.)
+FLOOR = KEEL + .55  # the floor timbers: solid from the keel up to here
+for i in range(NI):
+    k = next(j for j in range(NJ) if G[j][i][1] >= FLOOR); x, y, z = IN[k][i]
+    for j in range(k): IN[j][i] = (x, y, z * j / k)
 mid = lambda i, j: ((G[j][i][0] + G[j][i + 1][0]) / 2, (G[j][i][1] + G[j + 1][i][1]) / 2)
 shell('hull_inner_tex', IN, lambda i, j: not PORT[j][i] and not weather(*mid(i, j)), 'plain', True)
 shell('hull_bulwark', IN, lambda i, j: not PORT[j][i] and weather(*mid(i, j)), 'ochre', True, uv=False)
-# port linings and cills, moulding round the inside
+# the edges that make one solid of the two skins: round every port, and along the top of the side
 a = A('hull_ports', FREE, ao=False, **ip)
+def edge(i0, j0, i1, j1, into, mat, tone):
+    for s in (1, -1):
+        q = [V(p[0], p[1], p[2] * s) for p in (G[j0][i0], G[j1][i1], IN[j1][i1], IN[j0][i0])]; f = [0, 1, 2, 3]; c = V(*into[:2], into[2] * s)
+        if Vector(newell(np.array(q))).dot(c - sum(q, V(0, 0, 0)) / 4) < 0: f = f[::-1]
+        a.part(q, [f], mat, tone=tone)
+for j in range(NJ - 1):
+    for i in range(NI - 1):
+        if not PORT[j][i]: continue
+        c = sum((V(*p) for p in (G[j][i], G[j + 1][i + 1], IN[j][i], IN[j + 1][i + 1])), V(0, 0, 0)) / 4
+        for di, dj, e in ((-1, 0, (i, j, i, j + 1)), (1, 0, (i + 1, j, i + 1, j + 1)), (0, -1, (i, j, i + 1, j)), (0, 1, (i, j + 1, i + 1, j + 1))):
+            if not PORT[j + dj][i + di]: edge(*e, c, 'cream', .92)
+for i in range(NI - 1): p = IN[NJ - 1][i]; edge(i, NJ - 1, i + 1, NJ - 1, (p[0], p[1] + 5, p[2]), 'slate', 1)
+# moulding round the inside of the ports
 for p in ports:
     t = p['tier']; w, h = t['w'] / 2, t['h'] / 2
     for s in (1, -1):
         R = []
-        for dx, dy in ((-w, -h), (w, -h), (w, h), (-w, h)): x = p['x'] + dx; y = DECK[t['deck']] + t['cy'] + dy + sheer(x); ix, iz = inward(x, y); R.append((V(x, y, s * halfBreadth(x, y)), V(ix, y, s * iz)))
-        c = sum((q[0] + q[1] for q in R), V(0, 0, 0)) / 8
-        for i in range(4):
-            o0, i0 = R[i]; o1, i1 = R[(i + 1) % 4]; vs = [o0, o1, i1, i0]; n = Vector(newell(np.array(vs))); f = [0, 1, 2, 3]
-            if n.dot(c - (o0 + i1) / 2) < 0: f = f[::-1]
-            a.part(vs, [f], 'cream', tone=.92)
-            d = (i1 - i0).normalized(); a.beam(i0 - d * .05, i1 + d * .05, .1, .05, 'ochre', up=(0, 0, 1) if i in (0, 2) else (0, 0, 1), c=.008)
-# timber heads showing where a deck is cut away
-a = A('hull_caps', FREE, ao=False, **ip)
-for hs in (DECK['poop'] - .52, DECK['qd'] - .52, DECK['upper'] - .52, DECK['middle'] - .52, .6):
-    xs = fill([-28.3, XL, XR, 28.9], .55)
-    for i, (u, v) in enumerate(zip(xs, xs[1:])):
-        for s in (1, -1):
-            q = []
-            for x in (u, v): h = hs + sheer(x) - .012; x = min(max(x, xStern(h) + .02), xBow(h) - .02); ix, iz = inward(x, h); q.append(((x, h, s * halfBreadth(x, h)), (ix, h, s * iz)))
-            vs = [q[0][0], q[1][0], q[1][1], q[0][1]]; f = [0, 1, 2, 3]
-            if newell(np.array(vs))[1] < 0: f = f[::-1]
-            a.part(vs, [f], 'oak', tone=1.05 if i % 2 else .72)
+        for dx, dy in ((-w, -h), (w, -h), (w, h), (-w, h)): x = p['x'] + dx; y = DECK[t['deck']] + t['cy'] + dy + sheer(x); ix, iz = inward(x, y); R.append(V(ix, y, s * iz))
+        for i0, i1 in zip(R, R[1:] + R[:1]): d = (i1 - i0).normalized(); a.beam(i0 - d * .05, i1 + d * .05, .1, .05, 'ochre', up=(0, 0, 1), c=.008)
 # wales, mouldings, rail cap
 def strip(a, hsA, hsB, th, ch=.02):
-    prof = [(hsA, 0), (hsA + ch, th), (hsB - ch, th), (hsB, 0)]; m = (hsA + hsB) / 2; xa, xb = max(xStern(q + sheer(-27.5)) for q in (hsA, hsB)) + .12, xBow(m) - .2; n = 110
+    prof = [(hsA, 0), (hsA + ch, th), (hsB - ch, th), (hsB, 0)]; m = (hsA + hsB) / 2; xa, xb = max(xStern(q + sheer(-27.5)) for q in (hsA, hsB)) + .12, xBow(m) - .2; n = 110; prof = [(hsA, -.03)] + prof + [(hsB, -.03)]; prof.append(prof[0]); k = len(prof)
     for s in (1, -1):
         def f(i, j): x = lerp(xa, xb, .5 - .5 * math.cos(pi * i / (n - 1)) if False else i / (n - 1)); hs, o = prof[j]; h = hs + sheer(x); b = halfBreadth(x, h); return x, h, s * (b + o * min(1, b / 1.5) if b > .05 else 0)
-        a.grid(n, 4, f, 'plain', uv=lambda i, j: (lambda p: (texU(p[0]), texV(p[0], p[1])))(f(i, j)), flip=s < 0, smooth=25, tone=1)
+        for i in (0, n - 1): q = [f(i, j) for j in range(k - 1)]; a.part(q, [list(range(k - 1)) if (s > 0) != (i > 0) else list(range(k - 1))[::-1]], 'plain', uv=[(texU(p[0]), texV(p[0], p[1])) for p in q], tone=1)
+        a.grid(n, k, f, 'plain', uv=lambda i, j: (lambda p: (texU(p[0]), texV(p[0], p[1])))(f(i, j)), flip=s < 0, smooth=25, tone=1)
 a = A('hull_wales_tex', FREE, ao=False, **ip); [strip(a, *q) for q in ((.6, 1.1, .09), (2.53, 3.22, .08), (4.54, 5.31, .07), (DECK['qd'] + 1.03, DECK['qd'] + 1.1, .04, .01))]
 a = A('hull_trim', FREE, ao=False, **ip); top = [G[NJ - 1][i] for i in range(NI) if G[NJ - 1][i][2] > .5]
 for s in (1, -1): a.loft([[(x, y - .02, s * (z + .06)), (x, y + .07, s * (z + .05)), (x, y + .07, s * (z - SKIN - .04)), (x, y - .02, s * (z - SKIN - .05))] for x, y, z in top], 'slate', smooth=30); [a.tube([(x, sheer(x) + hs, s * (halfBreadth(x, sheer(x) + hs) + .012)) for x in np.linspace(-26.8, 27.5, 90)], .035, 'gold' if k == 1 else 'ochre', 4) for k, hs in enumerate((8.12,))]
@@ -175,11 +177,16 @@ with a.mat(F):
             a.tube([(.12 + .1 * math.sin(q * 6), -.05 - q * .6, s * (.2 + .22 * q + .06 * math.cos(q * 7))) for q in np.linspace(0, 1, 11)] , [.03, .07, .08, .075, .09, .07, .08, .09, .08, .07, .03], 'bluec' if s > 0 else 'red', 7, flat=.35)
     volute(a, (.05, -.25, 0), (1, 0, 0), (0, 1, 0), .5, 1.7, .11, .3); [a.use(leaf, .1, -.35, s * .16, rz=-.5, ry=s * .8, L=.9, w=.3) for s in (1, -1)]
 # --- the stern
-rows = [G[j][0] for j in range(NJ) if G[j][0][2] > .01 or (j + 1 < NJ and G[j + 1][0][2] > .01)]; H0, H1 = -2.4, 13.6; sW = lambda h: bSec(h) * wEnd(h)
-def sX(z, h): w = sW(h); return xStern(h) - .45 * smoothstep(1, 3, h) * (1 - ((z / w) ** 2 if w > 0 else 1))
+H0, H1 = -2.4, 13.6; sW, sX = sternW, sternX
 NK = 40
-for nm, fl in (('hull_stern_tex', False), ('hull_stern_in_tex', True)):
-    a = A(nm, FREE, ao=False, **ip); a.grid(NK, len(rows), lambda k, j: (lambda w, h: (sX(lerp(-w, w, k / (NK - 1)), h) + (.12 if fl else 0), h, lerp(-w, w, k / (NK - 1))))(rows[j][2], rows[j][1]), 'plain', uv=lambda k, j: (k / (NK - 1), (rows[j][1] - H0) / (H1 - H0)), flip=fl, tone=1)
+J0 = next(j for j in range(NJ) if G[j + 1][0][2] > 0); J1 = next(j for j in range(NJ) if IN[j + 1][0][2] > 0)
+def sternface(k, j, within):
+    """The outer face of the stern, or the inner one, whose edges are those of the ship's side."""
+    x, h, w = (IN if within else G)[j][0]; q = k / (NK - 1) * 2 - 1; z = w * q
+    return (x if not within or w == 0 else sX(z, h) + STERN + (x - sX(w, h) - STERN) * abs(q) ** 8, h, z) if within else (sX(z, h) if 0 < k < NK - 1 else x, h, z)
+for nm, fl, j0 in (('hull_stern_tex', False, J0), ('hull_stern_in_tex', True, J1)):
+    a = A(nm, FREE, ao=False, **ip); a.grid(NK, NJ - j0, lambda k, j: sternface(k, j + j0, fl), 'plain', uv=lambda k, j: (lambda p: (.5 + .5 * p[2] / max(1e-6, sW(p[1]), abs(p[2])), (p[1] - H0) / (H1 - H0)))(sternface(k, j + j0, fl)), flip=fl, tone=1)
+a = next(q for q in ASSETS if q.name == 'hull_ports'); q = [[sternface(k, NJ - 1, w) for k in range(NK)] for w in (False, True)]; a.grid(NK, 2, lambda k, j: q[j][k], 'slate', tone=1)
 def onstern(z, h, out=.02):
     e = .05; dz = (sX(z + e, h) - sX(z - e, h)) / (2 * e); dh = (sX(z, h + e) - sX(z, h - e)) / (2 * e); n = V(-1, dh, dz).normalized(); r = V(0, 1, 0).cross(n).normalized(); u = n.cross(r); m = Matrix((r, u, n)).transposed().to_4x4(); m.translation = V(sX(z, h), h, z) + n * out; return m
 s0 = sheer(-28.5); dk = lambda n: DECK[n] + s0; tiers = [(dk('middle') + .45, dk('middle') + 1.75), (dk('upper') + .45, dk('upper') + 1.75), (dk('qd') + .4, dk('qd') + 1.6)]
@@ -229,7 +236,8 @@ def env(h):
     return 1
 def surf(t, h, o=0): e = env(h); xm = (x0 + x1) / 2; hf = (x1 - x0) / 2 * (.25 + .75 * min(1, e * 1.4)); x = xm + (t * 2 - 1) * hf; return x, halfBreadth(x, h) + dp * e * max(0, math.sin(t * pi)) ** .45 + o
 a = A('gallery_tex', FREE, ao=False, **ip)
-for s in (1, -1): a.grid(24, 36, lambda i, j: (lambda h: (lambda p: (p[0], h, s * p[1]))(surf(i / 23, h)))(lerp(hD, hM, j / 35)), 'plain', uv=lambda i, j: (i / 23, j / 35), flip=s < 0, tone=1)
+def lined(i, j, s): h = lerp(hD, hM, j / 35); x, z = surf(i / 23, h); return x, h, s * max(halfBreadth(x, h) - .03, z - .08)
+for s in (1, -1): a.slab(24, 36, lambda i, j: (lambda h: (lambda p: (p[0], h, s * p[1]))(surf(i / 23, h)))(lerp(hD, hM, j / 35)), lambda i, j: lined(i, j, s), 'plain', uv=lambda i, j: (i / 23, j / 35), flip=s < 0, tone=1)
 a = A('gallery_carving', FREE, aod=.5, **ip); VT = [(DECK[n] + hq + .45, DECK[n] + hq + 1.6) for n in ('middle', 'upper')]
 for s in (1, -1):
     for h, r, m in ((hB - .05, .055, 'gold'), (DECK['upper'] + hq + .3, .055, 'gold'), (hT + .02, .06, 'gold'), (DECK['middle'] + hq + .38, .03, 'ochre'), (DECK['upper'] + hq + 1.68, .03, 'ochre'), (DECK['middle'] + hq + 1.68, .03, 'ochre'), (hB - .32, .035, 'gold')): a.tube([(lambda p: (p[0], h, s * p[1]))(surf(q, h, .035)) for q in np.linspace(.03, .97, 21)], r, m, 6)

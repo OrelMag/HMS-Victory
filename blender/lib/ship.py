@@ -41,6 +41,22 @@ def halfBreadth(x, h):
     a, b = xStern(h), xBow(h)
     if x < a or x > b: return 0.0
     return bSec(h) * wShape((x - a) / (b - a), h)
+SKIN = C['SKIN']
+def inward(x, h):
+    """The inner face of the side: set in by its thickness, square to the planking (and no thinner under the bottom)."""
+    e = .04; z = halfBreadth(x, h); dx = (halfBreadth(min(x + e, xBow(h) - 1e-4), h) - halfBreadth(max(x - e, xStern(h) + 1e-4), h)) / (2 * e); l = math.hypot(dx, 1); zi = z - SKIN / l
+    if h < -5.2: zi = min(zi, halfBreadth(x, h - SKIN))
+    return x + dx / l * SKIN, max(0., zi) if zi > .02 else 0.
+def liner(x, h):
+    """Half-breadth between the inner faces, just here."""
+    q = x
+    for _ in range(14): ix, iz = inward(min(max(q, xStern(h) + .01), xBow(h) - .01), h); q += (x - ix) * .7
+    return iz
+STERN = .25  # thickness of the stern
+def sternW(h): return bSec(h) * wEnd(h)
+def sternX(z, h):
+    """The stern, bowed out amidships."""
+    w = sternW(h); return xStern(h) - .45 * smoothstep(1, 3, h) * (1 - (min(1, (z / w) ** 2) if w > 0 else 1))
 def side_x(z, y):
     """Where the bow is z wide on each side at height y."""
     lo, hi = 24, xBow(y)

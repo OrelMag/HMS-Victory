@@ -2,7 +2,7 @@
 ladders, panelled bulkheads with doors, waterways, hold riders, ballast."""
 from lib.kit import *
 from lib.ship import *
-SKIN = C['SKIN']; COMP = C['COMPANIONS']; HOLD = C['HOLD_FLOOR']
+COMP = C['COMPANIONS']; HOLD = C['HOLD_FLOOR']
 A = Asset
 ip = dict(inplace=True)
 hw = lambda x, y: max(0, halfBreadth(x, y + .25) - .1)
@@ -10,6 +10,7 @@ inner = lambda x, y: max(.05, halfBreadth(x, y) - SKIN)
 cam = lambda x, z, y, w: y + .1 * (1 - min(1, (z / max(.5, w)) ** 2))
 def holes(n): return [h for h in HATCHES if n != 'orlop' or -14 < h['x'] < 15]
 # --- decks: a grid whose lines run along the hatch edges, so the hatchways are clean openings
+DTH = .1  # four-inch deck
 def deck(name, x0, x1, hs, zfn=None, bulw=0):
     a = A(f'deck_{name}', FREE, ao=False, **ip) if isinstance(name, str) else name[0]; dn = name if isinstance(name, str) else name[1]
     xs = {round(x0, 4), round(x1, 4)} | {round(h['x'] + s * h['w'] / 2, 4) for h in hs for s in (1, -1)}; xs = sorted(x for x in xs if x0 <= x <= x1)
@@ -19,19 +20,21 @@ def deck(name, x0, x1, hs, zfn=None, bulw=0):
     vs, uv, fs, ix = [], [], [], {}
     def pt(i, j):
         if (i, j) in ix: return ix[i, j]
-        x = X[i]; y = deckY(dn, x); w = max(.05, halfBreadth(x, y + (.4 if bulw else .25)) - (bulw or .1))
+        x = X[i]; y = deckY(dn, x); w = max(.05, halfBreadth(x, y + (.4 if bulw else .25)) - (bulw or .1)); e = max(.05, liner(x, y), liner(x, y - DTH)) + .03  # let into the side
         if zfn: a0, b0 = zfn(w); z = lerp(a0, b0, j / 4)
         elif j < out: z = lerp(-w, -min(m, w), j / out)
         elif j < out + len(zs) - 1: z = max(-w, min(w, zs[j - out]))
         else: z = lerp(min(m, w), w, (j - out - len(zs) + 1) / out)
-        ix[i, j] = len(vs); vs.append((x, cam(x, z, y, w), z)); uv.append((x / 8, z / 8)); return ix[i, j]
+        z = max(-e, min(e, z)); yy = cam(x, z, y, w)
+        if i == 0 and dn != 'orlop' and x0 < -20: x = min(x, sternX(z, y) + STERN - .02)  # the after end follows the stern
+        ix[i, j] = len(vs); vs.append((x, yy, z)); uv.append((x / 8, z / 8)); return ix[i, j]
     nj = 4 if zfn else 2 * out + len(zs) - 1
     for i in range(len(X) - 1):
         for j in range(nj):
             q = [pt(i, j), pt(i, j + 1), pt(i + 1, j + 1), pt(i + 1, j)]; cx = (X[i] + X[i + 1]) / 2; cz = sum(vs[k][2] for k in q) / 4
             if not zfn and any(abs(cx - h['x']) < h['w'] / 2 and abs(cz) < h['d'] / 2 for h in hs): continue
             fs.append(q)
-    a.part(vs, fs, 'plain', uv=uv, smooth=80, tone=1); a.part([(v[0], v[1] - .07, v[2]) for v in vs], [f[::-1] for f in fs], 'cream', smooth=80, tone=1)
+    a.solid(vs, fs, [(v[0], v[1] - DTH, v[2]) for v in vs], 'plain', uv=uv, smooth=80, tone=1)
     return a
 deck('orlop', xStern(DECK['orlop']) + .35, xBow(DECK['orlop']) - .5, holes('orlop')); deck('lower', xStern(DECK['lower']) + .25, xBow(DECK['lower']) - .35, HATCHES); deck('middle', xStern(DECK['middle']) + .25, xBow(DECK['middle']) - .35, HATCHES); deck('upper', xStern(DECK['upper']) + .6, xBow(DECK['upper']) - .6, HATCHES)
 a = A('deck_qd', FREE, ao=False, **ip); gw = C['GANGWAY']
@@ -40,23 +43,29 @@ a = A('deck_poop', FREE, ao=False, **ip); deck((a, 'poop'), xStern(DECK['poop'])
 # --- framing of each deck seen from below and at its edges
 def framing(lo, y_of, hs, spans, name):
     """Coamings, waterways and beams with hanging and lodging knees that belong to deck `name`."""
-    a = A(f'frame_{name}', FREE, ao=False, **ip)
+    a = A(f'frame_{name}', FREE, ao=False, **ip); bw = .4 if name in ('qd', 'poop') else .25; bi = BULWARK - .04 if bw == .4 else .1
+    under = lambda x, z: cam(x, z, deckY(name, x), max(.05, halfBreadth(x, deckY(name, x) + bw) - bi)) - DTH + .006
+    def timber(x, z0, z1, d=.26, foot=-.43):
+        """A beam rounded up to the deck it carries, its under side level."""
+        y = deckY(name, x) + foot; h = d / 2; n = max(1, math.ceil(abs(z1 - z0) / 1.1)); a.loft([[(x - h, y + .02, z), (x - h + .02, y, z), (x + h - .02, y, z), (x + h, y + .02, z), (x + h, under(x, z), z), (x - h, under(x, z), z)] for z in np.linspace(z0, z1, n + 1)], 'cream', smooth=20)
     for h in hs:
         y = deckY(name, h['x']) + .1; hx, hz = h['w'] / 2 + .09, h['d'] / 2 + .09
         for s in (1, -1): a.box(h['w'] + .36, .3, .18, h['x'], y + .06, s * hz, 'dark', c=.018); a.box(.18, .3, h['d'], h['x'] + s * hx, y + .06, 0, 'dark', c=.018); a.box(h['w'] + .36, .012, .03, h['x'], y + .213, s * hz, 'iron', c=0)
+        for s in (1, -1):  # carlings either side of the opening, and half-beams across its ends
+            q = under(h['x'], hz) - .004; a.beam((h['x'] - h['w'] / 2 - .2, deckY(name, h['x'] - h['w'] / 2 - .2) - .22, s * (h['d'] / 2 + .1)), (h['x'] + h['w'] / 2 + .2, deckY(name, h['x'] + h['w'] / 2 + .2) - .22, s * (h['d'] / 2 + .1)), .2, .36, 'cream', c=.02); timber(h['x'] + s * (h['w'] / 2 + .1), -h['d'] / 2, h['d'] / 2, .2, -.4)
     for x0, x1 in spans:
         x = x0 + .4
         while x < x1:
-            y = deckY(name, x) - .19; w = inner(x, y - .2) + .12
+            y = deckY(name, x) - .19; w = max(.05, liner(x, y - .2)) + .03
             if w > .7:
                 inh = [h for h in HATCHES if abs(x - h['x']) < h['w'] / 2 + .05 and name != 'qd' and name != 'poop']
                 waist = name == 'qd' and QD_FWD < x < FC_AFT
                 if inh or waist:
-                    z0 = inh[0]['d'] / 2 + .18 if inh else max(.6, inner(x, y) - gw - .05); [a.box(.26, .24, w - z0, x, y - .12, s * (w + z0) / 2, 'cream', c=.02) for s in (1, -1)]
-                else: a.box(.26, .24, 2 * w, x, y - .12, 0, 'cream', c=.02)
+                    z0 = inh[0]['d'] / 2 + .18 if inh else max(.6, inner(x, y) - gw - .05); [timber(x, s * z0, s * w) for s in (1, -1)]
+                else: timber(x, -w, w)
                 if w > 1.6:
                     k = .78 if name in ('middle', 'upper', 'lower') else .5; yb = y - .2; wl = inner(x, yb - k) - 0
-                    for s in (1, -1): a.extrude([(w + .02, 0), (w - .62, 0), (w - .56, -.13), (w - .28, -.2), (min(w, wl) - .13, -.42 * k / .5 * .8), (min(w, wl) - .1, -k), (wl + .1, -k)] if s > 0 else [(-(w + .02), 0), (-(w - .62), 0), (-(w - .56), -.13), (-(w - .28), -.2), (-(min(w, wl) - .13), -.42 * k / .5 * .8), (-(min(w, wl) - .1), -k), (-(wl + .1), -k)], .16, x + .17, yb + .06, 0, 'cream', ry=-pi / 2, c=.014)
+                    for s in (1, -1): a.extrude([(w + .02, 0), (w - .62, 0), (w - .56, -.13), (w - .28, -.2), (min(w, wl) - .13, -.42 * k / .5 * .8), (min(w, wl) - .1, -k), (wl + .03, -k)] if s > 0 else [(-(w + .02), 0), (-(w - .62), 0), (-(w - .56), -.13), (-(w - .28), -.2), (-(min(w, wl) - .13), -.42 * k / .5 * .8), (-(min(w, wl) - .1), -k), (-(wl + .03), -k)], .16, x + .17, yb + .06, 0, 'cream', ry=-pi / 2, c=.014)
             x += 1.25
     # waterway: a heavy timber in the angle of deck and side
     if name != 'poop':
@@ -93,7 +102,7 @@ for lo, hi in zip(stk, stk[1:]):
     while x < 20:
         if not any(abs(x - h['x']) < h['w'] / 2 + .3 for h in HATCHES) and not (lo == 'orlop' and (x < -14 or x > 15)) and not any(abs(x - m['x']) < .75 for m in MASTS.values()):
             y0, y1 = deckY(lo, x) + .1, deckY(hi, x) - .42; H = y1 - y0
-            a.box(.2, .12, .2, x, y0 + .05, 0, 'oak', c=.015); a.lathe([(.085, .1), (.095, .14), (.075, .2), (.088, .3), (.088, H - .36), (.07, H - .26), (.1, H - .2), (.1, H - .14)], 10, x, y0, 0, 'oak', smooth=50); a.box(.21, .16, .21, x, y1 - .07, 0, 'oak', c=.015)
+            a.box(.2, .12, .2, x, y0 + .05, 0, 'oak', c=.015); a.lathe([(0, .1), (.085, .1), (.095, .14), (.075, .2), (.088, .3), (.088, H - .36), (.07, H - .26), (.1, H - .2), (.1, H - .14), (0, H - .14)], 10, x, y0, 0, 'oak', smooth=50); a.box(.21, .16, .21, x, y1 - .07, 0, 'oak', c=.015)
         x += 2.5
 # --- bulkheads
 WALLS = {}
@@ -122,7 +131,7 @@ def bulkhead(a, w):
         c = sum(per, V(0, 0, 0)) / m; q = f[0]; nn = Vector(newell(np.array([vs[i] for i in q]))); out = (Vector(vs[q[0]]) + Vector(vs[q[1]])) / 2 - c
         a.part(vs, f if nn.dot(out - n * out.dot(n)) > 0 else [g[::-1] for g in f], mat, tone=tone)
     spans = [(0, L)] if D is None else [(0, D - dw), (D + dw, L)]
-    H = y1(P0.x) - y0(P0.x)
+    H = y1(P0.x) - y0(P0.x); slab(0, L, .995, 1 + (.45 if dk == 'hold' else .4) / H - .02 / H, .035, mt, N=max(1, round(L / 1.2)))  # boarded up between the beams
     for t0, t1 in spans:
         if t1 - t0 < .06: continue
         if rough:  # vertical boards with ledges
@@ -156,12 +165,12 @@ a.box(.12, .14, 1.1, x, y1 - .07, 0, 'ochre')
 # --- edges round the open waist, breast rails, skid beams
 a = A('waist', FREE, ao=False, **ip)
 for x, s in ((QD_FWD, 1), (FC_AFT, -1)):
-    w = inner(x, deckY('qd', x)); y = deckY('qd', x); a.box(.12, .34, 2 * w, x + s * .05, y - .1, 0, 'ochre', c=.015); a.box(.16, .06, 2 * w, x + s * .06, y + .1, 0, 'cream', c=.012); [a.lathe([(.09, 0), (.07, .1), (.08, 1.0), (.06, 1.5), (.1, 1.65)], 10, x + s * .02, deckY('upper', x) + .08, z, 'ochre') for z in (-4.6, -1.3, 1.3, 4.6)]
+    w = inner(x, deckY('qd', x)); y = deckY('qd', x); a.box(.12, .34, 2 * w, x + s * .05, y - .1, 0, 'ochre', c=.015); a.box(.16, .06, 2 * w, x + s * .06, y + .1, 0, 'cream', c=.012); [a.lathe([(0, 0), (.09, 0), (.07, .1), (.08, 1.0), (.06, 1.5), (.1, 1.65), (0, 1.65)], 10, x + s * .02, deckY('upper', x) + .08, z, 'ochre') for z in (-4.6, -1.3, 1.3, 4.6)]
 for s in (1, -1):
     for k in range(20): xa, xb = lerp(QD_FWD, FC_AFT, k / 20), lerp(QD_FWD, FC_AFT, (k + 1) / 20); za, zb = (halfBreadth(q, deckY('qd', q) + .4) - BULWARK - gw for q in (xa, xb)); a.beam((xa, deckY('qd', xa) - .12, s * za), (xb, deckY('qd', xb) - .12, s * zb), .12, .3, 'ochre', c=.012)
 def rail(p0, p1, h, step=.24):
     p0, p1 = V(*p0), V(*p1); L = (p1 - p0).length; n = max(1, round(L / step)); a.beam(p0 + V(0, h, 0), p1 + V(0, h, 0), .15, .07, 'mahog', c=.018); a.beam(p0 + V(0, .06, 0), p1 + V(0, .06, 0), .1, .06, 'oak', c=.012)
-    for i in range(n + 1): p = p0.lerp(p1, i / n); post = i in (0, n); (a.box(.09, h, .09, p.x, p.y + h / 2, p.z, 'mahog', c=.015) if post else a.lathe([(.022, .08), (.03, .14), (.016, .24), (.034, .42), (.018, h - .3), (.026, h - .14), (.02, h - .03)], 6, p.x, p.y, p.z, 'cream', smooth=60))
+    for i in range(n + 1): p = p0.lerp(p1, i / n); post = i in (0, n); (a.box(.09, h, .09, p.x, p.y + h / 2, p.z, 'mahog', c=.015) if post else a.lathe([(0, .08), (.022, .08), (.03, .14), (.016, .24), (.034, .42), (.018, h - .3), (.026, h - .14), (.02, h - .03), (0, h - .03)], 6, p.x, p.y, p.z, 'cream', smooth=60))
 def across(x, dk, inset, gap, h=1.0):
     y = deckY(dk, x) + .1; w = halfBreadth(x, y) - BULWARK - .1 - inset; q = [-w, -gap - .45, -gap + .45, gap - .45, gap + .45, w]; [rail((x, y, q[i]), (x, y, q[i + 1]), h) for i in (0, 2, 4)]
 across(QD_FWD - .1, 'qd', gw, 2.6); across(FC_AFT + .1, 'qd', gw, 2.6)
@@ -176,6 +185,10 @@ a = A('hold_frame', FREE, **ip); a.beam((-21, HOLD - .02, 0), (20, HOLD - .02, 0
 for x in np.arange(-18, 19, 3.0):
     for s in (1, -1): pts = [(x, y, s * (inner(x, y) - .04)) for y in np.linspace(HOLD - .1, DECK['orlop'] + sheer(x) - .5, 8)]; a.tube(pts, .17, 'oak', 4, up=(1, 0, 0))
 for m in ('main', 'fore'): x = MASTS[m]['x']; a.box(1.5, .5, 1.3, x, HOLD + .2, 0, 'oak', c=.05)
-a = A('ballast', FREE, ao=False, **ip); X = np.arange(-21, 20.4, .6); a.grid(len(X), 9, lambda i, j: (X[i], HOLD + (.0 if abs(j - 4) < 3 else .05) + .03 * noise.noise(V(X[i] * 2, j, 0)), (j / 4 - 1) * max(.2, halfBreadth(X[i], HOLD) - .06)), 'plain', uv=lambda i, j: (X[i] / 4, (j / 4 - 1) * max(.2, halfBreadth(X[i], HOLD)) / 4), flip=True, tone=1)
+a = A('ballast', FREE, ao=False, **ip); FLOOR = KEEL + .55; rings = []
+for x in np.arange(-21, 20.4, .6):
+    top = [(x, HOLD + (.0 if abs(j - 4) < 3 else .05) + .03 * noise.noise(V(x * 2, j, 0)), (j / 4 - 1) * (max(.1, liner(x, HOLD)) + .02)) for j in range(9)]
+    low = [(max(.05, liner(x, y)) + .02, y - .02) for y in np.linspace(HOLD - .3, FLOOR, 5)]; rings.append(top + [(x, y, z) for z, y in low] + [(x, y, -z) for z, y in low[::-1]])
+a.loft(rings, 'plain', uv=[(p[0] / 4, p[2] / 4) for r in rings for p in r], smooth=45, tone=1)
 # --- tiller under the beams of the middle deck
 a = A('tiller', FREE, **ip); y = deckY('middle', -24) - .78; a.beam((-27.6, y, 0), (-19.8, y + .05, 0), .3, .3, 'oak', c=.05); [a.box(.05, .34, .34, x, y + .01, 0, 'iron') for x in (-27.2, -26.6, -22)]; [a.tube([(-19.9, y + .05, s * .15), (-20.4, y, s * 2.4), (-20.8, y, s * 4.6)], .03, 'rope', 5, res=3) for s in (1, -1)]; a.box(.4, .1, 9.4, -20.6, y - .22, 0, 'oak', c=.02)
