@@ -20,6 +20,8 @@ async function open(q) {
   return p;
 }
 const offer = (p) => p.evaluate(() => { const o = document.querySelector('#task .do'); return o.offsetParent === null ? '' : o.textContent; });
+// Whether the prompt comes to begin with these words (a loaded machine may take a few frames over it).
+const offers = (p, text) => p.waitForFunction((t) => { const o = document.querySelector('#task .do'); return (o.offsetParent === null ? '' : o.textContent).startsWith(t); }, text, { timeout: 5000 }).then(() => true, () => false);
 const note = (p) => p.textContent('#task .note');
 const act = (p) => (phone ? p.tap('#task .do') : p.keyboard.press('KeyF'));
 const shot = (p, n) => shots && p.screenshot({ path: `screenshots/tmp/task_${phone ? 'phone' : 'wide'}_${n}.jpg`, type: 'jpeg', quality: 85 });
@@ -27,7 +29,7 @@ const shot = (p, n) => shots && p.screenshot({ path: `screenshots/tmp/task_${pho
 const parts = {
   async wheel() {
     const p = await open('sl=qd&sx=-13.6&sz=1.6&wind=100&windStr=0.5&zoom=5');
-    check(await offer(p) === 'Take the wheel', 'the wheel is offered beside it');
+    check(await offers(p, 'Take the wheel'), 'the wheel is offered beside it');
     await act(p); await p.waitForTimeout(400);
     const st = () => p.evaluate(() => { const { ship, iso } = window.__victory; return { dir: ship.windTarget.dir, x: iso.sailor.x, spin: ship.fittings.wheel.rotation.x, slider: +document.getElementById('windDir').value }; });
     const a = await st();
@@ -37,14 +39,14 @@ const parts = {
     await p.keyboard.up('KeyD');
     check(z.dir < a.dir - 2 && z.x === a.x && Math.abs(z.spin) > 1 && Math.abs(z.slider - z.dir) <= 5, `turning to starboard brings the starboard wind ahead (${a.dir.toFixed(0)} to ${z.dir.toFixed(0)} degrees)`);
     await act(p); await p.waitForTimeout(300);
-    check(await offer(p) === 'Take the wheel' && await p.evaluate(() => window.__victory.ship.helm === 0), 'let go again');
+    check(await offers(p, 'Take the wheel') && await p.evaluate(() => window.__victory.ship.helm === 0), 'let go again');
     await p.evaluate(() => window.__victory.ship.setPose('anchor', true)); await p.waitForTimeout(300);
-    check((await offer(p)).startsWith('At anchor'), 'no steering at anchor');
+    check(await offers(p, 'At anchor'), 'no steering at anchor');
     await p.close();
   },
   async bell() {
     const p = await open('sl=qd&sx=17.4&sz=0.6&zoom=4');
-    check(await offer(p) === 'Strike the bell', 'the bell is offered on the forecastle');
+    check(await offers(p, 'Strike the bell'), 'the bell is offered on the forecastle');
     await act(p); await p.waitForTimeout(250);
     check((await note(p)).startsWith('One bell') && await p.evaluate(() => Math.abs(window.__victory.ship.fittings.bell.rotation.x) > 0.01), 'one bell, and it swings');
     await shot(p, 'bell');
@@ -69,9 +71,9 @@ const parts = {
       return false;
     }, clear);
     check(await stand(false), 'a place in the way of the recoil'); await p.waitForTimeout(200);
-    check((await offer(p)).startsWith('Stand clear'), 'he may not fire from there');
+    check(await offers(p, 'Stand clear'), 'he may not fire from there');
     check(await stand(true), 'a place clear of it'); await p.waitForTimeout(200);
-    check(await offer(p) === 'Fire this gun', 'and may from here');
+    check(await offers(p, 'Fire this gun'), 'and may from here');
     const at = await p.evaluate(() => [window.__victory.iso.sailor.x, window.__victory.iso.sailor.z]);
     await act(p); await p.waitForTimeout(1600);
     const fired = await p.evaluate(() => window.__victory.ship.guns.ports.filter((q) => q.firedAt != null).length);
