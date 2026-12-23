@@ -15,6 +15,8 @@ import { loadModels } from './models.js';
 import { studio } from './studio.js';
 import { drawDetail } from './detail.js';
 import { Tour } from './tour.js';
+import { BATTLE } from './battle.js';
+import { Fleet } from './fleet.js';
 import { Weather } from './weather.js';
 import { Sound } from './sound.js';
 
@@ -59,8 +61,10 @@ function start() {
   const ship = new Ship(scene, sea, autoQuality === 'low');
   scene.add(ship.root);
 
+  const fleet = new Fleet(scene, sea, ship.effects);
+  ship.effects.onMusket = () => sound.musket();
   ship.fittings.onStroke = () => sound.bell();
-  ship.effects.onShot = () => sound.gun(iso.active ? 0.8 : THREE.MathUtils.clamp(60 / camera.position.length(), 0.2, 1));
+  ship.effects.onShot = (pos) => sound.gun(iso.active ? 0.8 : THREE.MathUtils.clamp(60 / camera.position.distanceTo(pos), 0.06, 1));
 
   const info = document.getElementById('info');
   function showRoom(r) {
@@ -115,6 +119,7 @@ function start() {
       if (w) setWind(w.dir, w.str);
     },
     onTour: () => tour.start(),
+    onBattle: () => tour.start(0, { stops: BATTLE }),
     onWeather: (w) => setWeather(w),
     onSound: (on) => sound.setOn(on),
     onView: (v) => setView(v),
@@ -175,6 +180,7 @@ function start() {
       return () => {
         setWeather(was.weather, true);
         ship.stock.setWhole(null);
+        fleet.set(null);
         ship.readyGuns();
         ship.setPose(was.pose, true);
         ui?.setPose(was.pose);
@@ -192,12 +198,13 @@ function start() {
       };
     },
     state(s, instant) {
+      fleet.set(s.fleet ?? null);
       const turned = ship.pose !== s.pose;
       if (turned || (instant && ship.tween)) ship.setPose(s.pose, instant);
       ship.readyGuns();
       setWind(...s.wind, instant);
       if (turned || timeName !== s.time) setTime(s.time); // (a pose may have a sun of its own)
-      ship.stock.setWhole(s.deck ?? null); // on a slow device too: Nelson and the gun crews count as extras
+      ship.stock.setWhole(s.whole ?? s.deck ?? null); // on a slow device too: Nelson and the gun crews count as extras
     },
   });
 
@@ -261,7 +268,8 @@ function start() {
   tuneBloom();
   setQuality(quality);
   // ?tour=3 opens at the third stop (and waits there, for a screenshot).
-  if (params.has('tour')) tour.start(THREE.MathUtils.clamp(Math.round(+params.get('tour') || 1), 1, tour.stops.length) - 1, { cut: true, paused: params.has('shot') });
+  if (params.has('battle')) tour.start(THREE.MathUtils.clamp(Math.round(+params.get('battle') || 1), 1, BATTLE.length) - 1, { cut: true, paused: params.has('shot'), stops: BATTLE });
+  else if (params.has('tour')) tour.start(THREE.MathUtils.clamp(Math.round(+params.get('tour') || 1), 1, tour.stops.length) - 1, { cut: true, paused: params.has('shot') });
 
   window.addEventListener('resize', () => {
     camera.aspect = window.innerWidth / window.innerHeight;
@@ -280,6 +288,12 @@ function start() {
     t = fixedT ?? t + dt;
     ship.update(t, fixedT != null ? 1 / 30 : dt);
     tour.update(dt);
+    if (tour.active && fleet.ships.length) {
+      const s = tour.shown, wind = ship.W.apparent.clone().multiplyScalar(0.5);
+      fleet.update(tour.t, t);
+      if (s.shoot && !tour.paused) fleet.shoot(dt, s.shoot, wind);
+      if (s.snipe && !tour.paused) fleet.snipe(dt, wind);
+    }
     ship.strollers.eye = tour.active || iso.eyes ? ship.body.worldToLocal((iso.eyes ? iso.camera : camera).position.clone()) : null;
     cut.update(iso.active ? iso.camera : camera);
     sea.update(t, ship.distance);
@@ -318,7 +332,7 @@ function start() {
   frame();
   const loading = document.getElementById('loading');
   if (loading) { loading.classList.add('done'); setTimeout(() => loading.remove(), 700); }
-  window.__victory = { ship, camera, controls, scene, setView, cut, iso, tour, weather, sound, env, sea, setMode, ROOMS, post, clashes: () => findClashes(ship), clearance: () => yardClearance(ship) };
+  window.__victory = { ship, camera, controls, scene, setView, cut, iso, tour, BATTLE, fleet, weather, sound, env, sea, setMode, ROOMS, post, clashes: () => findClashes(ship), clearance: () => yardClearance(ship) };
 }
 requestAnimationFrame(() => setTimeout(() => loadModels().then(start).catch((e) => {
   console.error(e);

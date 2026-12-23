@@ -1,5 +1,5 @@
 // The guided tour: every stop comes up in its state, and ending it puts everything back.
-// Usage: node tools/tour.mjs [stops|restore|play] [--phone] [--shots]   (no part named: all three, side by side)
+// Usage: node tools/tour.mjs [stops|restore|play|battle] [--phone] [--shots]   (no part named: all of them, side by side)
 import { chromium } from 'playwright-core';
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -118,6 +118,32 @@ const parts = {
     await p.waitForTimeout(400);
     check(await p.evaluate(() => { const T = window.__victory.tour; return T.active && T.paused && T.i === T.stops.length - 1; }), 'the last view stays up');
     await p.close();
+  },
+
+  // The battle: every scene played for a few seconds, two halves side by side; then all put back.
+  async battle() {
+    const half = async (from, to) => {
+      const p = await open('?quality=low&view=bow');
+      const was = await p.evaluate(() => window.__victory.ship.pose);
+      await p.evaluate((i) => { const v = window.__victory; v.tour.start(i, { stops: v.BATTLE, cut: true }); }, from);
+      for (let i = from; i < to; i++) {
+        if (i > from) await p.click('#tour [data-k=next]');
+        await settled(p);
+        await p.evaluate(() => { const E = window.__victory.ship.effects; E.count ??= (() => { const f = E.gunshot.bind(E); E.gunshot = (...a) => { E.fired = (E.fired ?? 0) + 1; f(...a); }; return true; })(); E.fired = 0; });
+        await p.waitForTimeout(6500);
+        if (shots) await p.screenshot({ path: `screenshots/tmp/battle_${phone ? 'phone' : 'wide'}_${String(i + 1).padStart(2, '0')}.jpg`, type: 'jpeg', quality: 85 });
+        const s = await p.evaluate(() => { const v = window.__victory, s = v.tour.shown, box = document.getElementById('tour').getBoundingClientRect(); return { title: s.title, pose: v.ship.pose === s.pose, fleet: v.fleet.scene === s.fleet && v.fleet.group.visible, ships: v.fleet.ships.length, wants: !!(s.fire || s.shoot), fired: v.ship.effects.fired, fits: box.left >= 0 && box.right <= innerWidth && box.top > innerHeight * 0.35 && box.bottom <= innerHeight, still: v.tour.i }; });
+        check(s.pose && s.fleet && s.fits && s.still === i && s.wants === s.fired > 0, `battle ${i + 1}, ${s.title}: ${s.ships} other ships, ${s.fired} guns${s.fits ? '' : ' (caption does not fit)'}`);
+      }
+      await p.keyboard.press('Escape'); await p.waitForTimeout(400);
+      check(await p.evaluate((w) => { const v = window.__victory; return !v.fleet.group.visible && v.ship.pose === w; }, was), 'the other ships are gone afterwards');
+      if (from === 0) {
+        check(await p.evaluate(() => ![...document.querySelectorAll('#poses button')].some((b) => /close/i.test(b.textContent))), 'the pose of the story has no button');
+        if (!phone) { await p.click('#startBattle'); await settled(p); check(await p.textContent('#tour h2') === 'The enemy in sight', 'the button starts it'); }
+      }
+      await p.close();
+    };
+    await Promise.all([half(0, 5), half(5, 10)]);
   },
 };
 const results = await Promise.allSettled((named.length ? named : Object.keys(parts)).map((k) => parts[k]()));

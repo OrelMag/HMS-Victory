@@ -86,6 +86,14 @@ the hold, then into action, ending at sunset. It goes on by itself; Back, Pause,
 Space and Esc) steer it, and a drag looks about. Afterwards the ship is just as you left her.
 `index.html?tour=5` opens at the fifth stop. The stops are listed at the top of `src/tour.js`.
 
+### Trafalgar, hour by hour
+**The battle, hour by hour** tells 21 October 1805 as Victory saw it, in ten scenes: the enemy in sight, the signal,
+under fire, through the line, aboard the Redoutable, Nelson's fall, the cockpit, the Redoutable's surrender, his death and
+the evening. It works like the tour (`?battle=4` opens at the fourth scene; the scenes are in `src/battle.js`).
+Times and words follow Dr Beatty, Victory's surgeon, where he gives them; other accounts put the breaking of the line
+up to forty minutes later, and the captions say so. The other ships (`src/fleet.js`) are plain models with simplified
+liveries, and their places in the line approximate. Not shown: Victory's own damage (she lost her mizzen topmast and wheel).
+
 ### Time of day
 Day, dusk or night. By night the moon lights the sails, stars come out, the stern and quarter
 gallery windows and the poop lanterns glow, and the lanterns below decks light the deck you are
@@ -170,7 +178,7 @@ Tools (need Microsoft Edge, or set `SHOT_CHANNEL=chrome`):
   A room fails if less than half a square metre, or a quarter of its floor, is in reach.
 - `node tools/sailing.mjs`: checks speed, bracing, heel and sail carried for every wind (`--table` prints them).
 - `node tools/phone.mjs`: phone emulation test of touch controls and quality switching.
-- `node tools/tour.mjs`: every stop of the tour, its controls, and that ending it puts everything back (`--phone`, `--shots`).
+- `node tools/tour.mjs`: every stop of the tour, its controls, and that ending it puts everything back; and every scene of the battle (`--phone`, `--shots`).
 - `node tools/tasks.mjs`: the wheel, the bell, a gun and the sailor's own eyes (`--phone`, `--shots`).
 - `node tools/ambient.mjs`: each kind of weather, and that the sounds follow the ship (`--shots`).
 - `node tools/fps.mjs`: frame time at 1080p for a few views.
