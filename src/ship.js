@@ -16,7 +16,7 @@ import { Guns } from './guns.js';
 import { Fittings } from './fittings.js';
 import { Flag } from './flags.js';
 import { Effects, Wake } from './effects.js';
-import { sail, sailPlan, SAIL_KEYS } from './sailing.js';
+import { sail, sailPlan, SAIL_KEYS, KNOT } from './sailing.js';
 
 const NO_STUNS = { stunTop: 0, stunTg: 0, stunLower: 0 };
 
@@ -64,6 +64,7 @@ function flat(p) {
   return o;
 }
 
+const RELOAD = 90, RUN_OUT = 5; // seconds: three rounds in five minutes was good gunnery
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 
 // Timing window (fraction of the transition) for each key, by direction.
@@ -159,7 +160,6 @@ export class Ship {
     this.cur = flat(POSES.sail);
     this.tween = null;
     this.dirty = true;
-    this.broadside = null;
     this.time = 0;
     this.windTarget = { dir: -135, str: 0.6 };
     this.windNow = { ...this.windTarget };
@@ -190,15 +190,39 @@ export class Ship {
     this.tween = { from: { ...this.cur }, to: target, k: 0, dur: 8 };
   }
 
-  fireBroadside() {
-    if (!POSES[this.pose].ports || this.broadside) return;
-    const list = this.guns.ports.filter((p) => p.side === 1).sort((a, b) => b.x - a.x);
-    let t = 0;
-    for (const p of list) {
-      p.fireAt = this.time + t + Math.random() * 0.08;
-      t += 0.075;
-    }
-    this.broadside = { list, end: this.time + t + 4 };
+  // Guns on a side (+1 starboard, -1 port) that are run out and loaded.
+  loaded(side) { return this.guns.ports.filter((p) => p.side === side && p.firedAt == null && p.fireAt < 0 && p.run > 0.98); }
+
+  // A rolling broadside from forward aft, each gun as it bears. Afterwards the guns stay in, checked
+  // by their breechings, while they are sponged and loaded again: about a minute and a half.
+  fireBroadside(side = 1) {
+    if (!POSES[this.pose].ports || this.reloading(side) > 0) return false;
+    this.loaded(side).sort((a, b) => b.x - a.x).forEach((p, i) => { p.fireAt = this.time + i * 0.075 + Math.random() * 0.08; });
+    return true;
+  }
+
+  // Seconds until the last gun on that side is run out again (0 = ready).
+  reloading(side) {
+    let left = 0;
+    for (const p of this.guns.ports) if (p.side === side && (p.firedAt != null || p.fireAt >= 0)) left = Math.max(left, p.firedAt == null ? RELOAD : p.firedAt + p.readyIn + RUN_OUT - this.time);
+    return left;
+  }
+
+  // What she is doing, in words.
+  report() {
+    const S = this.state, W = this.W, C = this.carry, words = ['no', 'one reef', 'two reefs', 'three reefs'];
+    if (!W) return null;
+    const dir = Math.abs(this.windTarget.dir), anchored = this.cur.anchor > 0.5, notes = [];
+    if (anchored) return { sail: 'Riding to her anchor, head to wind.', hint: '' };
+    const n = Math.round(C.reefs), set = (k) => S[`set.${k}`] > 0.5;
+    if (n) notes.push(`${words[n]} in the topsails`);
+    if (!set('topgallant')) notes.push('topgallants furled');
+    else if (!set('royal')) notes.push('royals in, their yards sent down');
+    else notes.push(set('stunTop') ? 'every stitch set, studding sails too' : 'all plain sail');
+    const hints = [];
+    if (dir < 62) hints.push('Too close to the wind: her sails shiver and she loses way. She lies no nearer than six points (67°).');
+    if (this.cur.ports > 0.5 && C.lowerPorts < 0.5) hints.push('Too much sea to open the lower-deck ports: the 32-pounders stay housed.');
+    return { sail: `Making ${(W.speed / KNOT).toFixed(1)} knots: ${notes.join(', ')}.`, hint: hints.join(' ') };
   }
 
   update(t, dt) {
@@ -231,6 +255,7 @@ export class Ship {
       const have = this.carry[key], step = this.snap ? Infinity : dt / 5;
       if (have === want) continue;
       this.carry[key] = have + Math.max(-step, Math.min(step, want - have));
+      if (key === 'lowerPorts' && this.carry[key] === want) this.layoutVersion++; // the guns there stand differently
       this.dirty = true;
     }
     this.snap = false;
@@ -286,30 +311,25 @@ export class Ship {
     this.sails.spanker.update(S['set.spanker'], W.belly, t, W.lee);
     for (const s of this.sails.stun) s.update(S[`set.${s.kind}`], W.belly, t);
 
-    // Broadside: recoil and run out again.
+    // Guns that have fired: hurled in until the breeching brings them up, loaded, and run out again.
     let gunsDirty = this.dirty;
-    if (this.broadside) {
-      const bd = this.broadside;
-      const windW = W.apparent.clone().multiplyScalar(0.5);
-      for (const p of bd.list) {
-        if (p.fireAt > 0 && t >= p.fireAt) {
-          p.fireAt = -1;
+    const windW = W.apparent.clone().multiplyScalar(0.5);
+    for (const p of this.guns.ports) {
+      if (p.fireAt >= 0 && t >= p.fireAt) {
+        p.fireAt = -1;
+        if (S.runOut > 0.9) { // (not if she has begun to house them)
           p.firedAt = t;
-          const m = this.guns.muzzle(p, S.runOut);
-          const wp = this.body.localToWorld(m.clone());
-          const wd = p.out.clone().transformDirection(this.body.matrixWorld);
-          this.effects.gunshot(wp, wd, windW);
-        }
-        if (p.firedAt != null) {
-          const e = t - p.firedAt;
-          p.recoil = e < 0.12 ? e / 0.12 : Math.max(0, 1 - (e - 0.6) / 2.4);
-          if (e > 3.2) { p.recoil = 0; p.firedAt = null; }
+          p.readyIn = RELOAD * (0.85 + Math.random() * 0.15);
+          this.effects.gunshot(this.body.localToWorld(this.guns.muzzle(p)), p.out.clone().transformDirection(this.body.matrixWorld), windW);
         }
       }
-      gunsDirty = true;
-      if (t > bd.end) this.broadside = null;
+      if (p.firedAt == null) continue;
+      const e = t - p.firedAt, back = (e - p.readyIn) / RUN_OUT, was = p.recoil;
+      p.recoil = e < 0 || back >= 1 ? 0 : e < 0.14 ? e / 0.14 : back > 0 ? 1 - back * back * (3 - 2 * back) : 1;
+      if (e < 0 || back >= 1) p.firedAt = null;
+      if (p.recoil !== was) gunsDirty = true;
     }
-    if (gunsDirty) this.guns.apply(S.ports, S.runOut);
+    if (gunsDirty) this.guns.apply(S.ports, S.runOut, this.carry.lowerPorts);
 
     this.rigging.updateRunning(this.sails, S, W);
     if (this.dirty) this.fittings.setAnchor(S.anchor);

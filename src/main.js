@@ -103,7 +103,7 @@ function start() {
       if (w) { ship.setWind(w.dir, w.str); ui?.windSet(w.dir, w.str); }
     },
     onView: (v) => setView(v),
-    onFire: () => ship.fireBroadside(),
+    onFire: (side) => ship.fireBroadside(side),
     onWind: (dir, str) => ship.setWind(dir, str),
     wind: { dir: +(params.get('wind') ?? -135), str: +(params.get('windStr') ?? 0.6) },
     levels: Object.keys(LEVELS),
@@ -157,7 +157,7 @@ function start() {
   if (params.has('level')) { cut.setLevel(params.get('level')); rooms.setLevel(params.get('level')); ui?.setLevel(params.get('level')); }
   if (params.has('cut')) cut.setCut(+params.get('cut'));
   if (params.has('xray')) cut.setXray(true);
-  if (params.has('fire')) setTimeout(() => ship.fireBroadside(), 300);
+  if (params.has('fire')) setTimeout(() => ship.fireBroadside(params.get('fire') === 'port' ? -1 : 1), 300);
   if (params.get('mode') === 'sailor') {
     if (params.has('sx')) { iso.sailor.x = +params.get('sx'); iso.sailor.z = +params.get('sz'); iso.sailor.level = params.get('sl') || 'qd'; }
     if (params.has('zoom')) iso.zoom = +params.get('zoom');
@@ -238,7 +238,7 @@ function start() {
     post.setCamera(cam);
     post.render(cut.active || cut.xray);
     rooms.render(scene, cam, window.innerWidth, window.innerHeight);
-    frames++;
+    if (frames++ % 15 === 0) ui?.report(ship);
     if (frames === 3) window.__ready = true;
     requestAnimationFrame(frame);
   }
