@@ -172,7 +172,7 @@ def figure(a, kit='sailor', pelvis=(0, .92, 0), lean=0, hands=((.1, .8, .28), (.
     # --- trousers or breeches: seat and legs in one
     breeches = not K.get('slops'); lim = []
     def lower(t):
-        t.loft([ring(c, hx, hz, rx, rz, 18, 2.25) for c, rx, rz in ((P - hu * .1, .07, .12), (P - hu * .06, .108, .158), (P, .121, .17), (P + hu * .05, .119, .168), (P + hu * .095, .113, .161))], K['legs'])
+        t.loft([ring(c, hx, hz, rx, rz, 18, 2.25) for c, rx, rz in ((P - hu * .1, .07, .12), (P - hu * .06, .108, .158), (P, .121, .17)) + (((P + hu * .04, .108, .156),) if jacket else ((P + hu * .05, .119, .168), (P + hu * .095, .113, .161)))], K['legs'])
         if not limbs: [t.ball(.095, *hp, K['legs'], 12, 8) for hp in hips]; return
         for i, (hp, (k, f)) in enumerate(zip(hips, legs)):
             if K.get('peg') and i: t.tube([hp + hu * .03, hp.lerp(k, .5), k + (k - hp).normalized() * .02], [.093, .082, .068], K['legs'], 14, res=4); continue
@@ -187,6 +187,9 @@ def figure(a, kit='sailor', pelvis=(0, .92, 0), lean=0, hands=((.1, .8, .28), (.
     alim = []; cuffs = []
     def upper(t):
         t.loft([ring(*q, 20, 2.3) for q in trunk], top)
+        if jacket:  # the skirt of the jacket falls over the seat and the tops of the thighs
+            t.loft([ring(c, hx, hz, rx, rz, 18, 2.25) for c, rx, rz in ((P - hu * .05, .13, .182), (P, .137, .187), (P + hu * .06, .13, .18))], top)
+            for i, hp in enumerate(hips): k = legs[i][0] if limbs else hp - hu * TH; t.tube([hp + hu * .03, hp.lerp(k, .1)], .112, top, 14)
         for i, s2 in enumerate((1, -1)):
             sh = sho[i]; e, h = arms[i] if limbs else (sh - up * .24, sh - up * .24)
             if one and i == 0: e = sh - up * .24 + fz * .03; h = chest - up * .06 + fx * .13 + fz * .03  # the empty right sleeve, pinned across the breast

@@ -105,12 +105,14 @@ a = man('m_barber', 'cap', lean=.15, hands=((.4, 1.2, .1), (.36, 1.28, -.12)), e
 def walker(tag, kit):
     K = KIT[kit]; a = Asset(f'w_{tag}_body', FREE)
     figure(a, kit, limbs=False)  # torso and head; the limbs swing as their own models
-    b = Asset(f'w_{tag}_uarm', FREE); b.ball(.068, mat=K['sleeve'], seg=9, rings=6); b.tube([(0, 0, 0), (0, -.15, 0), (0, -UA, 0)], [.065, .058, .053], K['sleeve'], 13, res=5, wob=.17)
-    c = Asset(f'w_{tag}_farm', FREE); c.ball(.05, mat=K['sleeve'], seg=8, rings=5); c.tube([(0, 0, 0), (0, -.14, 0), (0, -.24, 0)], [.053, .049, .044], K['sleeve'], 13, res=5, wob=.15); K.get('cuff') and c.cyl(.053, .06, 0, -.21, 0, K['cuff'], seg=9); hand(c, (0, -.245, 0), (.12, -1, 0), (1, 0, 0), 1, True)
-    d = Asset(f'w_{tag}_thigh', FREE); d.ball(.095, mat=K['legs'], seg=9, rings=6); d.tube([(0, 0, 0), (0, -.21, 0), (0, -TH, 0)], [.098, .089, .075 if K.get('slops') else .064], K['legs'], 14, res=5, wob=.14)
-    e = Asset(f'w_{tag}_shin', FREE); e.ball(.07 if K.get('slops') else .06, mat=K['legs'], seg=9, rings=6)
-    if K.get('slops'): e.tube([(0, 0, 0), (0, -.2, 0), (0, -.36, 0)], [.075, .071, .077], K['legs'], 14, res=5, wob=.16)
-    else: e.tube([(0, 0, 0), (0, -.12, 0), (0, -.3, 0), (0, -.4, 0)], [.056, .056, .038, .036], 'linen', 13, res=3)
-    e.rod((0, -.34, 0), (0, -SH, 0), .036, mat='skin', seg=7); shoe(e, (0, -SH - .02, 0), (1, 0, 0), K['shoe'])
+    sl = K.get('slops'); C1 = dict(tone=1)
+    b = Asset(f'w_{tag}_uarm', FREE); b.ball(.057, mat=K['sleeve'], seg=9, rings=6, **C1); b.tube([(0, 0, 0), (0, -.09, 0), (0, -.18, 0), (0, -UA, 0)], [.057, .057, .053, .049], K['sleeve'], 14, res=4, wob=.1, **C1)
+    c = Asset(f'w_{tag}_farm', FREE); c.ball(.0495, mat=K['sleeve'], seg=9, rings=6, **C1); c.tube([(0, 0, 0), (0, -.12, 0), (0, -.245, 0)], [.049, .046, .041], K['sleeve'], 14, res=5, wob=.1, **C1); m = K.get('cuff') or K['sleeve']
+    c.lathe([(.03, -.262), (.047, -.26), (.0525, -.254), (.0525, -.198), (.047, -.194)] if K.get('cuff') else [(.03, -.258), (.0455, -.256), (.0455, -.236), (.04, -.232)], 14, mat=m, smooth=50, **C1); hand(c, (0, -.255, 0), (.12, -1, 0), (1, 0, 0), 1, True)
+    d = Asset(f'w_{tag}_thigh', FREE); d.ball(.093, mat=K['legs'], seg=10, rings=7, **C1); d.tube([(0, 0, 0), (0, -.21, 0), (0, -TH, 0)], [.094, .086, .073 if sl else .061], K['legs'], 14, res=5, wob=.09, **C1)
+    e = Asset(f'w_{tag}_shin', FREE); e.ball(.073 if sl else .061, mat=K['legs'], seg=10, rings=7, **C1)
+    if sl: e.tube([(0, 0, 0), (0, -.2, 0), (0, -.37, 0)], [.073, .069, .077], K['legs'], 14, res=5, wob=.09, **C1)
+    else: e.tube([(0, 0, 0), (0, -.05, 0)], [.061, .055], K['legs'], 14, **C1); e.lathe([(.05, -.05), (.057, -.046), (.057, -.03), (.05, -.026)], 14, mat='bleather', smooth=60); e.tube([(0, -.03, 0), (0, -.13, 0), (0, -.3, 0), (0, -.4, 0)], [.05, .054, .038, .036], 'linen', 13, res=3, **C1)
+    e.rod((0, -.34, 0), (0, -SH, 0), .036, mat='skin' if sl else 'linen', seg=9); shoe(e, (0, -SH - .02, 0), (1, 0, 0), K['shoe'])
 walker('sailor', 'sailor'); walker('officer', 'officer'); walker('marine', 'marine')
 
