@@ -92,7 +92,7 @@ ladder with its footholds).
 Doors open as he, the crew or your own eye between decks come up to them, swinging away from whoever it is, and shut again behind
 (`src/doors.js`). On the tour they all stand open.
 
-The crew use the same ladders, one man to a ladder, and none while you stand at it.
+The crew use the same ladders, all one way at a time and well spaced, in line at the foot of them, and none while you stand at one.
 
 ### The ship's company
 Every man aboard is on one roll of 426 (`src/crew.js`): 342 seamen, 37 marines, 23 boys, 7 officers, 6 midshipmen, 4 carpenters and coopers,
@@ -102,7 +102,7 @@ open or on the open decks, to see who he is and how he spends his day.
 
 The day goes by the ship's clock in the Time panel: up hammocks and wash decks at six, breakfast at eight, work in the forenoon and the afternoon in two
 turns each, dinner in two sittings, supper, music and dancing in the last dog watch, and lights out at eight, with the wheel, the lookouts and the
-sentries relieved through the night. Move the slider and everybody is where he belongs at that hour; tick **Let the day run** (an hour to the minute) and
+sentries relieved through the night by the starboard and larboard watches in turn. Move the slider and everybody is where he belongs at that hour; tick **Let the day run** (an hour in two minutes) and
 they walk there, along the decks and by the ladders (`src/paths.js` finds the way). On the low decks they stoop under the beams.
 
 A man is put together from the parts of his dress and bent to a pose (`src/pose.js`); the poses and the tools in his hands come from
@@ -189,7 +189,7 @@ are sheets. People and animals are never sawn through: they are there or they ar
 `node tools/cuts.mjs` whatever would show hollow (`--shots` for pictures).
 
 Nothing goes through anything else by more than 2.5 cm, unless it is meant to (a trunnion in its carriage, a man on his stool):
-`node tools/through.mjs` tests the real meshes of everything aboard against each other, every man at his place among it, at seven times and states: by day, by night, in the forenoon, in the dog watch, at sea, and with the guns out and
+`node tools/through.mjs` tests the real meshes of everything aboard against each other, every man at his place among it, at eight times and states: by day, by night, washing the decks, in the forenoon, in the dog watch, at sea, and with the guns out and
 recoiled, and says what may touch and why. Things stand square to the sloping, cambered decks, and what hangs, hangs from a beam.
 The wheel is drawn at 83% of the size first modelled, to turn under the low poop; no survey of its size was found.
 

@@ -209,7 +209,7 @@ function start() {
   env.nightMaterials.push(...ship.nightMaterials);
   const lanternLights = new LanternLights(ship, ship.lanterns);
   const HOURS = { day: 12.25, dusk: 18.5, night: 23 };
-  let timeName = 'day', running = false; // running: the ship's clock goes, an hour to the minute
+  let timeName = 'day', running = false; // running: the ship's clock goes, an hour in two minutes
   // The clock: it sets the light, and the crew go by it (crew.js). jump: put on or back by hand, so nobody walks there.
   function setHour(h, jump = true) {
     ship.hour = h; if (jump) ship.clockSet = true;
@@ -364,7 +364,7 @@ function start() {
   function frame() {
     const dt = Math.min(clock.getDelta(), 0.05);
     t = fixedT ?? t + dt;
-    if (running && !tour.active) setHour((ship.hour + dt / 60) % 24, false);
+    if (running && !tour.active) setHour((ship.hour + dt / 120) % 24, false);
     ship.update(t, fixedT != null ? 1 / 30 : dt);
     tour.update(dt);
     if (tour.active && fleet.ships.length) {

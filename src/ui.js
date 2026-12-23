@@ -43,7 +43,7 @@ export class UI {
       <div class="group"><div class="label">Time</div><div class="row" id="times"></div>
         <div class="slider"><span>Clock</span><input id="hour" type="range" min="0" max="23.75" step="0.25" aria-label="Ship's clock"></div>
         <div class="windText" id="hourText"></div>
-        <label class="check"><input id="run" type="checkbox"> Let the day run (an hour a minute)</label></div>
+        <label class="check"><input id="run" type="checkbox"> Let the day run (an hour in two minutes)</label></div>
       <div class="group"><div class="label">Sound</div><div class="row"><button id="sound" aria-pressed="false">Off</button></div></div>
       <div class="group"><div class="label">Open one room</div>
         <select id="room"><option value="">None: ship closed</option></select>

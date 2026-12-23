@@ -50,13 +50,14 @@ export function onDeck(deck, x, z, ry = 0, s = 1, lift = 0, cx = x, cz = z) {
 // 'riding' and 'passage': with the cables bent to the anchors, or stowed below for an ocean passage.
 export function present(state, { cleared, night, riding }) {
   if (state === 'all') return true;
+  if (state === 'wash') return false; // (a man at work before breakfast: crew.js knows when)
   if (state === 'riding') return riding;
   if (state === 'passage') return !riding;
   if (state === 'battle') return cleared;
   return !cleared && (state === 'day' || (state === 'dark') === night);
 }
 const TIMES = [{ cleared: true }, { night: false }, { night: true }].map((c) => ({ riding: true, cleared: false, ...c }));
-const together = (a, b) => TIMES.some((c) => present(a, c) && present(b, c));
+const together = (a, b) => { const q = (s) => (s === 'wash' ? 'sun' : s); return TIMES.some((c) => present(q(a), c) && present(q(b), c)); };
 // After dark the hands below are in their hammocks, not at mess or at work.
 const watchBelow = (name, level, state) => (state === 'day' && ['lower', 'middle', 'upper'].includes(level) && /^m_(?!hammock|patient|marine|officer|nelson|surgeon)/.test(name) ? 'sun' : state);
 
@@ -64,14 +65,14 @@ const watchBelow = (name, level, state) => (state === 'day' && ['lower', 'middle
 // Hung on a bulkhead, a thing stands off it by its own thickness (m).
 const OFF = { coat_officer: 0.065, coat_marine: 0.065, coat_admiral: 0.065, coat_pegs: 0.065, hat_pegs: 0.06, painting_sea: 0.045, painting_lady: 0.045, barometer: 0.045 };
 // The room a man takes up in his pose, as circles on the deck [x, z, r]: chest, seat, knees, feet, hands and what he holds.
-const LONG = { m_ram: [[-0.5, 0.05], [0, 0.05], [0.5, 0.05], [1, 0.05], [1.5, 0.05]], m_spike: [[0.35, 0], [0.6, 0.1], [0.85, 0.2]] };
+const LONG = { m_ram: [[-0.5, 0.05], [0, 0.05], [0.5, 0.05], [1, 0.05], [1.5, 0.05]], m_spike: [[0.35, 0], [0.6, 0.1], [0.85, 0.2]], m_scrub: [[0.5, 0, 0.2], [0.25, 0, 0.27]], m_swab: [[0.4, -0.05], [0.62, -0.24, 0.29]] };
 function room(name, x, z, ry) {
   if (!isPose(name)) return [[x, z, 0.2]];
   const P = pose(name), k = poseOf(name).s, c = Math.cos(ry), s = Math.sin(ry), at = (a, b, r) => [x + (a * c + b * s) * k, z + (-a * s + b * c) * k, r], out = [at(P[0] + 0.42 * Math.sin(P[3]), 0, 0.24), at(P[0], 0, 0.2)];
-  for (const i of [0, 3]) out.push(at((P[0] + P[14 + i]) / 2 + 0.1, P[16 + i], 0.1), at(P[14 + i], P[16 + i], 0.1), at(P[8 + i], P[10 + i], 0.06)); for (const [a, b] of LONG[name] ?? []) out.push(at(a, b, 0.06)); return out;
+  for (const i of [0, 3]) out.push(at((P[0] + P[14 + i]) / 2 + 0.1, P[16 + i], 0.1), at(P[14 + i], P[16 + i], 0.1), at(P[8 + i], P[10 + i], 0.06)); for (const [a, b, r = 0.06] of LONG[name] ?? []) out.push(at(a, b, r)); return out;
 }
 const touch = (A, B) => A.some(([x, z, r]) => B.some(([u, v, q]) => Math.hypot(x - u, z - v) < r + q));
-const BREAKS = [1.2, 15.6]; // the ends of the waist: posts and sills across the upper deck
+const BREAKS = [1.2, 3.05, 15.6]; // the ends of the waist: posts and sills across the upper deck
 const CREW = /^(m_|hammock_(empty|low_empty)$)/;
 const meta = (name) => { if (!isPose(name)) return model(name).meta; const h = tall(pose(name)) * poseOf(name).s; return { lo: [-0.25, 0, -0.27], sc: [0.5, h, 0.54], clear: true, solid: false }; };
 
@@ -149,10 +150,10 @@ export class Stage {
         const high = M.lo[1] + M.sc[1] > 1.47, rail = (level === 'qd' || level === 'poop') && !/fire|rail/.test(name), taken = (px, pz) => {
           const C = room(name, px, pz, ry), [mx, mz] = C[0], y = deckY(level, mx); if (high && state !== 'battle' && beamOver(level, mx, 0.4)) return 'a beam'; // (at the guns they stoop)
           if (this.people.some((q) => q.level === level && together(q.state, state) && touch(C, q.C))) return 'another man';
-          if (!/fire|rail/.test(name) && Math.abs(mz) > Math.min(inside(mx, y + 1), inside(mx, y + 1.5)) - (level === 'qd' && x < POOP_FWD ? 0.95 : rail ? 0.66 : 0.55)) return 'the side'; // (pin rails, or the knees of the beams) if (level === 'upper' && BREAKS.some((b) => C.some(([u, , r]) => Math.abs(u - b) < r + 0.06))) return 'the end of the waist';
+          if (!/fire|rail/.test(name) && Math.abs(mz) > Math.min(inside(mx, y + 1), inside(mx, y + 1.5)) - (level === 'qd' && x < POOP_FWD ? 1.2 : rail ? 0.66 : 0.55)) return 'the side'; // (pin rails, or the knees of the beams) if (level === 'upper' && BREAKS.some((b) => C.some(([u, , r]) => Math.abs(u - b) < r + 0.06))) return 'the end of the waist';
           for (const [k, [u, v, r]] of C.entries()) {
             const f = { cx: u, cz: v, hx: r * 0.9, hz: r * 0.9, c: 1, s: 0, y0: 0, y1: 1.7 }; if (k > 7 && name === 'm_ram') break;
-            let w = this.clash(level, f, state, 0); if (w === 'gun' && k > 7) w = null; w ??= (k < 6 && this.hung.find((b) => b.level === level && !b.soft && (b.y0 < y + 0.4 || (high && k === 0)) && together(b.state, state) && overlap(f, b, 0))?.name) || null; if (w) return w;
+            let w = this.clash(level, f, state, 0); if (w === 'gun' && k > 7) w = null; w ??= ((k < 8 || /scrub|swab/.test(name)) && this.hung.find((b) => b.level === level && !b.soft && (b.y0 < y + 0.4 || (high && k === 0)) && together(b.state, state) && overlap(f, b, 0))?.name) || null; if (w) return w;
           }
           return null;
         };
@@ -162,6 +163,7 @@ export class Stage {
           const px = x + Math.cos(a * Math.PI / 6) * r, pz = z + Math.sin(a * Math.PI / 6) * r;
           if (!taken(px, pz)) free = [px, pz];
         }
+        if (why && !free && o.spare) return null;
         if (free) [x, z] = free;
         else if (why) this.crowded.push(`${name} on ${level} (${state}) at ${x.toFixed(1)}, ${z.toFixed(1)}: in ${why}`);
       }

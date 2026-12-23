@@ -123,11 +123,16 @@ export function touches(S) {
   // (The way aft lies along the port side of the well: leave it clear.)
   put('dunnage', 'hold', 3.4, 1.8, 0.1, { nudge: 0.6 }); put('shooks', 'hold', -5.4, 3.7, 0.3, { nudge: 1 }); put('shooks', 'hold', 1.6, 4.3, 2.6, { nudge: 1.4 }); put('cooper_kit', 'hold', -7.3, 1.2, 0.0, small); put('rat_trap', 'hold', 4.6, -2.4, 0.4, small); man('m_haul2', 'hold', 2.9, 1.0, PI, 'all'); put('lantern_deck', 'hold', -9.0, 0.7, 0, { nudge: 0.8 });
 
+  // ================= Before breakfast =================
+  // The decks are washed: men on their knees with holystones in lines across her, others with swabs behind them.
+  for (const [l, xs] of [['qd', [-9.6, -4.2, -0.6, 17.4, 21.6]], ['poop', [-22.6, -19.4, -16.0]], ['upper', [-11.4, -7.6, 2.5, 4.2, 9.6, 13.2]], ['middle', [-12.2, -8.6, -1.4, 6.6, 10.6]], ['lower', [-19.6, -8.6, 6.8, 10.4, 14.2]]])
+    for (const [i, x] of xs.entries()) { const w = inside(x, deckY(l, x) + 0.4) - 1.2; for (let z = 0.9, k = 0; z < Math.min(w, l === 'qd' || l === 'poop' ? w : 3.6); z += 1.0, k++) both((s) => S.put((k + i) % 3 === 2 ? 'm_swab' : 'm_scrub', l, x, s * z, i % 2 ? PI : 0, { state: 'wash', body: 0.2, nudge: 0.5, spare: true })); }
+
   // ================= After dark =================
   // A hammock for every man (crew.js says whose): slung in rows from side to side of the lower and middle decks and under the
   // quarterdeck, clear of the ladders, the walk amidships and what hangs there already; the midshipmen's in the cockpit.
   const placed = (re) => [...S.batches].filter(([k]) => re.test(k)).flatMap(([k, q]) => q.map(({ m }) => [k.split('|')[1], m.elements[12], m.elements[14]]));
-  const slung = placed(/^hammock_empty\||^m_hammock\||^cot/), inWay = placed(/^(lantern\w*|pump_\w+|scuttlebutt|wad_net|mess_net|ham_net|m_marine\w*|m_officer|hams|herbs|pan_rail|ladle_rail)\|/); inWay.push(['middle', -2.7, 5.7]); // (a block of the main sheet)
+  const slung = placed(/^hammock_empty\||^m_hammock\||^cot/), inWay = placed(/^(lantern\w*|pump_\w+|scuttlebutt|wad_net|mess_net|ham_net|m_marine\w*|m_officer|hams|herbs|pan_rail|ladle_rail)\|/); inWay.push(['middle', -2.7, 5.7], ['upper', 20.4, -2.07]); // (a block of the main sheet)
   const guns = obstacles(), sling = (l, x, z, low = false) => {
     if (HATCHES.some((h) => Math.abs(x - h.x) < h.w / 2 + 1.1 && Math.abs(z) < h.d / 2 + 1.2)) return false;
     if (slung.some(([ll, hx, hz, down]) => ll === l && Math.abs(hx - x) < 2.3 && Math.abs(hz - z) < (!!down === low ? 0.5 : 0.35)) || inWay.some(([ll, hx, hz]) => ll === l && Math.abs(hx - x) < 1.35 && Math.abs(hz - z) < 0.6) || S.near(/^gun_tools$/, l, x, z, 2.4, 1.7)) return false;

@@ -30,15 +30,19 @@ export const lightAt = (h) => (isNight(h) ? 'night' : h < 7 || h >= 18 ? 'dusk' 
 const RANK = { hand: 'Seaman', marine: 'Marine', boy: "Ship's boy", officer: 'Officer', captain: 'Captain Hardy', admiral: 'Vice-Admiral Lord Nelson', mid: 'Midshipman', surgeon: 'Surgeon or mate', purser: 'The purser', cook: 'The cook or his mate', artisan: 'Carpenter, cooper or mate' };
 const GROUP = { sailor: 'hand', bare: 'hand', cap: 'hand', gun: 'hand' };
 const JOBS = [[/m_helm/, 'at the wheel'], [/lookout/, 'on lookout'], [/m_marine_fire/, 'firing over the rail'], [/m_marine$/, 'on sentry duty'], [/marine_rest/, 'standing easy'], [/haul/, 'hauling on a rope'], [/scrub/, 'holystoning the deck'], [/swab/, 'swabbing the deck'], [/carry_cask/, 'shifting casks'], [/carry_sack/, 'carrying sacks'], [/carry_bucket/, 'fetching water'], [/basket/, 'fetching provisions'], [/m_coil/, 'coiling down ropes'], [/m_saw/, 'sawing plank'], [/m_plane/, 'planing at the bench'], [/m_hammer/, 'at the mallet'], [/m_cook/, 'cooking in the galley'], [/m_barber/, 'barbering'], [/m_purser/, "at the purser's books"], [/m_surgeon/, 'tending the sick'],
-  [/sit_eat/, 'eating at his mess table'], [/sit_drink/, 'drinking his grog'], [/sit_cards/, 'playing cards'], [/sit_sew/, 'sewing'], [/sit_fiddle/, 'playing the fiddle'], [/sit_talk/, 'yarning at his mess table'], [/dance/, 'dancing a hornpipe'], [/sit_deck/, 'picking oakum'], [/chess/, 'at chess'], [/m_ram/, 'ramming home at his gun'], [/m_lanyard/, 'captain of his gun'], [/m_tackle/, 'on the gun tackles'], [/m_shot/, 'handing shot'], [/m_spike/, 'training a gun with a handspike'], [/m_boy/, 'bringing up powder'], [/glass/, 'watching the horizon with a glass'], [/write/, 'writing at his desk'], [/officer_sit|mid_sit/, 'at table'], [/m_mid$/, 'taking a sight'], [/nelson|captain/, 'walking the deck'], [/m_officer/, 'on duty'], [/operated|wounded/, 'wounded, in the cockpit'], [/patient/, 'sick, in the sick berth'], [/aloft/, 'aloft'], [/rail|pipe|arms|talk|stand|hips|point/, 'standing by for a call']];
+  [/sit_eat/, 'eating at his mess table'], [/sit_drink/, 'drinking his grog'], [/sit_cards/, 'playing cards'], [/sit_sew/, 'mending clothes and canvas'], [/sit_fiddle/, 'playing the fiddle'], [/sit_talk/, 'yarning at his mess table'], [/dance/, 'dancing a hornpipe'], [/sit_deck/, 'picking oakum'], [/chess/, 'at chess'], [/m_ram/, 'ramming home at his gun'], [/m_lanyard/, 'captain of his gun'], [/m_tackle/, 'on the gun tackles'], [/m_shot/, 'handing shot'], [/m_spike/, 'training a gun with a handspike'], [/m_boy/, 'bringing up powder'], [/glass/, 'watching the horizon with a glass'], [/write/, 'writing at his desk'], [/officer_sit|mid_sit/, 'at table'], [/m_mid$/, 'taking a sight'], [/captain/, 'in command on the quarterdeck'], [/nelson/, 'walking the deck'], [/m_officer/, 'on duty'], [/operated|wounded/, 'wounded, in the cockpit'], [/patient/, 'sick, in the sick berth'], [/aloft/, 'aloft'], [/rail|pipe|arms|talk|stand|hips|point/, 'standing by for a call']];
 export const jobWords = (n) => (JOBS.find(([re]) => re.test(n)) ?? [0, 'about his work'])[1];
 
 const WHOLE = /^m_(wounded|operated|patient)$/; // these are drawn in one piece
 const GUARD = /^m_(marine|helm|lookout|officer_glass)$/, LOUNGE = /^m_(arms|talk|stand|rail|sit_deck|point|pipe|mid)$/;
-const active = (p, k) => ((k === 3 || k === 9) && p.group === 'artisan' ? false : k === BATTLE ? p.state === 'battle' || p.state === 'all' : p.state !== 'battle' && (!DAY[k].sleep || GUARD.test(p.name) || p.sick || p.name === 'm_aloft1' || (OPEN.has(p.level) && LOUNGE.test(p.name))));
+const WASH = 2, WORKING = [4, 5, 8]; // parts of the day
+const active = (p, k) => (p.state === 'wash' ? k === WASH : k === WASH && ['hand', 'artisan'].includes(p.group) && !GUARD.test(p.name) && !p.sick && !p.aloft && !/swab|scrub|bucket/.test(p.name) ? false : (k === 3 || k === 9) && p.group === 'artisan' ? false : k === BATTLE ? p.state === 'battle' || p.state === 'all' : p.state !== 'battle' && (!DAY[k].sleep || GUARD.test(p.name) || p.sick || p.name === 'm_aloft1' || (OPEN.has(p.level) && LOUNGE.test(p.name))));
 const BEAT = /^m_(carry_\w+|basket)$/; // he walks to and fro with it
 const WALKERS = { qd: 5, poop: 2, upper: 5, middle: 4, lower: 4, orlop: 2, hold: 1 }, ROUNDS = { qd: 2, upper: 1, middle: 1, lower: 1, orlop: 1 };
 const EAT = ['m_sit_eat', 'm_sit_drink', 'm_sit_eat', 'm_sit_talk'], REST = [['m_sit_talk', 'm_sit_drink', 'm_sit_talk'], ['m_sit_cards', 'm_sit_cards', 'm_sit_talk'], ['m_sit_talk', 'm_sit_drink', 'm_sit_talk'], ['m_sit_sew', 'm_sit_talk', 'm_sit_sew']];
+const MEND = ['m_sit_sew', 'm_sit_sew', 'm_sit_talk'];
+// What is idling and not work, however he may be placed.
+export const IDLE = /m_(talk|arms|stand|rail|pipe|point|hips|dance|barber|marine_rest|mid_sit|officer_sit|officer_chess\w*|chess\w*|sit_(talk|drink|cards|fiddle|eat))$/;
 const HATS = new Set(['sailor', 'marine', 'officer', 'captain', 'admiral', 'mid']);
 
 // ---------- The roll ----------
@@ -80,20 +84,22 @@ function plans(men, posts, seats, tables, r) {
     for (const [g, line] of Object.entries(lines)) {
       let need = posts.filter((p) => p.group === g && !p.sick && active(p, k)); const n = line.length; if (!n) continue;
       if (need.length > n) { const a = need.filter((p) => GUARD.test(p.name)), b = need.filter((p) => !a.includes(p)); need = [...a, ...b.map((_, i) => b[(i + k * 5) % b.length])]; }
-      let c = k === BATTLE ? 0 : turn[g] ?? 0;
-      for (const p of need) { let i = 0; while (i < n && busy.has(line[c % n])) { c++; i++; } if (i === n) break; on(line[c % n], { post: p }); c++; }
-      if (k !== BATTLE) turn[g] = c;
+      // The watch on deck finds the men, as far as it goes: starboard and larboard turn about.
+      const watch = k % 2 ? 'starboard' : 'larboard', key = `${g}${watch}`, duty = k === BATTLE ? line : [...line.filter((m) => m.watch === watch), ...line.filter((m) => m.watch !== watch)], own = k === BATTLE ? n : line.filter((m) => m.watch === watch).length;
+      let c = k === BATTLE ? 0 : turn[key] ?? 0;
+      for (const p of need) { let m = null; for (let i = 0; i < own && !m; i++, c++) if (!busy.has(duty[c % own])) m = duty[c % own]; m ??= duty.find((q) => !busy.has(q)); if (!m) break; on(m, { post: p }); }
+      if (k !== BATTLE) turn[key] = c;
     }
     if (k !== BATTLE && DAY[k].sleep) {
       // A few go the rounds with a lantern's worth of moonlight; the rest turn in.
-      let c = turn.rounds ?? 0; for (const [deck, n] of Object.entries(ROUNDS)) for (let i = 0; i < n; i++) { const L = lines.hand; let j = 0; while (j++ < L.length && busy.has(L[c % L.length])) c++; on(L[c++ % L.length], { walk: deck }); } turn.rounds = c + 11;
+      let c = turn.rounds ?? 0; for (const [deck, n] of Object.entries(ROUNDS)) for (let i = 0; i < n; i++) { const L = lines.hand.filter((m) => (m.watch === 'starboard') === !!(k % 2)); let j = 0; while (j++ < L.length && busy.has(L[c % L.length])) c++; on(L[c++ % L.length], { walk: deck }); } turn.rounds = c + 11;
       for (const m of men) if (!busy.has(m)) on(m, m.berth ? { berth: m.berth } : { walk: 'lower' });
       continue;
     }
     if (k !== BATTLE) {
       const left = lines.hand.filter((m) => !busy.has(m)); let c = turn.stroll ?? 0;
       for (const [deck, n] of Object.entries(WALKERS)) for (let i = 0; i < n && left.length; i++) { const m = left.splice(c++ * 7 % left.length, 1)[0]; on(m, { walk: deck }); } turn.stroll = c;
-      const taken = new Set(), sit = (m, s, t) => { taken.add(s); const names = DAY[k].eat ? EAT : REST[s.v]; on(m, { seat: s, name: names[Math.floor(r() * names.length)], at: t.no }); };
+      const taken = new Set(), sit = (m, s, t) => { taken.add(s); const names = DAY[k].eat ? EAT : WORKING.includes(k) ? MEND : REST[s.v]; on(m, { seat: s, name: names[Math.floor(r() * names.length)], at: t.no }); };
       for (const t of tables) { let i = 0; for (const m of t.men) if (!busy.has(m) && i < t.seats.length) sit(m, t.seats[i++], t); }
       // No room at his own table: he sits down with the next mess that has.
       for (const m of men) if (!busy.has(m) && m.mess) { const t = [...tables].sort((a, b) => Math.abs(a.no - m.mess.no) - Math.abs(b.no - m.mess.no)).find((q) => q.seats.some((s) => !taken.has(s))); if (t) sit(m, t.seats.find((s) => !taken.has(s)), t); }
@@ -104,8 +110,9 @@ function plans(men, posts, seats, tables, r) {
 
 // Nobody is left without work: a man who drew no turn by day changes places, once, with one who drew several.
 function share(men) {
-  const turns = (m) => DAY.reduce((n, d, k) => n + (!d.sleep && m.plan[k].post ? 1 : 0), 0);
-  for (const m of men) if (!m.sick && !turns(m)) for (const k of [4, 5, 8, 10, 2]) { const n = men.find((q) => q.group === m.group && !q.sick && q.plan[k].post && turns(q) > 1); if (n) { [m.plan[k], n.plan[k]] = [n.plan[k], m.plan[k]]; break; } }
+  const works = (q) => q && !q.walk && !q.berth && !IDLE.test(q.name ?? q.post.name), turns = (m) => [WASH, ...WORKING].reduce((n, k) => n + (works(m.plan[k]) ? 1 : 0), 0);
+  for (const m of men) if (!m.sick && !turns(m)) { const k = WORKING.find((j) => m.plan[j].seat); if (k) m.plan[k].name = 'm_sit_sew'; }
+  for (const m of men) if (!m.sick && !turns(m)) for (const k of [4, 5, 8, 2]) { const n = men.find((q) => q.group === m.group && !q.sick && works(q.plan[k]) && turns(q) > 1); if (n) { [m.plan[k], n.plan[k]] = [n.plan[k], m.plan[k]]; break; } }
   // ...nor without his dinner.
   const meals = (m) => DAY.reduce((n, d, k) => n + (d.eat && m.plan[k].seat ? 1 : 0), 0);
   for (const m of men) if (m.mess && !m.sick && !meals(m)) for (const k of [6, 7, 9, 3]) { if (m.plan[k].post && turns(m) < 2) continue; const n = men.find((q) => q.group === m.group && q.plan[k].seat && meals(q) > 1); if (n) { [m.plan[k], n.plan[k]] = [n.plan[k], m.plan[k]]; break; } }
@@ -161,7 +168,7 @@ export class Crew {
   }
   stand(m, plan, p) { m.level = p.level; m.x = p.x; m.y = p.y; m.z = p.z; m.ry = p.ry; m.hold = plan.berth ? { berth: p } : { name: plan.name ?? p.name, p, seat: !!plan.seat }; m.placed = true; }
   // A place to stop: not in a doorway or at a ladder, nor on another man's toes.
-  mayStop(m, x, z) { return !(m.level === 'hold' && Math.abs(z) > 1) && !(m.level === 'qd' && x > 24 && Math.abs(z) > 3.2) && !(OPEN.has(m.level) && (Math.abs(z) > halfBreadth(x, deckY(m.level, x) + 1) - 1.0 || Math.abs(x - 15.5) < 0.8 || Math.abs(x - 1.3) < 0.8)) && [[0.28, 0], [-0.28, 0], [0, 0.28], [0, -0.28]].every(([a, b]) => this.paths.free(m.level, x + a, z + b)) && !this.paths.extra.shapes[m.level].some((b) => b.soft && Math.hypot(b.cx - x, b.cz - z) < 0.5) && !obstacles()[m.level].keep.some((b) => { const dx = x - b.cx, dz = z - b.cz; return Math.abs(dx * b.c + dz * b.s) < b.hx + 0.3 && Math.abs(-dx * b.s + dz * b.c) < b.hz + 0.3; }) && !this.men.some((q) => q !== m && q.placed && q.level === m.level && (Math.hypot(q.x - x, q.z - z) < 0.85 || (q.to && Math.hypot(q.to.x - x, q.to.z - z) < 0.85))); }
+  mayStop(m, x, z) { return !(m.level === 'hold' && Math.abs(z) > 1) && !(m.level === 'lower' && x < -23.5 && Math.abs(z) < 0.8) && !(m.level === 'qd' && x > 24 && Math.abs(z) > 3.2) && !(OPEN.has(m.level) && (Math.abs(z) > halfBreadth(x, deckY(m.level, x) + 1) - 1.0 || Math.abs(x - 15.5) < 0.8 || Math.abs(x - 1.3) < 0.8)) && [[0.28, 0], [-0.28, 0], [0, 0.28], [0, -0.28]].every(([a, b]) => this.paths.free(m.level, x + a, z + b)) && !this.paths.extra.shapes[m.level].some((b) => b.soft && Math.hypot(b.cx - x, b.cz - z) < 0.5) && !obstacles()[m.level].keep.some((b) => { const dx = x - b.cx, dz = z - b.cz; return Math.abs(dx * b.c + dz * b.s) < b.hx + 0.3 && Math.abs(-dx * b.s + dz * b.c) < b.hz + 0.3; }) && !this.men.some((q) => q !== m && q.placed && q.level === m.level && (Math.hypot(q.x - x, q.z - z) < 0.85 || (q.to && Math.hypot(q.to.x - x, q.to.z - z) < 0.85))); }
   place(m) {
     for (let k = 0; k < 500; k++) { const x = -26 + this.r() * 51, z = (this.r() - 0.5) * 12; if (this.paths.free(m.level, x, z) && this.paths.clear(m.level, x - (k < 250 ? 0.5 : 0), z, x + (k < 250 ? 0.5 : 0), z) && this.mayStop(m, x, z)) { m.x = x; m.z = z; m.y = floor(m.level, x, z); m.ry = this.r() * 6; m.placed = true; return; } }
     m.placed = false;
@@ -183,29 +190,60 @@ export class Crew {
 
   busy(i, but) { const p = this.map.portals[i], S = this.sailor; return this.men.some((m) => m !== but && (m.climb?.i === i || (m.go && m.go.next === i))) || (!!S && (S.climb?.f === p || [[p.lo, p.foot], [p.hi, p.top]].some(([l, e]) => S.level === l && Math.hypot(S.x - e.x, S.z - e.z) < 1.5))); }
 
+  // May he set foot on ladder i? Men follow one another, five treads apart, all one way; after four, those who wait at the other end have their turn.
+  mayClimb(i, up, m) {
+    const p = this.map.portals[i], S = this.sailor, f = (this.flow ??= {})[i]; if (S && (S.climb?.f === p || [[p.lo, p.foot], [p.hi, p.top]].some(([l, e]) => S.level === l && Math.hypot(S.x - e.x, S.z - e.z) < 1.5))) return false;
+    for (const q of this.men) if (q.climb?.i === i && (q.climb.c.up !== up || Math.abs(q.climb.c.b - (up ? -1 : q.climb.c.steps.length - 1)) < 6)) return false;
+    return !(f && f.up === up && f.n >= 4 && this.men.some((q) => q !== m && q.go && !q.climb && [q.go.legs[q.go.i], q.go.legs[q.go.i + 1]].some((l) => l?.portal === i && l.up !== up) && this.atLadder(q, i, !up)));
+  }
+  atLadder(q, i, up) { const p = this.map.portals[i], e = up ? p.foot : p.top; return q.level === (up ? p.lo : p.hi) && Math.hypot(q.x - e.x, q.z - e.z) < 1.2; }
+  mount(m, i, up) { const f = (this.flow ??= {})[i]; this.flow[i] = f?.up === up ? { up, n: f.n + 1 } : { up, n: 1 }; const p = this.map.portals[i]; m.climb = { i, c: new Climb(p, up, { x: m.x, y: floor(m.level, m.x, m.z), z: m.z }), to: up ? p.hi : p.lo }; m.climb.c.t = 1; }
+
   // On his way to a new task: out from where he is, along the deck and the ladders, and in to his place.
-  leave(m, plan, seen) {
+  // Returns false if he had better wait: there is a line at a ladder on his way.
+  leave(m, plan, seen, call = {}) {
+    if (call.legs && this.crowded(call.legs)) return false;
     const p = plan.post ?? plan.seat ?? plan.berth, target = p ?? { level: plan.walk, x: null };
     if (!seen(m.level) && !seen(target.level)) return this.set(m, plan);
     if (target.x === null) { const was = { level: m.level, x: m.x, z: m.z, y: m.y, ry: m.ry, placed: m.placed }; m.level = plan.walk; this.place(m); target.x = m.x; target.z = m.z; const ok = m.placed; Object.assign(m, was); if (!ok) return this.set(m, plan); }
     const a = this.paths.near(m.level, m.x, m.z, 2.6), b = this.paths.near(target.level, target.x, target.z, 2.6), legs = a && b ? this.paths.route(m.level, a, target.level, b, (i) => this.men.reduce((n, q) => n + (q.go && q.go.legs.some((l, j) => j >= q.go.i && l.portal === i) ? 4 : 0), 0)) : null;
     if (!legs) return this.set(m, plan);
+    if (this.crowded(legs)) { call.legs = legs; return false; }
     this.freeze(m); m.task = plan; m.load = null; m.hold = null; m.go = { out: a, legs, i: 0, j: 0, k: 0, x0: m.x, y0: m.y, z0: m.z, next: legs.find((l) => l.portal != null)?.portal ?? -1, plan, p, since: 0 };
     m.go.next = -1; m.k = 0;
   }
+  crowded(legs) { let first = true; return legs.some((l) => { if (l.portal == null) return false; const far = first ? 1 : 9, most = first ? 8 : 16; first = false; return this.men.reduce((n, q) => n + (q.go && q.go.legs.some((k, j) => j >= q.go.i && j <= q.go.i + far && k.portal === l.portal && k.up === l.up) ? 1 : 0), 0) >= most; }); }
   freeze(m) { m.from.set(m.last ?? STAND); m.k = 0; }
 
   walkTo(m, x, z, dt) { // true when he is there
     const dx = x - m.x, dz = z - m.z, d = Math.hypot(dx, dz); if (d < 0.06) return true;
+    if (m.go) { // he does not walk into the back of the man before him
+      const c = Math.cos(m.ry), s = -Math.sin(m.ry); for (const q of this.men) if (q !== m && q.was && q.go && !q.climb && q.level === m.level) { const u = q.x - m.x, v = q.z - m.z, a = u * c + v * s; if (Math.abs(u) < 0.55 && Math.abs(v) < 0.55 && Math.cos(q.ry - m.ry) > 0.3 && Math.hypot(u, v) < 0.55 && (a > 0.02 || (a > -0.02 && q.id < m.id))) return false; }
+    }
     const st = Math.min(d, m.speed * (m.go ? 1.35 : 1) * dt), turn = turnTo(m.ry, Math.atan2(-dz, dx)); m.ry += turn * Math.min(1, dt * 6);
     if (Math.abs(turn) < 0.9) { m.x += dx / d * st; m.z += dz / d * st; m.moving = true; } m.y = floor(m.level, m.x, m.z); return false;
   }
 
+  // Bound for a ladder he keeps his place in the line: behind whoever is nearer to it, and a pace off while somebody is on it.
+  queues(m, next) {
+    if (next?.portal == null) return false;
+    const i = next.portal, p = this.map.portals[i], e = next.up ? p.foot : p.top, d = Math.hypot(m.x - e.x, m.z - e.z); if (d > 9) return false;
+    const same = (q) => { const g = q.go; if (!g || q.climb || q.level !== m.level) return false; const a = g.legs[g.i], b = g.legs[g.i + 1]; return (a?.portal === i && a.up === next.up) || (a?.pts && b?.portal === i && b.up === next.up); };
+    for (const q of this.men) if (q !== m && same(q)) { const f = Math.hypot(q.x - e.x, q.z - e.z); if ((f < d - 1e-4 || (Math.abs(f - d) <= 1e-4 && q.id < m.id)) && Math.hypot(q.x - m.x, q.z - m.z) < 0.62) return true; }
+    return d < 0.85 && !this.mayClimb(i, next.up, m);
+  }
+
+  // Waiting, men make room for each other.
+  standOff(m, dt) {
+    for (const q of this.men) if (q !== m && q.go && !q.climb && q.level === m.level) { let u = m.x - q.x, v = m.z - q.z, d = Math.hypot(u, v); if (d > 0.5) continue; if (d < 0.01) { u = Math.cos(m.id); v = Math.sin(m.id); d = 1; } const s = dt * 0.7 / d, x = m.x + u * s, z = m.z + v * s; if (this.map.free(m.level, x, z)) { m.x = x; m.z = z; } else if (this.map.free(m.level, m.x + v * s, m.z - u * s)) { m.x += v * s; m.z -= u * s; } }
+    m.y = floor(m.level, m.x, m.z);
+  }
+
   // One man, dt later.
   step(m, dt, seen) {
-    m.moving = false; m.t += dt; m.k = Math.min(1, m.k + dt * 1.6);
+    m.was = m.moving; m.moving = false; m.t += dt; m.k = Math.min(1, m.k + dt * 1.6);
     if (m.climb) {
-      const q = m.climb.c.move(dt * 0.95, false, this.jointsOf(m), m.ry); m.ry = q.yaw; m.x = q.x; m.y = q.y; m.z = q.z;
+      const q = m.climb.c.move(dt * (m.go ? 1.3 : 0.95), false, this.jointsOf(m), m.ry); m.ry = q.yaw; m.x = q.x; m.y = q.y; m.z = q.z;
       if (m.climb.c.done) { const e = m.climb.c.end; m.level = m.climb.to; m.x = e.x; m.z = e.z; m.y = e.y; m.climb = null; if (m.go) { m.go.i++; m.go.j = 0; } this.freeze(m); m.k = 0.3; }
       return;
     }
@@ -223,17 +261,18 @@ export class Crew {
         return;
       }
       if (leg.portal != null) {
-        if (this.busy(leg.portal, m)) return; // he waits his turn
-        const f = this.map.portals[leg.portal]; m.climb = { i: leg.portal, c: new Climb(f, leg.up, { x: m.x, y: floor(m.level, m.x, m.z), z: m.z }), to: leg.up ? f.hi : f.lo }; m.climb.c.t = 1; this.freeze(m); return;
+        if (this.mayClimb(leg.portal, leg.up, m)) { this.mount(m, leg.portal, leg.up); this.freeze(m); } else this.standOff(m, dt); // (he waits his turn)
+        return;
       }
       const q = leg.pts[g.j]; if (!q) { g.i++; g.j = 0; return; }
+      if (this.queues(m, g.legs[g.i + 1])) return this.standOff(m, dt);
       if (this.walkTo(m, q.x, q.z, dt)) g.j++;
       return;
     }
     if (m.load) { const e = m.load.ends[m.load.i]; if ((m.wait -= dt) < 0 && this.walkTo(m, e.x, e.z, dt)) { m.load.i ^= 1; m.wait = 2 + this.r() * 4; } return; }
     if (m.hold) return;
     // Walking about: to a spot in plain view, a stop, and now and then up or down a ladder to the next deck.
-    if (m.to) { if (this.walkTo(m, m.to.x, m.to.z, dt)) { const { i, up } = m.to; m.to = null; m.wait = 1.5 + this.r() * 5; if (i != null && !this.busy(i, m)) { const f = this.map.portals[i]; m.climb = { i, c: new Climb(f, up, { x: m.x, y: m.y, z: m.z }), to: up ? f.hi : f.lo }; m.climb.c.t = 1; } } else if (!m.moving && (m.stuck = (m.stuck ?? 0) + dt) > 4) { m.to = null; m.stuck = 0; } return; }
+    if (m.to) { if (this.walkTo(m, m.to.x, m.to.z, dt)) { const { i, up } = m.to; m.to = null; m.wait = 1.5 + this.r() * 5; if (i != null && !this.busy(i, m)) this.mount(m, i, up); } else if (!m.moving && (m.stuck = (m.stuck ?? 0) + dt) > 4) { m.to = null; m.stuck = 0; } return; }
     if ((m.wait -= dt) > 0) return; m.wait = 0.4;
     const way = m.group !== 'marine' && this.r() < 0.1 ? this.ladder(m) : null, a = this.r() * 6.28, d = 1.5 + this.r() * 7, x = m.x + Math.cos(a) * d, z = m.z + Math.sin(a) * d * 0.6;
     m.to = way ?? (this.paths.clear(m.level, m.x, m.z, x, z) && this.mayStop(m, x, z) ? { x, z } : null);
@@ -250,10 +289,10 @@ export class Crew {
     const slot = this.slotFor(hour, cleared), first = this.slot < 0; this.shown = shown; this.now += dt; this.dtSeen = dt;
     if (this.version !== this.map.version) { this.version = this.map.version; if (!first) this.around(); for (const m of this.men) if (!first && !m.hold && !m.go && !m.climb && m.task?.walk && !this.paths.free(m.level, m.x, m.z)) this.place(m); }
     if (slot !== this.slot) {
-      if (first || jump || cleared || this.slot === BATTLE) { this.aloft.clear(); this.settle(slot); } else { this.slot = slot; this.around(); this.calls = this.men.filter((m) => m.plan[slot] !== m.task).map((m) => ({ m, at: this.now + m.spare * 25 })); }
+      if (first || jump || cleared || this.slot === BATTLE) { this.aloft.clear(); this.settle(slot); } else { this.slot = slot; this.around(); this.calls = this.men.filter((m) => m.plan[slot] !== m.task).map((m) => ({ m, at: this.now + m.spare * 15 })); }
     }
     if (this.calls?.length) { // a few men a frame: finding the way takes time
-      let n = 3; this.calls = this.calls.filter((c) => { if (c.at > this.now || n <= 0 || c.m.climb) return true; const plan = c.m.plan[this.slot]; if (same(plan, c.m.task)) c.m.task = plan; else { if (shown(c.m.level) || shown((plan.post ?? plan.seat ?? plan.berth)?.level ?? plan.walk)) n--; this.leave(c.m, plan, shown); } return false; });
+      let n = 4; const t0 = performance.now(); this.calls = this.calls.filter((c) => { if (c.at > this.now || n <= 0 || c.m.climb || performance.now() - t0 > 2.5) return true; const plan = c.m.plan[this.slot]; if (same(plan, c.m.task)) c.m.task = plan; else { const cheap = !!c.legs; if (this.leave(c.m, plan, shown, c) === false) { if (!cheap) n--; c.at = this.now + 0.5 + c.m.spare; return true; } n--; } return false; });
     }
     for (const m of this.men) this.step(m, dt, shown);
     this.render(shown);
@@ -298,7 +337,7 @@ export class Crew {
       m.amp += ((m.moving ? 0.42 : 0) - m.amp) * 0.12; if (m.amp < 0.01) m.amp = 0; m.phase = (m.phase + (this.dtSeen ?? 0.016) * 6.3 * m.speed * (m.go ? 1.3 : 1)) % (Math.PI * 200);
       walking(P, m.phase, m.amp);
       if (m.load) { const L = pose(m.load.name), dy = P[1] - 0.92; for (let i = 3; i < 14; i++) P[i] = L[i]; P[9] += dy; P[12] += dy; T.y = dy; }
-      stoop(P, headroom(m.level, m.x, m.z) / m.s);
+      const d = stoop(P, (headroom(m.level, m.x, m.z) - (m.load ? 0.12 : 0)) / m.s); if (d && m.load) { T.x += d[0]; T.y += d[1]; }
       if (!m.moving && !m.load) work('m_stand', P, T, m.t);
     }
     if (m.k < 1) mix(P, m.from, P, smooth(m.k));

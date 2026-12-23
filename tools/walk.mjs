@@ -65,16 +65,16 @@ const out = await p.evaluate(() => {
   } });
   log.push(`${n > 200 && worst < 0.06 ? 'PASS' : 'FAIL'}  feet on the treads of all ${s.map.portals.length} ladders: at worst ${(worst * 100).toFixed(1)} cm off (${where[0]})`);
   log.push(`${through ? 'FAIL' : 'PASS'}  he goes through the openings, not the decks (${through})`);
-  // 10. Ten minutes of the crew's own comings and goings: they use the ladders, one man to a ladder, and end up standing on
+  // 10. Ten minutes of the crew's own comings and goings: they use the ladders, in good order, and end up standing on
   // clear deck no further than the next from their own.
   const C = ship.crew, L = Object.keys(s.map.grids), used = new Set(); let trips = 0, shared = 0, lost = 0;
   C.eye = null; C.sailor = null; C.render = () => {}; ship.update(12, 0.01);
   for (let t = 0; t < 600; t += 0.05) {
     const was = C.men.map((m) => m.climb); C.update(0.05, { hour: 12.25, cleared: false, shown: () => true, jump: false });
-    const on = C.men.filter((m) => m.climb).map((m) => m.climb.i); if (new Set(on).size < on.length) shared++;
+    const on = C.men.filter((m) => m.climb); if (on.some((m) => on.some((q) => q !== m && q.climb.i === m.climb.i && (q.climb.c.up !== m.climb.c.up || Math.abs(q.climb.c.b - m.climb.c.b) < 4)))) shared++;
     C.men.forEach((m, i) => { if (m.climb && !was[i]) { trips++; used.add(m.climb.i); } if (m.placed && m.task.walk && !m.climb && ((!m.to && !s.map.free(m.level, m.x, m.z)) || Math.abs(L.indexOf(m.level) - L.indexOf(m.home)) > 1)) { lost++; where[1] = `${m.group} ${m.level} from ${m.home} at ${m.x.toFixed(2)}, ${m.z.toFixed(2)}, ${m.to?.i != null ? 'to a ladder' : m.to ? 'walking' : 'standing'}`; } });
   }
-  log.push(`${trips >= 10 && used.size >= 4 && !shared && !lost ? 'PASS' : 'FAIL'}  the crew use the ladders: ${trips} trips on ${used.size} ladders in ten minutes, ${shared} times two on one, ${lost} times out of place${lost ? ` (${where[1]})` : ""}`);
+  log.push(`${trips >= 10 && used.size >= 4 && !shared && !lost ? 'PASS' : 'FAIL'}  the crew use the ladders: ${trips} trips on ${used.size} ladders in ten minutes, ${shared} times two meet or crowd on one, ${lost} times out of place${lost ? ` (${where[1]})` : ""}`);
   return log;
 });
 if (out.some((l) => l.startsWith('FAIL'))) process.exitCode = 1;

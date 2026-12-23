@@ -1,6 +1,6 @@
 // What passes through what: the real meshes of everything aboard, tested against each other in every state of the ship
 // (at anchor by day and by night, at sea, cleared with the guns out, and with every gun recoiled and every door open), and
-// every man of the crew at his place at those times and in the forenoon and the last dog watch besides.
+// every man of the crew at his place at those times and at the washing of the decks, in the forenoon and in the last dog watch besides.
 // Usage: node tools/through.mjs [--all] [--only=<name pattern>] [--state=day,night,...] [--workers=12] [--seed=1]
 //   --all lists what is allowed too. Fails if anything goes deeper into something than LIMIT without being allowed in ALLOW.
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
@@ -150,7 +150,7 @@ const ALLOW = [
   [/^(m_)?hammock/, /^(m_)?hammock/, 0.05, 'canvas against canvas'],
   [/^(m_)?hammock/, /^mess_/, 0.06, 'canvas against the ropes of the table'],
   [/^m_marine_fire/, /^hull_trim/, 0.05, 'rests his musket on the rail'],
-  [/^m_(sit|officer)/, /^deck_/, 0.035, 'feet on the deck, which slopes'],
+  [/^m_(sit|officer|scrub|swab)/, /^deck_/, 0.035, 'feet on the deck, which slopes'],
   [/^m_sit/, /^m_sit/, 0.065, 'shoulder to shoulder'],
   [/^(sail_bundle|sail_stack|sacks|kit_heap|laundry)/, /^deck_/, 0.045, 'soft, and settled on the planks'],
   [/^door_/, /^bulkheads$/, 0.035, 'hung on it'],
@@ -186,8 +186,8 @@ if (!isMainThread && workerData?.through) {
 const collect = ([state, seed]) => {
   const { ship, doors } = window.__victory;
   { let q = seed; ship.crew.r = () => ((q = (q * 48271) % 2147483647) / 2147483647); ship.clockSet = true; } // the same men on the same spots every time (--seed=2 for others)
-  window.__victory.setHour({ night: 23, morning: 9.5, dogs: 18.5 }[state] ?? 12.25);
-  ship.setPose({ day: 'anchor', night: 'anchor', morning: 'sail', dogs: 'anchor', sea: 'sail', out: 'action', recoil: 'action' }[state], true); if (/out|recoil/.test(state)) ship.setWind(-160, 0.22, true); ship.update(12, 0.01); ship.update(12.02, 0.01); // (a calm, so that the lowest ports open too)
+  window.__victory.setHour({ night: 23, morning: 9.5, dogs: 18.5, wash: 6.5 }[state] ?? 12.25);
+  ship.setPose({ day: 'anchor', night: 'anchor', morning: 'sail', dogs: 'anchor', wash: 'anchor', sea: 'sail', out: 'action', recoil: 'action' }[state], true); if (/out|recoil/.test(state)) ship.setWind(-160, 0.22, true); ship.update(12, 0.01); ship.update(12.02, 0.01); // (a calm, so that the lowest ports open too)
   if (state === 'recoil') { for (const p of ship.guns.ports) p.recoil = 1; ship.guns.apply(1, 1, 1); }
   if (state === 'recoil' || state === 'night') for (let i = 0; i < 60; i++) doors.update(0.1, [], true);
   for (const L of [ship.interior.userData.levels, ship.stock.levels, ship.fittings.levels, window.__victory.rooms.levels]) for (const g of Object.values(L)) g.visible = true;
@@ -215,7 +215,7 @@ const collect = ([state, seed]) => {
   return { items, own };
 };
 
-export async function audit({ states = ['day', 'night', 'morning', 'dogs', 'sea', 'out', 'recoil'], only = null, seed = 1, workers = Math.min(12, Math.max(2, availableParallelism() - 8)) } = {}) {
+export async function audit({ states = ['day', 'night', 'morning', 'dogs', 'wash', 'sea', 'out', 'recoil'], only = null, seed = 1, workers = Math.min(12, Math.max(2, availableParallelism() - 8)) } = {}) {
   const { chromium } = await import('playwright-core'), { readPack } = await import('./solid.mjs'), geos = {};
   const dir = new URL('../assets/', import.meta.url);
   for (const f of readdirSync(dir)) for (const m of readPack(new URL(f, dir))) geos[m.name] = { pos: Float32Array.from(m.pos), idx: m.idx };
