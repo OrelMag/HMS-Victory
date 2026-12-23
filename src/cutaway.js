@@ -71,6 +71,7 @@ export class Cutaway {
     if (this.applied.has(mat)) return;
     this.applied.add(mat);
     const people = !!mat.userData.people, depth = !!mat.userData.depth;
+    const cloth = rig && mat.side === THREE.DoubleSide; // sails and flags veil more than ropes do
     if (rig && !depth) mat.alphaToCoverage = true; // lets sails and ropes before an open room turn ghostly
     const U = this.uniforms;
     const prev = mat.onBeforeCompile;
@@ -98,7 +99,7 @@ vCutPos = (uShipInv * modelMatrix * cutP).xyz;`);
 { float cutSheer = 0.85 * pow((vCutPos.x - 2.0) / 28.0, 2.0);
   if (vCutPos.y > uCutY + cutSheer || vCutPos.z * uCutSide > uCutZ) discard; }
 int inWay = roomCut(vCutPos, ${people ? '0.62' : '0.0'});
-${rig && !depth ? 'if (inWay == 1 && uRoomDither > 0.5 && mod(floor(gl_FragCoord.x) + 2.0 * floor(gl_FragCoord.y), 5.0) > 0.5) discard;' : 'if (inWay == 1) discard;'}`)
+${rig && !depth ? 'if (inWay == 1 && uRoomDither > 0.5 && mod(floor(gl_FragCoord.x) + 2.0 * floor(gl_FragCoord.y), 5.0) > 0.5) discard;' + (cloth ? '\nif (inWay == 1 && uRoomDither < 0.5 && uRoomK > 0.5 && mod(floor(gl_FragCoord.x) + floor(gl_FragCoord.y), 2.0) > 0.5) discard;' : '') : 'if (inWay == 1) discard;'}`)
         // The room stands out a little from the rest of the ship, and its edge is drawn as sawn timber.
         .replace('#include <opaque_fragment>', `#include <opaque_fragment>
 if (uRoomK > 0.01) {
@@ -122,7 +123,7 @@ if (uRoomK > 0.01) {
   k = mix(1.0, mix(k, 1.0, smoothstep(6.7, 7.2, up)), 1.0 - uBelow);
   reflectedLight.indirectDiffuse *= k; reflectedLight.indirectSpecular *= k; }`);
     };
-    mat.customProgramCacheKey = () => `${prevKey}|cut${rig ? 'R' : ''}${shell ? 'S' : ''}${people ? 'P' : ''}`;
+    mat.customProgramCacheKey = () => `${prevKey}|cut${rig ? 'R' : ''}${cloth ? 'C' : ''}${shell ? 'S' : ''}${people ? 'P' : ''}`;
     mat.needsUpdate = true;
   }
 

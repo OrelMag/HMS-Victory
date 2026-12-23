@@ -356,7 +356,7 @@ function start() {
     // Between decks with the ship whole the eye loses the sky, and the lanterns do the work.
     const shut = cut.inboard && !cut.active && !cut.xray && (!iso.active || iso.eyes) ? 1 : 0, B = cut.uniforms.uBelow;
     B.value += (1 - shut - B.value) * (fixedT != null ? 1 : 1 - Math.exp(-dt * 3));
-    lanternLights.update(dt, shut ? cut.eye : focus, env.night, cut.uniforms.uCutY.value, 1 - B.value, !cut.active && !cut.xray && !cut.inboard && (!iso.active || iso.eyes));
+    lanternLights.update(dt, shut ? cut.eye : focus, env.night, cut.uniforms.uCutY.value, 1 - B.value, !cut.active && !cut.xray && !cut.inboard && (!iso.active || iso.eyes), cut.opened * reveal.uRoomLit.value);
     let cam = camera;
     if (iso.active) { iso.update(fixedT != null ? 1 / 30 : dt); cam = iso.camera; } else if (!tour.active) controls.update();
     // Sun direction in view space, for light through the sails.

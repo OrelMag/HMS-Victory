@@ -46,7 +46,11 @@ export class Rooms {
   }
 
   setLevel(level) { this.level = level; this.refresh(); }
-  setHere(name) { for (const l of this.labels) l.element.classList.toggle('far', !!name && l.userData.room.name !== name); }
+  setHere(name) {
+    if (name === this.here) return;
+    this.here = name;
+    for (const l of this.labels) l.element.classList.toggle('far', !!name && l.userData.room.name !== name);
+  }
   setCleared(cleared) { for (const m of this.clearable) m.visible = !cleared; } // each deck's own group is hidden by the cutaway
   setEnabled(on) { this.enabled = on; this.refresh(); }
 
@@ -60,5 +64,19 @@ export class Rooms {
   render(scene, camera, w, h) {
     this.renderer.setSize(w, h);
     this.renderer.render(scene, camera);
+    // Names that would lie over one another: the room that is open keeps its own, then the nearest.
+    const eye = new THREE.Vector3().setFromMatrixPosition(camera.matrixWorld), v = new THREE.Vector3(), kept = [];
+    const list = this.labels.filter((l) => l.visible).map((l) => {
+      l.getWorldPosition(v);
+      const d = l.userData.room.name === this.here ? -1 : v.distanceTo(eye);
+      v.project(camera);
+      l.userData.w ||= l.element.offsetWidth;
+      return { l, d, x: (v.x + 1) * w / 2, y: (1 - v.y) * h / 2, w: l.userData.w };
+    }).sort((a, b) => a.d - b.d);
+    for (const a of list) {
+      const hit = kept.some((b) => Math.abs(a.x - b.x) < (a.w + b.w) / 2 + 4 && Math.abs(a.y - b.y) < 24);
+      if (!hit) kept.push(a);
+      a.l.element.style.visibility = hit ? 'hidden' : '';
+    }
   }
 }

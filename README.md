@@ -117,8 +117,11 @@ browser). On touch screens: pinch and drag in the free camera; in sailor mode an
 tap to walk, pinch to zoom and buttons to turn the view. The control panel collapses to its title.
 
 ### View modes
-- **Isometric character mode** (Desperados-style): steer a sailor around the ship; decks above
-  and the near hull side cut away automatically when he goes below, blocking walls fade
+- **Isometric character mode** (Desperados-style): steer a sailor around the ship; the room
+  he walks into opens, or a stretch of the gun deck about him
+- **One room at a time**: in either mode a single room opens in the side of the whole ship. Only what stands
+  between you and the room gives way, and sails before it turn ghostly (`src/reveal.js`; `?room=Wardroom`).
+  Pick a room from the list, click a name, or walk in; the panel can go back to peeling whole decks
 - **Free camera** with deck peel, cutaway slider, X-ray hull, and clickable room labels
 
 ## Models
@@ -180,6 +183,7 @@ Tools (need Microsoft Edge, or set `SHOT_CHANNEL=chrome`):
 - `node tools/phone.mjs`: phone emulation test of touch controls and quality switching.
 - `node tools/tour.mjs`: every stop of the tour, its controls, and that ending it puts everything back; and every scene of the battle (`--phone`, `--shots`).
 - `node tools/tasks.mjs`: the wheel, the bell, a gun and the sailor's own eyes (`--phone`, `--shots`).
+- `node tools/rooms.mjs`: every room opens from the list and shuts again, and the sailor's opening follows him (`--phone`).
 - `node tools/ambient.mjs`: each kind of weather, and that the sounds follow the ship (`--shots`).
 - `node tools/fps.mjs`: frame time at 1080p for a few views.
 - `node tools/cold.mjs`: load time for a first visitor, before the driver has any shader ready. Run it after changing a shader.
