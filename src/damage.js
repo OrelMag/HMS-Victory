@@ -57,7 +57,7 @@ export class Damage {
     R.end();
 
     // The wheel: a sector of rim and a few spokes left on the stand, the rest in pieces on the deck.
-    const turning = this.wheel = fittings.wheel, round = turning.children[0], left = (x, y, z) => { const a = Math.atan2(z, y - HUB) + (x > 0 ? 0.5 : -0.4); return a > 1.5 || a < -2.6 || Math.hypot(y - HUB, z) < 0.2; };
+    const turning = this.wheel = fittings.wheel, round = turning.children[0], left = (x, y, z) => { const a = Math.atan2(z, y - HUB) + (x > 0 ? 0.5 : -0.4); return a > 1.5 || a < -2.6 || Math.hypot(y - HUB, z) < 0.27; };
     this.wheelLeft = like(round, some(round.geometry, left)); this.wheelLeft.position.copy(round.position);
     this.wheelGone = new THREE.Group();
     [[-0.75, 1.35, 0.4, (x, y, z) => !left(x, y, z) && x < 0 && z > 0], [0.95, -1.3, 1.9, (x, y, z) => !left(x, y, z) && x > 0 && z > 0], [0.6, 1.7, -0.8, (x, y, z) => !left(x, y, z) && x > 0 && z <= 0]].forEach(([x, z, ry, test], i) => {

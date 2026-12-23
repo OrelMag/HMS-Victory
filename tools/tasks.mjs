@@ -28,7 +28,7 @@ const shot = (p, n) => shots && p.screenshot({ path: `screenshots/tmp/task_${pho
 
 const parts = {
   async wheel() {
-    const p = await open('sl=qd&sx=-13.6&sz=1.6&wind=100&windStr=0.5&zoom=5');
+    const p = await open('sl=qd&sx=-17.4&sz=1.6&wind=100&windStr=0.5&zoom=5');
     check(await offers(p, 'Take the wheel'), 'the wheel is offered beside it');
     await act(p); await p.waitForTimeout(400);
     const st = () => p.evaluate(() => { const { ship, iso } = window.__victory; return { dir: ship.windTarget.dir, x: iso.sailor.x, spin: ship.fittings.wheel.rotation.x, slider: +document.getElementById('windDir').value }; });

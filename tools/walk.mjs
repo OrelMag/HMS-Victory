@@ -25,7 +25,7 @@ const out = await p.evaluate(() => {
   // 3. Companion ladder from the waist up to the quarterdeck.
   at('upper', 4.6, 2.6); walk(-1, 0, 4.5); report('waist -> quarterdeck by companion', 'qd');
   // 4. Quarterdeck aft to the poop ladder, up to the poop.
-  at('qd', -9.8, 3.4); walk(-1, 0, 4.5); report('quarterdeck -> poop', 'poop');
+  at('qd', -13.6, 3.4); walk(-1, 0, 4.5); report('quarterdeck -> poop', 'poop');
   // 5. Collision: walk into a gun on the lower deck; must stop short of the side.
   at('lower', -9.0, 2.0); walk(0, 1, 4); report(`stopped by gun/side (z<6)`, s.z < 6 ? 'lower' : 'X');
   // 6. Doorway: from Nelson's dining cabin aft into the great cabin through the bulkhead door.
@@ -40,7 +40,7 @@ const out = await p.evaluate(() => {
       const open = Math.abs(d.turn); low = Math.min(low, open); run(3, []);
       if (open < 0.9 || d.turn !== 0) bad.push(`${d.level} ${d.mid.x.toFixed(1)},${d.mid.z.toFixed(1)} ${w > 0 ? '+' : '-'} opens ${(open * 57.3).toFixed(0)} deg`);
     }
-    log.push(`${bad.length || doors.list.length !== 41 ? 'FAIL' : 'PASS'}  ${doors.list.length} doors open for him both ways (the least ${(low * 57.3).toFixed(0)} deg) and shut again${bad.length ? ': ' + bad.join('; ') : ''}`); }
+    log.push(`${bad.length || doors.list.length !== 40 ? 'FAIL' : 'PASS'}  ${doors.list.length} doors open for him both ways (the least ${(low * 57.3).toFixed(0)} deg) and shut again${bad.length ? ': ' + bad.join('; ') : ''}`); }
   // 8. Down the long ladder into the hold, and back up.
   at('orlop', 1.8, 2.4); walk(0, -1, 6); report('orlop -> hold', 'hold');
   walk(0, -1, 0.8); walk(0, 1, 8); report('hold -> orlop', 'orlop');
