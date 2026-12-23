@@ -133,6 +133,7 @@ const ALLOW = [
   [/./, /^ballast$/, 0.09, 'bedded in the shingle'],
   [/^(capstan|bitts|stove_flue|cables_in|tiller|ladders_|hawse_|chimney)/, SHIP, 9, 'goes through the deck or the side, or is let into it'],
   [/^(skylight|fife_rail|binnacle|belfry|wheel$|swivel|pin_rail|staff|stove$)/, SHIP, 0.15, 'bolted down'],
+  [/^carriage_carronade$/, /^hull side$/, 0.035, 'its slide pivots on the port sill'],
   [/^davit/, SHIP, 0.2, 'its foot let into the side'],
   [/^gun_tools|^hat_pegs/, /^frame_/, 0.05, 'on hooks in the beam'],
   [/^(stove|chimney)$/, /^stove_flue$/, 0.2, 'one flue'],

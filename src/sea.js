@@ -99,19 +99,25 @@ function chopWaves(n) {
   });
 }
 
+// The grid the sea is drawn on: fine under the ship, coarse toward the horizon.
+const GRID = 420, REACH = 4000, BUNCH = 2.6;
+const gridLine = (i) => { const s = i / (GRID - 1) * 2 - 1; return Math.sign(s) * Math.abs(s) ** BUNCH * REACH; };
+const gridCell = (x) => Math.max(0, Math.min(GRID - 2, Math.floor((Math.sign(x) * (Math.abs(x) / REACH) ** (1 / BUNCH) + 1) / 2 * (GRID - 1))));
+
+const CORNER = new THREE.Vector3(), FLOAT = new THREE.Vector3();
+
 export class Sea {
   constructor(envMap, small = false) {
     this.chop = chopWaves(small ? 9 : 18);
     const NC = this.chop.length;
     this.time = 0;
     this.offset = new THREE.Vector2();
-    const N = 420, R = 4000;
+    const N = GRID, R = REACH;
     const pos = new Float32Array(N * N * 3);
     const uv = new Float32Array(N * N * 2);
-    const m = (s) => Math.sign(s) * Math.pow(Math.abs(s), 2.6) * R;
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
       const k = j * N + i;
-      const x = m(i / (N - 1) * 2 - 1), z = m(j / (N - 1) * 2 - 1);
+      const x = gridLine(i), z = gridLine(j);
       pos[k * 3] = x; pos[k * 3 + 1] = 0; pos[k * 3 + 2] = z;
       uv[k * 2] = x / 70; uv[k * 2 + 1] = z / 70;
     }
@@ -328,5 +334,35 @@ diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.92) * uLight, clamp(cap * 1.4, 0
       y += U.uWaveAmp.value[i] * Math.sin(w.k * (d.x * x + d.y * z) - U.uWavePhase.value[i]);
     });
     return y;
+  }
+
+  // How far the waves carry the water that would lie at (x, z) in a calm (as in the vertex shader).
+  drift(x, z, out) {
+    const U = this.uniforms, fade = 1 - THREE.MathUtils.smoothstep(Math.hypot(x, z), 600, 2500);
+    out.set(0, 0, 0);
+    waveData.forEach((w, i) => {
+      const d = U.uWaveDir.value[i], A = U.uWaveAmp.value[i] * fade, f = w.k * (d.x * x + d.y * z) - U.uWavePhase.value[i];
+      const along = w.Q * U.uPinch.value * A * Math.cos(f);
+      out.x += along * d.x; out.y += A * Math.sin(f); out.z += along * d.y;
+    });
+    return out;
+  }
+  // Where that water is now, on the surface as it is drawn (flat between the points of the grid), for
+  // things that float on it.
+  float(x, z, out) {
+    const i = gridCell(x), j = gridCell(z), x0 = gridLine(i), x1 = gridLine(i + 1), z0 = gridLine(j), z1 = gridLine(j + 1);
+    const u = (x - x0) / (x1 - x0), v = (z - z0) / (z1 - z0), near = u + v <= 1;
+    this.drift(near ? x0 : x1, near ? z0 : z1, out);
+    const h = near ? 1 - u - v : u + v - 1; // the weights of the three corners
+    out.multiplyScalar(h);
+    out.addScaledVector(this.drift(x1, z0, CORNER), near ? u : 1 - v).addScaledVector(this.drift(x0, z1, CORNER), near ? v : 1 - u);
+    out.x += x; out.z += z;
+    return out;
+  }
+  // Height of the drawn surface straight above or below world (x, z).
+  surfaceAt(x, z) {
+    let px = x, pz = z;
+    for (let k = 0; k < 3; k++) { this.float(px, pz, FLOAT); px += x - FLOAT.x; pz += z - FLOAT.z; }
+    return this.float(px, pz, FLOAT).y;
   }
 }

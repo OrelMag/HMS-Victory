@@ -149,7 +149,7 @@ export class Cutaway {
       sh.uniforms.uWet = U.uWet;
       if (!depth) Object.assign(sh.uniforms, { uPortSky: U.uPortSky, uPortOpen: U.uPortOpen, uPortZ: { value: PORT_Z } });
       sh.vertexShader = sh.vertexShader
-        .replace('#include <common>', '#include <common>\nuniform mat4 uShipInv;\nvarying vec3 vCutPos;' + (people ? '\nflat varying vec3 vMan;' : '') + (ports ? PORTS_GLSL : ''))
+        .replace('#include <common>', '#include <common>\nuniform mat4 uShipInv;\nvarying vec3 vCutPos;' + (people ? '\nvarying vec3 vMan;' : '') + (ports ? PORTS_GLSL : ''))
         .replace('#include <project_vertex>', `#include <project_vertex>
 vec4 cutP = vec4(transformed, 1.0);
 #ifdef USE_INSTANCING
@@ -164,7 +164,7 @@ cutP = instanceMatrix * cutP;
 vMan = (uShipInv * modelMatrix * cutP).xyz;` : ''}
 ${ports ? 'vPortLight = uBelow < 0.98 ? (1.0 - uBelow) * portLight(vCutPos, mat3(uShipInv) * inverseTransformDirection(transformedNormal, viewMatrix)) : vec3(0.0);' : ''}`);
       sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', '#include <common>\nuniform float uCutY, uCutZ, uCutSide, uBelow, uWet;\nvarying vec3 vCutPos;' + (people ? '\nflat varying vec3 vMan;' : '') + REVEAL_GLSL + (ports ? '\nvarying vec3 vPortLight;' : ''))
+        .replace('#include <common>', '#include <common>\nuniform float uCutY, uCutZ, uCutSide, uBelow, uWet;\nvarying vec3 vCutPos;' + (people ? '\nvarying vec3 vMan;' : '') + REVEAL_GLSL + (ports ? '\nvarying vec3 vPortLight;' : ''))
         .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
 { vec3 at = ${people ? 'vMan' : 'vCutPos'}; float cutSheer = 0.85 * pow((at.x - 2.0) / 28.0, 2.0);
   if (at.y > uCutY + cutSheer || at.z * uCutSide > uCutZ) discard; }
