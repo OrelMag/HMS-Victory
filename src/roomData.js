@@ -23,6 +23,16 @@ const S = {
 };
 
 export const ROOMS = [
+  // ---- Quarter galleries (out: the side they hang from); before the cabins, whose bounds they overlap ----
+  { deck: 'upper', name: "Admiral's quarter gallery (starboard)", out: 1, x0: -26.4, x1: -22.9, z0: 7.0, z1: 8.4,
+    note: "A glazed closet hung out over the water, reached by a door from the great cabin. Quarter galleries gave officers light, a view along the ship's side, and a private privy: the seat of ease at the after end emptied straight into the sea.", source: 'general practice in ships of the period; the fittings shown are assumed' },
+  { deck: 'upper', name: "Admiral's quarter gallery (larboard)", out: -1, x0: -26.4, x1: -22.9, z0: -8.4, z1: -7.0,
+    note: "The larboard twin of the admiral's gallery, with its seat of ease aft and a washstand forward. The men had only the open seats at the ship's head.", source: 'general practice in ships of the period; the fittings shown are assumed' },
+  { deck: 'middle', name: 'Wardroom quarter gallery (starboard)', out: 1, x0: -26.4, x1: -22.9, z0: 7.0, z1: 8.4,
+    note: "The lower storey of the starboard gallery, opening from the First Lieutenant's cabin, who had the use of it.", source: 'general practice in ships of the period; the fittings shown are assumed' },
+  { deck: 'middle', name: 'Wardroom quarter gallery (larboard)', out: -1, x0: -26.4, x1: -22.9, z0: -8.4, z1: -7.0,
+    note: "The lower storey of the larboard gallery, opening from the lieutenants' cabins.", source: 'general practice in ships of the period; the fittings shown are assumed' },
+
   // ---- Quarterdeck, under the poop ----
   { deck: 'qd', name: "Captain Hardy's day cabin", x0: -28.6, x1: -23.2, z0: -7, z1: 7, walls: [['fore', 7]],
     note: "The aftermost part of the quarterdeck, under the poop, lit by the stern windows. Hardy's day cabin held two guns, cleared away like the rest of the ship for battle.", source: `${S.wp}; photo captions` },

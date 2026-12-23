@@ -304,12 +304,11 @@ export function shieldTexture() {
 }
 
 
-// Quarter galleries: painted ground for the modelled sashes, and the same windows lit after dark.
+// Quarter galleries: the paint; their windows are openings, with sashes and glass of their own.
 export function galleryTexture() {
   const hs = sheer(-25);
   const hBot = DECK.middle + hs + 0.15, hTop = DECK.qd + hs - 0.1;
   const hDrop = hBot - 2.6, hDome = hTop + 0.9;
-  // Texture: two tiers of windows between ochre bands, carved drop and dome.
   const c = document.createElement('canvas');
   c.width = 512; c.height = 512;
   const cx = c.getContext('2d');
@@ -318,17 +317,6 @@ export function galleryTexture() {
   cx.fillRect(0, 0, 512, 512);
   cx.fillStyle = COLORS.black;
   cx.fillRect(0, V(hBot - 0.3), 512, V(hDrop) - V(hBot - 0.3));
-  for (const [a, b] of [[DECK.middle + hs + 0.45, DECK.middle + hs + 1.6], [DECK.upper + hs + 0.45, DECK.upper + hs + 1.6]]) {
-    for (let i = 0; i < 5; i++) {
-      const x = 20 + i * 98;
-      cx.fillStyle = '#e7dcc0';
-      cx.fillRect(x, V(b), 78, V(a) - V(b));
-      cx.fillStyle = '#26323e';
-      for (let r = 0; r < 3; r++) for (let q = 0; q < 2; q++) {
-        cx.fillRect(x + 5 + q * 36, V(b) + 5 + r * (V(a) - V(b) - 10) / 3, 32, (V(a) - V(b) - 10) / 3 - 5);
-      }
-    }
-  }
   // The roof is laid in courses of shaped shingles; the carving on the drop is modelled (gallery_carving).
   cx.strokeStyle = 'rgba(70, 48, 18, 0.55)';
   cx.lineWidth = 1.6;
@@ -338,20 +326,5 @@ export function galleryTexture() {
   }
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
-  // Lit windows after dark.
-  const gc = document.createElement('canvas');
-  gc.width = gc.height = 512;
-  const gx = gc.getContext('2d');
-  gx.fillStyle = '#000';
-  gx.fillRect(0, 0, 512, 512);
-  for (const [a, b] of [[DECK.middle + hs + 0.45, DECK.middle + hs + 1.6], [DECK.upper + hs + 0.45, DECK.upper + hs + 1.6]]) {
-    for (let i = 0; i < 5; i++) {
-      gx.fillStyle = '#ffc883';
-      gx.fillRect(25 + i * 98, V(b) + 5, 68, V(a) - V(b) - 10);
-    }
-  }
-  const glow = new THREE.CanvasTexture(gc);
-  glow.colorSpace = THREE.SRGBColorSpace;
-  tex.userData.glow = glow;
   return tex;
 }

@@ -145,7 +145,7 @@ the surfaces of the planking, copper, decks and stern.
 ### Solid timber
 Her 27 stern windows are openings through the stern, with sashes and clear glass (`src/glass.js`; the layout is `STERN_WINDOWS` in
 `src/config.js`): you see into the cabins from outside and the sea from within. The skylight on the quarterdeck is open to the deck
-below. The quarter galleries' panes are still painted.
+below. The quarter galleries are rooms too: a door through the side on the middle and the upper deck leads to each (`GALLERY`).
 
 The ship is built of closed bodies, not sheets: a side 36 cm thick from the ports to the rail and solid at the keel, a stern
 of 25 cm, four-inch decks on beams rounded up to meet them, boats with planking and lining, casks of whole staves. A cut

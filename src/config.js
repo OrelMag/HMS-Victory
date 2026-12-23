@@ -90,6 +90,11 @@ export const STERN_WINDOWS = [['middle', 0.45, 1.75], ['upper', 0.45, 1.75], ['q
   return { deck, lo, hi, step, panes: Array.from({ length: 9 }, (_, i) => [-w + i * step, -w + (i + 1) * step - STERN_PIER]) };
 });
 
+// The quarter galleries: a closet out over the water on each side, on the middle and the upper deck, x0..x1 along
+// her side and `out` deep amidships. A door through the side leads to each: its middle, width, and sill and head over the deck.
+export const GALLERY = { x0: -27.3, x1: -22.4, out: 1.0, wall: 0.08, decks: ['middle', 'upper'], door: { x: -24.55, w: 0.84, lo: 0.2, hi: 1.75 }, floor: [-26.1, -23.35] };
+export const galleryDepth = (x) => GALLERY.out * Math.max(0, Math.sin(clamp01((x - GALLERY.x0) / (GALLERY.x1 - GALLERY.x0)) * Math.PI)) ** 0.45;
+
 // Waterline shape: fraction of bSec at normalised length u (0 stern .. 1 bow).
 export function wShape(u, h) {
   const s = smoothstep(-6.5, 1.5, h); // 0 deep (fine) .. 1 high (bluff)

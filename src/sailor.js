@@ -1,6 +1,6 @@
 // The sailor you steer in the isometric view: figure, walkability map of every deck, ladders.
 import {
-  DECK, GANGWAY, QD_FWD, FC_AFT, POOP_FWD, HOLD_FLOOR,
+  DECK, GALLERY, galleryDepth, GANGWAY, QD_FWD, FC_AFT, POOP_FWD, HOLD_FLOOR,
   deckY, halfBreadth, xStern, xBow,
 } from './config.js';
 import { floor, present } from './stage.js';
@@ -22,6 +22,11 @@ function deckRange(level) {
     case 'qd': return [xStern(DECK.qd) + 0.6, xBow(DECK.qd) - 0.6];
     default: return [xStern(DECK.poop) + 0.6, POOP_FWD - 0.15];
   }
+}
+// Where he can stand in a quarter gallery, or in the door to it.
+function inGallery(x, z, y) {
+  const { door, floor: [a, b], wall } = GALLERY, hb = halfBreadth(x, y + 0.5);
+  return (x > a && x < b && z > hb + RADIUS + 0.02 && z < hb + galleryDepth(x) - wall - RADIUS) || (Math.abs(x - door.x) < door.w / 2 - RADIUS - 0.03 && z > hb - SKIN - 0.4 && z < hb + 0.4);
 }
 const weather = (level) => level === 'qd' || level === 'poop';
 
@@ -75,6 +80,7 @@ export class WalkMap {
           const z = Z0 + (j + 0.5) * CELL;
           let ok = inX && Math.abs(z) < hw;
           if (ok && l === 'qd' && x > QD_FWD && x < FC_AFT) ok = Math.abs(z) > hw + 0.32 - GANGWAY + 0.25;
+          if (!ok && GALLERY.decks.includes(l)) ok = inGallery(x, Math.abs(z), y);
           G[j * NX + i] = ok ? 1 : 0;
         }
       }

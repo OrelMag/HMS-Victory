@@ -30,6 +30,8 @@ const out = await p.evaluate(() => {
   at('lower', -9.0, 2.0); walk(0, 1, 4); report(`stopped by gun/side (z<6)`, s.z < 6 ? 'lower' : 'X');
   // 6. Doorway: from Nelson's dining cabin aft into the great cabin through the bulkhead door.
   at('upper', -23.0, 0.0); walk(-1, 0, 4); report('through doorway into the great cabin (x<-23.8)', s.x < -23.8 ? 'upper' : 'X');
+  // 7a. Out through the ship's side into the quarter galleries, by all four doors.
+  for (const l of ['upper', 'middle']) for (const e of [1, -1]) { at(l, -24.55, e * 5.9); walk(0, e, 2.5); report(`${l} deck, ${e > 0 ? 'starboard' : 'larboard'} quarter gallery (|z|>7.2)`, Math.abs(s.z) > 7.2 ? l : 'X'); }
   // 8. Down the long ladder into the hold, and back up.
   at('orlop', 1.8, 2.4); walk(0, -1, 6); report('orlop -> hold', 'hold');
   walk(0, -1, 0.8); walk(0, 1, 8); report('hold -> orlop', 'orlop');

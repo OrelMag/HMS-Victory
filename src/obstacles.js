@@ -1,7 +1,7 @@
 // Everything fixed that stands on a deck, as flat shapes: used both by the layout (nothing may be
 // put where something already stands) and by the sailor's walk map.
 import {
-  HATCHES, MASTS, FC_AFT, POOP_FWD, portList, halfBreadth, deckY,
+  HATCHES, GALLERY, MASTS, FC_AFT, POOP_FWD, portList, halfBreadth, deckY,
 } from './config.js';
 import { flights } from './climb.js';
 import { mastSpec } from './rigspec.js';
@@ -50,6 +50,12 @@ export function obstacles() {
   Q.push(box(POOP_FWD - 1, 0, 0.98, 0.68, 0, 'wheel'), box(POOP_FWD + 1, 0, 0.32, 0.68, 0, 'binnacle'), box(-8.8, 0, 1.35, 1.05, 0, 'skylight'),
     box(FC_AFT + 0.8, 0, 0.55, 0.55, 0, 'belfry'), box(20.3, 1.6, 0.36, 0.36, 0, 'chimney'), box(MASTS.main.x, 0, 1.12, 1.12, 0, 'fife rail'), box(MASTS.fore.x, 0, 1.12, 1.12, 0, 'fife rail'));
   for (const sx of [1, -1]) Q.push(box(21.2, 0, 1.6, 0.5, 0, 'bowsprit heel'));
+  // The doors of the quarter galleries: their two leaves stand open into the cabin.
+  for (const l of GALLERY.decks) for (const s of [1, -1]) {
+    const { x, w } = GALLERY.door, z = halfBreadth(x, deckY(l, x) + 0.9) - SKIN;
+    out[l].keep.push(box(x, s * (z - 0.55), w / 2, 0.55, 0, 'gallery door'));
+    for (const e of [1, -1]) out[l].fixed.push(box(x + e * (w / 2 + 0.02), s * (z - 0.2), 0.02, 0.2, 0, 'gallery door'));
+  }
   // Ladders: their footprint is solid (in the ladderways the hatch is that already), both ends must stay clear.
   for (const { lo, hi, a, b, foot, top } of flights()) {
     const along = a.x === b.x;
