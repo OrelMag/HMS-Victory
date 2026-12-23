@@ -88,8 +88,10 @@ export class Tour {
     window.addEventListener('pointercancel', up);
   }
 
-  start(i = 0, { cut = false, paused = false } = {}) {
+  // stops: another story for the same director (see battle.js).
+  start(i = 0, { cut = false, paused = false, stops = TOUR } = {}) {
     if (this.active) return;
+    this.stops = stops;
     this.restore = this.host.save();
     this.active = true;
     document.body.classList.add('touring');
@@ -123,7 +125,7 @@ export class Tour {
     // (While it is still going dark for an earlier press, it simply comes up somewhere else.)
     if (this.phase === 'out' && this.active && was) return;
     if (cut || !was) this.arrive();
-    else if (!was.deck && !s.deck && this.shown === was && was.pose === s.pose && was.time === s.time && !this.calm) {
+    else if (!was.deck && !s.deck && this.shown === was && was.pose === s.pose && was.time === s.time && was.fleet === s.fleet && !this.calm) {
       this.fly = { eye: this.eye.clone(), look: this.look.clone(), fov: this.host.camera.fov, k: 0 };
       this.set(s, false);
     } else { this.phase = 'out'; this.k = 0; }
@@ -146,7 +148,7 @@ export class Tour {
 
   words(s) {
     this.$('h2').textContent = s.title;
-    this.$('.deck').textContent = s.deck ? DECK_NAMES[s.deck] : '';
+    this.$('.deck').textContent = [s.clock, s.deck && DECK_NAMES[s.deck]].filter(Boolean).join(' · ');
     this.$('p').textContent = s.text;
     this.$('.src').textContent = s.source ? `Source: ${s.source}` : '';
     this.$('.words').scrollTop = 0;

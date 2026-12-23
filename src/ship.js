@@ -51,13 +51,16 @@ export const POSES = {
   },
 };
 
+// In the thick of Trafalgar (the story only, no button): the light sails gone, the flags on the stays.
+POSES.close = { ...POSES.action, unionStays: 1, swell: 1.3, swellTurn: -0.35, wind: POSES.trafalgar.wind, sun: POSES.trafalgar.sun, hidden: true };
+
 const wrapDeg = (a) => ((a + 540) % 360) - 180;
 
 // Flatten a pose into key -> number.
 function flat(p) {
   const o = {};
   for (const [k, v] of Object.entries(p)) {
-    if (k === 'wind' || k === 'sun') continue;
+    if (k === 'wind' || k === 'sun' || k === 'hidden') continue;
     if (typeof v === 'object') for (const [k2, v2] of Object.entries(v)) o[`${k}.${k2}`] = v2;
     else o[k] = v;
   }
@@ -179,7 +182,7 @@ export class Ship {
     this.dirty = true;
   }
 
-  poseNames() { return Object.keys(POSES); }
+  poseNames() { return Object.keys(POSES).filter((k) => !POSES[k].hidden); }
 
   setPose(name, instant = false) {
     if (!POSES[name]) return;

@@ -125,6 +125,22 @@ export class Effects {
     L.t = 0;
   }
 
+  // A shot striking the water: a thin white column.
+  splash(pos) {
+    const r = this.rand, g = 0.95 * (this.light ?? 1);
+    for (let k = 0; k < 16; k++) this.smoke.spawn({
+      pos: pos.clone().add(new THREE.Vector3((r() - 0.5) * 0.8, 0, (r() - 0.5) * 0.8)), vel: new THREE.Vector3((r() - 0.5) * 2, 5 + r() * 9, (r() - 0.5) * 2), acc: new THREE.Vector3(0, -9.8, 0),
+      drag: 0.25, age: 0, life: 1.3 + r() * 0.8, fadeIn: 0.04, size0: 0.7 + r() * 0.5, size1: 2.2 + r() * 1.6, color: [g, g, g], alpha: 0.8, fadePow: 1.1,
+    });
+  }
+
+  musket(pos, dir, wind) {
+    const r = this.rand, g = 0.85 * (this.light ?? 1);
+    this.flash.spawn({ pos: pos.clone(), vel: dir.clone().multiplyScalar(5), acc: new THREE.Vector3(), drag: 6, age: 0, life: 0.1, size0: 0.35, size1: 0.6, color: [1, 0.7, 0.35], alpha: 1, fadePow: 1 });
+    this.smoke.spawn({ pos: pos.clone(), vel: dir.clone().multiplyScalar(4 + r() * 2), acc: new THREE.Vector3(wind.x, 0.3, wind.z), drag: 2.2, age: 0, life: 2.5 + r() * 1.5, fadeIn: 0.05, size0: 0.3, size1: 2 + r(), color: [g, g, g], alpha: 0.5, fadePow: 1.5 });
+    this.onMusket?.(pos);
+  }
+
   // The galley fire: a thin grey thread from the chimney, carried off by the wind.
   chimney(pos, wind) {
     const r = this.rand, g = (0.4 + r() * 0.14) * (this.light ?? 1);

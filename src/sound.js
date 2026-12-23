@@ -105,6 +105,10 @@ export class Sound {
     this.burst(this.brown, 'lowpass', 500, 60, 2.4, [[0.01, v * 1.6], [0.5, v * 0.5], [2.4, 0.0001]], this.air);
     this.tone('sine', 92, 30, 0.7, [[0.006, v * 1.5], [0.7, 0.0001]], this.air);
   }
+  musket() {
+    if (!this.on) return;
+    this.burst(this.white, 'bandpass', 2600, 700, 0.16, [[0.002, 0.2], [0.03, 0.06], [0.16, 0.0001]], this.air);
+  }
   bell() {
     if (!this.on) return;
     for (const [r, v, d] of [[0.5, 0.05, 3.4], [1, 0.17, 3], [1.19, 0.08, 2.4], [1.5, 0.06, 1.9], [2, 0.1, 1.6], [2.74, 0.05, 0.9], [4.07, 0.03, 0.5]]) this.tone('sine', 620 * r, 619 * r, d, [[0.003, v], [d, 0.0001]], this.air);
