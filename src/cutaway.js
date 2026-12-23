@@ -21,11 +21,12 @@ export const LEVELS = {
 export const SAILOR_LEVELS = { poop: DECK.poop + 2.1 };
 
 // Daylight through the open ports: each is a pane of sky in the ship's side, and lights what stands before it.
-// The three ports nearest along each side are summed; tiers 0 lower, 1 middle, 2 upper.
+// Worked out at the points of each mesh, for it changes slowly. The three ports nearest along each side are summed; tiers 0 lower, 1 middle, 2 upper.
 const GUNDECKS = TIERS.slice(0, 3), num = (v) => v.toFixed(3);
+const PORT_Z = GUNDECKS.flatMap((t) => Array.from({ length: t.count }, (_, i) => { const x = t.x0 + i * t.dx; return halfBreadth(x, DECK[t.deck] + t.cy + sheer(x)) - SKIN; }));
 const PORTS_GLSL = `
-uniform vec3 uPortSky, uPortOpen; uniform mat4 uToShip;
-const float PORT_Z[${GUNDECKS.reduce((n, t) => n + t.count, 0)}] = float[](${GUNDECKS.flatMap((t) => Array.from({ length: t.count }, (_, i) => { const x = t.x0 + i * t.dx; return num(halfBreadth(x, DECK[t.deck] + t.cy + sheer(x)) - SKIN); })).join(', ')});
+uniform vec3 uPortSky, uPortOpen; uniform float uBelow; varying vec3 vPortLight;
+uniform float uPortZ[${PORT_Z.length}]; // the inner face of the side at each port
 vec3 portLight(vec3 p, vec3 n) {
   float up = p.y - 0.85 * pow((p.x - 2.0) / 28.0, 2.0);
   if (up < 0.95 || up > 7.2) return vec3(0.0);
@@ -34,12 +35,10 @@ vec3 portLight(vec3 p, vec3 n) {
   float cy = d == 0 ? ${num(DECK.lower + GUNDECKS[0].cy)} : d == 1 ? ${num(DECK.middle + GUNDECKS[1].cy)} : ${num(DECK.upper + GUNDECKS[2].cy)}, near = floor((p.x - x0) / dx + 0.5), sum = 0.0;
   for (int k = -1; k <= 1; k++) {
     float i = near + float(k);
-    if (i < 0.0 || i > count - 0.5) continue;
-    float z = PORT_Z[first + int(i)];
-    for (float s = -1.0; s < 2.0; s += 2.0) {
-      vec3 l = vec3(x0 + i * dx, p.y - up + cy, s * z) - p; float r2 = dot(l, l); l *= inversesqrt(r2);
-      sum += w * h * max(0.0, dot(n, l) * 0.85 + 0.15) * max(0.0, l.z * s) / (3.1416 * r2 + w * h);
-    }
+    float is = step(-0.5, i) * step(i, count - 0.5), z = uPortZ[first + int(clamp(i, 0.0, count - 1.0))];
+    vec3 l = vec3(x0 + i * dx, p.y - up + cy, z) - p, m = vec3(l.xy, -z - p.z); // starboard, larboard
+    float a = dot(l, l), b = dot(m, m); l *= inversesqrt(a); m *= inversesqrt(b);
+    sum += is * w * h * (max(0.0, dot(n, l) * 0.85 + 0.15) * max(0.0, l.z) / (3.1416 * a + w * h) + max(0.0, dot(n, m) * 0.85 + 0.15) * max(0.0, -m.z) / (3.1416 * b + w * h));
   }
   return uPortSky * uPortOpen[d] * sum;
 }`;
@@ -132,7 +131,7 @@ export class Cutaway {
   inject(mat, rig = false, shell = false) {
     if (this.applied.has(mat)) return;
     this.applied.add(mat);
-    const people = !!mat.userData.people, depth = !!mat.userData.depth;
+    const people = !!mat.userData.people, depth = !!mat.userData.depth, ports = !depth && !rig && !!mat.isMeshStandardMaterial;
     const cloth = rig && mat.side === THREE.DoubleSide; // sails and flags veil more than ropes do
     if (rig && !depth) mat.alphaToCoverage = true; // lets sails and ropes before an open room turn ghostly
     const U = this.uniforms;
@@ -147,17 +146,18 @@ export class Cutaway {
       sh.uniforms.uCutSide = U.uCutSide;
       sh.uniforms.uBelow = U.uBelow;
       sh.uniforms.uWet = U.uWet;
-      if (!depth) Object.assign(sh.uniforms, { uPortSky: U.uPortSky, uPortOpen: U.uPortOpen, uToShip: U.uShipInv });
+      if (!depth) Object.assign(sh.uniforms, { uPortSky: U.uPortSky, uPortOpen: U.uPortOpen, uPortZ: { value: PORT_Z } });
       sh.vertexShader = sh.vertexShader
-        .replace('#include <common>', '#include <common>\nuniform mat4 uShipInv;\nvarying vec3 vCutPos;')
+        .replace('#include <common>', '#include <common>\nuniform mat4 uShipInv;\nvarying vec3 vCutPos;' + (ports ? PORTS_GLSL : ''))
         .replace('#include <project_vertex>', `#include <project_vertex>
 vec4 cutP = vec4(transformed, 1.0);
 #ifdef USE_INSTANCING
 cutP = instanceMatrix * cutP;
 #endif
-vCutPos = (uShipInv * modelMatrix * cutP).xyz;`);
+vCutPos = (uShipInv * modelMatrix * cutP).xyz;
+${ports ? 'vPortLight = uBelow < 0.98 ? (1.0 - uBelow) * portLight(vCutPos, mat3(uShipInv) * inverseTransformDirection(transformedNormal, viewMatrix)) : vec3(0.0);' : ''}`);
       sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', '#include <common>\nuniform float uCutY, uCutZ, uCutSide, uBelow, uWet;\nvarying vec3 vCutPos;' + REVEAL_GLSL + (depth || rig ? '' : PORTS_GLSL))
+        .replace('#include <common>', '#include <common>\nuniform float uCutY, uCutZ, uCutSide, uBelow, uWet;\nvarying vec3 vCutPos;' + REVEAL_GLSL + (ports ? '\nvarying vec3 vPortLight;' : ''))
         .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
 { float cutSheer = 0.85 * pow((vCutPos.x - 2.0) / 28.0, 2.0);
   if (vCutPos.y > uCutY + cutSheer || vCutPos.z * uCutSide > uCutZ) discard; }
@@ -185,7 +185,7 @@ if (uRoomK > 0.01) {
   float deep = mix(0.3, 0.42, smoothstep(0.6, 1.2, up)), k = mix(deep, mix(0.55, 0.95, waist), smoothstep(4.7, 5.3, up));
   k = mix(1.0, mix(k, 1.0, smoothstep(6.7, 7.2, up)), 1.0 - uBelow);
   reflectedLight.indirectDiffuse *= k; reflectedLight.indirectSpecular *= k;
-  ${rig ? '' : 'if (uBelow < 0.98) reflectedLight.indirectDiffuse += (1.0 - uBelow) * portLight(vCutPos, mat3(uToShip) * inverseTransformDirection(normal, viewMatrix)) * BRDF_Lambert(material.diffuseColor);'} }`);
+  ${ports ? 'reflectedLight.indirectDiffuse += vPortLight * BRDF_Lambert(material.diffuseColor);' : ''} }`);
     };
     mat.customProgramCacheKey = () => `${prevKey}|cut${rig ? 'R' : ''}${cloth ? 'C' : ''}${shell ? 'S' : ''}${people ? 'P' : ''}`;
     mat.needsUpdate = true;
