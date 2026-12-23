@@ -1,5 +1,6 @@
 // The model room: ?models=<pattern> lays the matching models out on a plain ground, drawn with the
-// page's own shader and light, to look at them closely. &turn=<degrees> turns them.
+// page's own shader and light, to look at them closely. &turn=<degrees> turns them; &zoom=, &cx= and &cy=
+// look closer at one spot (cx, cy in cells from the middle).
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { modelNames, model, copies, surface } from './models.js';
@@ -17,9 +18,11 @@ export function studio(params, renderer) {
   const rows = Math.ceil(n / cols);
   document.head.insertAdjacentHTML('beforeend', '<style>body > :not(#app) { display: none !important }</style>');
   const cam = new THREE.OrthographicCamera(-cols / 2, cols / 2, cols / 2 * H / W, -cols / 2 * H / W, 0.1, 100);
+  cam.zoom = +(params.get('zoom') || 1); cam.updateProjectionMatrix();
   const dir = new THREE.Vector3(1, 0.62, 1.25).normalize();
   cam.position.copy(dir).multiplyScalar(40); cam.lookAt(0, 0, 0); cam.updateMatrixWorld(true);
   const X = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0), Y = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 1);
+  cam.position.addScaledVector(X, +(params.get('cx') || 0)).addScaledVector(Y, +(params.get('cy') || 0));
   const key = new THREE.DirectionalLight('#fff0d8', 2.6); key.position.set(-2, 6, 7);
   const rim = new THREE.DirectionalLight('#cfe0ff', 1.6); rim.position.set(3, 3, -6);
   scene.add(key, rim);

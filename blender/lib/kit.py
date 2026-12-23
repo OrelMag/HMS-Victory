@@ -4,33 +4,66 @@ from .core import *
 TAU = 2 * pi
 
 # --- cooperage
+def staves(a, prof, n, wood, tone=1):
+    """The wall of a cask or tub: n staves following prof [(r, h)], each its own piece of oak, edges eased."""
+    m = len(prof); nn = []
+    for i in range(m):
+        p, q = prof[max(0, i - 1)], prof[min(m - 1, i + 1)]; dr, dh = q[0] - p[0], q[1] - p[1]; l = math.hypot(dr, dh); nn.append((dh / l, -dr / l))
+    cols = ((0, -.65, .004), (.09, -.06, 0), (.5, 0, 0), (.91, .06, 0), (1, .65, .004)); w = TAU / n; k = len(cols)
+    for s in range(n):
+        o = (a.r.random() * 4, a.r.random() * 4); vs, ns, uv = [], [], []
+        for (r, h), (nr, nh) in zip(prof, nn):
+            for q, tilt, cut in cols: t = (s + q) * w; tn = t + tilt; vs.append(((r - cut) * math.cos(t), h, -(r - cut) * math.sin(t))); ns.append((nr * math.cos(tn), nh, -nr * math.sin(tn))); uv.append((h + o[0], q * w * r + o[1]))
+        c = tone * a.r.uniform(.84, 1.12); g = a.r.uniform(-.04, .04)
+        a.part(vs, [[i * k + j, i * k + j + 1, (i + 1) * k + j + 1, (i + 1) * k + j] for i in range(m - 1) for j in range(k - 1)], wood, uv=uv, nrm=ns, col=(1 + g, 1, 1 - g), tone=c)
+def hoop_(a, r0, h0, r1, h1, mat='iron', th=.006, seg=14):
+    """A flat hoop driven on a taper: r0 at h0, r1 at h1, rounded to the wood at both edges."""
+    seg = segs(seg, max(r0, r1)); vs, ns = [], []; l = math.hypot(r1 - r0, h1 - h0); nr, nh = (h1 - h0) / l, -(r1 - r0) / l
+    for u, out, e in ((0, -.001, -.8), (.14, th, -.25), (.86, th, .25), (1, -.001, .8)):
+        r, h = r0 + (r1 - r0) * u + out, h0 + (h1 - h0) * u
+        for q in range(seg + 1): t = q * TAU / seg; vs.append((r * math.cos(t), h, -r * math.sin(t))); N = V(nr - nh * e, nh + nr * e, 0).normalized(); ns.append((N.x * math.cos(t), N.y, -N.x * math.sin(t)))
+    k = seg + 1; a.part(vs, [[i * k + j, i * k + j + 1, (i + 1) * k + j + 1, (i + 1) * k + j] for i in range(3) for j in range(seg)], mat, nrm=ns)
+def boards(a, r, y, n=4, mat='oak', up=1, tone=1):
+    """A round head or lid made of boards laid side by side, facing up or down."""
+    m = 14; ring_ = [(r * math.cos(t), y - .004 * up, -r * math.sin(t)) for t in np.linspace(0, TAU, m, endpoint=False)]; a.part(ring_, [list(range(m)) if up > 0 else list(range(m))[::-1]], 'ink')
+    for i in range(n):
+        z0, z1 = (-1 + 2 * i / n) * r + (.0018 if i else 0), (-1 + 2 * (i + 1) / n) * r - (.0018 if i < n - 1 else 0); t = np.linspace(math.asin(max(-1, z0 / r)), math.asin(min(1, z1 / r)), 6 if i in (0, n - 1) else 4)
+        vs = [(r * math.cos(q), y, r * math.sin(q)) for q in t] + [(-r * math.cos(q), y, r * math.sin(q)) for q in t[::-1]]; vs = [v for k, v in enumerate(vs) if math.dist(v, vs[k - 1]) > 1e-5]; f = list(range(len(vs)))
+        a.part(vs, [f if newell(np.array(vs))[1] * up > 0 else f[::-1]], mat, grain=0, tone=tone * a.r.uniform(.84, 1.14))
+def shell_(a, L, R, hoop, wood, seg, open_=None):
+    """A cask on end, its foot at the origin."""
+    at = lambda t: R * (.80 + .20 * math.sin(pi * t)); lip = at(0) - .016; g = a.r.uniform(.92, 1.06)
+    staves(a, [(at(i / 6), i / 6 * L) for i in range(7)], max(12, seg + 2), wood, g)
+    for t in (.045, .14, .3, .7, .86, .955): w = (.045 if L > .7 else .036 if L > .5 else .028) / L / 2; hoop_(a, at(t - w), (t - w) * L, at(t + w), (t + w) * L, hoop, seg=seg)
+    for y, s in ((L, 1), (0, -1)):  # the chime, and the head let in below it
+        d = y - s * (.035 if not (open_ and s > 0) else L * .16); q = [(lip, d), (lip, y), (at(0) - .003, y)]
+        with a.at(0, y, 0, rx=0 if s > 0 else pi): a.lathe([(at(0) - .003, 0), (lip, 0), (lip, -abs(d - y))], seg, mat=wood, tone=g * .9, smooth=20)
+        if not (open_ and s > 0): boards(a, lip + .003, d + s * .004, 5 if R > .3 else 4, wood, s, g * .9)
+    if open_: a.cyl(R * .79, .02, 0, L * .85, 0, open_, seg=seg)
 def cask(a, L=1.0, R=.36, hoop='iron', wood='oak', seg=14, bung=True):
     """Lying along x, on y = 0."""
-    prof = [(R * (.80 + .20 * math.sin(pi * i / 8)), (i / 8 - .5) * L) for i in range(9)]
-    a.lathe(prof, seg, 0, R, 0, wood, 'x', tone=.9 + a.r.random() * .2)
-    for s in (1, -1): a.lathe([(0, 0), (R * .74, 0)] if s > 0 else [(R * .74, 0), (0, 0)], seg, s * (L / 2 - .035), R, 0, wood, 'x', tone=.72) if False else a.cyl(R * .77, .02, s * (L / 2 - .04), R, 0, wood, axis='x', seg=seg, tone=.75)
-    for t in (.045, .14, .3, .7, .86, .955):
-        r = R * (.80 + .20 * math.sin(pi * t)) + .006; a.cyl(r, .045 if L > .7 else .03, (t - .5) * L, R, 0, hoop, axis='x', seg=seg, caps=False)
+    with a.at(-L / 2, R, 0, rz=-pi / 2): shell_(a, L, R, hoop, wood, seg)
     if bung: a.cyl(.03, .03, 0, 2 * R, 0, 'dark', seg=8)
 def barrel(a, L=.9, R=.32, hoop='iron', wood='oak', seg=14, open_=None):
     """Standing on end; open_ names a material it is filled with."""
-    prof = [(R * (.80 + .20 * math.sin(pi * i / 8)), i / 8 * L) for i in range(9)]
-    a.lathe(prof, seg, mat=wood, tone=.9 + a.r.random() * .2)
-    for t in (.045, .14, .3, .7, .86, .955): a.cyl(R * (.80 + .20 * math.sin(pi * t)) + .006, .04, 0, t * L, 0, hoop, seg=seg, caps=False)
-    if open_: a.torus(R * .8, .016, 0, L, 0, wood, seg, 4); a.lathe([(R * .775, L), (R * .80, L * .84)], seg, mat=wood, tone=.8); a.cyl(R * .77, .02, 0, L * .86, 0, open_, seg=seg)
-    else: a.cyl(R * .77, .02, 0, L - .035, 0, wood, seg=seg, tone=.8)
+    shell_(a, L, R, hoop, wood, seg, open_)
 def tub(a, R=.3, H=.32, fill=None, wood='oak', taper=.86, hoop='iron', seg=14, handles=True):
-    a.lathe([(0, .02), (R * taper, .02), (R * taper, 0), (R, H), (R - .025, H), (R * taper - .02, .05), (0, .05)], seg, mat=wood, smooth=30)
-    for t in (.18, .78): a.cyl(R * (taper + (1 - taper) * t) + .005, .03, 0, H * t, 0, hoop, seg=seg, caps=False)
+    r = lambda t: R * (taper + (1 - taper) * t); staves(a, [(r(0), 0), (r(1), H)], max(11, round(R * 40)), wood)
+    a.lathe([(R - .003, H), (R - .02, H), (r(.1) - .02, .05), (0, .05)], seg, mat=wood, smooth=30, tone=.92)
+    for t in (.18, .78): w = .016 / H; hoop_(a, r(t - w), H * (t - w), r(t + w), H * (t + w), hoop, .005, seg)
     if fill: a.cyl(R * .92, .02, 0, H * .78, 0, fill, seg=seg)
     if handles:
-        for s in (1, -1): a.torus(.05, .01, s * R, H * .82, 0, 'rope', 8, 4, axis='z')
+        for s in (1, -1): a.torus(.05, .01, s * R, H * .82, 0, 'rope', 8, 5, axis='z')
 def bucket(a, R=.15, H=.3, mat='oak', hoop='iron', fill=None, bail=True, lean=.5):
-    a.lathe([(0, .012), (R * .78, .012), (R * .78, 0), (R, H), (R - .016, H), (R * .76, .03), (0, .03)], 12, mat=mat, smooth=30)
+    r = lambda t: R * (.78 + .22 * t)
+    if mat in ('oak', 'pine', 'elm', 'scrub'):
+        staves(a, [(r(0), 0), (r(1), H)], 11, mat); a.lathe([(R - .003, H), (R - .014, H), (R * .76, .03), (0, .03)], 12, mat=mat, smooth=30, tone=.92)
+        for s in (1, -1): a.box(.02, H * .2, .05, s * (R - .008), H * 1.03, 0, mat, c=.005)  # the two long staves that take the bail
+    else: a.lathe([(0, .012), (R * .78, .012), (R * .78, 0), (R, H), (R - .012, H), (R * .76, .03), (0, .03)], 12, mat=mat, smooth=30)
     if hoop:
-        for t in (.2, .8): a.cyl(R * (.78 + .22 * t) + .004, .022, 0, H * t, 0, hoop, seg=12, caps=False)
+        for t in (.2, .8): w = .011 / H; hoop_(a, r(t - w), H * (t - w), r(t + w), H * (t + w), hoop, .004, 12)
     if fill: a.cyl(R * .9, .012, 0, H * .75, 0, fill, seg=12)
-    if bail: a.tube([(R * math.cos(t), H - .02 + R * .95 * math.sin(t) * math.cos(lean), R * .95 * math.sin(t) * math.sin(lean)) for t in np.linspace(0, pi, 9)], .008, 'rope', 4)
+    if bail: a.tube([((R + .004) * math.cos(t), H * 1.02 + R * .95 * math.sin(t) * math.cos(lean), R * .95 * math.sin(t) * math.sin(lean)) for t in np.linspace(0, pi, 13)], .008, 'rope', 6)
 def lbucket(a, bail=True): # leather fire bucket
     bucket(a, .13, .29, 'bleather', None, bail=bail); a.torus(.13, .009, 0, .29, 0, 'bleather', 12, 4); a.cyl(.05, .004, .108, .16, 0, 'ochre', axis='x', seg=8)
 
