@@ -133,6 +133,7 @@ export class Stage {
         colors: list.some((i) => i.color) ? list.map((i) => i.color || grey) : null,
         shadow: !tiny && !name.startsWith('lantern') && name !== 'carpet' && name !== 'floorcloth',
       });
+      if (name === 'curtains') mesh.userData.noAO = true; // thin cloth close to glass makes the shading crawl
       if (state !== 'all') timed.push([mesh, state]);
       if (small === '1') minor.push(mesh);
       levels[level].add(mesh);

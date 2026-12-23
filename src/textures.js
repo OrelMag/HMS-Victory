@@ -292,13 +292,15 @@ export function ballastTexture() {
 // ---------- Deck planking (tiles every 8 m) ----------
 export function deckTexture() {
   // 8 m square: planks 28 cm wide, payed seams, butts on the beams and plugged fastenings.
-  const S = 2048, U = S / 8, c = canvas(S, S), g = c.getContext('2d');
+  const S = 2048, U = S / 8, c = canvas(S, S), sheet = c.getContext('2d');
   const rand = rng(3), rows = 28, plank = S / rows;
   for (let row = 0; row < rows; row++) {
-    const y = row * plank;
-    let x = -rand() * S * 0.5;
+    // Each strake is laid from end to end on its own strip, then set down shifted and wrapped round,
+    // so that no seam shows where the texture repeats.
+    const strip = canvas(S, Math.ceil(plank)), g = strip.getContext('2d'), y = 0, shift = Math.floor(rand() * S);
+    let x = 0;
     while (x < S) {
-      const len = U * (5 + rand() * 3), v = rand();
+      const len = x ? S - x : U * (3 + rand() * 2), v = rand();
       g.fillStyle = `rgb(${(160 + v * 32) | 0},${(138 + v * 27) | 0},${(100 + v * 22) | 0})`;
       g.fillRect(x, y, len, plank);
       for (let k = 0; k < 26; k++) { g.fillStyle = `rgba(${rand() < 0.3 ? '225,200,160' : '80,52,26'},${rand() * 0.09})`; g.fillRect(x + rand() * len * 0.4, y + rand() * plank, len * (0.3 + rand() * 0.7), 1 + rand() * 1.5); }
@@ -311,8 +313,9 @@ export function deckTexture() {
       g.fillStyle = 'rgba(32,20,9,0.85)'; g.fillRect(x - 1, y, 2.2, plank);
       x += len;
     }
-    g.fillStyle = 'rgba(80,60,35,0.25)'; g.fillRect(0, y - 2.5, S, 6);
-    g.fillStyle = 'rgba(20,15,9,0.92)'; g.fillRect(0, y - 1, S, 2.6);
+    for (const q of [shift, shift - S]) sheet.drawImage(strip, q, row * plank);
+    sheet.fillStyle = 'rgba(80,60,35,0.25)'; sheet.fillRect(0, row * plank - 2.5, S, 6);
+    sheet.fillStyle = 'rgba(20,15,9,0.92)'; sheet.fillRect(0, row * plank - 1, S, 2.6);
   }
   return toTexture(c, { repeat: true, aniso: 16 });
 }
@@ -320,12 +323,29 @@ export function deckTexture() {
 // ---------- Stern face ----------
 // u: 0..1 across (port..starboard), v: height from h0..h1.
 export const STERN_H0 = -2.4, STERN_H1 = 13.6;
-// The same face seen from the cabins: no ship's name, at half the size.
+// The same face seen from the cabins: no ship's name, at half the size, and by day the sky and the
+// sea stand in the panes (userData.day is the light that comes through them).
 export function sternInsideTexture(widthAt) {
-  const full = sternTexture(widthAt, false), c = canvas(1024, 1024);
-  c.getContext('2d').drawImage(full.image, 0, 0, 1024, 1024);
-  full.dispose(); full.userData.glow.dispose();
-  return toTexture(c);
+  const full = sternTexture(widthAt, false), glow = full.userData.glow, N = 1024;
+  const c = canvas(N, N), g = c.getContext('2d');
+  g.drawImage(full.image, 0, 0, N, N);
+  // The outside keeps a mask of its panes, for the lamplight; the view is painted through it.
+  const d = canvas(N, N), v = d.getContext('2d'), s0 = sheer(-28.5), y = (h) => (STERN_H1 - h) / (STERN_H1 - STERN_H0) * N, rand = rng(31);
+  for (const [n, a, b] of [['middle', 0.45, 1.75], ['upper', 0.45, 1.75], ['qd', 0.4, 1.6]]) {
+    const top = y(DECK[n] + s0 + b), foot = y(DECK[n] + s0 + a), line = top + (foot - top) * 0.62, q = v.createLinearGradient(0, top, 0, foot);
+    q.addColorStop(0, '#a9c6dc'); q.addColorStop(0.58, '#e2e8e6'); q.addColorStop(0.62, '#7f9aa4'); q.addColorStop(1, '#3f6170');
+    v.fillStyle = q; v.fillRect(0, top, N, foot - top);
+    for (let i = 0; i < 260; i++) { v.fillStyle = `rgba(225,238,240,${rand() * 0.3})`; v.fillRect(rand() * N, line + rand() * (foot - line), 3 + rand() * 12, 1); } // glitter
+    for (let i = 0; i < 70; i++) { v.fillStyle = `rgba(255,255,255,${rand() * 0.16})`; v.fillRect(rand() * N, top + rand() * (line - top), 4 + rand() * 26, 1 + rand() * 4); } // cloud, and waves in old glass
+  }
+  const m = canvas(N, N), mg = m.getContext('2d', { willReadFrequently: true });
+  mg.imageSmoothingEnabled = false; mg.drawImage(glow.image, 0, 0, N, N);
+  const mask = mg.getImageData(0, 0, N, N), light = v.getImageData(0, 0, N, N);
+  for (let i = 0; i < mask.data.length; i += 4) { if (mask.data[i] < 128) light.data[i] = light.data[i + 1] = light.data[i + 2] = 0; light.data[i + 3] = 255; }
+  v.putImageData(light, 0, 0);
+  full.dispose(); glow.dispose();
+  const t = toTexture(c); t.userData.day = toTexture(d);
+  return t;
 }
 export function sternTexture(widthAt, named = true) {
   const W = 2048, H = 2048, c = canvas(W, H), g = c.getContext('2d');

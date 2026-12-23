@@ -139,12 +139,13 @@ export class LanternLights {
     this.timer = 0;
   }
 
-  update(dt, focus, night, maxY = Infinity) {
+  // below: 0..1, how far the eye is shut in between decks, where lanterns are needed at noon too.
+  update(dt, focus, night, maxY = Infinity, below = 0) {
     this.timer -= dt;
     if (this.timer <= 0) {
       this.timer = 0.3;
       // Only lanterns on the decks still shown (the cut follows the sheer).
-      const cands = this.lanterns.filter((l) => l.p.y < maxY + sheer(l.p.x) + 0.3)
+      const cands = this.lanterns.filter((l) => l.p.y < maxY + sheer(l.p.x) + 0.3 && (below < 0.5 || Math.abs(l.p.y - focus.y) < 1.5))
         .map((l) => ({ l, d: l.p.distanceToSquared(focus) }))
         .sort((a, b) => a.d - b.d);
       this.lights.forEach((light, i) => {
@@ -153,7 +154,7 @@ export class LanternLights {
         light.userData.on = !!c;
       });
     }
-    const k = 16 * night;
+    const k = Math.max(16 * night, 5 * below);
     for (const l of this.lights) l.intensity = l.userData.on ? k : 0;
   }
 }

@@ -41,6 +41,12 @@ def halfBreadth(x, h):
     a, b = xStern(h), xBow(h)
     if x < a or x > b: return 0.0
     return bSec(h) * wShape((x - a) / (b - a), h)
+def side_x(z, y):
+    """Where the bow is z wide on each side at height y."""
+    lo, hi = 24, xBow(y)
+    for _ in range(40): m = (lo + hi) / 2; lo, hi = (m, hi) if halfBreadth(m, y) > z else (lo, m)
+    return lo
+HAWSE_Y = deckY('lower', 27.5) + .95 + .05
 def texU(x): return (x - C['TEX_X0']) / (C['TEX_X1'] - C['TEX_X0'])
 def texV(x, h): return (h - sheer(x) - C['TEX_H0']) / (C['TEX_H1'] - C['TEX_H0'])
 def portList():
