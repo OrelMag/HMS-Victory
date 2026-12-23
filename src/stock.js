@@ -203,7 +203,7 @@ export function stock(S) {
   S.put('slop_shelves', 'orlop', -21.9, -4.3, 0, { nudge: 0.9, s: 0.8 }); S.put('purser_desk', 'orlop', -21.0, -2.2, PI, { nudge: 0.5 }); man('m_purser', 'orlop', -21.0, -3.2, -H, 'day', { nudge: 0.5 }); S.put('candle_box', 'orlop', -22.9, -2.3); S.put('scales', 'orlop', -22.9, -3.8, H, { nudge: 0.6 }); S.put('chest', 'orlop', -18.9, -2.2, 0, { nudge: 0.8 });
   S.put('marine_shelves', 'orlop', -19.3, -5.7, 0, { nudge: 0.8 }); S.put('chest_green', 'orlop', -19.6, -2.2, 0, { nudge: 0.6 }); S.put('musket_rack', 'orlop', -19.8, -3.8, H, { nudge: 0.6 });
   S.put('store_shelves', 'orlop', -23.85, -2.2, -H, { nudge: 0.5, s: 0.75 }); S.put('cheeses', 'orlop', -21.55, 2.0); S.put('crate_bottles', 'orlop', -21.55, 2.8, H);
-  S.hang('cot', 'orlop', -19.5, 4.6, H, { minor: false }); S.put('medicine_chest', 'orlop', -20.8, 5.7, -H, { nudge: 0.8 }); S.put('table_small', 'orlop', -19.4, 2.3, 0, { nudge: 0.5 }); S.put('stool', 'orlop', -19.4, 2.9); S.put('bookcase', 'orlop', -20.7, 2.4, H, { nudge: 0.5, s: 0.95 });
+  S.hang('cot', 'orlop', -19.5, 4.6, H, { minor: false }); S.put('medicine_chest', 'orlop', -20.35, 4.76, PI, { nudge: 0.05, s: 0.8 }); S.put('table_small', 'orlop', -19.4, 2.3, 0, { nudge: 0.5 }); S.put('stool', 'orlop', -19.4, 2.9); S.put('bookcase', 'orlop', -20.7, 2.4, H, { nudge: 0.5, s: 0.95 });
   S.put('cartridge_rack', 'orlop', -22.4, -1.1, 0, { nudge: 0.3, s: 0.8 }); for (const z of [-0.6, -0.1]) S.put('powder', 'orlop', -21.6, z, 0, { nudge: 0.3 });
   // Amidships: cables, casks, spare gear, inboard of the carpenter's walk.
   for (const x of [2.7, 11.4]) both((s) => S.put('cable_coil', 'orlop', x, s * 4.4, x * s, { nudge: 0.5 }));

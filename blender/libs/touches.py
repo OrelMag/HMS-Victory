@@ -119,8 +119,8 @@ tub(a, .3, .28, 'water')
 def fish(a, L=.34): a.tube([(-L / 2, 0, 0), (-L * .25, .01, 0), (L * .1, .012, 0), (L * .32, .004, 0), (L * .42, 0, 0)], [.008, .045, .05, .022, .012], 'pewter', 9, res=3, flat=.62); a.extrude([(0, 0), (.08, .06), (.06, 0), (.08, -.06)], .006, L * .42, 0, 0, 'lead', c=.001); a.ball(.007, -L * .36, .012, .026, 'ink', 6, 4)
 [a.use(fish, x, .26 + i * .02, z, ry=r) for i, (x, z, r) in enumerate(((0, .06, .2), (.03, -.08, 2.9), (-.04, 0, 1.2)))]; [a.use(fish, .5, .04, z, ry=r) for z, r in ((.1, .3), (-.06, .1))]; a.box(.14, .02, .2, -.45, .012, .1, 'pine'); [a.torus(.08, .004, -.45, .026 + k * .006, .1, 'rope', 12, 4, s=(.8, 1, 1.2)) for k in range(4)]
 a = A('laundry', **C); tub(a, .33, .32, 'water'); a.blob(.2, .06, .28, .02, 'linen', (1, .4, .9), .35, 3); a.use(basket, .68, 0, .1, R=.26, H=.22); a.blob(.23, .68, .24, .1, 'shirt', (1, .4, 1), .4, 3); a.blob(.13, .74, .33, .04, 'bluec', (1, .4, 1), .4, 3); a.box(.12, .05, .07, -.42, .025, .2, 'tallow', c=.015)
-a = A('signal_open', **D)  # flags shaken out and being folded, the code book beside them
-with a.at(0, .02, -.35, rx=-pi / 2): flag(a, 1.1, .75, ('ochre', 'blue', 'ochre'), .02)
+a = A('signal_open', **D)  # flags (7 and 9, as in src/textures.js) shaken out and being folded, the code book beside them
+with a.at(0, .02, -.35, rx=-pi / 2): flag(a, 1.1, .75, ('blue', 'linen', 'blue'), .02)
 with a.at(.5, .035, -.1, rx=-pi / 2, rz=.5): flag(a, .8, .6, ('ochre', 'blue'), .025)
 a.use(book, -.72, 0, .1, ry=.3, open_=True, mat='lead'); [a.use(blanket, -.65 + i * .01, i * .06, -.35, w=.32, d=.24, h=.05, mat=m) for i, m in enumerate(('blue', 'linen', 'red'))]
 a = A('spare_oars', **D); [a.rod((-1.9 + .1 * i, .035 + .06 * (i // 3), (i % 3 - 1) * .1), (1.5 + .1 * i, .035 + .06 * (i // 3), (i % 3 - 1) * .1), .026, mat='pine', seg=8) for i in range(5)]; [a.box(.75, .02, .13, 1.75 + .1 * i, .035 + .06 * (i // 3), (i % 3 - 1) * .11, 'pine', c=.006) for i in range(5)]; [a.torus(.17, .012, x, .07, 0, 'rope', 12, 5, axis='x', s=(1, .5, 1)) for x in (-1, .8)]

@@ -1,46 +1,56 @@
-// Waving flags: ensign, Nelson's vice-admiral's flag, commissioning pennant, union jack.
+// Flags of bunting: the white ensign, Nelson's flag as Vice-Admiral of the White at the fore, the unions and the jack, the signals, and the
+// colours of the other ships. (No commissioning pendant: an admiral's flag takes its place.)
+// Sizes after W. G. Perrin, British Flags (1922): a flag was reckoned in breadths of about 10 inches, with half a yard of fly to each.
 import * as THREE from 'three';
 import { flagTexture } from './textures.js';
 
-const shared = { uTime: { value: 0 }, uWind: { value: 1 } };
+export const BREADTH = 0.254;
+const byBreadths = (n) => [n * 0.4572, n * BREADTH]; // fly, hoist (m)
+// Perrin gives 26 breadths for a first rate about 1700, up to 34 in 1742, then a gradual reduction (22 at the most today): 24 is judged, as is the
+// admiral's flag. The union is the one Spartiate flew at Trafalgar, 91 1/3 by 138 1/2 inches; the jack is taken to be the same.
+export const SIZES = { ensign: byBreadths(24), admiral: byBreadths(10), union: [3.52, 2.32] };
+
+const NU = 24, NV = 8;
+const now = { t: 0, wind: 1 };
+let made = 0;
+const a = new THREE.Vector3(), b = new THREE.Vector3();
 
 export class Flag {
-  constructor(kind, w, h, parent, taper = 0, map = flagTexture(kind)) {
-    const geo = new THREE.PlaneGeometry(w, h, 24, 6);
-    geo.translate(w / 2, -h / 2, 0);
-    const mat = new THREE.MeshStandardMaterial({ map, side: THREE.DoubleSide, roughness: 0.85 });
-    mat.onBeforeCompile = (sh) => {
-      sh.uniforms.uTime = shared.uTime;
-      sh.uniforms.uWind = shared.uWind;
-      sh.uniforms.uW = { value: w };
-      sh.uniforms.uTaper = { value: taper };
-      sh.vertexShader = sh.vertexShader
-        .replace('#include <common>', '#include <common>\nuniform float uTime, uWind, uW, uTaper;')
-        .replace('#include <begin_vertex>', `vec3 transformed = position;
-float f = position.x / uW;
-transformed.y = (transformed.y + ${(h / 2).toFixed(3)}) * (1.0 - uTaper * f) - ${(h / 2).toFixed(3)};
-float droop = (1.0 - uWind) * 0.75;
-float wv = sin(position.x * 0.9 - uTime * (3.0 + 4.0 * uWind) + position.y * 0.4) * f * (0.18 + 0.35 * uWind) * uW * 0.12;
-transformed.z += wv;
-transformed.x *= mix(1.0, 0.55, droop);
-transformed.y -= f * droop * uW * 0.6;
-transformed.x -= abs(wv) * 0.25;`);
-    };
-    this.mesh = new THREE.Mesh(geo, mat);
-    this.mesh.castShadow = true;
+  constructor(kind, [w, h], parent, map = flagTexture(kind, w, h)) {
+    this.w = w; this.h = h; this.phase = made++ * 1.7;
+    const g = this.geo = new THREE.PlaneGeometry(w, h, NU, NV);
+    this.mesh = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map, side: THREE.DoubleSide, roughness: 0.9 }));
+    this.mesh.name = `flag_${kind}`;
+    this.mesh.castShadow = this.mesh.receiveShadow = true;
     this.mesh.frustumCulled = false;
-    this.mesh.userData.noAO = true;
-    parent.add(this.mesh);
+    parent?.add(this.mesh);
   }
 
-  // Place the hoist at p (in parent space) and stream it toward direction dir.
-  place(p, dir) {
-    this.mesh.position.copy(p);
-    this.mesh.rotation.set(0, Math.atan2(-dir.z, dir.x), 0);
+  // Fly it from the halyard that runs along the points `line`, its head at the first, streaming toward dir (level). The cloth keeps its length:
+  // each bit of the fly heads a little to one side or the other as the waves run out along it, and the less wind, the lower it hangs.
+  place(line, dir) {
+    const P = this.geo.attributes.position, { t, wind } = now, ds = this.w / NU, sag = 0.05 + 0.75 * (1 - wind) ** 1.3, level = ds * Math.cos(sag), drop = ds * Math.sin(sag);
+    const L = Math.hypot(dir.x, dir.z) || 1, dx = dir.x / L, dz = dir.z / L, swing = 0.3 + 0.35 * wind, rate = 2 + 4 * wind;
+    for (let j = 0, k = 0; j <= NV; j++) {
+      const p = along(line, this.h * j / NV);
+      for (let i = 0; i <= NU; i++, k++) {
+        P.setXYZ(k, p.x, p.y, p.z);
+        const f = (i + 0.5) / NU, q = swing * Math.min(1, f * 3) * (Math.sin(f * 8.2 - t * rate + j * 0.09 + this.phase) + 0.3 * Math.sin(f * 15 - t * rate * 1.7 - j * 0.16)), c = Math.cos(q) * level, s = Math.sin(q) * level;
+        p.x += c * dx - s * dz; p.z += c * dz + s * dx; p.y -= drop;
+      }
+    }
+    P.needsUpdate = true;
+    this.geo.computeVertexNormals();
   }
 
-  static update(t, wind) {
-    shared.uTime.value = t;
-    shared.uWind.value = wind;
+  static update(t, wind) { now.t = t; now.wind = wind; }
+}
+
+// The point this far along a line of points (and on beyond its end).
+function along(line, d) {
+  for (let i = 1; ; i++) {
+    a.copy(line[i - 1]); b.copy(line[i]).sub(a); const L = b.length();
+    if (d <= L || i === line.length - 1) return new THREE.Vector3().copy(a).addScaledVector(b, d / L);
+    d -= L;
   }
 }
