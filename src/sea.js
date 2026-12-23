@@ -1,5 +1,6 @@
 // Ocean: Gerstner waves on a radially dense grid, with matching CPU sampling for ship motion.
 import * as THREE from 'three';
+import { reveal, roomEye, REVEAL_GLSL } from './reveal.js';
 import { waterNormalTexture } from './textures.js';
 import { halfBreadth } from './config.js';
 
@@ -34,8 +35,10 @@ const HB_N = 64, HB_X0 = -30, HB_X1 = 30, HB_Y = [-1.2, 0, 1.2];
 const hbTable = HB_Y.map((y) => Array.from({ length: HB_N }, (_, i) => halfBreadth(HB_X0 + (i / (HB_N - 1)) * (HB_X1 - HB_X0), y)));
 export const HULL_MASK_GLSL = `
 uniform mat4 uShipInv; uniform float uHB0[${HB_N}], uHB1[${HB_N}], uHB2[${HB_N}];
+${REVEAL_GLSL}
 bool insideHull(vec3 world) {
   vec3 lp = (uShipInv * vec4(world, 1.0)).xyz;
+  if (roomCut(lp, 0.0) == 1) return true; // water before a room opened below the waterline
   float fx = (lp.x - (${HB_X0.toFixed(1)})) / ${(HB_X1 - HB_X0).toFixed(1)} * ${(HB_N - 1).toFixed(1)};
   if (fx <= 0.0 || fx >= ${(HB_N - 1).toFixed(1)}) return false;
   int i = int(floor(fx)); float f = fract(fx);
@@ -46,7 +49,7 @@ bool insideHull(vec3 world) {
 }`;
 export function hullMaskUniforms() {
   return {
-    uShipInv: { value: new THREE.Matrix4() },
+    uShipInv: { value: new THREE.Matrix4() }, ...reveal, uRoomEye: roomEye,
     uHB0: { value: hbTable[0] }, uHB1: { value: hbTable[1] }, uHB2: { value: hbTable[2] },
   };
 }

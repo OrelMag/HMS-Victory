@@ -3,6 +3,9 @@
 import * as THREE from 'three';
 import { Sailor } from './sailor.js';
 import { Tasks } from './tasks.js';
+import { boxFor, boxForRoom } from './reveal.js';
+import { ROOMS } from './roomData.js';
+import { POOP_FWD } from './config.js';
 
 const CUT_FOR = { hold: 'hold', orlop: 'orlop', lower: 'lower', middle: 'middle', upper: 'upper', qd: 'quarterdeck', poop: 'poop' };
 const ELEV = THREE.MathUtils.degToRad(40);
@@ -30,6 +33,7 @@ export class IsoMode {
     this.focus = new THREE.Vector3();
     this.keys = new Set();
     this.active = false;
+    this.whole = true; // open only the room he is in; false peels the decks above him away
     this.level = null;
     this.ray = new THREE.Raycaster();
 
@@ -135,7 +139,7 @@ export class IsoMode {
     this.active = true;
     this.label();
     document.body.classList.add('sailor-mode');
-    this.saved = { level: this.cut.level, cutZ: this.cut.cutZ };
+    this.saved = { level: this.cut.level, cutZ: this.cut.cutZ, box: this.cut.box };
     this.cut.setCut(0);
     this.sailor.setActive(true, this.ship);
     this.level = null;
@@ -151,11 +155,36 @@ export class IsoMode {
     this.sailor.setActive(false, this.ship);
     this.cut.setCutPlane(this.saved?.cutZ ?? 1e5, 1); // as the slider left it, not as the hold needed it
     this.cut.setLevel(this.saved?.level ?? 'all');
-    this.rooms.setLevel(this.saved?.level ?? 'all');
+    this.rooms.setLevel(this.saved?.box?.level ? CUT_FOR[this.saved.box.level] : this.saved?.level ?? 'all');
+    this.rooms.setHere(null);
+    this.cut.openBox(this.saved?.box ?? null);
+    this.ship.stock.setWhole(this.saved?.box?.level ?? null);
     this.ui?.setLevel(this.saved?.level ?? 'all');
   }
 
+  setWhole(on) { this.whole = on; this.level = null; }
+
+  // Put him in a room asked for by name.
+  goTo(r) {
+    const s = this.sailor;
+    this.tasks.leave();
+    Object.assign(s, { level: r.deck, x: (r.x0 + r.x1) / 2, z: (r.z0 + r.z1) / 2, climb: null, target: null, lastPortal: null });
+    if (!s.map.free(s.level, s.x, s.z)) s.respawn();
+  }
+
+  // The room he is in, or the stretch of open deck about him.
+  opening() {
+    const s = this.sailor, down = this.ship.isCleared && s.level !== 'orlop' && s.level !== 'hold';
+    const r = down ? null : ROOMS.find((q) => q.walls && q.deck === s.level && s.x > q.x0 && s.x < q.x1 && s.z > q.z0 && s.z < q.z1);
+    this.rooms.setHere(r?.name ?? null);
+    if (r) return boxForRoom(r);
+    const box = boxFor(s.level, s.x - 6, s.x + 6, -9, 9);
+    if (s.level === 'poop' || (s.level === 'qd' && s.x > POOP_FWD)) box.lit = 0; // in the open air only the rig is in the way
+    return box;
+  }
+
   look(dt) {
+    this.cut.openBox(null);
     if (this.level !== 'own') {
       this.level = 'own';
       if (this.cut.cutZ < 50) this.cut.setCutPlane(1e5, 1);
@@ -210,13 +239,18 @@ export class IsoMode {
     const lvl = CUT_FOR[this.sailor.level];
     if (lvl !== this.level) {
       this.level = lvl;
-      this.cut.setLevel(lvl);
+      this.cut.setLevel(this.whole ? 'all' : lvl);
+      this.ship.stock.setWhole(this.whole ? this.sailor.level : null);
+      if (!this.whole) { this.cut.openBox(null); this.rooms.setHere(null); }
       this.rooms.setLevel(lvl);
       this.ui?.setLevel(lvl);
     }
 
     // Below the waterline the ship's side stays up; cut away the side nearest the camera instead.
-    if (this.sailor.level === 'hold' || this.sailor.level === 'orlop') {
+    if (this.whole) {
+      if (this.cut.cutZ < 50) this.cut.setCutPlane(1e5, 1);
+      this.cut.openBox(this.opening());
+    } else if (this.sailor.level === 'hold' || this.sailor.level === 'orlop') {
       const side = Math.sin(this.theta) >= 0 ? 1 : -1;
       this.cut.setCutPlane(side * this.sailor.z + 2.4, side);
     } else if (this.cut.cutZ < 50) this.cut.setCutPlane(1e5, 1);

@@ -46,6 +46,7 @@ export class Rooms {
   }
 
   setLevel(level) { this.level = level; this.refresh(); }
+  setHere(name) { for (const l of this.labels) l.element.classList.toggle('far', !!name && l.userData.room.name !== name); }
   setCleared(cleared) { for (const m of this.clearable) m.visible = !cleared; } // each deck's own group is hidden by the cutaway
   setEnabled(on) { this.enabled = on; this.refresh(); }
 

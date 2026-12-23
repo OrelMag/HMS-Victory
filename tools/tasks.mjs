@@ -100,7 +100,7 @@ const parts = {
     const p = await open('sl=qd&sx=-6&sz=-2.2&pose=trafalgar');
     if (phone) await p.tap('#eyes'); else await p.keyboard.press('KeyV');
     await p.waitForTimeout(600);
-    const st = () => p.evaluate(() => { const { iso, cut } = window.__victory, s = iso.sailor, d = s.figure.parent.worldToLocal(iso.camera.position.clone()); return { eyes: iso.eyes, level: cut.level, near: Math.hypot(d.x - s.x, d.z - s.z), h: iso.gaze.h, x: s.x, z: s.z, lens: iso.lensNow, shown: s.figure.visible }; });
+    const st = () => p.evaluate(() => { const { iso, cut } = window.__victory, s = iso.sailor, d = s.figure.parent.worldToLocal(iso.camera.position.clone()); return { eyes: iso.eyes, level: cut.box?.level ?? cut.level, near: Math.hypot(d.x - s.x, d.z - s.z), h: iso.gaze.h, x: s.x, z: s.z, lens: iso.lensNow, shown: s.figure.visible }; });
     const a = await st();
     check(a.eyes && a.level === 'all' && a.near < 0.05 && !a.shown, 'through his eyes, the ship whole');
     await shot(p, 'eyes_deck');
@@ -118,7 +118,7 @@ const parts = {
     await shot(p, 'eyes_below');
     if (phone) await p.tap('#eyes'); else await p.keyboard.press('KeyV');
     await p.waitForTimeout(500);
-    const z = await st(); check(!z.eyes && z.level === 'lower' && z.shown, 'from above again, the decks peeled');
+    const z = await st(); check(!z.eyes && z.level === 'lower' && z.shown, 'from above again, his deck opened');
     if (phone) await p.tap('#eyes'); else await p.keyboard.press('KeyV');
     await p.evaluate(() => window.__victory.setMode('free')); await p.waitForTimeout(300);
     check(await p.evaluate(() => !document.body.classList.contains('own-eyes') && window.__victory.cut.level === 'all'), 'free camera restored');

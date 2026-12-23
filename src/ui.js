@@ -19,7 +19,7 @@ export function windName(dir, str, anchored = false) {
 }
 
 export class UI {
-  constructor({ onBattle, onWeather, onSound, onTour, onPose, onView, onFire, onWind, wind, poses, views, levels, onLevel, onCut, onXray, onLabels, onMode, onTime, onQuality, touch }) {
+  constructor({ onBattle, onWeather, onSound, onTour, onPose, onView, onFire, onWind, wind, poses, views, levels, onLevel, onCut, rooms, onRoom, onWhole, onXray, onLabels, onMode, onTime, onQuality, touch }) {
     const el = document.getElementById('ui');
     el.innerHTML = `
       <h1>HMS Victory <span>1805</span><button id="collapse" title="Hide or show the controls">&#9776;</button></h1>
@@ -41,6 +41,9 @@ export class UI {
       <div class="group"><div class="label">Weather</div><div class="row" id="weathers"></div></div>
       <div class="group"><div class="label">Time</div><div class="row" id="times"></div></div>
       <div class="group"><div class="label">Sound</div><div class="row"><button id="sound" aria-pressed="false">Off</button></div></div>
+      <div class="group"><div class="label">Open one room</div>
+        <select id="room"><option value="">None: ship closed</option></select>
+        <label class="check"><input id="whole" type="checkbox" checked> Keep the ship whole round the sailor</label></div>
       <div class="group"><div class="label">Inside: show decks down to</div><div class="row" id="levels"></div>
         <div class="slider"><span>Cut open</span><input id="cut" type="range" min="0" max="100" step="1" value="0"></div>
         <label class="check"><input id="xray" type="checkbox"> X-ray hull</label>
@@ -122,6 +125,16 @@ export class UI {
       this.levelButtons[l] = b;
     }
     this.setLevel('all');
+    const pick = el.querySelector('#room');
+    for (const [deck, names] of rooms) {
+      const g = document.createElement('optgroup');
+      g.label = deck;
+      for (const n of names) g.appendChild(new Option(n, n));
+      pick.appendChild(g);
+    }
+    pick.onchange = () => { pick.blur(); onRoom(pick.value); };
+    this.setRoom = (name) => { pick.value = name || ''; };
+    el.querySelector('#whole').onchange = (e) => { e.target.blur(); onWhole(e.target.checked); };
     el.querySelector('#cut').oninput = (e) => onCut(+e.target.value / 100);
     el.querySelector('#xray').onchange = (e) => onXray(e.target.checked);
     el.querySelector('#labels').onchange = (e) => onLabels(e.target.checked);
