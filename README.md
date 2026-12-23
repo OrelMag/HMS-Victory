@@ -80,6 +80,10 @@ He can lend a hand too: **F** (or tap the prompt) when he stands by
 
 **V** looks through his own eyes, on any deck: drag to look, and on the open decks scroll or pinch for the spyglass.
 
+He goes up and down facing the ladder, a foot on every tread and his hands on the man-ropes. Each ladderway has two lanes: one lies
+open for the ladder coming up, the other has a grating on which the next ladder stands (`flights()` in `src/climb.js` lists every
+ladder with its footholds).
+
 ### Guided tour
 **Take the tour** visits thirteen places in about four minutes: round the outside, down through the decks to
 the hold, then into action, ending at sunset. It goes on by itself; Back, Pause, Next and End (or the arrow keys,
@@ -186,7 +190,7 @@ Open `index.html` in a browser (the built bundle is in `dist/`). To rebuild afte
 Tools (need Microsoft Edge, or set `SHOT_CHANNEL=chrome`):
 - `node tools/shot.mjs <name> "<query>"`: screenshot to `screenshots/tmp/`, e.g.
   `node tools/shot.mjs bow "view=bow&pose=action&wind=90&windStr=0.8"`
-- `node tools/walk.mjs`: walks the sailor up and down ladders, through doorways and into guns,
+- `node tools/walk.mjs`: walks the sailor up and down every ladder (feet on the treads, body through the opening), through doorways and into guns,
   and flood-fills every deck to check each room can be reached on foot (by day, by night, at sea and cleared).
   A room fails if less than half a square metre, or a quarter of its floor, is in reach.
 - `node tools/sailing.mjs`: checks speed, bracing, heel and sail carried for every wind (`--table` prints them).

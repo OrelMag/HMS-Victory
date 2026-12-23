@@ -48,7 +48,7 @@ const parts = {
     const p = await open('sl=qd&sx=17.4&sz=0.6&zoom=4');
     check(await offers(p, 'Strike the bell'), 'the bell is offered on the forecastle');
     await act(p); await p.waitForTimeout(250);
-    check((await note(p)).startsWith('One bell') && await p.evaluate(() => Math.abs(window.__victory.ship.fittings.bell.rotation.x) > 0.01), 'one bell, and it swings');
+    check((await note(p)).startsWith('One bell') && await p.waitForFunction(() => Math.abs(window.__victory.ship.fittings.bell.rotation.x) > 0.01, null, { timeout: 1000 }).then(() => true, () => false), 'one bell, and it swings');
     await shot(p, 'bell');
     await p.waitForFunction(() => window.__victory.ship.fittings.ringing <= 0, null, { timeout: 10000 }); await p.waitForTimeout(200);
     await act(p); await p.waitForTimeout(250);

@@ -73,29 +73,61 @@ def framing(lo, y_of, hs, spans, name):
         for s in (1, -1): a.loft([[(x, deckY(name, x) + yy, s * (inner(x, deckY(name, x) + .2) - dz)) for dz, yy in ((-.08, -.02), (.2, -.02), (.2, .07), (.09, .2), (-.08, .2))] for x in X], 'oak' if name not in ('qd',) else 'ochre', caps=True, smooth=30)
 framing(0, 0, holes('orlop'), [(-26.2, 26.8)], 'orlop'); framing(0, 0, HATCHES, [(-26.5, 27.3)], 'lower'); framing(0, 0, HATCHES, [(-26.8, 27.4)], 'middle'); framing(0, 0, HATCHES, [(-27, 27.4)], 'upper'); framing(0, 0, [C['SKYLIGHT']], [(-27.5, 27.6)], 'qd'); framing(0, 0, [], [(-28.2, POOP_FWD)], 'poop')
 # --- ladders
-def ladder(a, p0, p1, w=.8, rope=True):
-    """Stepped ladder from foot p0 to head p1: strings, treads let in, brass nosings, man-ropes."""
-    p0, p1 = V(*p0), V(*p1); d = p1 - p0; h = V(d.x, 0, d.z).normalized(); sd = V(-h.z, 0, h.x)
-    for s in (1, -1): a.beam(p0 + sd * s * w / 2 - V(0, .03, 0), p1 + sd * s * w / 2 + V(0, .06, 0), .05, .24, 'oak', c=.01)
-    n = max(3, round(d.y / .235))
-    for k in range(1, n): c = p0 + d * (k / n); m = Matrix((h, V(0, 1, 0), h.cross(V(0, 1, 0)))).transposed().to_4x4(); m.translation = c; a.part  # tread
+LD = C['LADDER']
+def ladder(a, p0, p1, w=LD['width']):
+    """A ship's ladder from foot p0 to head p1: strings with the treads tenoned and wedged through them, tie
+    rods, treads hollowed where feet have gone for forty years, and man-ropes on iron stanchions."""
+    p0, p1 = V(*p0), V(*p1); d = p1 - p0; h = V(d.x, 0, d.z).normalized(); sd = V(-h.z, 0, h.x); up = V(0, 1, 0); n = max(3, round(d.y / LD['rise'])); out = w / 2 + .0275
+    F = lambda c: (lambda m: (setattr(m, 'translation', c), m)[1])(Matrix((h, up, h.cross(up))).transposed().to_4x4())
+    for s in (1, -1):
+        o = sd * s * w / 2; a.beam(p0 + o - V(0, .03, 0), p1 + o + d.normalized() * .06, .055, .25, 'oak', c=.013)
+        a.beam(p0.lerp(p1, .82) + sd * s * (out + .003), p1 + sd * s * (out + .003), .008, .06, 'iron', c=.002); [a.cyl(.011, .012, *(p0.lerp(p1, t) + sd * s * (out + .008)), 'iron', axis='x' if abs(sd.x) > .5 else 'z', seg=8) for t in (.85, .91, .97)]
+        with a.mat(F(p0 + o + h * .0)): a.box(.34, .06, .1, 0, .02, 0, 'dark', c=.012)  # the chock it stands in
+    worn = lambda s: .0045 * sum(math.exp(-((s - q) / .11) ** 2) for q in (-.1, .1)) + .002 * (1 - (2 * s / w) ** 2)
     for k in range(1, n):
-        c = p0 + d * (k / n); m = Matrix((h, V(0, 1, 0), h.cross(V(0, 1, 0)))).transposed().to_4x4(); m.translation = c
-        with a.mat(m): a.box(.23, .035, w - .03, 0, 0, 0, 'scrub', c=.006); a.box(.012, .012, w - .06, -.112, .016, 0, 'brass', c=0)
-    if rope:
-        for s in (1, -1): q = sd * s * (w / 2 + .03); a.tube([p1 + q + V(0, .82, 0), p0.lerp(p1, .5) + q + V(0, .62, 0), p0 + q + V(0, .75, 0) - h * .1], .018, 'rope', 5, res=4); a.rod(p0 + q - h * .1, p0 + q + V(0, .8, 0) - h * .1, .018, mat='brass', seg=6); a.rod(p1 + q, p1 + q + V(0, .86, 0), .018, mat='brass', seg=6)
-stk = ['orlop', 'lower', 'middle', 'upper']
+        c = p0 + d * (k / n); L = w / 2 - .02; q = a.r.random() * .4 + .8; rings = []
+        P = lambda u, v, s: c + h * u + up * v + sd * s
+        for s in np.linspace(-L, L, 13):
+            e = worn(s) * q; rings.append([P(-.115, -.0225, s), P(.115, -.0225, s), P(.115, .0225, s), P(.03, .0225 - e * .35, s), (P(-.05, .0225 - e, s)), P(-.1, .0225 - e * 1.1, s), P(-.115, .012 - e, s)])
+        a.loft(rings, 'scrub', smooth=30, colf=lambda v, c=c: (lambda t: (t, t, t * .98))(.86 + 22 * worn((v - c).dot(sd)) * (1 if (v - c).y > 0 else 0)))
+        a.loft([[P(-.121, -.012, s), P(-.112, -.012, s), P(-.112, .013 - worn(s) * q, s), P(-.121, .009 - worn(s) * q, s)] for s in np.linspace(-L + .012, L - .012, 13)], 'brass', smooth=30)
+        for s in (1, -1):
+            for u in (-.055, .055):
+                with a.mat(F(c + sd * s * out + h * u)): a.box(.05, .032, .01, 0, 0, 0, 'elm', c=.002); a.box(.007, .03, .012, 0, 0, 0, 'dark', c=0)
+    for k in {1, n // 2, n - 1}:
+        c = p0 + d * (k / n) - V(0, .036, 0); a.rod(c - sd * (out + .012), c + sd * (out + .012), .009, mat='iron', seg=8)
+        for s in (1, -1):
+            with a.mat(F(c + sd * s * (out + .008))): a.box(.034, .034, .014, 0, 0, 0, 'iron', c=.003)
+    R = lambda t: p0.lerp(p1, t) + V(0, LD['rope'] - LD['sag'] * 4 * t * (1 - t), 0)
+    for s in (1, -1):
+        q = sd * s * (w / 2 + .045); ends = (p0 + q - h * .02, p1 + q)
+        for e in ends: a.rod(e, e + V(0, LD['rope'] - .03, 0), .013, mat='iron', seg=8); a.torus(.022, .008, *(e + V(0, LD['rope'], 0)), 'iron', 12, 6, axis='x' if abs(h.x) > .5 else 'z'); a.ball(.02, *(e + V(0, LD['rope'] + .045, 0)), 'brass', 10, 7); a.cyl(.024, .012, *(e + V(0, .13, 0)), 'iron', seg=10)
+        pts = [ends[0] + V(0, LD['rope'], 0)] + [R(t) + q for t in (.2, .4, .6, .8)] + [ends[1] + V(0, LD['rope'], 0)]; a.tube(pts, .0165, 'rope', 8, res=4)
+        for e, o in ((pts[0], pts[0] - pts[1]), (pts[-1], pts[-1] - pts[-2])): o.normalize(); a.ball(.033, *(e + o * .045), 'rope', 10, 8); a.tube([e + o * .06, e + o * .085 - V(0, .05, 0), e + o * .085 - V(0, .15, 0)], [.014, .016, .02], 'rope', 7, res=3)
+        for t in (.33, .67): c = R(t) + q; g = (R(t + .02) - R(t - .02)).normalized(); a.tube([c - g * .03, c, c + g * .03], [.02, .029, .02], 'tar', 9, res=3)  # turk's heads, for a grip
+stk = ['orlop', 'lower', 'middle', 'upper']; COAM = LD['coaming']
+def lanes(a, k):
+    """Gratings over those lanes of deck k's ladderways that no ladder comes up."""
+    for h in holes(stk[k]):
+        if not h.get('ladder'): continue
+        y = deckY(stk[k], h['x']) + COAM; w, dd = h['w'], h['d']; a.box(.12, .3, dd, h['x'], y - .15, 0, 'dark', c=.012)
+        for s in (1, -1):
+            if k and s == (1 if (k - 1) % 2 else -1) and (k > 1 or -14 < h['x'] < 15): continue
+            x0, x1 = sorted((h['x'] + s * .06, h['x'] + s * w / 2)); nx, nz = round((x1 - x0) / .105), round(dd / .105)
+            [a.box(.052, .055, dd, x0 + (i + .5) * (x1 - x0) / nx, y - .03, 0, 'oak', c=.005) for i in range(nx)]; [a.box(x1 - x0, .045, .05, (x0 + x1) / 2, y - .03, -dd / 2 + (j + .5) * dd / nz, 'oak', c=.004) for j in range(nz)]
+            [a.box(x1 - x0, .09, .07, (x0 + x1) / 2, y - .1, z, 'oak', c=.008) for z in (-dd / 2 + .04, 0, dd / 2 - .04)]
 for i in range(3):
-    a = A(f'ladders_{stk[i]}', FREE, **ip)
+    a = A(f'ladders_{stk[i]}', FREE, **ip); lanes(a, i)
     for L in C['LAD']:
-        q = L['p'] if i % 2 else L['s']; h = next(h for h in HATCHES if h['name'] == L['h'])
+        q = L['s'] if i % 2 else L['p']; h = next(h for h in HATCHES if h['name'] == L['h'])
         if i == 0 and not -14 < h['x'] < 15: continue
-        ladder(a, (q['x'], deckY(stk[i], h['x']) + .05, q['zFoot']), (q['x'], deckY(stk[i + 1], h['x']), q['zTop']))
-a = A('ladders_hold', FREE, **ip); q = C['HOLDLAD']; ladder(a, (q['x'], HOLD, q['zFoot']), (q['x'], deckY('orlop', q['x']), q['zTop']))
+        ladder(a, (q['x'], deckY(stk[i], h['x']) + COAM, q['zFoot']), (q['x'], deckY(stk[i + 1], h['x']) + COAM, q['zTop']))
+a = A('ladders_hold', FREE, **ip); q = C['HOLDLAD']; ladder(a, (q['x'], HOLD, q['zFoot']), (q['x'], deckY('orlop', q['x']) + COAM, q['zTop']))
 for n in ('upper', 'qd'):
     a = A(f'ladders_{n}', FREE, **ip)
+    if n == 'upper': lanes(a, 3)
     for c in COMP:
-        if c['from'] == n: [ladder(a, (c['x'], deckY(n, c['x']) + .05, s * c['z']), (c['x'] + c['run'], deckY(c['to'], c['x'] + c['run']), s * c['z']), .7) for s in (1, -1)]
+        if c['from'] == n: [ladder(a, (c['x'], deckY(n, c['x']) + .05, s * c['z']), (c['x'] + c['run'], deckY(c['to'], c['x'] + c['run']), s * c['z'])) for s in (1, -1)]
 # --- pillars: turned stanchions with square heads
 for lo, hi in zip(stk, stk[1:]):
     a = A(f'pillars_{lo}', FREE, **ip); x = -20

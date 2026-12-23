@@ -1,8 +1,9 @@
 // Everything fixed that stands on a deck, as flat shapes: used both by the layout (nothing may be
 // put where something already stands) and by the sailor's walk map.
 import {
-  HATCHES, COMPANIONS, MASTS, FC_AFT, POOP_FWD, portList, ladderwayLadder, holdLadder, halfBreadth, deckY,
+  HATCHES, MASTS, FC_AFT, POOP_FWD, portList, halfBreadth, deckY,
 } from './config.js';
+import { flights } from './climb.js';
 import { mastSpec } from './rigspec.js';
 import { roomWallSegments, SKIN, DOOR } from './walls.js';
 
@@ -49,22 +50,11 @@ export function obstacles() {
   Q.push(box(POOP_FWD - 1, 0, 0.98, 0.68, 0, 'wheel'), box(POOP_FWD + 1, 0, 0.32, 0.68, 0, 'binnacle'), box(-8.8, 0, 1.35, 1.05, 0, 'skylight'),
     box(FC_AFT + 0.8, 0, 0.55, 0.55, 0, 'belfry'), box(20.3, 1.6, 0.36, 0.36, 0, 'chimney'), box(MASTS.main.x, 0, 1.12, 1.12, 0, 'fife rail'), box(MASTS.fore.x, 0, 1.12, 1.12, 0, 'fife rail'));
   for (const sx of [1, -1]) Q.push(box(21.2, 0, 1.6, 0.5, 0, 'bowsprit heel'));
-  // Ladders: their footprint is solid, both ends must stay clear.
-  const ladder = (lo, hi, a, b, foot, top) => {
+  // Ladders: their footprint is solid (in the ladderways the hatch is that already), both ends must stay clear.
+  for (const { lo, hi, a, b, foot, top } of flights()) {
     const along = a.x === b.x;
     out[lo].fixed.push(box((a.x + b.x) / 2, (a.z + b.z) / 2, Math.abs(b.x - a.x) / 2 + (along ? 0.47 : 0.05), Math.abs(b.z - a.z) / 2 + (along ? 0.05 : 0.47), 0, 'ladder'));
     out[lo].keep.push(box(foot.x, foot.z, 0.5, 0.5, 0, 'ladder foot')); out[hi].keep.push(box(top.x, top.z, 0.5, 0.5, 0, 'ladder head'));
-  };
-  const stack = ['orlop', 'lower', 'middle', 'upper'];
-  for (let i = 0; i < 3; i++) for (const h of HATCHES.filter((q) => q.ladder)) {
-    if (i === 0 && !(h.x > -14 && h.x < 15)) continue;
-    const L = ladderwayLadder(h, i % 2 ? -1 : 1), sd = L.side;
-    ladder(stack[i], stack[i + 1], { x: L.x, z: L.zFoot }, { x: L.x, z: L.zTop }, { x: L.x, z: L.zFoot + sd * 0.5 }, { x: L.x, z: sd * (h.d / 2 + 0.68) });
-  }
-  { const L = holdLadder(), h = L.hatch; ladder('hold', 'orlop', { x: L.x, z: L.zFoot }, { x: L.x, z: L.zTop }, { x: L.x, z: L.zFoot - 0.5 }, { x: L.x, z: -(h.d / 2 + 0.68) }); }
-  for (const c of COMPANIONS) for (const s of [1, -1]) {
-    const d = Math.sign(c.run), z = s * c.z;
-    ladder(c.from, c.to, { x: c.x, z }, { x: c.x + c.run, z }, { x: c.x - d * 0.6, z }, { x: c.x + c.run + d * 0.6, z });
   }
   // Bulkheads, with the doorway open and room either side of it.
   const wall = (l, a, b, door) => {

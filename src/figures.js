@@ -50,6 +50,16 @@ export function buildFigure() {
     m.frustumCulled = false;
     return m;
   });
+  // His feet turn at the ankle, to stand flat on a tread: they are cut from the shins (the ankle itself goes with both).
+  joints.ankles = joints.knees.map((k) => {
+    const shin = k.children[0], g = shin.geometry, P = g.attributes.position, I = g.index.array, leg = [], foot = [];
+    for (let t = 0; t < I.length; t += 3) { const q = [I[t], I[t + 1], I[t + 2]], y = q.reduce((a, i) => a + P.getY(i), 0) / 3, bone = y < -0.3 && q.every((i) => Math.hypot(P.getX(i), P.getZ(i)) < 0.04); if (y < -0.385 || bone) foot.push(...q); if (y >= -0.385 || bone) leg.push(...q); }
+    const part = (idx) => { const q = new THREE.BufferGeometry(); for (const [n, a] of Object.entries(g.attributes)) q.setAttribute(n, a); q.setIndex(idx); q.boundingSphere = g.boundingSphere; q.boundingBox = g.boundingBox; return q; };
+    const m = new THREE.InstancedMesh(part(foot), mat, 1), ankle = new THREE.Group();
+    m.setMatrixAt(0, new THREE.Matrix4()); m.setColorAt(0, new THREE.Color('#2f4c86')); m.castShadow = m.receiveShadow = true; m.frustumCulled = false;
+    shin.geometry = part(leg); ankle.position.y = -0.4; m.position.y = 0.4; ankle.add(m); k.add(ankle);
+    return ankle;
+  });
   root.userData.joints = joints;
   return root;
 }
