@@ -145,7 +145,7 @@ vCutPos = (uShipInv * modelMatrix * cutP).xyz;`);
   }
 
   refresh() {
-    this.ship.chimneyShown = ['all', 'poop', 'quarterdeck'].includes(this.level) && this.cutZ > 50;
+    this.ship.chimneyShown = ['all', 'poop'].includes(this.level) && this.cutZ > 50;
     this.culled = null;
   }
 

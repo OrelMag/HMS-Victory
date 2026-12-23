@@ -224,7 +224,7 @@ function start() {
     // Lanterns nearest what you are looking at light up after dark.
     const focus = iso.active ? iso.sailor.figure.position.clone() : ship.body.worldToLocal(controls.target.clone());
     // Between decks with the ship whole the eye loses the sky, and the lanterns do the work.
-    const shut = cut.inboard && !iso.active ? 1 : 0, B = cut.uniforms.uBelow;
+    const shut = cut.inboard && !cut.active && !cut.xray && !iso.active ? 1 : 0, B = cut.uniforms.uBelow;
     B.value += (1 - shut - B.value) * (fixedT != null ? 1 : 1 - Math.exp(-dt * 3));
     lanternLights.update(dt, shut ? cut.eye : focus, env.night, cut.uniforms.uCutY.value, 1 - B.value);
     let cam = camera;

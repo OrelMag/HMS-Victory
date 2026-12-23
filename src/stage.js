@@ -66,7 +66,7 @@ export class Stage {
     if (!this.batches.has(key)) this.batches.set(key, []);
     this.batches.get(key).push({ m, color: o.color });
     this.count++;
-    if (name.startsWith('lantern') && name !== 'lantern_deck') this.lanterns.push(new THREE.Vector3().setFromMatrixPosition(m));
+    if (name.startsWith('lantern') && name !== 'lantern_deck') this.lanterns.push(new THREE.Vector3(0, 0, name === 'lantern_side' ? 0.3 : 0).applyMatrix4(m)); // that one hangs on a bracket
     return { name, level, m, state, x: m.elements[12], y: m.elements[13], z: m.elements[14] };
   }
 
