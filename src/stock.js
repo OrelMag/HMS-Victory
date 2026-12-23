@@ -80,7 +80,7 @@ export function stock(S) {
   for (const l of ['lower', 'middle', 'upper']) hatchGear(l);
   // Sea chests and bags against the pillars and capstan.
   for (const [x, z, n] of [[-17.5, 1.5, 'chest'], [-17.5, -1.5, 'chest_cards'], [-15.2, 1.3, 'chest_green'], [-14.8, -1.4, 'chest_blue'], [-10, 1.7, 'chest'], [-10.1, -1.8, 'chest_open'], [-4.6, 2.7, 'chest_blue'], [-4.5, -2.7, 'chest'], [4.4, 2.1, 'chest'], [4.2, -2.0, 'chest_green'], [8.2, -2.1, 'chest_cards'], [11.9, 2.1, 'chest'], [15.4, -1.6, 'chest_blue'], [15.4, 1.6, 'chest_open'], [16.4, -2.4, 'chest']]) S.put(n, 'lower', x, z, S.r() < 0.5 ? 0 : PI);
-  seated('m_sit_cards', 'lower', -17.5, -2.15, -H); seated('m_sit_drink', 'lower', -18.75, -1.5, 0);
+  seated('m_sit_cards', 'lower', -17.6, -2.3, -H); seated('m_sit_drink', 'lower', -18.75, -1.5, 0);
   man('m_talk', 'lower', -16.4, -2.1, 2.4); man('m_arms', 'lower', -16.3, 1.8, 2.8);
   // The long game: chess by lantern light, with the whole mess giving advice.
   { const t = S.put('chess_table', 'lower', -14.0, 0.2, 0, { nudge: 1.0 }); S.on(t, 'stool', 0, 0, 0.64, 0, { minor: false }); S.on(t, 'stool', 0, 0, -0.64, 0, { minor: false }); at(t, 'm_chess_move', 0, 0, 0.63, H); at(t, 'm_chess_think', 0, 0, -0.63, -H); at(t, 'm_chess_watch', -0.85, 0, 0.05, 0.05); at(t, 'm_arms', -0.35, 0, 1.4, 1.3); }

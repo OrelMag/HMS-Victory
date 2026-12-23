@@ -60,7 +60,7 @@ export function touches(S) {
   put('dice_game', 'lower', -5.3, 3.0, 0.3, small); man('m_sit_deck', 'lower', -5.9, 3.5, 0.6); man('m_sit_deck', 'lower', -4.5, 3.4, 2.7);
   put('oakum_pile', 'lower', -12.6, 2.6, 1, small); man('m_sit_deck', 'lower', -11.8, 3.0, 2.8); put('mess_kids', 'lower', 10.3, 4.4, 0.2); put('broom', 'lower', -2.45, 0.74, 0, small);
   put('laundry', 'lower', -11.6, -2.9, 0.4, { nudge: 1.2 }); lay('peelings', 'lower', -9.8, -3.2); lay('rope_ends', 'lower', 18.0, -2.9); put('grape_shot', 'lower', 7.9, 1.8, 0); put('bar_shot', 'lower', -10.0, 2.4, 0.2, small);
-  put('rat_trap', 'lower', 21.7, -3.4, 0.6, small); put('sea_boots', 'lower', -24.3, 0.9, 2, small); S.side('chart_rack', 'lower', -26.7, 1, 1.1);
+  put('rat_trap', 'lower', 21.7, -3.4, 0.6, small); put('sea_boots', 'lower', -24.3, 0.9, 2, small); S.side('chart_rack', 'lower', -26.4, -1, 1.1);
 
   // ================= Middle gun deck =================
   // The galley: tomorrow's coal and yesterday's ash, slush, peelings, kids waiting to be filled.
@@ -127,14 +127,14 @@ export function touches(S) {
 
   // ================= Before breakfast =================
   // The decks are washed: men on their knees with holystones in lines across her, others with swabs behind them.
-  for (const [l, xs] of [['qd', [-9.6, -4.2, -0.6, 17.4, 21.6, -12.9]], ['poop', [-26.7, -23.3, -18.5]], ['upper', [-11.4, -7.6, 2.5, 4.2, 9.6, 13.2]], ['middle', [-12.2, -8.6, -1.4, 6.6, 10.6]], ['lower', [-16.4, -8.6, 6.8, 10.4, 14.2]]])
+  for (const [l, xs] of [['qd', [-9.6, -4.0, -0.6, 17.4, 21.6, -12.9]], ['poop', [-26.7, -23.3, -18.5]], ['upper', [-11.4, -7.6, 2.5, 4.2, 9.6, 13.2]], ['middle', [-12.2, -8.6, -1.4, 6.6, 10.6]], ['lower', [-16.4, -8.6, 6.8, 10.4, 14.2]]])
     for (const [i, x] of xs.entries()) { const w = inside(x, deckY(l, x) + 0.4) - 1.2; for (let z = 0.9, k = 0; z < Math.min(w, l === 'qd' || l === 'poop' ? w : 3.6); z += 1.0, k++) both((s) => S.put((k + i) % 3 === 2 ? 'm_swab' : 'm_scrub', l, x, s * z, i % 2 ? PI : 0, { state: 'wash', body: 0.2, nudge: 0.5, spare: true })); }
 
   // ================= After dark =================
   // A hammock for every man (crew.js says whose): slung in rows from side to side of the lower and middle decks and under the
   // quarterdeck, clear of the ladders, the walk amidships and what hangs there already; the midshipmen's in the cockpit.
   const placed = (re) => [...S.batches].filter(([k]) => re.test(k) && k.split('|')[2] !== 'battle').flatMap(([k, q]) => q.map(({ m }) => [k.split('|')[1], m.elements[12], m.elements[14]])); // (what hangs in action only is not in the way)
-  const slung = placed(/^hammock_empty\||^m_hammock\||^cot/), inWay = placed(/^(lantern\w*|pump_\w+|scuttlebutt|wad_net|mess_net|ham_net|m_marine\w*|m_officer|hams|herbs|pan_rail|ladle_rail)\|/); inWay.push(['middle', -2.7, 5.7], ['upper', 20.4, -2.07], ['middle', 15.2, 2.6], ['middle', 15.2, -2.6]); // (a block of the main sheet)
+  const slung = placed(/^hammock_empty\||^m_hammock\||^cot/), inWay = placed(/^(lantern\w*|pump_\w+|scuttlebutt|wad_net|mess_net|ham_net|m_marine\w*|m_officer|hams|herbs|pan_rail|ladle_rail)\|/); inWay.push(['middle', -2.7, 5.7], ['upper', 20.4, -2.07], ['middle', 15.2, 2.6], ['middle', 15.2, -2.6], ['lower', 12.25, 5.77]); // (blocks of the main sheet and of a port tackle)
   const guns = obstacles(), sling = (l, x, z, low = false) => {
     if (l === 'middle' && x > 15 && Math.abs(z) < 2.2) return false; // (the galley's bulkhead)
     if (HATCHES.some((h) => Math.abs(x - h.x) < h.w / 2 + 1.1 && Math.abs(z) < h.d / 2 + 1.2)) return false;

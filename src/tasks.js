@@ -15,7 +15,7 @@ export const DRILL = [
   { ask: 'Load shot and wad', doing: 'Shot, then a wad to hold it as she rolls', secs: 6 },
   { ask: 'Prime, and run her out', doing: 'Priming', secs: 3 },
 ];
-const TURN = 2.6; // degrees a second at a good speed: livelier than the real ship
+const TURN = 3.6; // degrees a second at a good speed: livelier than the real ship
 
 export class Tasks {
   constructor(ship, sailor, onWind) {

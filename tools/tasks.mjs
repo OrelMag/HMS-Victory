@@ -33,7 +33,7 @@ const parts = {
     await act(p); await p.waitForTimeout(400);
     const st = () => p.evaluate(() => { const { ship, iso } = window.__victory; return { dir: ship.windTarget.dir, x: iso.sailor.x, spin: ship.fittings.wheel.rotation.x, slider: +document.getElementById('windDir').value }; });
     const a = await st();
-    await p.keyboard.down('KeyD'); await p.waitForTimeout(3000);
+    await p.keyboard.down('KeyD'); await p.waitForFunction((d) => window.__victory.ship.windTarget.dir < d - 3, a.dir, { timeout: 20000 }).catch(() => {}); // (the rudder goes over as fast as the wheel is turned, and she takes her time)
     await shot(p, 'wheel');
     const z = await st();
     await p.keyboard.up('KeyD');

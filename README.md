@@ -60,7 +60,7 @@ Both ends of every rope shown are fast to something, and the ropes lead as Steel
 - Standing rigging: ten lower shrouds a side on the fore and the main and six on the mizzen, up through the lubber's hole and over the
   masthead; futtock, topmast and topgallant shrouds (these through the crosstrees and down to the top), backstays to stools abaft the channels,
   stays with their collars, the fore topmast stay through the bees and down to the bow; bobstays, bowsprit shrouds and martingale; chainplates between the gunports.
-- Steering and ground tackle: tiller ropes from the wheel down through two decks to the tiller (their route is assumed), and, at anchor, the
+- Steering and ground tackle: the wheel moves the rudder: its ropes go down through two decks and out to the ends of the sweep, a curved timber under the beams of the gunroom, and along it to the tiller, which turns the rudder on its pintles (`src/steering.js`; the ropes' route is assumed), and, at anchor, the
   messenger from the main capstan to the bow and back, nipped to the cable. An elm-tree pump brings up sea water to wash the decks.
 - Running rigging: slings, jeers, ties and halyards (those of the fore and main topsails to the channels); lifts; braces (fore to the main stay, main to the quarters,
   main topsail to the mizzen stay, crossjack across to the main shrouds, upper mizzen to the peak of the gaff); sheets, and tacks to the boomkins and the chesstrees;
@@ -258,7 +258,8 @@ swell, wind and course at Trafalgar the ships' logs. How far the yards brace is 
 model's own rigging. The shapes of the head, galleries, davits and rudder irons were read off photographs of the ship (Wikimedia Commons),
 by eye, not from a survey; the galleries are about a metre and a half longer than hers, to keep the doors and closets where they are. The wheel's place, its size, the length of the poop
 and the captain's bulkhead abaft the mizzen are measured off the plan of the ship as she is now, and the wheel's shape is that of the one she carries today: the wheel of 1805 was shot to pieces.
-Her mizzen here stands about a metre too far aft by the same plan. Striking the colours at sunset is assumed from later custom; no 1805 rule was found.
+The tiller's length, the head of the rudder in the wardroom and the want of a bulkhead before the gunroom follow the same plan; how far the rudder went over (27 degrees here), the sweep's shape, the canvas coat
+and the relieving tackles used once the wheel is shot away are general practice. Her mizzen here stands about a metre too far aft by the same plan. Striking the colours at sunset is assumed from later custom; no 1805 rule was found.
 The crew's day follows the usual routine of the service in these years, simplified; how the men were told off to it here is made up.
 Timbers and lanterns follow Falconer's *Universal Dictionary of the Marine* (1769) for what there was and where. Peter Goodwin's thesis on her building (St Andrews, 1998) gives her keelson, 19 inches
 square, and Steel's rule for the orlop of a ship of her rate: twenty beams, from 25 ft before the after perpendicular to 10 ft abaft the fore one. She has those, and three more abaft them, added at some time. It also shows
