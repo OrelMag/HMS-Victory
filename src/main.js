@@ -336,6 +336,7 @@ function start() {
       if (s.shoot && !tour.paused) fleet.shoot(dt, s.shoot, wind);
       if (s.snipe && !tour.paused) fleet.snipe(dt, wind);
     }
+    ship.strollers.sailor = iso.active ? iso.sailor : null;
     ship.strollers.eye = tour.active || iso.eyes ? ship.body.worldToLocal((iso.eyes ? iso.camera : camera).position.clone()) : null;
     cut.update(iso.active ? iso.camera : camera);
     sea.update(t, ship.distance);

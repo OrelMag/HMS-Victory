@@ -86,6 +86,9 @@ He goes up and down facing the ladder, a foot on every tread and his hands on th
 open for the ladder coming up, the other has a grating on which the next ladder stands (`flights()` in `src/climb.js` lists every
 ladder with its footholds).
 
+The crew use the same ladders: a hand now and then goes to the deck above or below his own and comes back later, one man to a ladder,
+and none while you stand at it (`Strollers` in `src/figures.js`).
+
 ### Guided tour
 **Take the tour** visits thirteen places in about four minutes: round the outside, down through the decks to
 the hold, then into action, ending at sunset. It goes on by itself; Back, Pause, Next and End (or the arrow keys,
