@@ -1,12 +1,13 @@
 // The sailor you steer in the isometric view: figure, walkability map of every deck, ladders.
 import {
-  DECK, HATCHES, COMPANIONS, GANGWAY, QD_FWD, FC_AFT, POOP_FWD, ladderwayLadder, holdLadder, HOLD_FLOOR,
+  DECK, GANGWAY, QD_FWD, FC_AFT, POOP_FWD, HOLD_FLOOR,
   deckY, halfBreadth, xStern, xBow,
 } from './config.js';
 import { floor, present } from './stage.js';
 import { obstacles, gunBox, LEVEL_ORDER } from './obstacles.js';
 import { buildFigure, stride } from './figures.js';
 import { SKIN } from './walls.js';
+import { flights, Climb } from './climb.js';
 
 const RADIUS = 0.24;            // the sailor's body
 const X0 = -31, Z0 = -8.6, CELL = 0.1, NX = 620, NZ = 172;
@@ -58,32 +59,7 @@ export class WalkMap {
     }
     for (const p of ship.guns.ports) shapes[p.tier.deck].push(gunBox(p, p.side, (ship.guns.out(p) + 0.9) / 1.6));
     for (const b of ship.stock.solids) if (present(b.state, ship.when)) shapes[b.level].push(b);
-    this.portals = [];
-    // A portal: stand at `foot` facing footDir to climb up, or at `top` facing topDir to go down.
-    const portal = (lo, hi, a, b, foot, footDir, top, topDir) => this.portals.push({ lo, hi, rail: [a, b], foot, footDir, top, topDir });
-    const stack = ['orlop', 'lower', 'middle', 'upper'];
-    for (let i = 0; i < stack.length - 1; i++) {
-      for (const h of HATCHES.filter((q) => q.ladder)) {
-        if (stack[i] === 'orlop' && !(h.x > -14 && h.x < 15)) continue;
-        const L = ladderwayLadder(h, i % 2 ? -1 : 1), sd = L.side;
-        // Up: walk to the foot (beside the hatch) and on towards the centreline. Down: from the
-        // deck above, stand on the same side of the opening and walk into it.
-        portal(stack[i], stack[i + 1], { x: L.x, z: L.zFoot }, { x: L.x, z: L.zTop },
-          { x: L.x, z: L.zFoot + sd * 0.32 }, { x: 0, z: -sd }, { x: L.x, z: sd * (h.d / 2 + 0.68) }, { x: 0, z: -sd });
-      }
-    }
-    {
-      const L = holdLadder(), h = L.hatch;
-      portal('hold', 'orlop', { x: L.x, z: L.zFoot }, { x: L.x, z: L.zTop },
-        { x: L.x, z: L.zFoot - 0.32 }, { x: 0, z: 1 }, { x: L.x, z: -(h.d / 2 + 0.68) }, { x: 0, z: 1 });
-    }
-    for (const c of COMPANIONS) {
-      for (const s of [1, -1]) {
-        const dir = Math.sign(c.run), z = s * c.z;
-        portal(c.from, c.to, { x: c.x, z }, { x: c.x + c.run, z },
-          { x: c.x - dir * 0.5, z }, { x: dir, z: 0 }, { x: c.x + c.run + dir * 0.6, z }, { x: -dir, z: 0 });
-      }
-    }
+    this.portals = flights();
 
     // Rasterise: deck surface inside the hull, minus the obstacles grown by the sailor's radius.
     for (const l of LEVEL_ORDER) {
@@ -174,24 +150,13 @@ export class Sailor {
     if (ship.layoutVersion !== this.version) this.rebuild(ship);
     const J = this.figure.userData.joints;
     if (this.climb) {
-      const c = this.climb;
-      c.t = Math.min(1, c.t + dt / c.dur);
-      const k = c.t;
-      const p = c.path;
-      const seg = Math.min(p.length - 2, Math.floor(k * (p.length - 1)));
-      const f = k * (p.length - 1) - seg;
-      const a = p[seg], b = p[seg + 1];
-      this.x = a.x + (b.x - a.x) * f; this.z = a.z + (b.z - a.z) * f;
-      const y = a.y + (b.y - a.y) * f;
-      this.figure.position.set(this.x, y, this.z);
-      this.phase += dt * 9;
-      for (const i of [0, 1]) {
-        const w = Math.sin(this.phase + i * Math.PI);
-        J.shoulders[i].rotation.z = 2.0 + w * 0.35; J.elbows[i].rotation.z = 0.5 - w * 0.3;
-        J.hips[i].rotation.z = 0.75 - w * 0.4; J.knees[i].rotation.z = -0.9 + w * 0.5;
-      }
-      if (c.t >= 1) {
-        this.level = c.to; this.climb = null; this.lastPortal = c.portalKey;
+      const c = this.climb, p = c.move(dt, run, J, this.figure.rotation.y);
+      this.x = p.x; this.z = p.z;
+      this.figure.position.set(p.x, p.y, p.z);
+      this.heading = this.figure.rotation.y = p.yaw;
+      if (c.done) {
+        this.x = c.end.x; this.z = c.end.z; this.level = c.to; this.climb = null; this.lastPortal = c.portalKey; this.amp = 0;
+        for (const i of [0, 1]) { J.shoulders[i].rotation.x = 0; J.ankles[i].rotation.z = 0; }
       }
       return;
     }
@@ -213,7 +178,7 @@ export class Sailor {
       else if (this.map.free(this.level, this.x, nz)) { this.z = nz; moved = true; }
       if (!moved && this.target && (this.blocked += dt) > 0.5) this.target = null;
       this.heading = Math.atan2(-mz, mx);
-      this.checkPortals(mx, mz, ship);
+      this.checkPortals(mx, mz);
     }
     // Walk cycle.
     const amp = Math.min(1, speed / 1.5) * (speed > 2 ? 0.75 : 0.55);
@@ -232,31 +197,20 @@ export class Sailor {
     this.figure.position.set(this.x, this.floorY(), this.z);
   }
 
-  checkPortals(mx, mz, ship) {
-    for (let i = 0; i < this.map.portals.length; i++) {
-      const p = this.map.portals[i];
+  // Walking into a ladder he stands before takes him up or down it.
+  checkPortals(mx, mz) {
+    let best = null;
+    this.map.portals.forEach((p, i) => {
       for (const end of ['foot', 'top']) {
-        const lvl = end === 'foot' ? p.lo : p.hi;
-        if (lvl !== this.level) continue;
-        const pt = p[end], dir = end === 'foot' ? p.footDir : p.topDir;
-        const key = `${i}${end}`;
-        const near = Math.hypot(this.x - pt.x, this.z - pt.z) < 0.55;
-        if (!near) { if (this.lastPortal === key) this.lastPortal = null; continue; }
-        if (this.lastPortal === key || mx * dir.x + mz * dir.z < 0.6) continue;
-        // Climb: walk to the ladder, up (or down) it, and step off at the other end.
-        const other = end === 'foot' ? p.top : p.foot;
-        const toLvl = end === 'foot' ? p.hi : p.lo;
-        const [ra, rb] = p.rail;
-        const lo = { x: ra.x, y: floor(p.lo, ra.x, ra.z), z: ra.z }, hi = { x: rb.x, y: floor(p.hi, rb.x, rb.z), z: rb.z };
-        const start = { x: pt.x, y: this.floorY(), z: pt.z }, finish = { x: other.x, y: floor(toLvl, other.x, other.z), z: other.z };
-        const path = end === 'foot' ? [start, lo, hi, finish] : [start, hi, lo, finish];
-        this.climb = { path, t: 0, dur: 1.9, to: toLvl, portalKey: `${i}${end === 'foot' ? 'top' : 'foot'}` };
-        const fx = (end === 'foot' ? 1 : -1) * (rb.x - ra.x), fz = (end === 'foot' ? 1 : -1) * (rb.z - ra.z);
-        this.heading = Math.atan2(-fz, fx);
-        this.figure.rotation.y = this.heading;
-        this.target = null;
-        return;
+        if ((end === 'foot' ? p.lo : p.hi) !== this.level) continue;
+        const pt = p[end], dir = end === 'foot' ? p.upDir : p.downDir, key = `${i}${end}`, d = Math.hypot(this.x - pt.x, this.z - pt.z);
+        if (d >= 0.55) { if (this.lastPortal === key) this.lastPortal = null; continue; }
+        if (this.lastPortal === key || mx * dir.x + mz * dir.z < 0.6 || (best && best.d < d)) continue;
+        best = { p, i, d, up: end === 'foot' };
       }
-    }
+    });
+    if (!best) return;
+    this.climb = Object.assign(new Climb(best.p, best.up, { x: this.x, y: this.floorY(), z: this.z }), { to: best.up ? best.p.hi : best.p.lo, portalKey: `${best.i}${best.up ? 'top' : 'foot'}` });
+    this.target = null;
   }
 }

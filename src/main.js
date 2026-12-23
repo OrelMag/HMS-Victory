@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { HATCHES } from './config.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { Environment, LanternLights } from './environment.js';
 import { Sea } from './sea.js';
@@ -373,7 +374,7 @@ function start() {
   frame();
   const loading = document.getElementById('loading');
   if (loading) { loading.classList.add('done'); setTimeout(() => loading.remove(), 700); }
-  window.__victory = { ship, camera, controls, scene, setView, cut, iso, tour, BATTLE, fleet, weather, sound, env, sea, setMode, ROOMS, post, clashes: () => findClashes(ship), clearance: () => yardClearance(ship) };
+  window.__victory = { HATCHES, ship, camera, controls, scene, setView, cut, iso, tour, BATTLE, fleet, weather, sound, env, sea, setMode, ROOMS, post, clashes: () => findClashes(ship), clearance: () => yardClearance(ship) };
 }
 requestAnimationFrame(() => setTimeout(() => loadModels().then(start).catch((e) => {
   console.error(e);

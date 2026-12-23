@@ -157,19 +157,24 @@ export const HATCHES = [
 // The light that the skylight on the quarterdeck lets down to the deck below.
 export const SKYLIGHT = { name: 'skylight', x: -8.8, w: 2.2, d: 1.6 };
 
-// Ladders through the ladderways run athwartships: the foot stands on the deck below, to
-// starboard of the hatch, and the ladder rises into the hatch opening of the deck above.
-// Ladders alternate sides from deck to deck (side = +1 starboard, -1 port), so stepping off one
-// never lands you on the foot of the next.
+// Ladders: the rise from tread to tread, their width, the man-ropes over the treads (and their sag), and the
+// top of the hatch coamings, which their heads reach and the gratings lie level with.
+export const LADDER = { rise: 0.235, width: 0.76, rope: 0.8, sag: 0.13, coaming: 0.31 };
+
+// Ladders through the ladderways run athwartships. Each ladderway has two lanes: one lies open for the ladder
+// from the deck below, the other has a grating, on which the ladder to the deck above stands. So a man always
+// has the opening over his head. The lanes change sides from deck to deck (side = +1 starboard, -1 port),
+// and so does the edge at which the ladder comes up.
 export function ladderwayLadder(h, side = 1) {
-  return { x: h.x, zFoot: side * (h.d / 2 + 1.0), zTop: side * (h.d / 2 - 0.05), side };
+  const zTop = side * (h.d / 2 - 0.14);
+  return { x: h.x + side * (h.w / 4 + 0.03), zFoot: zTop - side * 1.05, zTop, side };
 }
 
-// The long ladder from the orlop down to the hold, through the main hatch on the larboard side.
+// The long ladder from the hold up through the main hatch, coming out on the starboard side, its foot in the clear middle of the hold.
 export const HOLD_FLOOR = -5.3;
 export function holdLadder() {
-  const h = HATCHES.find((q) => q.name === 'main hatch');
-  return { x: h.x, zFoot: -(h.d / 2 + 1.75), zTop: -(h.d / 2 - 0.05), side: -1, hatch: h };
+  const h = HATCHES.find((q) => q.name === 'main hatch'), zTop = h.d / 2 - 0.14;
+  return { x: h.x, zFoot: zTop - 1.9, zTop, side: 1, hatch: h };
 }
 
 // Companion ladders at the deck breaks: foot at x on the lower deck, rising `run` metres (sign =

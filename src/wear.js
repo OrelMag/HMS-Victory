@@ -2,7 +2,8 @@
 // Red darkens (grime, tar, soot), green pales (trodden, scrubbed), blue is wet. Laid over the
 // planking by the deck material (see worn() below).
 import * as THREE from 'three';
-import { MASTS, HATCHES, COMPANIONS, portList, halfBreadth, deckY, ladderwayLadder, holdLadder } from './config.js';
+import { MASTS, HATCHES, COMPANIONS, portList, halfBreadth, deckY } from './config.js';
+import { flights } from './climb.js';
 import { inside } from './stage.js';
 import { rng } from './textures.js';
 
@@ -42,8 +43,8 @@ export function wearMaps(stage, px) {
       path(side, 2.4, DARK, 0.55); path(side, 0.9, DARK, 0.5); path(lane, 1.3, PALE, level === 'orlop' ? 0.3 : 0.5);
     });
     // Coamings and masts collect it too, and every ladder has its scuffed landing.
-    for (const h of HATCHES) if (!['qd', 'poop'].includes(level)) { g.strokeStyle = `rgba(${DARK},0.28)`; g.lineWidth = 0.3; g.strokeRect(h.x - h.w / 2 - 0.2, -h.d / 2 - 0.2, h.w + 0.4, h.d + 0.4); if (h.ladder) both((s) => { const L = ladderwayLadder(h, s); patch(L.x, L.zFoot + s * 0.5, 0.75, PALE, 0.55); patch(L.x, L.zFoot + s * 0.1, 0.5, DARK, 0.25); }); }
-    if (level === 'orlop') { const L = holdLadder(); patch(L.x, L.zTop - 0.8, 0.8, PALE, 0.5); }
+    for (const h of HATCHES) if (!['qd', 'poop'].includes(level)) { g.strokeStyle = `rgba(${DARK},0.28)`; g.lineWidth = 0.3; g.strokeRect(h.x - h.w / 2 - 0.2, -h.d / 2 - 0.2, h.w + 0.4, h.d + 0.4); }
+    for (const f of flights()) for (const [l, p] of [[f.lo, f.foot], [f.hi, f.top]]) if (l === level && f.a.x === f.b.x) { patch(p.x, p.z, 0.75, PALE, 0.55); patch(p.x, p.z, 0.4, DARK, 0.18); }
     for (const q of COMPANIONS) both((s) => { if (q.from === level) patch(q.x - Math.sign(q.run) * 0.5, s * q.z, 0.7, PALE, 0.6); if (q.to === level) patch(q.x + q.run * 1.3, s * q.z, 0.7, PALE, 0.6); });
     for (const m of Object.values(MASTS)) spot(m.x, 0, 1.0, DARK, 0.45);
 

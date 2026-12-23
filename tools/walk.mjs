@@ -18,12 +18,12 @@ const out = await p.evaluate(() => {
     log.push(`${ok ? 'PASS' : 'FAIL'}  ${name}: level=${s.level} x=${s.x.toFixed(2)} z=${s.z.toFixed(2)}`);
   };
   // 1. Up the main ladderway from the middle deck to the upper deck.
-  at('middle', 6.0, 3.25); log.push(`start free: ${s.map.free('middle', 6.0, 3.25)}`);
-  walk(0, -1, 3.5); report('middle -> upper by main ladderway', 'upper');
+  at('middle', 5.4, 2.4); log.push(`start free: ${s.map.free('middle', 5.4, 2.4)}`);
+  walk(0, -1, 4.2); report('middle -> upper by main ladderway', 'upper');
   // 2. Step away, then walk back into the opening to go down again.
-  walk(0, 1, 0.8); walk(0, -1, 3.5); report('upper -> middle back down', 'middle');
+  walk(0, -1, 0.8); walk(0, 1, 5); report('upper -> middle back down', 'middle');
   // 3. Companion ladder from the waist up to the quarterdeck.
-  at('upper', 4.6, 2.6); walk(-1, 0, 4); report('waist -> quarterdeck by companion', 'qd');
+  at('upper', 4.6, 2.6); walk(-1, 0, 4.5); report('waist -> quarterdeck by companion', 'qd');
   // 4. Quarterdeck aft to the poop ladder, up to the poop.
   at('qd', -9.8, 3.4); walk(-1, 0, 4.5); report('quarterdeck -> poop', 'poop');
   // 5. Collision: walk into a gun on the lower deck; must stop short of the side.
@@ -31,12 +31,32 @@ const out = await p.evaluate(() => {
   // 6. Doorway: from Nelson's dining cabin aft into the great cabin through the bulkhead door.
   at('upper', -23.0, 0.0); walk(-1, 0, 4); report('through doorway into the great cabin (x<-23.8)', s.x < -23.8 ? 'upper' : 'X');
   // 8. Down the long ladder into the hold, and back up.
-  at('orlop', 1.8, -2.4); walk(0, 1, 5); report('orlop -> hold', 'hold');
-  walk(0, -1, 0.8); walk(0, 1, 5); report('hold -> orlop', 'orlop');
+  at('orlop', 1.8, 2.4); walk(0, -1, 6); report('orlop -> hold', 'hold');
+  walk(0, -1, 0.8); walk(0, 1, 8); report('hold -> orlop', 'orlop');
   // 7. Orlop ladder up to the lower deck at the after ladderway.
-  at('orlop', -12.2, 3.6); walk(0, -1, 3.5); report('orlop -> lower', 'lower');
+  at('orlop', -12.7, 2.2); walk(0, -1, 4.2); report('orlop -> lower', 'lower');
+  // 9. Every ladder, up and down: the foot that bears him is on its tread, and he passes through the opening of the
+  // deck above, not through its planks (its edge is the coaming he steps over).
+  const V = s.figure.position.constructor, v = new V(), { HATCHES } = window.__victory;
+  let worst = 0, through = 0, n = 0; const where = [];
+  s.map.portals.forEach((p, i) => { for (const up of [true, false]) {
+    const e = up ? p.foot : p.top, d = up ? p.upDir : p.downDir; at(up ? p.lo : p.hi, e.x, e.z); s.map.sync(ship); s.update(1 / 30, d, false, ship);
+    const c = s.climb; let T = 0; if (!c) { log.push(`FAIL  ladder ${i} (${p.lo} to ${p.hi}) not taken ${up ? 'up' : 'down'}`); continue; }
+    while (s.climb && T++ < 400) {
+      s.update(1 / 30, { x: 0, z: 0 }, false, ship); if (!s.climb) break;
+      s.figure.updateMatrixWorld(true); const inv = s.figure.parent.matrixWorld.clone().invert(), m = Math.floor(c.b), k = ((m % 2) + 2) % 2 ? 0 : 1, t = c.steps[Math.min(c.steps.length - 1, Math.max(0, m + 1))];
+      v.set(0.05, -0.07, 0).applyMatrix4(s.figure.userData.joints.ankles[k].matrixWorld).applyMatrix4(inv);
+      if (T > 5 && t.on) { const off = Math.hypot(v.y - t.y, (v.x - t.x) * p.up.x + (v.z - t.z) * p.up.z); n++; if (off > worst) { worst = off; where[0] = `${p.lo} to ${p.hi} ${up ? 'up' : 'down'} at ${c.b.toFixed(1)}`; } }
+      const h = HATCHES.find((q) => Math.abs(q.x - p.b.x) < q.w / 2), edge = p.b.y - 0.31, y = s.figure.position.y;
+      if (h && p.lo !== 'qd' && p.a.x === p.b.x && y < edge - 0.1 && y + 1.65 > edge && (Math.abs(s.z) > h.d / 2 - 0.12 || Math.abs(s.x - h.x) > h.w / 2 - 0.2)) through++;
+    }
+    if (s.climb || s.level !== (up ? p.hi : p.lo)) log.push(`FAIL  ladder ${i} (${p.lo} to ${p.hi}) ${up ? 'up' : 'down'} ends on ${s.level}`);
+  } });
+  log.push(`${n > 200 && worst < 0.06 ? 'PASS' : 'FAIL'}  feet on the treads of all ${s.map.portals.length} ladders: at worst ${(worst * 100).toFixed(1)} cm off (${where[0]})`);
+  log.push(`${through ? 'FAIL' : 'PASS'}  he goes through the openings, not the decks (${through})`);
   return log;
 });
+if (out.some((l) => l.startsWith('FAIL'))) process.exitCode = 1;
 // Reachability: flood-fill every deck from the quarterdeck, joined by the ladders, and check that
 // each room can be entered (at anchor by day and by night, at sea, and cleared for action).
 for (const pose of ['anchor', 'night', 'sail', 'action']) {
