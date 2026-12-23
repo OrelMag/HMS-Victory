@@ -164,19 +164,20 @@ export class Stage {
       });
       if (name === 'curtains') mesh.userData.noAO = true; // thin cloth close to glass makes the shading crawl
       if (state !== 'all') timed.push([mesh, state]);
-      if (small === '1') minor.push(mesh);
+      if (small === '1') minor.push([mesh, level]);
       levels[level].add(mesh);
     }
-    let when = { cleared: false, night: false, riding: true }, sparse = false;
+    let when = { cleared: false, night: false, riding: true }, sparse = false, whole = null;
     const refresh = () => {
       for (const [m] of timed) m.visible = true;
-      for (const m of minor) m.visible = !sparse;
+      for (const [m, level] of minor) m.visible = !sparse || level === whole;
       for (const [m, st] of timed) if (!present(st, when)) m.visible = false;
     };
     Object.assign(group.userData, {
       levels, lanterns: this.lanterns, solids: this.solids, refused: this.refused, crowded: this.crowded, count: this.count,
       setWhen: (w) => { when = w; refresh(); },
-      setSparse: (s) => { sparse = s; refresh(); }, // small extras are left out on slow devices
+      setSparse: (s) => { sparse = s; refresh(); }, // small extras are left out on slow devices...
+      setWhole: (level) => { if (level !== whole) { whole = level; refresh(); } }, // ...except on this deck
     });
     refresh();
     return group;
