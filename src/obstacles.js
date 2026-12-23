@@ -1,7 +1,7 @@
 // Everything fixed that stands on a deck, as flat shapes: used both by the layout (nothing may be
 // put where something already stands) and by the sailor's walk map.
 import {
-  HATCHES, GALLERY, MASTS, PILLARS, CHIMNEY, FLUE, FC_AFT, POOP_FWD, portList, halfBreadth, deckY,
+  ELM_PUMP, WHEEL_ROPES, HATCHES, GALLERY, MASTS, PILLARS, CHIMNEY, FLUE, FC_AFT, POOP_FWD, portList, halfBreadth, deckY,
 } from './config.js';
 import { flights } from './climb.js';
 import { mastSpec } from './rigspec.js';
@@ -46,6 +46,9 @@ export function obstacles() {
   }
   const cap = { middle: [0.92, 0.7], lower: [0.79, 0.61] };
   for (const [l, [a, b]] of Object.entries(cap)) out[l].fixed.push(box(-6.4, 0, a * 0.93, a * 0.93, 0, 'capstan'), box(3.7, 0, b * 0.93, b * 0.93, 0, 'capstan'));
+  // The tiller ropes, on their way down from the wheel, and the elm-tree pump with its pipe (blender/libs/gear.py).
+  for (const l of ['upper', 'middle']) out[l].fixed.push(box(WHEEL_ROPES.x, 0, 0.08, WHEEL_ROPES.z + 0.06, 0, 'tiller ropes'));
+  for (const [l, r] of [['lower', 0.25], ['orlop', 0.18], ['hold', 0.16]]) out[l].fixed.push(box(ELM_PUMP.x, ELM_PUMP.z, r, r, 0, 'elm-tree pump'));
   // Quarterdeck and forecastle fittings.
   const Q = out.qd.fixed;
   Q.push(box(POOP_FWD - 1, 0, 0.98, 0.8, 0, 'wheel'), box(POOP_FWD + 1, 0, 0.32, 0.68, 0, 'binnacle'), box(-8.8, 0, 1.35, 1.05, 0, 'skylight'),

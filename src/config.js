@@ -224,6 +224,8 @@ export const COPPER_TOP = 0.45; // absolute height of the copper sheathing
 // Deck beams, which carry each deck: rounded up like the deck itself. The first of them, their spacing, and how far
 // their under side lies below the top of the deck (the poop is a light deck, on lighter beams).
 export const BEAMS = { orlop: [-26.2, 26.8], lower: [-26.5, 27.3], middle: [-26.8, 27.4], upper: [-27, 26.7], qd: [-27.5, 26.7], poop: [-28.2, POOP_FWD] };
+// Where the tiller ropes come down from the wheel (+-z), and the elm-tree pump stands on the lower deck, its pipe going on down.
+export const WHEEL_ROPES = { x: POOP_FWD - 0.95, z: 0.2 }, ELM_PUMP = { x: -4.15, z: -0.9 };
 export const BEAM_STEP = 1.25;
 export const BEAM_FOOT = { orlop: 0.43, lower: 0.43, middle: 0.43, upper: 0.43, qd: 0.38, poop: 0.3 };
 export const beamNear = (deck, x) => { const [a, b] = BEAMS[deck], n = Math.ceil((b - a - 0.4) / BEAM_STEP) - 1; return a + 0.4 + BEAM_STEP * Math.max(0, Math.min(n, Math.round((x - a - 0.4) / BEAM_STEP))); };
