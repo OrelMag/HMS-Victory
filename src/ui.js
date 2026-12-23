@@ -18,10 +18,11 @@ export function windName(dir, str, anchored = false) {
 }
 
 export class UI {
-  constructor({ onPose, onView, onFire, onWind, wind, poses, views, levels, onLevel, onCut, onXray, onLabels, onMode, onTime, onQuality, touch }) {
+  constructor({ onTour, onPose, onView, onFire, onWind, wind, poses, views, levels, onLevel, onCut, onXray, onLabels, onMode, onTime, onQuality, touch }) {
     const el = document.getElementById('ui');
     el.innerHTML = `
       <h1>HMS Victory <span>1805</span><button id="collapse" title="Hide or show the controls">&#9776;</button></h1>
+      <button id="startTour" class="accent" title="A guided visit, about four minutes">Take the tour</button>
       <div id="panelBody">
       <div class="group"><div class="label">Mode</div><div class="row" id="modes"></div>
         <div class="hint" id="sailorHint" style="display:none">${touch
@@ -48,6 +49,7 @@ export class UI {
     const setCollapsed = (c) => { body.style.display = c ? 'none' : ''; el.classList.toggle('collapsed', c); };
     el.querySelector('#collapse').onclick = () => setCollapsed(body.style.display !== 'none');
     if (window.innerWidth < 700) setCollapsed(true);
+    el.querySelector('#startTour').onclick = (e) => { e.currentTarget.blur(); onTour(); };
     this.qualityButtons = {};
     for (const [k, label] of [['high', 'High'], ['medium', 'Medium'], ['low', 'Low']]) {
       const b = document.createElement('button');

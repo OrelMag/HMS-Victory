@@ -67,6 +67,31 @@
   #info h2 { margin: 0 0 4px; font-size: 18px; font-weight: normal; color: #e7c079; }
   #info .deck { font-size: 11px; text-transform: uppercase; letter-spacing: 0.12em; color: #b8a888; margin-bottom: 8px; }
   #info .src { margin-top: 10px; font-size: 11px; color: #a89a80; }
+  #ui #startTour { width: 100%; }
+  #ui.collapsed #startTour { margin-top: 8px; }
+  body.touring #ui, body.touring #info, body.touring .labels, body.touring #stick, body.touring #turn { display: none !important; }
+  #tourDark { position: fixed; inset: 0; z-index: 1; background: #0a0c0e; opacity: 0; pointer-events: none; }
+  #tour { position: fixed; z-index: 4; left: 50%; bottom: 20px; transform: translateX(-50%); width: min(720px, calc(100% - 32px)); box-sizing: border-box;
+          display: none; padding: 14px 18px 12px; color: #f3ead6; background: rgba(18, 16, 13, 0.85); border: 1px solid rgba(201, 145, 58, 0.55);
+          border-radius: 6px; overflow: hidden; font: 15px/1.45 Georgia, serif; }
+  body.touring #tour { display: block; }
+  #tour .time { position: absolute; left: 0; right: 0; top: 0; height: 3px; background: rgba(231, 192, 121, 0.15); }
+  #tour .time i { display: block; height: 100%; width: 0; background: #e7c079; }
+  #tour .words { max-height: 32vh; overflow-y: auto; }
+  #tour h2 { margin: 0; font-size: 20px; font-weight: normal; color: #e7c079; }
+  #tour .deck { font-size: 11px; text-transform: uppercase; letter-spacing: 0.12em; color: #b8a888; }
+  #tour p { margin: 6px 0 0; }
+  #tour .src { margin-top: 6px; font-size: 11px; color: #a89a80; }
+  #tour .keys { display: flex; align-items: center; gap: 6px; margin-top: 10px; }
+  #tour .count { flex: 1; font-size: 12px; color: #b8a888; }
+  #tour button { font: inherit; font-size: 14px; min-height: 36px; padding: 5px 12px; color: #f3ead6; background: rgba(255, 255, 255, 0.07);
+                 border: 1px solid rgba(201, 145, 58, 0.35); border-radius: 4px; cursor: pointer; }
+  #tour button:hover { background: rgba(201, 145, 58, 0.25); }
+  #tour button:disabled { opacity: 0.45; cursor: default; }
+  @media (max-width: 700px) {
+    #tour { bottom: 8px; width: calc(100% - 16px); padding: 12px 12px 10px; font-size: 14px; }
+    #tour button { min-height: 44px; padding: 5px 10px; }
+  }
   #info .close { position: absolute; right: 10px; top: 6px; cursor: pointer; color: #b8a888; font-size: 18px; }
 </style>
 </head>

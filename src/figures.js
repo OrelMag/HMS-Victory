@@ -97,7 +97,9 @@ export class Strollers {
     for (const K of Object.values(this.kinds)) {
       K.men.forEach((m, i) => {
         // After dark the watch below has turned in; one man a deck is left about.
-        const on = m.placed && shown(m.level) && (this.below !== false || ['qd', 'poop'].includes(m.level) || m.first);
+        // On the tour nobody walks through the visitor's head.
+        const near = this.eye && Math.hypot(this.eye.x - m.x, this.eye.z - m.z) < 0.9 && Math.abs(this.eye.y - floor(m.level, m.x, m.z) - 1) < 1.2;
+        const on = m.placed && !near && shown(m.level) && (this.below !== false || ['qd', 'poop'].includes(m.level) || m.first);
         if (on) {
           let walking = false;
           if (m.to) {

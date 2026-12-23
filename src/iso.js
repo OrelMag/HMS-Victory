@@ -105,6 +105,7 @@ export class IsoMode {
     this.active = false;
     document.body.classList.remove('sailor-mode');
     this.sailor.setActive(false, this.ship);
+    this.cut.setCutPlane(this.saved?.cutZ ?? 1e5, 1); // as the slider left it, not as the hold needed it
     this.cut.setLevel(this.saved?.level ?? 'all');
     this.rooms.setLevel(this.saved?.level ?? 'all');
     this.ui?.setLevel(this.saved?.level ?? 'all');

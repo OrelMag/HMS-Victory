@@ -204,6 +204,14 @@ export class Ship {
     return true;
   }
 
+  // Every gun loaded and run out again at once (the tour, while the screen is dark).
+  readyGuns() {
+    for (const p of this.guns.ports) { p.fireAt = -1; p.firedAt = null; p.recoil = 0; }
+    this.gunsMoved = 0;
+    this.dirty = true;
+    this.layoutVersion++;
+  }
+
   // Seconds until the last gun on that side is run out again (0 = ready).
   reloading(side) {
     let left = 0;

@@ -72,6 +72,12 @@ peeled away automatically, and the room labels for his deck appear. He can go al
 to the hold by the long ladder at the main hatch; on the orlop and in the hold the near side of
 the ship is cut away instead.
 
+### Guided tour
+**Take the tour** visits thirteen places in about four minutes: round the outside, down through the decks to
+the hold, then into action, ending at sunset. It goes on by itself; Back, Pause, Next and End (or the arrow keys,
+Space and Esc) steer it, and a drag looks about. Afterwards the ship is just as you left her.
+`index.html?tour=5` opens at the fifth stop. The stops are listed at the top of `src/tour.js`.
+
 ### Time of day
 Day, dusk or night. By night the moon lights the sails, stars come out, the stern and quarter
 gallery windows and the poop lanterns glow, and the lanterns below decks light the deck you are
@@ -147,6 +153,7 @@ Tools (need Microsoft Edge, or set `SHOT_CHANNEL=chrome`):
   A room fails if less than half a square metre, or a quarter of its floor, is in reach.
 - `node tools/sailing.mjs`: checks speed, bracing, heel and sail carried for every wind (`--table` prints them).
 - `node tools/phone.mjs`: phone emulation test of touch controls and quality switching.
+- `node tools/tour.mjs`: every stop of the tour, its controls, and that ending it puts everything back (`--phone`, `--shots`).
 - `node tools/fps.mjs`: frame time at 1080p for a few views.
 - `node tools/cold.mjs`: load time for a first visitor, before the driver has any shader ready. Run it after changing a shader.
 - `node tools/clash.mjs`: checks that no rope or spar passes through a sail, every sail is sheeted home, and no sail through

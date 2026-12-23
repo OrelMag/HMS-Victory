@@ -14,6 +14,7 @@ import { sailLight } from './materials.js';
 import { loadModels } from './models.js';
 import { studio } from './studio.js';
 import { drawDetail } from './detail.js';
+import { Tour } from './tour.js';
 
 // Build everything once the loading screen has had a chance to paint.
 function start() {
@@ -102,14 +103,15 @@ function start() {
       ship.setPose(p);
       if (timeName === 'day') setTime('day'); // the sun is where it stood at that hour
       const w = POSES[p].wind;
-      if (w) { ship.setWind(w.dir, w.str); ui?.windSet(w.dir, w.str); }
+      if (w) setWind(w.dir, w.str);
     },
+    onTour: () => tour.start(),
     onView: (v) => setView(v),
     onFire: (side) => ship.fireBroadside(side),
     onWind: (dir, str) => ship.setWind(dir, str),
     wind: { dir: +(params.get('wind') ?? -135), str: +(params.get('windStr') ?? 0.6) },
     levels: Object.keys(LEVELS),
-    onLevel: (l) => { cut.setLevel(l); rooms.setLevel(l); },
+    onLevel: (l) => setLevel(l),
     onLabels: (on) => rooms.setEnabled(on),
     onCut: (f) => cut.setCut(f),
     onXray: (on) => cut.setXray(on),
@@ -120,6 +122,8 @@ function start() {
     poses: ship.poseNames(),
     views: Object.keys(VIEWS),
   });
+  function setWind(dir, str, instant = false) { ship.setWind(dir, str, instant); ui?.windSet(dir, str); }
+  function setLevel(l) { cut.setLevel(l); rooms.setLevel(l); ui?.setLevel(l); }
   const iso = new IsoMode({ ship, cut, rooms, renderer, ui });
   // Things that glow after dark, and lantern light below decks.
   env.nightMaterials.push(...ship.nightMaterials);
@@ -141,6 +145,47 @@ function start() {
     if (m === 'free' && iso.active) { iso.exit(); controls.enabled = true; }
   }
   ui?.setMode('free');
+
+  const tour = new Tour({
+    ship, camera, canvas: renderer.domElement, target: controls.target,
+    // Remember how the visitor had things, and give back a way to restore it.
+    save() {
+      const sailor = iso.active;
+      setMode('free');
+      camTween = null;
+      const was = { pose: ship.pose, wind: { ...ship.windTarget }, time: timeName, level: cut.level, cutZ: cut.cutZ, xray: cut.xray, p: camera.position.clone(), t: controls.target.clone(), fov: camera.fov };
+      info.style.display = 'none';
+      controls.enabled = false;
+      if (was.xray) cut.setXray(false);
+      cut.setCutPlane(1e5, 1);
+      setLevel('all');
+      return () => {
+        ship.stock.setWhole(null);
+        ship.readyGuns();
+        ship.setPose(was.pose, true);
+        ui?.setPose(was.pose);
+        setWind(was.wind.dir, was.wind.str, true);
+        setTime(was.time);
+        setLevel(was.level);
+        cut.setCutPlane(was.cutZ, 1);
+        if (was.xray) cut.setXray(true);
+        camera.position.copy(was.p);
+        controls.target.copy(was.t);
+        camera.fov = was.fov;
+        camera.clearViewOffset(); // (updates the projection too)
+        controls.enabled = true;
+        if (sailor) setMode('sailor');
+      };
+    },
+    state(s, instant) {
+      const turned = ship.pose !== s.pose;
+      if (turned || (instant && ship.tween)) ship.setPose(s.pose, instant);
+      ship.readyGuns();
+      setWind(...s.wind, instant);
+      if (turned || timeName !== s.time) setTime(s.time); // (a pose may have a sun of its own)
+      ship.stock.setWhole(s.deck ?? null); // on a slow device too: Nelson and the gun crews count as extras
+    },
+  });
 
   ship.setPose(params.get('pose') || 'sail', true);
   {
@@ -200,6 +245,8 @@ function start() {
   }
   tuneBloom();
   setQuality(quality);
+  // ?tour=3 opens at the third stop (and waits there, for a screenshot).
+  if (params.has('tour')) tour.start(THREE.MathUtils.clamp(Math.round(+params.get('tour') || 1), 1, tour.stops.length) - 1, { cut: true, paused: params.has('shot') });
 
   window.addEventListener('resize', () => {
     camera.aspect = window.innerWidth / window.innerHeight;
@@ -217,6 +264,8 @@ function start() {
     const dt = Math.min(clock.getDelta(), 0.05);
     t = fixedT ?? t + dt;
     ship.update(t, fixedT != null ? 1 / 30 : dt);
+    tour.update(dt);
+    ship.strollers.eye = tour.active ? ship.body.worldToLocal(camera.position.clone()) : null;
     cut.update(iso.active ? iso.camera : camera);
     sea.update(t, ship.distance);
 
@@ -234,7 +283,7 @@ function start() {
     B.value += (1 - shut - B.value) * (fixedT != null ? 1 : 1 - Math.exp(-dt * 3));
     lanternLights.update(dt, shut ? cut.eye : focus, env.night, cut.uniforms.uCutY.value, 1 - B.value, !cut.active && !cut.xray && !cut.inboard && !iso.active);
     let cam = camera;
-    if (iso.active) { iso.update(fixedT != null ? 1 / 30 : dt); cam = iso.camera; } else controls.update();
+    if (iso.active) { iso.update(fixedT != null ? 1 / 30 : dt); cam = iso.camera; } else if (!tour.active) controls.update();
     // Sun direction in view space, for light through the sails.
     sailLight.uSunView.value.copy(env.sun.position).normalize().transformDirection(cam.matrixWorldInverse);
     sailLight.uSunCol.value.copy(env.sun.color).multiplyScalar(env.sun.intensity / 3.2);
@@ -248,7 +297,7 @@ function start() {
   frame();
   const loading = document.getElementById('loading');
   if (loading) { loading.classList.add('done'); setTimeout(() => loading.remove(), 700); }
-  window.__victory = { ship, camera, controls, scene, setView, cut, iso, setMode, ROOMS, post, clashes: () => findClashes(ship), clearance: () => yardClearance(ship) };
+  window.__victory = { ship, camera, controls, scene, setView, cut, iso, tour, setMode, ROOMS, post, clashes: () => findClashes(ship), clearance: () => yardClearance(ship) };
 }
 requestAnimationFrame(() => setTimeout(() => loadModels().then(start).catch((e) => {
   console.error(e);
