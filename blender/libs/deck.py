@@ -62,11 +62,13 @@ def capstan(name, r):
     [a.torus(r * .9, .05, 0, .42 + i * .1, 0, 'tar', 22, 6) for i in range(3)]
 capstan('capstan_main', .72); capstan('capstan_main_l', .62); capstan('capstan_jeer', .55); capstan('capstan_jeer_l', .48)
 a = A('capstan_bars', solid=True, clear=True); [a.box(2.6, .09, .1, 0, .05 + (i // 4) * .1, -.18 + (i % 4) * .12, 'elm') for i in range(8)]
-a = A('skylight', solid=True); L, W, H, R = 2.6, 2.0, .55, .45; a.box(L, H, W, 0, H / 2, 0, 'cream', c=.015); [a.box(.7, .32, .012, x, .3, s * (W / 2 + .004), 'white', c=.005) for x in (-.8, 0, .8) for s in (1, -1)]; [a.box(.012, .32, .7, s * (L / 2 + .004), .3, z, 'white', c=.005) for z in (-.45, .45) for s in (1, -1)]; a.box(L + .08, .06, W + .08, 0, H, 0, 'mahog', c=.012)
+a = A('skylight', solid=True); L, W, H, R = 2.6, 2.0, .55, .45; [a.box(L, H, .05, 0, H / 2, s * (W / 2 - .025), 'cream', c=.01) for s in (1, -1)]; [a.box(.05, H, W - .1, s * (L / 2 - .025), H / 2, 0, 'cream', c=.01) for s in (1, -1)]; [a.box(.7, .32, .012, x, .3, s * (W / 2 + .004), 'white', c=.005) for x in (-.8, 0, .8) for s in (1, -1)]; [a.box(.012, .32, .7, s * (L / 2 + .004), .3, z, 'white', c=.005) for z in (-.45, .45) for s in (1, -1)]; [a.box(L + .08, .06, .12, 0, H, s * (W / 2 - .02), 'mahog', c=.012) for s in (1, -1)]; [a.box(.12, .06, W - .16, s * (L / 2 - .02), H, 0, 'mahog', c=.012) for s in (1, -1)]
 sl, ln = math.atan2(R, W / 2), math.hypot(R, W / 2)
-for s in (1, -1): a.box(L - .1, .015, ln, 0, H + R / 2 + .02, s * W / 4, 'winglass', rx=s * sl, c=0); [a.box(.045, .05, ln, -L / 2 + .05 + k * (L - .1) / 7, H + R / 2 + .035, s * W / 4, 'mahog', rx=s * sl) for k in range(8)]; [a.box(L - .1, .035, .035, 0, H + R * (1 - q) + .035, s * W / 2 * q, 'mahog') for q in (.33, .66)]; [a.rod((-L / 2 + .06, H + R * (1 - q) + .11, s * W / 2 * q), (L / 2 - .06, H + R * (1 - q) + .11, s * W / 2 * q), .009, mat='brass', seg=5) for q in (.2, .5, .8)]
+for s in (1, -1): [a.box(.045, .05, ln, -L / 2 + .05 + k * (L - .1) / 7, H + R / 2 + .035, s * W / 4, 'mahog', rx=s * sl) for k in range(8)]; [a.box(L - .1, .035, .035, 0, H + R * (1 - q) + .035, s * W / 2 * q, 'mahog') for q in (.33, .66)]; [a.rod((-L / 2 + .06, H + R * (1 - q) + .11, s * W / 2 * q), (L / 2 - .06, H + R * (1 - q) + .11, s * W / 2 * q), .009, mat='brass', seg=5) for q in (.2, .5, .8)]
 for x in (-L / 2 + .03, L / 2 - .03): a.extrude([(-W / 2, 0), (W / 2, 0), (0, R)], .06, x, H + .02, 0, 'mahog', ry=pi / 2)
 a.box(L, .07, .09, 0, H + R + .04, 0, 'mahog')
+a = A('skylight_glass', FREE, ao=False)  # its two slopes, looked at from above
+for s in (1, -1): q = [(x, y, z) for y, z in ((H + .02, s * W / 2), (H + R + .02, 0)) for x in (-L / 2 + .05, L / 2 - .05)]; a.part(q, [[0, 1, 3, 2] if s > 0 else [1, 0, 2, 3]], 'winglass', uv=[(0, 0), (L, 0), (0, ln), (L, ln)], tone=1)
 a = A('belfry', solid=True)  # canopied, with Victory's bell
 for x in (.42, -.42):
     for z in (.42, -.42): a.lathe([(.08, 0), (.08, .12), (.05, .2), (.055, .9), (.045, 1.35), (.075, 1.45), (.075, 1.6)], 10, x, 0, z, 'ochre')

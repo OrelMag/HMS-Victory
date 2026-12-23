@@ -1,10 +1,11 @@
 // Fittings of the weather decks: where the boats, anchors, wheel, lanterns and the rest stand.
 // The models are made in blender/libs/deck.py.
 import * as THREE from 'three';
-import { deckY, railTop, halfBreadth, xStern, FC_AFT, POOP_FWD, lerp } from './config.js';
+import { deckY, railTop, halfBreadth, xStern, FC_AFT, POOP_FWD, SKYLIGHT, lerp } from './config.js';
 import { cylBetween, merge } from './geom.js';
 import { mats } from './materials.js';
 import { single } from './models.js';
+import { windowGlass } from './glass.js';
 
 // Take the triangles that pass `test` (given their centre) out of a mesh, as a mesh of their own
 // that turns about `pivot`.
@@ -76,7 +77,9 @@ export class Fittings {
         this.levels[deck].add(m);
       }
     }
-    put('skylight', -8.8, deckY('qd', -8.8) + 0.08, 0);
+    put('skylight', SKYLIGHT.x, deckY('qd', SKYLIGHT.x) + 0.08, 0);
+    this.skylight = windowGlass();
+    { const m = single('skylight_glass', { material: this.skylight, shadow: false }); m.position.set(SKYLIGHT.x, deckY('qd', SKYLIGHT.x) + 0.08, 0); m.receiveShadow = false; m.userData.noAO = true; G.add(m); }
     this.bell = loosen(put('belfry', FC_AFT + 0.8, deckY('qd', FC_AFT + 0.8) + 0.09, 0), V(0, 1.4, 0),
       (x, y, z) => y > 0.6 && y < 1.39 && Math.hypot(x, z) < 0.3);
     this.ringing = 0; // seconds of ringing left

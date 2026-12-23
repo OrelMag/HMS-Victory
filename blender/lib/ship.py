@@ -52,7 +52,7 @@ def liner(x, h):
     q = x
     for _ in range(14): ix, iz = inward(min(max(q, xStern(h) + .01), xBow(h) - .01), h); q += (x - ix) * .7
     return iz
-STERN = .25  # thickness of the stern
+STERN = C['STERN']  # thickness of the stern
 def sternW(h): return bSec(h) * wEnd(h)
 def sternX(z, h):
     """The stern, bowed out amidships."""

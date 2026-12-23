@@ -52,7 +52,7 @@ built with Three.js. Opens as a static page, no install needed.
 ### Interior (fully furnished, deck by deck)
 - **Quarterdeck & poop**: wheel, binnacle, watch glass and traverse board, signal flags being
   folded, boarding pikes round the mast, Captain Hardy's cabin
-- **Upper gun deck**: Nelson's great cabin with daylight in the curtained stern windows, dining and
+- **Upper gun deck**: Nelson's great cabin, the sea astern through its curtained windows, dining and
   sleeping cabins, sick berth; carpenters, cooper and livestock in the waist
 - **Middle gun deck**: galley with the Brodie stove (its chimney smokes until the fire is put out for
   action), wardroom, guns, mess tables
@@ -139,6 +139,10 @@ Still made by the page, because they move or change shape: sails, ropes, flags, 
 the surfaces of the planking, copper, decks and stern.
 
 ### Solid timber
+Her 27 stern windows are openings through the stern, with sashes and clear glass (`src/glass.js`; the layout is `STERN_WINDOWS` in
+`src/config.js`): you see into the cabins from outside and the sea from within. The skylight on the quarterdeck is open to the deck
+below. The quarter galleries' panes are still painted.
+
 The ship is built of closed bodies, not sheets: a side 36 cm thick from the ports to the rail and solid at the keel, a stern
 of 25 cm, four-inch decks on beams rounded up to meet them, boats with planking and lining, casks of whole staves. A cut
 through her (the slider, a peeled deck, the sailor's view of the hold) shows the sawn faces: see `section()` in `src/cutaway.js`.

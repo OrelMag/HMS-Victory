@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import {
   TEX_X0, TEX_X1, TEX_H0, TEX_H1, sheer, portList, BANDS, COPPER_TOP, DECK,
+  STERN_WINDOWS,
 } from './config.js';
 
 function canvas(w, h) {
@@ -112,35 +113,9 @@ export function interiorHullTexture() {
 // ---------- Stern face ----------
 // u: 0..1 across (port..starboard), v: height from h0..h1.
 export const STERN_H0 = -2.4, STERN_H1 = 13.6;
-// The same face seen from the cabins: no ship's name, at half the size, and by day the sky and the
-// sea stand in the panes (userData.day is the light that comes through them).
-export function sternInsideTexture(widthAt) {
-  const full = sternTexture(widthAt, false), glow = full.userData.glow, N = 1024;
-  const c = canvas(N, N), g = c.getContext('2d');
-  g.drawImage(full.image, 0, 0, N, N);
-  // The outside keeps a mask of its panes, for the lamplight; the view is painted through it.
-  const d = canvas(N, N), v = d.getContext('2d'), s0 = sheer(-28.5), y = (h) => (STERN_H1 - h) / (STERN_H1 - STERN_H0) * N, rand = rng(31);
-  for (const [n, a, b] of [['middle', 0.45, 1.75], ['upper', 0.45, 1.75], ['qd', 0.4, 1.6]]) {
-    const top = y(DECK[n] + s0 + b), foot = y(DECK[n] + s0 + a), line = top + (foot - top) * 0.62, q = v.createLinearGradient(0, top, 0, foot);
-    q.addColorStop(0, '#a9c6dc'); q.addColorStop(0.58, '#e2e8e6'); q.addColorStop(0.62, '#7f9aa4'); q.addColorStop(1, '#3f6170');
-    v.fillStyle = q; v.fillRect(0, top, N, foot - top);
-    for (let i = 0; i < 260; i++) { v.fillStyle = `rgba(225,238,240,${rand() * 0.3})`; v.fillRect(rand() * N, line + rand() * (foot - line), 3 + rand() * 12, 1); } // glitter
-    for (let i = 0; i < 70; i++) { v.fillStyle = `rgba(255,255,255,${rand() * 0.16})`; v.fillRect(rand() * N, top + rand() * (line - top), 4 + rand() * 26, 1 + rand() * 4); } // cloud, and waves in old glass
-  }
-  const m = canvas(N, N), mg = m.getContext('2d', { willReadFrequently: true });
-  mg.imageSmoothingEnabled = false; mg.drawImage(glow.image, 0, 0, N, N);
-  const mask = mg.getImageData(0, 0, N, N), light = v.getImageData(0, 0, N, N);
-  for (let i = 0; i < mask.data.length; i += 4) { if (mask.data[i] < 128) light.data[i] = light.data[i + 1] = light.data[i + 2] = 0; light.data[i + 3] = 255; }
-  v.putImageData(light, 0, 0);
-  full.dispose(); glow.dispose();
-  const t = toTexture(c); t.userData.day = toTexture(d);
-  return t;
-}
-export function sternTexture(widthAt, named = true) {
+// Paint only: the windows are openings in the stern (STERN_WINDOWS), with sashes and glass of their own.
+export function sternTexture(widthAt) {
   const W = 2048, H = 2048, c = canvas(W, H), g = c.getContext('2d');
-  const gc = canvas(512, 512), gg = gc.getContext('2d'); // lit windows after dark
-  gg.fillStyle = '#000';
-  gg.fillRect(0, 0, 512, 512);
   const py = (h) => (STERN_H1 - h) / (STERN_H1 - STERN_H0) * H;
   const s0 = sheer(-28.5);
   g.fillStyle = COLORS.black;
@@ -158,54 +133,22 @@ export function sternTexture(widthAt, named = true) {
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   g.fillStyle = COLORS.gold;
-  if (named) g.fillText('V I C T O R Y', W / 2, py(deck('middle') - 0.75));
+  g.fillText('V I C T O R Y', W / 2, py(deck('middle') - 0.75));
 
-  // Three tiers of stern windows with balustrade bands.
-  const tiers = [
-    [deck('middle') + 0.45, deck('middle') + 1.75],
-    [deck('upper') + 0.45, deck('upper') + 1.75],
-    [deck('qd') + 0.4, deck('qd') + 1.6],
-  ];
-  for (const [a, b] of tiers) {
-    const hw = widthAt((a + b) / 2); // half-width in metres at this height
-    const span = hw * 2;
-    const toX = (z) => (z / span + 0.5) * W;
-    // Balustrade band below.
+  // Three tiers of windows with balustrade bands below them.
+  for (const { lo, hi } of STERN_WINDOWS) {
+    const hw = widthAt((lo + hi) / 2), toX = (z) => (z / (2 * hw) + 0.5) * W;
     g.fillStyle = COLORS.ochre;
-    g.fillRect(0, py(a), W, py(a - 0.45) - py(a));
+    g.fillRect(0, py(hi + 0.4), W, py(lo - 0.45) - py(hi + 0.4));
     g.fillStyle = 'rgba(0,0,0,0.5)';
-    for (let z = -hw; z < hw; z += 0.22) g.fillRect(toX(z), py(a - 0.08), 3, py(a - 0.38) - py(a - 0.08));
-    // Pilasters & windows.
-    const n = 9, ww = (span - 0.5) / n;
-    for (let i = 0; i < n; i++) {
-      const z0 = -hw + 0.25 + i * ww;
-      g.fillStyle = COLORS.ochre;
-      g.fillRect(toX(z0), py(b + 0.15), (0.18 / span) * W, py(a) - py(b + 0.15));
-      const wx0 = toX(z0 + 0.22), wx1 = toX(z0 + ww - 0.05);
-      g.fillStyle = '#e7dcc0';
-      g.fillRect(wx0, py(b), wx1 - wx0, py(a) - py(b));
-      // Glass panes.
-      const cols = 3, rows = 4;
-      const pw = (wx1 - wx0) / cols, ph = (py(a) - py(b)) / rows;
-      for (let cc = 0; cc < cols; cc++) for (let rr = 0; rr < rows; rr++) {
-        const sh = 30 + ((cc * 7 + rr * 13 + i * 5) % 9) * 6;
-        g.fillStyle = `rgb(${sh * 0.6 | 0},${sh * 0.8 | 0},${sh | 0})`;
-        g.fillRect(wx0 + cc * pw + 3, py(b) + rr * ph + 3, pw - 6, ph - 6);
-        gg.fillStyle = `rgb(255,${190 + ((cc + rr + i) % 3) * 15},${110 + ((cc * rr + i) % 4) * 12})`;
-        gg.fillRect((wx0 + cc * pw + 3) / 4, (py(b) + rr * ph + 3) / 4, (pw - 6) / 4, (ph - 6) / 4);
-      }
-    }
-    g.fillStyle = COLORS.ochre;
-    g.fillRect(0, py(b + 0.4), W, py(b) - py(b + 0.4));
+    for (let z = -hw; z < hw; z += 0.22) g.fillRect(toX(z), py(lo - 0.08), 3, py(lo - 0.38) - py(lo - 0.08));
   }
 
   // Taffrail with the royal arms.
   const ta = deck('poop') + 0.3;
   g.fillStyle = COLORS.ochre;
   g.fillRect(0, 0, W, py(ta));
-  const tex = toTexture(c, { aniso: 16 });
-  tex.userData.glow = toTexture(gc);
-  return tex;
+  return toTexture(c, { aniso: 16 });
 }
 
 // ---------- Flags ----------

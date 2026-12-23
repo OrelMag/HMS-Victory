@@ -75,6 +75,21 @@ export function wEnd(h) {
   return 0.8 * smoothstep(-2.4, 2.4, h);
 }
 
+// The stern is bowed out amidships and STERN thick.
+export const STERN = 0.25;
+export function sternX(z, h) {
+  const w = bSec(h) * wEnd(h);
+  return xStern(h) - 0.45 * smoothstep(1, 3, h) * (1 - (w > 0 ? Math.min(1, (z / w) ** 2) : 1));
+}
+
+// Her stern windows, three tiers of nine, each an opening through the stern: lo..hi in height, z0..z1 across.
+// The end ones stand clear of the ship's sides, which are thicker than the piers between them.
+export const STERN_PIER = 0.27;
+export const STERN_WINDOWS = [['middle', 0.45, 1.75], ['upper', 0.45, 1.75], ['qd', 0.4, 1.6]].map(([deck, a, b]) => {
+  const y = deckY(deck, -28.5), lo = y + a, hi = y + b, w = bSec((lo + hi) / 2) * wEnd((lo + hi) / 2) - 0.55, step = (2 * w + STERN_PIER) / 9;
+  return { deck, lo, hi, step, panes: Array.from({ length: 9 }, (_, i) => [-w + i * step, -w + (i + 1) * step - STERN_PIER]) };
+});
+
 // Waterline shape: fraction of bSec at normalised length u (0 stern .. 1 bow).
 export function wShape(u, h) {
   const s = smoothstep(-6.5, 1.5, h); // 0 deep (fine) .. 1 high (bluff)
@@ -138,6 +153,9 @@ export const HATCHES = [
   { name: 'forward hatch', x: 18.2, w: 2.2, d: 2.0 },
   { name: 'after ladderway', x: -12.2, w: 2.0, d: 1.6, ladder: true },
 ];
+
+// The light that the skylight on the quarterdeck lets down to the deck below.
+export const SKYLIGHT = { name: 'skylight', x: -8.8, w: 2.2, d: 1.6 };
 
 // Ladders through the ladderways run athwartships: the foot stands on the deck below, to
 // starboard of the hatch, and the ladder rises into the hatch opening of the deck above.
