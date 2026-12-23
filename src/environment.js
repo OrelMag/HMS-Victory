@@ -154,7 +154,8 @@ export class LanternLights {
         light.userData.on = !!c;
       });
     }
-    const k = Math.max(16 * night, 5 * below);
+    // Seen from close to, a lantern needs far less (and the night exposure doubles what there is).
+    const k = 16 * night * (1 - below) + (5 - 2.9 * night) * below;
     for (const l of this.lights) l.intensity = l.userData.on ? k : 0;
   }
 }

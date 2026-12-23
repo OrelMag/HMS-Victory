@@ -126,10 +126,10 @@ export class Effects {
 
   // The galley fire: a thin grey thread from the chimney, carried off by the wind.
   chimney(pos, wind) {
-    const r = this.rand, g = (0.5 + r() * 0.14) * (this.light ?? 1);
+    const r = this.rand, g = (0.4 + r() * 0.14) * (this.light ?? 1);
     this.smoke.spawn({
-      pos: pos.clone().add(new THREE.Vector3((r() - 0.5) * 0.1, 0, (r() - 0.5) * 0.1)), vel: new THREE.Vector3(-0.35, 0.6 + r() * 0.3, 0), acc: new THREE.Vector3(wind.x * 0.22, 0.16, wind.z * 0.22),
-      drag: 0.55, age: 0, life: 5 + r() * 3, fadeIn: 0.4, size0: 0.28 + r() * 0.12, size1: 2.6 + r() * 1.6, color: [g, g, g * 1.02], alpha: 0.2, fadePow: 1.5,
+      pos: pos.clone().add(new THREE.Vector3((r() - 0.5) * 0.1, 0, (r() - 0.5) * 0.1)), vel: new THREE.Vector3(-0.35, 1.3 + r() * 0.4, 0), acc: new THREE.Vector3(wind.x * 0.09, 0.62, wind.z * 0.09),
+      drag: 0.55, age: 0, life: 5 + r() * 3, fadeIn: 0.4, size0: 0.28 + r() * 0.12, size1: 2.6 + r() * 1.6, color: [g, g, g * 1.02], alpha: 0.42, fadePow: 1.4,
     });
   }
 
