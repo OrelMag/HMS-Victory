@@ -130,6 +130,7 @@ function start() {
     ship.effects.light = env.light;
     ship.night = env.night;
     sea.uniforms.uLight.value = env.light;
+    sea.deep.material.color.set('#0b2f40').multiplyScalar(env.light);
     ui?.setTime(name);
     if (post) tuneBloom();
   }
@@ -229,14 +230,14 @@ function start() {
     // Between decks with the ship whole the eye loses the sky, and the lanterns do the work.
     const shut = cut.inboard && !cut.active && !cut.xray && !iso.active ? 1 : 0, B = cut.uniforms.uBelow;
     B.value += (1 - shut - B.value) * (fixedT != null ? 1 : 1 - Math.exp(-dt * 3));
-    lanternLights.update(dt, shut ? cut.eye : focus, env.night, cut.uniforms.uCutY.value, 1 - B.value);
+    lanternLights.update(dt, shut ? cut.eye : focus, env.night, cut.uniforms.uCutY.value, 1 - B.value, !cut.active && !cut.xray && !cut.inboard && !iso.active);
     let cam = camera;
     if (iso.active) { iso.update(fixedT != null ? 1 / 30 : dt); cam = iso.camera; } else controls.update();
     // Sun direction in view space, for light through the sails.
     sailLight.uSunView.value.copy(env.sun.position).normalize().transformDirection(cam.matrixWorldInverse);
     sailLight.uSunCol.value.copy(env.sun.color).multiplyScalar(env.sun.intensity / 3.2);
     post.setCamera(cam);
-    post.render(cut.active || cut.xray);
+    post.render(cut.active || cut.xray, cut.inboard, Math.min(1, Math.max(0, ship.effects.smoke.list.length - 150) / 300));
     rooms.render(scene, cam, window.innerWidth, window.innerHeight);
     if (frames++ % 15 === 0) ui?.report(ship);
     if (frames === 3) window.__ready = true;

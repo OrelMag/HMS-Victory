@@ -145,6 +145,7 @@ vCutPos = (uShipInv * modelMatrix * cutP).xyz;`);
   }
 
   refresh() {
+    this.ship.cutOpen = this.level !== 'all' || this.cutZ < 50;
     this.ship.chimneyShown = ['all', 'poop'].includes(this.level) && this.cutZ > 50;
     this.culled = null;
   }
@@ -173,6 +174,6 @@ vCutPos = (uShipInv * modelMatrix * cutP).xyz;`);
       const on = this.shown(l, inboard);
       for (const o of [S.interior.userData.levels[l], S.stock.levels[l], this.rooms.levels[l], S.fittings.levels[l]]) if (o) o.visible = on;
     }
-    for (const { mesh, list } of [...S.guns.barrels, ...S.guns.carriages]) mesh.visible = this.shown(list[0].tier.deck, inboard) || (this.level === 'all' && this.ship.cur.runOut > 0.02);
+    for (const { mesh, list, tampions } of [...S.guns.barrels, ...S.guns.carriages]) for (const m of [mesh, tampions]) if (m) m.visible = this.shown(list[0].tier.deck, inboard) || (this.level === 'all' && this.ship.cur.runOut > 0.02);
   }
 }

@@ -3,7 +3,7 @@ import {
   DECK, HATCHES, COMPANIONS, GANGWAY, QD_FWD, FC_AFT, POOP_FWD, ladderwayLadder, holdLadder, HOLD_FLOOR,
   deckY, halfBreadth, xStern, xBow,
 } from './config.js';
-import { floor } from './stage.js';
+import { floor, present } from './stage.js';
 import { obstacles, gunBox, LEVEL_ORDER } from './obstacles.js';
 import { buildFigure, stride } from './figures.js';
 import { SKIN } from './walls.js';
@@ -51,13 +51,13 @@ export class WalkMap {
     // What is in the way: fixed things, guns where they stand now, bulkheads unless struck down, and
     // the stock of each deck.
     const O = obstacles(), shapes = {};
-    const cleared = !!ship.isCleared, state = cleared ? 'battle' : 'day';
+    const cleared = !!ship.isCleared;
     for (const l of LEVEL_ORDER) {
       const down = cleared && l !== 'orlop' && l !== 'hold';
       shapes[l] = [...O[l].fixed.filter((b) => !b.gun), ...(down ? [] : O[l].walls)];
     }
     for (const p of ship.guns.ports) shapes[p.tier.deck].push(gunBox(p, p.side, p.run));
-    for (const b of ship.stock.solids) if (b.state === 'all' || b.state === state) shapes[b.level].push(b);
+    for (const b of ship.stock.solids) if (present(b.state, ship.when)) shapes[b.level].push(b);
     this.portals = [];
     // A portal: stand at `foot` facing footDir to climb up, or at `top` facing topDir to go down.
     const portal = (lo, hi, a, b, foot, footDir, top, topDir) => this.portals.push({ lo, hi, rail: [a, b], foot, footDir, top, topDir });

@@ -45,9 +45,9 @@ export class Guns {
     for (const [key, list] of this.byTier) {
       const kind = key === 'fc' ? 'qd' : key; // the forecastle guns are quarterdeck 12-pounders
       const blank = list.map(() => new THREE.Matrix4());
-      const bm = copies(`gun_${kind}`, blank, { cull: false }), cm = copies(`carriage_${kind}`, blank, { cull: false });
-      this.group.add(bm, cm);
-      this.barrels.push({ mesh: bm, list });
+      const tm = copies(`tampion_${kind}`, blank, { cull: false }), bm = copies(`gun_${kind}`, blank, { cull: false }), cm = copies(`carriage_${kind}`, blank, { cull: false });
+      this.group.add(bm, cm, tm);
+      this.barrels.push({ mesh: bm, list, tampions: tm });
       this.carriages.push({ mesh: cm, list });
     }
     // Port lids, hung from their upper edge.
@@ -110,7 +110,7 @@ export class Guns {
 
     const q = new THREE.Quaternion(), pos = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
     const fwd = new THREE.Vector3(0, 0, 1);
-    for (const { mesh, list } of this.barrels) {
+    for (const { mesh, list, tampions } of this.barrels) {
       list.forEach((p, i) => {
         const t = p.tier;
         q.setFromUnitVectors(fwd, p.out);
@@ -120,8 +120,10 @@ export class Guns {
         pos.copy(surf).addScaledVector(p.out, muzzleOut - t.len);
         pos.y = p.y - 0.02;
         mesh.setMatrixAt(i, m.compose(pos, q, one));
+        if (p.run > 0.3) m.makeScale(0, 0, 0); // out before she fires
+        tampions.setMatrixAt(i, m);
       });
-      mesh.instanceMatrix.needsUpdate = true;
+      mesh.instanceMatrix.needsUpdate = tampions.instanceMatrix.needsUpdate = true;
     }
     for (const { mesh, list } of this.carriages) {
       list.forEach((p, i) => {

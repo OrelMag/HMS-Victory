@@ -15,7 +15,8 @@ KIT = {
     'cap': dict(top='shirt', legs='bluec', shoe='bleather', hat='cap', hair='hair', kerch='kerch', sleeve='shirt', slops=True, waist='bleather'),
     'gun': dict(top='skin', legs='duck', shoe=None, hat='band', hair='hair', kerch=None, sleeve='skin', slops=True, waist='kerch'),
     'marine': dict(top='scarlet', legs='linen', shoe='bleather', hat='shako', hair='hair', kerch='bleather', sleeve='scarlet', belts=True, tails='scarlet', cuff='navy', waist=None),
-    'officer': dict(top='navy', legs='linen', shoe='bleather', hat='bicorne', hair='hair', kerch='linen', sleeve='navy', tails='navy', cuff='linen', vest='linen', stock=True, waist=None, epaul=1),
+    'officer': dict(top='navy', legs='linen', shoe='bleather', hat='bicorne', hair='hair', kerch='linen', sleeve='navy', tails='navy', cuff='linen', vest='linen', stock=True, waist=None),  # a lieutenant: no epaulettes before 1812
+    'captain': dict(top='navy', legs='linen', shoe='bleather', hat='bicorne', hair='hair', kerch='linen', sleeve='navy', tails='navy', cuff='gold', vest='linen', stock=True, waist=None, epaul=2),
     'admiral': dict(top='navy', legs='linen', shoe='bleather', hat='bicorne', hair='hairf', kerch='linen', sleeve='navy', tails='navy', cuff='gold', vest='linen', stock=True, waist=None, epaul=2, stars=True, onearm=True),
     'mid': dict(top='navy', legs='linen', shoe='bleather', hat='round', hair='hair', kerch='linen', sleeve='navy', vest='linen', stock=True, waist=None),
     'surgeon': dict(top='linen', legs='wool', shoe='bleather', hat=None, hair='hairf', kerch='linen', sleeve='linen', stock=True, waist='bleather', apron='linen'),
@@ -64,7 +65,7 @@ def headshape(a, m, kit, r):
             a.tube([(.09, .131, s * .014), (.0935, .137, s * .031), (.081, .133, s * .05)], [.0035, .005, .003], kit['hair'], 5, res=2, flat=.7)
             a.blob(.03, .02, .078, s * .0735, kit['hair'], (.42, 1.3, .2), .2, 3, sub=2)  # side whiskers
         a.tube([(.088, .057, -.019), (.0975, .059, 0), (.088, .057, .019)], [.003, .0046, .003], 'lip', 6, res=2, tone=.85); a.tube([(.087, .051, -.016), (.0955, .0495, 0), (.087, .051, .016)], [.003, .0052, .003], 'lip', 6, res=2)
-        if r.random() < .3 and not kit.get('stock'): a.blob(.058, .046, .036, 0, kit['hair'], (.9, .75, .92), .22, 4, sub=2, tone=1.1)  # a beard
+        r.random()  # (clean-shaven to a man, as the Navy was in 1805; the draw is kept so that no face changes)
         # hair: combed back in locks to a tarred queue with its ribbon
         k = 'hair%d%s' % (n % 2, old); lk = lambda t: (t.ball(.11, -.01, .137, 0, 'skin', 16, 12, s=(1.0, 1.0, .87), bot=.42, rz=.5, cap=True), t.ball(.09, -.034, .095, 0, 'skin', 12, 8, s=(.86, 1.05, .95)), [t.tube([(.08, .186 - abs(q) * .06, q * .07), (.015, .243 - abs(q) * .15, q * .09), (-.07, .205 - abs(q) * .2, q * .085), (-.112, .11, q * .04), (-.118, .05, q * .015)], [.008, .014, .015, .013, .008], 'skin', 7, res=3) for q in np.linspace(-.95, .95, 9)])
         HP, HF = sculpt(k, lk, .0075, .09, 1)

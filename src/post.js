@@ -23,12 +23,22 @@ export class Post {
     this.ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 16 });
     // Leave out things whose shader moves their vertices (sea, flags) or that have no surface.
     const orig = this.ao._overrideVisibility.bind(this.ao);
+    // The sea itself is left out, so a level sheet stands in for it: without that the keel would be
+    // shaded through the water.
+    const sheet = this.sheet = new THREE.Mesh(new THREE.PlaneGeometry(3000, 3000).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial());
+    sheet.visible = false;
+    sheet.position.y = -0.9; // about the troughs, so that nothing above water is hidden by it
+    scene.add(sheet);
+    this.smoky = 0;
     this.ao._overrideVisibility = () => {
       orig();
+      sheet.visible = !this.indoors;
       scene.traverse((o) => {
         if (o.userData.noAO && o.visible) { o.visible = false; this.ao._visibilityCache.push(o); }
       });
     };
+    const restore = this.ao._restoreVisibility.bind(this.ao);
+    this.ao._restoreVisibility = () => { restore(); sheet.visible = false; };
     this.composer.addPass(this.ao);
 
     this.bloom = new UnrealBloomPass(new THREE.Vector2(size.x / 2, size.y / 2), 0.35, 0.5, 2.2);
@@ -54,7 +64,11 @@ export class Post {
   }
 
   // AO off while the ship is cut open or see-through (its depth pass can't follow the cut).
-  render(cutActive) {
+  // smoke: how thick the air is (0..1); the shading must not show through it.
+  render(cutActive, indoors = false, smoke = 0) {
+    this.indoors = indoors;
+    this.smoky += (smoke - this.smoky) * 0.2;
+    this.ao.blendIntensity = 0.85 * (1 - this.smoky);
     this.ao.enabled = this.aoWanted && !cutActive;
     this.composer.render();
   }

@@ -65,12 +65,13 @@ export function stock(S) {
   man('m_talk', 'lower', -16.4, -2.1, 2.4); man('m_arms', 'lower', -16.3, 1.8, 2.8);
   // The long game: chess by lantern light, with the whole mess giving advice.
   { const t = S.put('chess_table', 'lower', -14.0, 0.2, 0, { nudge: 1.0 }); S.on(t, 'stool', 0, 0, 0.64, 0, { minor: false }); S.on(t, 'stool', 0, 0, -0.64, 0, { minor: false }); at(t, 'm_chess_move', 0, 0, 0.63, H); at(t, 'm_chess_think', 0, 0, -0.63, -H); at(t, 'm_chess_watch', -0.85, 0, 0.05, 0.05); at(t, 'm_arms', -0.8, 0, 1.0, 0.75); }
-  // The watch below asleep forward, in rows; one in three hammocks is empty.
+  // After dark the watch below asleep, in rows; one in three hammocks is empty (its man is on deck).
+  // Those abaft these are slung at the end of touches.js.
   for (let x = 8.5; x < 20.2; x += 2.45) {
     const w = 3.3;
     for (let z = -w; z <= w; z += 0.55) {
       if (HATCHES.some((h) => Math.abs(x - h.x) < h.w / 2 + 0.9 && Math.abs(z) < h.d / 2 + 1.1) || Math.abs(z) < 0.3) continue;
-      S.hang(S.r() < 0.62 ? 'm_hammock' : 'hammock_empty', 'lower', x + jit(0.06), z, S.r() < 0.5 ? 0 : PI, { minor: false });
+      S.hang(S.r() < 0.62 ? 'm_hammock' : 'hammock_empty', 'lower', x + jit(0.06), z, S.r() < 0.5 ? 0 : PI, { minor: false, state: 'dark' });
     }
   }
   for (const x of [-13.2, -7.4, 2.6, 9]) S.hang('shirt_line', 'lower', x, x % 2 ? 2.5 : -2.5, jit(0.1), { drop: 0.02 });
@@ -165,7 +166,7 @@ export function stock(S) {
   both((s) => { const d = S.put('desk', 'qd', -15.6, s * 2.5, s > 0 ? 0 : PI, { nudge: 0.6 }); if (d) { S.on(d, 'windsor', 0, 0, 0.9, PI, { minor: false }); if (s > 0) at(d, 'm_officer_write', 0, 0, 0.92, H); } S.hang('cot', 'qd', -16.0, s * 5.0, 0, { minor: false, drop: -0.05 }); S.put('chest_green', 'qd', -16.6, s * 5.6, 0, { nudge: 0.9, quiet: true }); S.side('shelf_officer', 'qd', -15.9, s, 1.3, 0.12); });
   // ================= Quarterdeck, gangways and forecastle in the open =================
   man('m_helm', 'qd', POOP_FWD - 1.55, 1.0, 0, 'all', { nudge: 0.2 }); man('m_helm', 'qd', POOP_FWD - 1.55, -1.0, 0, 'all', { nudge: 0.2 });
-  man('m_nelson', 'qd', -7.9, 2.1, 0.5, 'all'); man('m_officer', 'qd', -7.0, 2.9, 2.6, 'all', { nudge: 0.4 }); man('m_officer_glass', 'qd', -5.2, -2.6, -1.0, 'all'); man('m_mid', 'qd', -10.4, -2.3, 0.4, 'all'); man('m_marine', 'qd', -12.6, 2.0, 0, 'all'); man('m_marine', 'qd', -12.6, -2.0, 0, 'all');
+  man('m_nelson', 'qd', -7.9, 2.1, 0.5, 'battle'); man('m_captain', 'qd', -7.0, 2.9, 2.6, 'all', { nudge: 0.4 }); man('m_officer_glass', 'qd', -5.2, -2.6, -1.0, 'all'); man('m_mid', 'qd', -10.4, -2.3, 0.4, 'all'); man('m_marine', 'qd', -12.6, 2.0, 0, 'all'); man('m_marine', 'qd', -12.6, -2.0, 0, 'all');
   S.put('grating_a', 'qd', -11.55, 0, 0, { solid: false }); S.put('grating_b', 'qd', -5.4, 0, 0, { solid: false }); S.put('log_reel', 'qd', -10.7, 1.5); S.put('telescope', 'qd', -10.9, -0.6, 0.6, { lift: 0.22 }); S.put('flag_locker', 'poop', -27.4, 0, H, { nudge: 0.8 });
   for (const [n, x, z] of [['shot_garland_12', -9.9, 2.8], ['shot_garland_12', -9.9, -2.8], ['fire_bucket', -4.0, 1.7], ['fire_bucket', -4.0, -1.7], ['flemish_coil', -1.0, 2.0], ['flemish_coil', -1.0, -2.0], ['bucket_sand', -6.3, 1.9]]) S.put(n, 'qd', x, z, 0);
   man('m_haul1', 'qd', -0.6, 2.9, PI - 0.1); man('m_haul2', 'qd', 0.35, 2.95, PI - 0.1, 'day', { nudge: 0.3 }); man('m_haul3', 'qd', -0.6, -2.9, PI); man('m_coil', 'qd', -3.0, -2.9, 1.2); man('m_swab', 'qd', -6.8, -3.2, 2.0);
@@ -179,9 +180,10 @@ export function stock(S) {
   for (const [n, x, z] of [['hen', -24.0, 0.7], ['hen_white', -25.3, -0.6]]) S.put(n, 'poop', x, z, S.r() * 6, { state: 'day' });
 
   // ================= Orlop =================
-  // Cockpit: the surgeon's table ready; in action, full of wounded.
-  S.put('surgeon_table', 'orlop', -15.6, 0, 0, { nudge: 0.3 }); S.put('surgeon_tools', 'orlop', -17.3, 0.95, 0, { nudge: 0.4 }); S.put('operating_tub', 'orlop', -14.3, 0.95); S.put('bandages', 'orlop', -14.2, -0.95); S.put('bucket_water', 'orlop', -16.6, -0.95); S.put('lantern_deck', 'orlop', -17.6, -0.9);
-  S.put('m_operated', 'orlop', -15.6, 0, 0, { state: 'battle', lift: 0.02 }); man('m_surgeon', 'orlop', -15.6, 0.85, H, 'battle', { nudge: 0.3 }); man('m_surgeon', 'orlop', -15.1, -0.85, -H, 'battle', { nudge: 0.3 }); man('m_surgeon', 'orlop', -17.3, 0.2, -H, 'day', { nudge: 0.5 });
+  // Cockpit: in action the surgeon's table is set up and it fills with wounded; at other times the
+  // surgeon's mates and midshipmen live and mess here.
+  S.put('surgeon_table', 'orlop', -15.6, 0, 0, { nudge: 0.3, state: 'battle' }); S.put('surgeon_tools', 'orlop', -17.3, 0.95, 0, { nudge: 0.4, state: 'battle' }); S.put('operating_tub', 'orlop', -14.3, 0.95, 0, { state: 'battle' }); S.put('bandages', 'orlop', -14.2, -0.95); S.put('bucket_water', 'orlop', -16.6, -0.95); S.put('lantern_deck', 'orlop', -17.6, -0.9);
+  S.put('m_operated', 'orlop', -15.6, 0, 0, { state: 'battle', lift: 0.02 }); man('m_surgeon', 'orlop', -15.6, 0.85, H, 'battle', { nudge: 0.3 }); man('m_surgeon', 'orlop', -15.1, -0.85, -H, 'battle', { nudge: 0.3 }); { const t = S.put('table_small', 'orlop', -15.6, 0, H, { nudge: 0.3, state: 'day' }); S.on(t, 'bandages', 0, 0.75, 0, 0.4, { state: 'day', s: 0.7 }); } man('m_mid', 'orlop', -17.3, 0.2, 0, 'day', { nudge: 0.5 });
   for (const [x, z, r] of [[-9.7, 2.2, 0], [-9.6, 3.3, 0.1], [-9.7, -2.3, 0.05], [-7.2, 2.4, 0], [-7.0, 3.5, 0], [-5.8, -2.6, 0.2], [-7.3, -3.6, 0], [-9.8, -3.5, 0], [-4.7, 3.0, 0.1]]) { S.put('pallet', 'orlop', x, z, r, { state: 'battle', nudge: 0.4 }); S.put('m_wounded', 'orlop', x, z, r, { state: 'battle', nudge: 0, lift: 0.02 }); }
   man('m_carry_bucket', 'orlop', -11.0, 2.5, 2.6, 'battle'); man('m_talk', 'orlop', -8.4, -2.9, 0.4, 'battle');
   // Midshipmen's berth.
@@ -240,8 +242,8 @@ export function stock(S) {
     const spot = (n, back, off, turn = 0, k = {}) => { const x = p.x + o.x * -back + a.x * off, z = s * base + o.z * -back + a.z * off; man(n, level, x, z, ry + turn, 'battle', { nudge: 0.35, ...k }); };
     const idx = Math.round((p.x - t.x0) / t.dx);
     if ((idx + (s > 0 ? 0 : 1)) % 2) { spot('m_spike', t.len * 0.8, 1.05, 0.9); return; }
-    spot('m_lanyard', t.len + 1.35, 0.1); spot('m_tackle', t.len * 0.7, 1.15, PI); spot('m_tackle', t.len * 0.7, -1.15, PI); spot('m_shot', 1.2, 1.1, -0.6); spot('m_ram', 1.6, -1.12, 0.1);
-    if (idx % 4 === 0) spot('m_boy', t.len + 1.6, 1.0, 0.4);
+    spot('m_lanyard', t.len + 1.8, 0.1); /* clear of the recoil */ spot('m_tackle', t.len * 0.7, 1.15, PI); spot('m_tackle', t.len * 0.7, -1.15, PI); spot('m_shot', 1.2, 1.1, -0.6); spot('m_ram', 1.6, -1.12, 0.1);
+    if (idx % 4 === 0) spot('m_boy', t.len + 1.8, 1.0, 0.4);
   });
   both((s) => { for (let x = -27; x < -14.5; x += 1.5) man('m_marine_fire', 'poop', x, s * (inside(x, deckY('poop', x) + 1) - 0.55), s > 0 ? -H : H, 'battle', { nudge: 0.2 }); for (let x = 2.4; x < 15; x += 1.7) man('m_marine_fire', 'qd', x, s * (inside(x, deckY('qd', x) + 1) - 0.55), s > 0 ? -H : H, 'battle', { nudge: 0.2 }); });
   for (const [l, x, z, r] of [['lower', -1, 3.2, 0.5], ['lower', 9, -2.6, 2], ['middle', -9, 2.6, 1], ['middle', 12, 2.5, 3], ['upper', -6, 2.6, 0.4], ['upper', 6, -3, 2.6]]) man('m_boy', l, x, z, r, 'battle');

@@ -27,7 +27,7 @@ export function buildHull() {
   add('hull_bulwark', { shadow: false }, 'bulwark');
   add('hull_ports', { shadow: false });
   add('hull_caps', { shadow: false });
-  for (const m of ['hull_trim', 'hull_nettings', 'hull_keel', 'hull_head', 'figurehead', 'stern_carving', 'gallery_carving']) add(m);
+  for (const m of ['hull_trim', 'hull_nettings', 'hull_hammocks', 'hull_keel', 'hull_head', 'figurehead', 'stern_carving', 'gallery_carving']) add(m);
 
   // Stern and quarter galleries, whose windows glow after dark.
   const sternMap = sternTexture((h) => bSec(h) * wEnd(h));

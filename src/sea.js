@@ -191,6 +191,11 @@ diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.92) * uLight, clamp(cap * 1.4, 0
     this.mesh.frustumCulled = false;
     this.mesh.name = 'sea';
     this.mesh.userData.noAO = true;
+    // Where the sea is cut away round the open hull you look down into deep water, not at the sky.
+    this.deep = new THREE.Mesh(new THREE.PlaneGeometry(1600, 1600).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#0b2f40' }));
+    this.deep.position.y = -14;
+    this.deep.userData.noAO = true;
+    this.mesh.add(this.deep);
   }
 
   update(t, shipDistance) {

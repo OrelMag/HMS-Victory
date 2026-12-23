@@ -251,7 +251,7 @@ export class Wake {
         #include <fog_pars_fragment>
         void main(){ if (insideHull(vWorldP)) discard; float f = texture2D(uFoam, vUv + vec2(uScroll, 0.0)).a;
         float f2 = texture2D(uFoam, vUv * 0.6 + vec2(uScroll * 0.7, 0.31)).a;
-        gl_FragColor = vec4(vec3(0.95) * uLight, (f * 0.7 + f2 * 0.6) * vA * clamp(uStrength + vWash * 0.6, 0.0, 1.2));
+        gl_FragColor = vec4(vec3(0.95) * uLight, (f * 0.7 + f2 * 0.6) * vA * clamp(uStrength * (1.0 + vWash * 0.7), 0.0, 1.2));
         #include <fog_fragment>
         }`,
       transparent: true, depthWrite: false, fog: true, side: THREE.DoubleSide,
@@ -269,6 +269,6 @@ export class Wake {
 
   update(distance, speed) {
     this.uniforms.uScroll.value = (distance / 9) % 1;
-    this.uniforms.uStrength.value = Math.min(1, speed / 5) * 0.9 + 0.1;
+    this.uniforms.uStrength.value = Math.min(1, speed / 4); // none when she lies still
   }
 }

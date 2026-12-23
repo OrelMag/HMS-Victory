@@ -28,26 +28,26 @@ export const POSES = {
   sail: {
     set: { ...allSails(1), sprit: 0, ...NO_STUNS },
     hoist: { topsail: 1, topgallant: 1, royal: 1 },
-    ports: 0, runOut: 0, anchor: 0, gaffEnsign: 1, jack: 0, unionStays: 0, cleared: 0, swell: 0.3, swellTurn: 0.45,
+    ports: 0, runOut: 0, anchor: 0, gaffEnsign: 1, jack: 0, unionStays: 0, cleared: 0, cables: 0, swell: 0.3, swellTurn: 0.45,
   },
   // Going into action at Trafalgar: very light wind from astern, every stitch set including
   // studding sails, ports open and guns run out, Union flags on the stays (Nelson's order).
   trafalgar: {
     set: { ...allSails(1), sprit: 0 },
     hoist: { topsail: 1, topgallant: 1, royal: 1 },
-    ports: 1, runOut: 1, anchor: 0, gaffEnsign: 1, jack: 0, unionStays: 1, cleared: 1, swell: 0.9, swellTurn: 0.1,
+    ports: 1, runOut: 1, anchor: 0, gaffEnsign: 1, jack: 0, unionStays: 1, cleared: 1, cables: 1, swell: 0.9, swellTurn: 0.1,
     wind: { dir: -160, str: 0.22 },
     sun: { elev: 42, az: -8 }, // about noon on 21 October, steering east: the sun high on the starboard beam
   },
   action: {
     set: { ...allSails(0), topsail: 1, foreTopmastStaysail: 1, jib: 1, spanker: 1 },
     hoist: { topsail: 1, topgallant: 1, royal: 0 },
-    ports: 1, runOut: 1, anchor: 0, gaffEnsign: 1, jack: 0, unionStays: 0, cleared: 1, swell: 0.3, swellTurn: 0.45,
+    ports: 1, runOut: 1, anchor: 0, gaffEnsign: 1, jack: 0, unionStays: 0, cleared: 1, cables: 1, swell: 0.3, swellTurn: 0.45,
   },
   anchor: {
     set: allSails(0),
     hoist: { topsail: 0, topgallant: 0, royal: 0 },
-    ports: 0, runOut: 0, anchor: 1, gaffEnsign: 0, jack: 1, unionStays: 0, cleared: 0, swell: 0.06, swellTurn: 0.45,
+    ports: 0, runOut: 0, anchor: 1, gaffEnsign: 0, jack: 1, unionStays: 0, cleared: 0, cables: 1, swell: 0.06, swellTurn: 0.45,
   },
 };
 
@@ -76,6 +76,7 @@ function windowFor(key, from, to) {
   if (key === 'ports') return up ? [0.1, 0.45] : [0.5, 0.85];
   if (key === 'runOut') return up ? [0.45, 0.95] : [0.05, 0.45];
   if (key === 'anchor') return up ? [0.55, 0.95] : [0.0, 0.4];
+  if (key === 'cables') return up ? [0.3, 0.32] : [0.6, 0.62];
   if (key === 'gaffEnsign' || key === 'jack' || key === 'unionStays') return [0.5, 0.52];
   if (key === 'cleared') return up ? [0.05, 0.25] : [0.7, 0.9];
   return [0, 1];
@@ -105,7 +106,7 @@ export class Ship {
     this.furnishing = stage.build();
     this.stock = this.furnishing.userData;
     this.body.add(this.furnishing);
-    menAloft(this.rig, this.rigging);
+    this.topmen = menAloft(this.rig, this.rigging);
     this.walkMap = new WalkMap();
     this.strollers = new Strollers(this.body, this.walkMap);
     this.gulls = new Gulls(this.root);
@@ -119,8 +120,10 @@ export class Ship {
       this.lanterns.push({ p: this.body.worldToLocal(p) });
     }
     // Things that are struck down when clearing for action (rooms register here too).
-    this.clearables = [{ setCleared: (c) => this.stock.setCleared(c) }];
+    this.clearables = [];
     this.isCleared = null;
+    this.when = { cleared: false, night: false, riding: false }; // see present() in stage.js
+    this.hammocks = hull.getObjectByName('hull_hammocks');
     this.layoutVersion = 0; // bumps whenever what stands on the decks changes
     // Sails press against (and drape round) the standing rigging of their own mast.
     for (const s of this.sails.square) {
@@ -267,6 +270,13 @@ export class Ship {
       else S[`set.${key}`] *= ease(c);
     }
 
+    // Topmen lie out on a yard while its sail is in hand, and for a little while after.
+    for (const p of this.topmen) {
+      const v = S[`set.${p.kind}`], busy = (v > 0.01 && v < 0.99) || (p.kind === 'topsail' && S.reefs % 1 > 0.01 && S.reefs % 1 < 0.99);
+      if (busy) p.until = t + 4;
+      p.group.visible = t < p.until && p.until - t < 5;
+    }
+
     // Ease the wind toward the target so yards swing round smoothly.
     const wn = this.windNow, wt = this.windTarget;
     const k = 1 - Math.exp(-dt * 1.2);
@@ -337,6 +347,14 @@ export class Ship {
     if (cleared !== this.isCleared) {
       this.isCleared = cleared;
       for (const c of this.clearables) c.setCleared(cleared);
+      this.when.changed = true;
+    }
+    const night = this.night > 0.9, riding = S.cables > 0.5, w = this.when;
+    if (w.changed || w.night !== night || w.riding !== riding) {
+      this.when = { cleared, night, riding };
+      this.stock.setWhen(this.when);
+      this.hammocks.visible = cleared || !night; // by day they are stowed in the nettings along the rail
+      this.strollers.below = !night || cleared;
       this.layoutVersion++;
     }
 
@@ -354,6 +372,9 @@ export class Ship {
     const P = (m, key) => xform(m.local[key].clone(), m.group, this.body);
     const peak = xform(new THREE.Vector3(rig.gaff.L - 0.1, 0, 0), rig.gaff.group, this.body);
     const ens = this.flags.ensign;
+    // Colours are struck at sunset, but never in action; the admiral's flag stays up.
+    const colours = !(this.night > 0.9) || cleared;
+    ens.mesh.visible = colours;
     if (S.gaffEnsign > 0.5) ens.place(peak, flagDir);
     else ens.place(this.fittings.ensignStaff, flagDir);
     this.flags.admiral.place(P(rig.masts.fore, 'poleHead').add(new THREE.Vector3(0, 0.1, 0)), flagDir);
@@ -365,11 +386,11 @@ export class Ship {
       flag.mesh.visible = S.unionStays > 0.5;
       flag.place(onStay(stay, f), flagDir);
     }
-    this.flags.jack.mesh.visible = S.jack > 0.5;
+    this.flags.jack.mesh.visible = S.jack > 0.5 && colours;
     this.flags.jack.place(this.fittings.jackStaff, flagDir);
 
     // Spray at the bow when she is going fast or pitching into a sea.
-    if (dt > 0 && W.speed > 0.5) {
+    if (dt > 0 && W.speed > 0.5 && !this.cutOpen) {
       const bowH = this.sea.heightAt(27.5, 0);
       const pitch = Math.max(0, bowH - this.root.position.y + 0.2);
       const amount = (W.speed / 6) * (0.6 + 3 * pitch) * dt * 60 * 0.9;

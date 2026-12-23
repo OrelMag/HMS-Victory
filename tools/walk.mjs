@@ -38,11 +38,12 @@ const out = await p.evaluate(() => {
   return log;
 });
 // Reachability: flood-fill every deck from the quarterdeck, joined by the ladders, and check that
-// each room can be entered (in the normal pose and cleared for action).
-for (const pose of ['anchor', 'action']) {
+// each room can be entered (at anchor by day and by night, at sea, and cleared for action).
+for (const pose of ['anchor', 'night', 'sail', 'action']) {
   const res = await p.evaluate(async (pose) => {
     const { ship, iso, ROOMS } = window.__victory;
-    ship.setPose(pose, true);
+    ship.night = pose === 'night' ? 1 : 0;
+    ship.setPose(pose === 'night' ? 'anchor' : pose, true);
     ship.update(12, 0.01);
     const s = iso.sailor;
     s.rebuild(ship);
