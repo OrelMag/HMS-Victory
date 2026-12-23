@@ -95,5 +95,8 @@ check((await sea()).on, 'and gives it back'); await press('views', 'Quarter');
 // Places in the open air: a look and a note, nothing cut.
 const places = await p.evaluate(() => [...document.querySelectorAll('#room optgroup')].at(-1).innerText !== null && [...[...document.querySelectorAll('#room optgroup')].at(-1).children].map((o) => o.value));
 for (const n of places) { await p.selectOption('#room', n); const t = await p.evaluate(() => ({ title: document.querySelector('#info h2')?.textContent, shown: document.getElementById('info').style.display, box: window.__victory.cut.box })); check(t.title === n && t.shown === 'block' && !t.box, `shown with its story: ${n}`); }
+await press('levels', 'Orlop'); await p.selectOption('#room', "The ship's boats");
+check((await sea()).level === 'all', 'she is made whole to look at the boats');
+await p.selectOption('#room', ''); check((await sea()).level === 'orlop', 'and peeled again after'); await press('levels', 'All');
 await b.close();
 process.exit(failed ? 1 : 0);

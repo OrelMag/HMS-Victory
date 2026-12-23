@@ -195,7 +195,7 @@ for s in (1, -1):
         a.tube([(t.x, t.y + .02, s * (t.z - .03)), (m.x, m.y, s * (m.z - .03)), (b.x, b.y, s * (b.z - .03)), (x, y, s * z)], [.075, .078, .08, .07], 'slate', 8, res=4, flat=.8, up=(1, 0, 0))
     # gratings between the rails and the knee, on beams; and the men's seats of ease, three a side along the rail, each open to the sea below
     P = [p for p in RL[2] if 29.15 < p.x < 32.0]; yg = lambda x: yU + .05 + .55 * clamp01((x - 29.2) / 3); railZ = lambda x: float(np.interp(x, [p.x for p in RL[2]], [p.z for p in RL[2]])); SEATS = []
-    for xr in (29.28, 30.05, 30.82):
+    for xr in (29.28, 30.05, 31.12):
         m = (railZ(xr + .15) - railZ(xr - .15)) / .3; l = math.hypot(1, m); SEATS.append((xr + m / l * .37, railZ(xr) - .37 / l, math.atan(-m)))  # square to the rail, a hand's breadth inside it
     def drop(x, z):
         """Is this in the way of what falls from a seat?"""

@@ -18,7 +18,7 @@ built with Three.js. Opens as a static page, no install needed.
   forecastle 2 x 12-pdr and 2 x 68-pdr carronades
 - Six boats, by their recorded lengths: launch (34 ft), barge (32), pinnace (28), two cutters (25) on the quarters, and an
   18 ft cutter stowed inside the launch. Sizes are in `BOATS` in `src/config.js`. Sources differ on the set she had at
-  Trafalgar; breadths, and where the smallest was stowed, are assumed
+  Trafalgar; breadths, depths, build, colours and where the smallest was stowed are assumed
 - The heads: six open seats over the water, three a side, and two roundhouses. A washing place on the forecastle (assumed; no showers)
 - Seven anchors, Nelson's Vice-Admiral of the White flag at the fore, white ensign
 - Four switchable poses with animated transitions:

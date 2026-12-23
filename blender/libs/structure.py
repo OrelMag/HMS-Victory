@@ -225,7 +225,7 @@ for s in (1, -1):
     pts = [(x, deckY('qd', x) + .04, s * (halfBreadth(x, deckY('qd', x) + .4) - BULWARK - gw + .08)) for x in np.linspace(QD_FWD, FC_AFT, 7)]; [rail(p, q, .95, .45) for p, q in zip(pts, pts[1:])]
 for x in SKIDS: y = deckY('qd', x) + .2; w = halfBreadth(x, y) - BULWARK - gw + .2; a.box(.26, .28, 2 * w, x, y, 0, 'oak', c=.03)
 for k in ('launch', 'barge', 'pinnace'):  # the boats' chocks, on the two middle beams
-    b = BOATS[k]; y0 = deckY('qd', b['x']) + SKID_TOP + BOAT_KEEL + b['D']
+    b = BOATS[k]; y0 = deckY('qd', SKIDS[2]) + SKID_TOP + BOAT_KEEL + b['D']
     for x in SKIDS[1:3]: chock(a, b, x - b['x'], deckY('qd', x) + SKID_TOP - .03, y0, b['z'], x, b['B'] * .3)
 a = A('poop_rail', FREE, ao=False, **ip); across(POOP_FWD - .1, 'poop', 0, 3.4); y = deckY('poop', POOP_FWD); a.box(.14, .3, 2 * inner(POOP_FWD, y), POOP_FWD + .02, y - .08, 0, 'ochre', c=.02); a.box(.2, .05, 2 * inner(POOP_FWD, y), POOP_FWD + .03, y + .09, 0, 'gold', c=.012)
 # --- the hold: keelson, riders, mast steps, the ballast

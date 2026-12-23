@@ -176,7 +176,7 @@ export const BOAT_KEEL = 0.07; // how far a boat's keel stands below her plankin
 export const SKIDS = [3.6, 7.0, 10.4, 13.8], SKID_TOP = 0.34;
 export const BOATS = {
   launch: { L: 10.36, B: 3.0, D: 1.15, x: 8.8, z: 0 },
-  barge: { L: 9.75, B: 2.15, D: 0.92, x: 8.5, z: 2.85 },
+  barge: { L: 9.75, B: 2.15, D: 0.92, x: 8.5, z: 2.83 },
   pinnace: { L: 8.53, B: 2.05, D: 0.88, x: 8.8, z: -2.8 },
   cutter: { L: 7.62, B: 2.05, D: 0.8 },
   jolly: { L: 5.49, B: 1.75, D: 0.68, x: 8.8, z: 0 }, // the 18 ft cutter, stowed inside the launch

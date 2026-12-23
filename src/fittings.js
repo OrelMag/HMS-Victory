@@ -1,7 +1,7 @@
 // Fittings of the weather decks: where the boats, anchors, wheel, lanterns and the rest stand.
 // The models are made in blender/libs/deck.py.
 import * as THREE from 'three';
-import { BOATS, BOAT_KEEL, SKID_TOP, deckY, railTop, halfBreadth, xStern, FC_AFT, POOP_FWD, SKYLIGHT, CHIMNEY, lerp } from './config.js';
+import { BOATS, BOAT_KEEL, SKIDS, SKID_TOP, deckY, railTop, halfBreadth, xStern, FC_AFT, POOP_FWD, SKYLIGHT, CHIMNEY, lerp } from './config.js';
 import { onDeck } from './stage.js';
 import { cylBetween, merge } from './geom.js';
 import { mats } from './materials.js';
@@ -51,7 +51,7 @@ export class Fittings {
 
     // Boats on the skid beams in the waist.
     const { launch, barge, pinnace, jolly } = BOATS;
-    const onSkids = (b) => deckY('qd', b.x) + SKID_TOP + BOAT_KEEL + b.D;
+    const onSkids = (b) => deckY('qd', SKIDS[2]) + SKID_TOP + BOAT_KEEL + b.D;
     put('boat_launch', launch.x, onSkids(launch), launch.z);
     put('boat_barge', barge.x, onSkids(barge), barge.z);
     put('boat_pinnace', pinnace.x, onSkids(pinnace), pinnace.z);

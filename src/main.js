@@ -114,6 +114,11 @@ function start() {
     if (!v) return;
     setSection(name === 'section');
     const p = new THREE.Vector3(...v[0]), t = new THREE.Vector3(...v[1]);
+    if (name === 'section') { // stem to stern on a narrow screen too, and clear of the panel
+      const side = ui && window.innerWidth >= 700 && !document.querySelector('.collapsed') ? Math.min(0.4, 310 / window.innerWidth) : 0;
+      p.z *= Math.max(1, 1.7 / (camera.aspect * (1 - side)));
+      p.x = t.x -= side * p.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect;
+    }
     if (instant) {
       camera.position.copy(p);
       controls.target.copy(t);
@@ -178,6 +183,9 @@ function start() {
   function showPlace(p, instant = false) {
     if (iso.active) { ui?.setRoom(''); showRoom(p); return; }
     setSection(false); shutRoom();
+    before = { level: cut.level, cutZ: cut.cutZ }; // she is made whole to look at it, and cut again after
+    if (cut.xray) { cut.setXray(false); ui?.setXray(false); }
+    cut.setCutPlane(1e5, 1); setLevel('all');
     showRoom(p);
     ui?.setRoom(p.name);
     const eye = new THREE.Vector3(...p.eye), look = new THREE.Vector3(...p.look);

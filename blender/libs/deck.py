@@ -2,7 +2,7 @@
 from lib.kit import *
 from lib.ship import *
 A = Asset
-def boat(name, kind, paint, trim='cream', oars=6, clinker=False, stern=False, nest=False, gripes=True):
+def boat(name, kind, paint, trim='cream', oars=6, clinker=False, stern=False, nest=False, gripes=True, masts=1):
     """Gunwale amidships at y = 0, bow to +x. clinker: overlapping strakes; carvel boats have theirs edge to edge. stern: cushioned
     benches and a backboard, for officers. nest: the middle thwarts are out, and a smaller boat stands inside."""
     b = BOATS[kind]; L, B, D = b['L'], b['B'], b['D']; H = L / 2
@@ -54,7 +54,7 @@ def boat(name, kind, paint, trim='cream', oars=6, clinker=False, stern=False, ne
     else:
         Lo = min(4.6, L * .62); x0 = -Lo * .5 - .1; z0 = -.1 - B * .1
         for i in range(oars): oar(x0, Lo, yt + .046 + .05 * (i // 5), -(z0 - .1 * (i % 5)) if B > 1.9 or i % 5 < 3 else -z0)
-        zm = -B * .22; a.rod((-L * .32, yt + .075, zm), (L * .33, yt + .075, zm), .05, .034, 'pine', 9)  # mast, with her sail rolled on its yard
+        zm = -B * .22; a.rod((-L * .32, yt + .075, zm), (L * .33, yt + .075, zm), .05, .034, 'pine', 9); masts > 1 and a.rod((-L * .3, yt + .068, zm + .13), (L * .24, yt + .068, zm + .13), .043, .03, 'pine', 9)  # mast, with her sail rolled on its yard
         a.tube([(L * (i / 11 - .5) * .56, yt + .19 + .006 * (i % 2), zm + .02) for i in range(12)], [.045, .066] + [.078 + .006 * (i % 2) for i in range(8)] + [.066, .04], 'canvas', 9)
         for i in range(7): a.torus(.084, .008, L * (i / 6 - .5) * .48, yt + .19, zm + .02, 'rope', 12, 5, axis='x')
         a.use(cask, -L * .1, ys + .014, B * .04, L=.8, R=.17); a.use(bucket, L * .2, ys + .014, -.05, fill=None)
@@ -63,18 +63,19 @@ def boat(name, kind, paint, trim='cream', oars=6, clinker=False, stern=False, ne
         for xw in SKIDS[1:3]:
             x = xw - b['x']; xn = x / H; w = half(xn); g = rim(xn) + .06; foot = kb + .03; j = BOATS['jolly']
             top = [(x, max(g, yj + .055), s * (boatHalf(j, x / (j['L'] / 2)) + .02)) for s in (-1, 1)] if nest else [(x, g - .012, 0)]
-            a.tube([(x, foot, -w - .11), (x, g - .1, -w - .06), (x, g, -w)] + top + [(x, g, w), (x, g - .1, w + .06), (x, foot, w + .11)], .015, 'tar', 6)
-            for s in (1, -1): a.torus(.045, .011, x, foot + .01, s * (w + .11), 'iron', 12, 5, axis='x'); a.cyl(.05, .035, x, foot + .24, s * (w + .1), 'elm', axis='x', seg=12); [a.tube([(x + o, foot + .02, s * (w + .11)), (x - o, foot + .22, s * (w + .1))], .008, 'rope', 5) for o in (-.025, .025)]
+            a.tube([(x, foot, -w - .07), (x, g - .1, -w - .05), (x, g, -w)] + top + [(x, g, w), (x, g - .1, w + .05), (x, foot, w + .07)], .015, 'tar', 6)
+            for s in (1, -1): a.torus(.045, .011, x, foot + .01, s * (w + .07), 'iron', 12, 5, axis='x'); a.cyl(.05, .035, x, foot + .24, s * (w + .06), 'elm', axis='x', seg=12); [a.tube([(x + o, foot + .02, s * (w + .07)), (x - o, foot + .22, s * (w + .06))], .008, 'rope', 5) for o in (-.025, .025)]
 # The three big boats carvel, the cutters clinker, as such boats were commonly built.
 boat('boat_launch', 'launch', 'white', 'slate', 12, nest=True); boat('boat_barge', 'barge', 'green', 'ochre', 10, stern=True); boat('boat_pinnace', 'pinnace', 'slate', 'cream', 8, stern=True)
-boat('boat_cutter', 'cutter', 'slate', 'white', 6, clinker=True); boat('boat_jolly', 'jolly', 'slate', 'white', 4, clinker=True, gripes=False)
+boat('boat_cutter', 'cutter', 'slate', 'white', 6, clinker=True, masts=2); boat('boat_jolly', 'jolly', 'slate', 'white', 4, clinker=True, gripes=False)
 # --- where the watch washes: a cask sawn in half, buckets on lanyards to draw with, a bench
 a = A('wash_place'); tub(a, .43, .46, 'water', seg=20)
 with a.at(-.92, 0, .03):  # the bench, on two splayed trestles
     a.box(.92, .04, .3, 0, .46, 0, 'scrub', c=.008); [a.beam((x, .45, z * .09), (x + .05 * (1 if x > 0 else -1), .0, z * .16), .045, .045, 'oak', c=.006) for x in (-.34, .34) for z in (1, -1)]; [a.box(.03, .05, .22, x * 1.05, .2, 0, 'oak', c=.005) for x in (-.36, .36)]
     a.lathe([(0, .012), (.09, .012), (.1, 0), (.12, .01), (.17, .085), (.162, .09), (.112, .024), (0, .02)], 20, .16, .48, .01, 'elm', smooth=40); a.lathe([(0, .019), (.115, .019), (.142, .055), (0, .056)], 20, .16, .48, .01, 'water', smooth=20)  # a turned bowl of water
     a.box(.1, .035, .06, -.08, .498, .07, 'tallow', c=.012, ry=.3); a.box(.13, .008, .035, -.09, .484, -.06, 'ivory', c=.003, ry=-.25); [a.box(.003, .007, .03, -.145 + .009 * i, .484, -.03 - .002 * i, 'ivory', c=0, ry=-.25) for i in range(13)]  # soap and a comb
-    a.loft([[(-.42 + dx, y, z) for dx in (0, .06, .13, .2, .26)] + [(-.42 + dx, y + e, z + g) for dx in (.26, .2, .13, .06, 0)] for y, z, e, g in ((.2, .166, 0, .012), (.34, .165, 0, .013), (.475, .162, .008, .01), (.492, .13, .012, 0), (.489, .0, .012, 0), (.489, -.13, .012, 0), (.47, -.162, .006, -.012), (.3, -.166, 0, -.012))], 'linen', smooth=60)  # a towel over its end
+    TW = ((.2, .166, 0, .012), (.34, .165, 0, .013), (.475, .162, .008, .01), (.492, .13, .012, 0), (.489, .0, .012, 0), (.489, -.13, .012, 0), (.47, -.162, .006, -.012), (.3, -.166, 0, -.012)); DX = (0, .06, .13, .2, .26)
+    a.slab(5, 8, lambda i, j: (-.42 + DX[i], TW[j][0] + TW[j][2], TW[j][1] + TW[j][3]), lambda i, j: (-.42 + DX[i], TW[j][0], TW[j][1]), 'linen', smooth=60)  # a towel over its end
 for x, z, r, f in ((.62, .2, .5, 'water'), (.6, -.2, 2.0, None)): a.use(bucket, x, 0, z, ry=r, R=.15, H=.3, fill=f)
 a.tube([(.6, .43, -.2), (.72, .33, -.24), (.79, .014, -.2), (.84, .014, -.08), (.8, .014, .0)], .01, 'rope', 6, res=4); a.use(coil, .92, 0, -.02, R=.12, r=.01, turns=4, layers=1)
 # anchor: crown at the origin, shank up y, arms in x, stock along z
