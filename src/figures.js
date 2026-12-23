@@ -4,6 +4,7 @@ import { copies, single, surface } from './models.js';
 import { floor } from './stage.js';
 import { rng } from './textures.js';
 import { JACKETS } from './stock.js';
+import { Climb } from './climb.js';
 
 const PARTS = ['body', 'uarm', 'uarm', 'farm', 'farm', 'thigh', 'thigh', 'shin', 'shin'];
 
@@ -64,7 +65,9 @@ export function buildFigure() {
   return root;
 }
 
-// Crew who walk about: each picks a spot on his deck in plain view, strolls there, and stops a while.
+// Crew who walk about: each picks a spot on his deck in plain view, strolls there, and stops a while. Now and
+// then a hand goes up or down a ladder he can see, to the deck next to his own, and later comes back.
+const LEVELS = ['hold', 'orlop', 'lower', 'middle', 'upper', 'qd', 'poop'];
 export class Strollers {
   constructor(parent, map) {
     this.map = map;
@@ -72,6 +75,7 @@ export class Strollers {
     const where = [['qd', 'officer'], ['qd', 'marine'], ['qd', 'sailor'], ['qd', 'sailor'], ['qd', 'sailor'], ['poop', 'officer'], ['poop', 'sailor'], ['upper', 'sailor'], ['upper', 'sailor'], ['upper', 'marine'], ['upper', 'sailor'],
       ['middle', 'sailor'], ['middle', 'sailor'], ['middle', 'sailor'], ['middle', 'officer'], ['lower', 'sailor'], ['lower', 'sailor'], ['lower', 'sailor'], ['lower', 'sailor'], ['orlop', 'sailor'], ['orlop', 'sailor'], ['hold', 'sailor']];
     this.men = where.map(([level, kind]) => ({ level, kind, x: 0, z: 0, ry: r() * 6, phase: r() * 6, wait: r() * 3, amp: 0, placed: false, speed: 0.75 + r() * 0.35, color: JACKETS[Math.floor(r() * JACKETS.length)] }));
+    for (const m of this.men) m.home = m.level;
     for (const m of this.men) m.first = this.men.find((q) => q.level === m.level) === m;
     this.kinds = {};
     for (const kind of ['sailor', 'officer', 'marine']) {
@@ -90,6 +94,24 @@ export class Strollers {
     return true;
   }
 
+  // A ladder in plain view that would take him to his own deck or the next, with nobody on it.
+  ladder(m) {
+    const at = LEVELS.indexOf(m.home), found = [];
+    this.map.portals.forEach((p, i) => {
+      for (const up of [true, false]) {
+        if ((up ? p.lo : p.hi) !== m.level || Math.abs(LEVELS.indexOf(up ? p.hi : p.lo) - at) > 1 || this.busy(i)) continue;
+        const e = up ? p.foot : p.top;
+        if (Math.hypot(e.x - m.x, e.z - m.z) < 9 && this.clearLine(m.level, m.x, m.z, e.x, e.z)) found.push({ i, p, up, x: e.x, z: e.z });
+      }
+    });
+    return found[Math.floor(this.r() * found.length)];
+  }
+  // Somebody is on ladder i or on his way to it (or the sailor you steer stands by it).
+  busy(i) {
+    const p = this.map.portals[i], S = this.sailor;
+    return this.men.some((m) => m.on?.i === i || m.to?.i === i) || (!!S && (S.climb?.f === p || [[p.lo, p.foot], [p.hi, p.top]].some(([l, e]) => S.level === l && Math.hypot(S.x - e.x, S.z - e.z) < 1.5)));
+  }
+
   place(m) {
     for (let k = 0; k < 400; k++) {
       const x = -26 + this.r() * 51, z = (this.r() - 0.5) * 12;
@@ -101,7 +123,7 @@ export class Strollers {
   update(dt, shown) {
     if (this.map.version !== this.version) {
       this.version = this.map.version;
-      for (const m of this.men) if (!m.placed || !this.map.free(m.level, m.x, m.z)) this.place(m);
+      for (const m of this.men) if (!m.on && (!m.placed || !this.map.free(m.level, m.x, m.z))) this.place(m);
     }
     const zero = new THREE.Matrix4().makeScale(0, 0, 0);
     for (const K of Object.values(this.kinds)) {
@@ -109,12 +131,22 @@ export class Strollers {
         // After dark the watch below has turned in; one man a deck is left about.
         // On the tour nobody walks through the visitor's head.
         const near = this.eye && Math.hypot(this.eye.x - m.x, this.eye.z - m.z) < 0.9 && Math.abs(this.eye.y - floor(m.level, m.x, m.z) - 1) < 1.2;
-        const on = m.placed && !near && shown(m.level) && (this.below !== false || ['qd', 'poop'].includes(m.level) || m.first);
-        if (on) {
+        const on = m.placed && !near && (shown(m.level) || (m.on && shown(m.on.next))) && (this.below !== false || ['qd', 'poop'].includes(m.level) || m.first);
+        if (m.on && !on) { m.level = m.on.next; m.x = m.on.climb.end.x; m.z = m.on.climb.end.z; m.on = null; } // out of sight he is simply there
+        if (m.on) {
+          const c = m.on.climb, q = c.move(dt * 0.85, false, K.joints, m.ry);
+          m.ry = q.yaw; m.x = q.x; m.z = q.z;
+          K.root.position.set(q.x, q.y, q.z); K.root.rotation.y = q.yaw; K.root.updateMatrixWorld(true);
+          if (c.done) { m.level = m.on.next; m.x = c.end.x; m.z = c.end.z; m.on = null; m.wait = 0; m.amp = 0; }
+        } else if (on) {
           let walking = false;
           if (m.to) {
             const dx = m.to.x - m.x, dz = m.to.z - m.z, d = Math.hypot(dx, dz);
-            if (d < 0.1) { m.to = null; m.wait = 1.5 + this.r() * 5; }
+            if (d < 0.1 && m.to.p) {
+              const { i, p, up } = m.to, climb = new Climb(p, up, { x: m.x, y: floor(m.level, m.x, m.z), z: m.z });
+              climb.t = 1; // (the joints are shared: he takes his pose at once)
+              m.on = { i, climb, next: up ? p.hi : p.lo }; m.to = null;
+            } else if (d < 0.1) { m.to = null; m.wait = 1.5 + this.r() * 5; }
             else {
               const st = Math.min(d, m.speed * dt), want = Math.atan2(-dz, dx), turn = Math.atan2(Math.sin(want - m.ry), Math.cos(want - m.ry));
               m.ry += turn * Math.min(1, dt * 5);
@@ -122,11 +154,13 @@ export class Strollers {
             }
           } else if ((m.wait -= dt) < 0) {
             m.wait = 0.4;
+            const way = m.kind !== 'marine' && this.below !== false && this.r() < 0.1 ? this.ladder(m) : null;
             const a = this.r() * 6.28, d = 1.5 + this.r() * 7, x = m.x + Math.cos(a) * d, z = m.z + Math.sin(a) * d * 0.6;
-            if (this.clearLine(m.level, m.x, m.z, x, z)) m.to = { x, z };
+            m.to = way ?? (this.clearLine(m.level, m.x, m.z, x, z) ? { x, z } : null);
           }
           m.amp += ((walking ? 0.42 : 0) - m.amp) * Math.min(1, dt * 7);
           m.phase += dt * 6.3 * m.speed;
+          for (const q of K.joints.shoulders) q.rotation.x = 0;
           stride(K.joints, m.phase, m.amp);
           K.root.position.set(m.x, floor(m.level, m.x, m.z), m.z);
           K.root.rotation.y = m.ry;
