@@ -164,7 +164,7 @@ export function portList() {
 // down to the keelson. No hatchway cuts one: each opening fills the bay between two. The upper works have the same line, with a lighter beam
 // more in every bay. (On the orlop one is in halves, by the main hatch.)
 const LINE = [-26.4, -24.9, -23.3, -21.6, -19.9, -18.0, -16.5, -14.65, -12.8, -11.2, -9.7, -7.8, -6.2, -4.2, -0.9, 2.5, 4.6, 6.2, 8.2, 9.8, 11.5, 13.5, 15.1, 16.75, 18.3, 19.8, 21.9, 24.25, 26.0];
-const MORE = [-25.65, -24.1, -22.45, -20.75, -17.1, -15.6, -13.7, -12.0, -10.45, -7.0, -5.2, 14.3, 15.9, 17.5, 20.85, 23.5, 25.1];
+const MORE = [-25.65, -24.1, -22.45, -20.75, -16.95, -15.6, -13.7, -12.0, -10.45, -7.0, -5.2, 14.3, 15.9, 17.5, 20.85, 23.5, 25.1];
 const CUT = 0.75, EDGE = 0.8; // a beam in halves on the orlop, by the main hatch; a half-beam more under each gangway
 // How broad they are, and how thick the planks upon them: heaviest under the 32-pounders, lighter the higher they lie. The breadths are
 // measured off the same plans; the depths are judged, and tried against the load of her guns, boats and stores in a calculation (see the README).
@@ -192,7 +192,7 @@ export const BOAT_KEEL = 0.07; // how far a boat's keel stands below her plankin
 export const SKIDS = [2.5, 4.6, 6.2, 8.2, 9.8, 11.5], SKID_TOP = 0.34; // each over a beam of the decks below, on pillars
 export const BOATS = {
   launch: { L: 10.36, B: 3.0, D: 1.15, x: 6.7, z: 0 },
-  barge: { L: 9.75, B: 2.15, D: 0.92, x: 6.7, z: 2.83 },
+  barge: { L: 9.75, B: 2.15, D: 0.92, x: 6.7, z: 2.78 },
   pinnace: { L: 8.53, B: 2.05, D: 0.88, x: 6.7, z: -2.8 },
   cutter: { L: 7.62, B: 2.05, D: 0.8 },
   jolly: { L: 5.49, B: 1.75, D: 0.68, x: 6.7, z: 0 }, // the 18 ft cutter, stowed inside the launch
@@ -235,7 +235,7 @@ export function holdLadder() {
 // direction) to the edge of the deck above; one each side at +/-z.
 export const COMPANIONS = [
   { from: 'upper', to: 'qd', x: QD_FWD + 2.2, run: -2.0, z: 2.6 },
-  { from: 'upper', to: 'qd', x: FC_AFT - 2.2, run: 2.0, z: 2.6 },
+  { from: 'upper', to: 'qd', x: FC_AFT - 1.65, run: 1.55, z: 2.6 },
   { from: 'qd', to: 'poop', x: POOP_FWD + 2.3, run: -2.0, z: 3.4 },
 ];
 export const GANGWAY = 2.5; // width of the gangways along the sides of the waist
@@ -251,7 +251,7 @@ export const COPPER_TOP = 0.45; // absolute height of the copper sheathing
 // their under side lies below the top of the deck (the poop is a light deck, on lighter beams).
 export const BEAMS = { orlop: [-25.5, 25.5], lower: [-26.5, 27.3], middle: [-26.8, 27.4], upper: [-27, 26.7], qd: [-27.5, 26.7], poop: [-28.2, POOP_FWD] };
 // Where the tiller ropes come down from the wheel (+-z), and the elm-tree pump stands on the lower deck, its pipe going on down.
-export const WHEEL_ROPES = { x: POOP_FWD - 1.0, z: 0.27 }, ELM_PUMP = { x: -3.72, z: -0.9 };
+export const WHEEL_ROPES = { x: POOP_FWD - 1.0, z: 0.27 }, ELM_PUMP = { x: -3.6, z: -1.03 };
 // Her steering gear (after the plan and section in the museum's conservation plan). The rudder turns about the line of its pintles, which
 // rakes with the sternpost: `at` is where that line meets the tiller, `axis` its direction. The tiller, R long from there and falling `drop`
 // to its fore end with the deck above, runs on the sweep, an arc of timber (its radii, half its depth, and how far it goes to either side).
@@ -271,7 +271,7 @@ export const SCUPPERS = Object.fromEntries(['lower', 'middle', 'upper'].map((d) 
 export const BOOMKIN = { heel: [27.3, 7.64, 1.75], end: [30.0, 9.0, 4.7] };
 // The topsail-sheet bitts at the main and the fore mast: deck, x, and which way they face.
 export const MAST_BITTS = [['qd', -2.45 + 1.59, 0], ['qd', 22.75 - 1.9, Math.PI], ['upper', -2.45 + 1.05, 0], ['upper', 22.75 - 1.1, Math.PI]];
-export const BEAM_FOOT = { orlop: 0.415, lower: 0.46, middle: 0.42, upper: 0.38, qd: 0.32, poop: 0.25 };
+export const BEAM_FOOT = { orlop: 0.5, lower: 0.46, middle: 0.42, upper: 0.38, qd: 0.32, poop: 0.25 };
 export const DECK_THICK = { orlop: 0.075, lower: 0.1, middle: 0.09, upper: 0.08, qd: 0.075, poop: 0.065 };
 // The clamp, a thick strake along the side that carries the ends of the beams: its depth, and how far it stands out from the lining.
 export const CLAMP = { deep: 0.3, proud: 0.07 };
@@ -294,6 +294,9 @@ export const YARDS = {
   fore: { course: 27.15, topsail: 19.66, topgallant: 13.11, royal: 9.75 },
   mizzen: { course: 19.66, topsail: 14.94, topgallant: 9.98, royal: 7.32 },
 };
+// Where the masts and the main hatch hold two beams far apart there is a pair of forked half-beams on the gun decks: from the beam abaft
+// (x, and how far from the middle line) curving out and forward to the side.
+export const FORKS = [[-4.2, 0.98, -2.35], [-0.9, 1.36, 0.85], [21.9, 0.95, 23.15]];
 export const holesIn = (deck) => HATCHES.filter((h) => h.deck === deck);
 // Each deck's beams: x; z0, how far from the middle line the timber begins (0: it goes right across); light: one of those between.
 export const BEAMS_AT = Object.fromEntries(Object.entries(BEAMS).map(([deck, [a, b]]) => {
@@ -333,10 +336,10 @@ export const PILLARS = (() => {
   const beside = (x) => HATCHES.some((h) => h.deck !== 'qd' && Math.abs(x - h.x) < h.w / 2 + 0.3) || CAPSTANS.some(([, c]) => Math.abs(x - c) < 1.2);
   // (in the wardroom and the cabins they stand in the partitions) [from, to, how far out the pair stands; 0: none at all, for want of room]
   const MOVED = {
-    hold: [[-26, -24.5, 0], [18.2, 18.4, 0], [24, 27, 0]],
-    orlop: [[-26, -24.5, 0], [-18.1, -17.9, 0], [19, 20, 0.6], [21.3, 22, 1.68]],
-    lower: [[-28, -26, 1.75], [-26, -24.5, 2.1], [-24, -23, 2.95], [-22.5, -21.5, 4.1], [-21, -19, 1.5], [21.3, 22, 0], [25, 27, 0]], // (right aft, outside the sweep of the tiller)
-    middle: [[-28, -26, 0], [-20, -19.8, 1.5], [-26, -15.7, 2.9], [19, 22, 2.05]],
+    hold: [[-26, -24.5, 0], [15, 15.2, 0], [18.2, 18.4, 0], [24, 27, 0]],
+    orlop: [[-26, -24.5, 0], [-20, -19.8, 1.3], [-18.1, -17.9, 0], [19, 20, 0.6], [21.3, 22, 1.68]],
+    lower: [[-28, -26, 1.75], [-26, -24.5, 2.1], [-24, -23, 2.95], [-22.5, -21.5, 4.1], [-21, -19, 1.5], [21.3, 22, 0], [24, 27, 0]], // (right aft, outside the sweep of the tiller)
+    middle: [[-28, -26, 0], [-20, -19.8, 1.5], [-26, -15.7, 2.9], [19, 20, 1.45], [21, 22, 2.05]],
     upper: [[-28, -26, 0], [-26, -16, 1.75], [19, 20, 0.9], [21.3, 22, 1.2], [23, 24.5, 0.78]],
     qd: [[-28, -26, 0], [-26, -21.55, 1.3], [-21.6, -17, 1.75]],
   };
@@ -352,5 +355,5 @@ export const PILLARS = (() => {
   return out;
 })();
 // The hold riders, great timbers across the keelson and up her sides inside, to just below the lower deck: each in the bay between two beams.
-export const RIDERS = [-17.2, -15.6, -12.0, -10.45, -7.0, -5.2, 0.1, 5.4, 9.0, 10.65, 12.5, 15.9, 19.05];
+export const RIDERS = [-17.2, -15.6, -12.0, -10.45, -7.0, -5.2, 0.1, 5.4, 9.2, 10.95, 12.6, 15.9, 19.05];
 export const TRIM = -0.0068; // drawing 0.38 m more aft than forward

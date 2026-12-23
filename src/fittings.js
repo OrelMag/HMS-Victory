@@ -51,7 +51,7 @@ export class Fittings {
 
     // Boats on the skid beams in the waist.
     const { launch, barge, pinnace, jolly } = BOATS;
-    const onSkids = (b) => deckY('qd', SKIDS[2]) + SKID_TOP + BOAT_KEEL + b.D;
+    const onSkids = (b) => deckY('qd', SKIDS[4]) + SKID_TOP + BOAT_KEEL + b.D;
     put('boat_launch', launch.x, onSkids(launch), launch.z);
     put('boat_barge', barge.x, onSkids(barge), barge.z);
     this.pinnace = put('boat_pinnace', pinnace.x, onSkids(pinnace), pinnace.z);

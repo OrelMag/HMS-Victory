@@ -133,7 +133,7 @@ for z in (-.3, 0, .3): a.lathe([(.014, -.2), (.02, 0), (.026, .06), (.018, .13),
 for z in (-.3, .3): a.use(hangcoil, .22, .84, z, ry=pi / 2, R=.13, r=.013, n=4, L=1.4)
 
 # --- the windsails: canvas trunks that lead fresh air down the main hatch, their mouths spread to the wind, ahead. A piece for each deck.
-WS = ((2.3, -.62, 2.15), (2.3, .62, 4.25)); WR = .29  # x, z and how far down each goes; see src/hoist.js
+WS = ((1.0, -.62, 2.15), (1.0, .62, 4.25)); WR = .29  # x, z and how far down each goes; see src/hoist.js
 def trunk(a, x, z, y0, y1):
     n = max(3, int((y1 - y0) / .16)); hoop = lambda y: .93 + .07 * abs(math.cos((y - 2.15) / .9 * pi)) ** .5
     a.loft([[(x + WR * hoop(y) * (1 + .03 * math.sin(3 * t + y * 4)) * math.cos(t), y, z + WR * hoop(y) * (1 + .03 * math.sin(3 * t + y * 4)) * math.sin(t)) for t in np.linspace(0, TAU, 20, endpoint=False)][::-1] for y in np.linspace(y0, y1, n)], 'canvas', caps=True, smooth=70)

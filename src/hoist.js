@@ -7,7 +7,7 @@ import { Ropes, Blocks } from './rigging.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), TIME = 26; // seconds from the skids to the water
 const LIFT = 2.8, OUT = -11.2, AFLOAT = 0.55; // up over the hammocks; clear of the anchors on the larboard side; height of her gunwale
-export const WINDSAILS = [{ x: 2.3, z: -0.62 }, { x: 2.3, z: 0.62 }], WINDSAIL_TOP = 12.3; // as in blender/libs/gear.py
+export const WINDSAILS = [{ x: 1.0, z: -0.62 }, { x: 1.0, z: 0.62 }], WINDSAIL_TOP = 12.3; // as in blender/libs/gear.py
 const part = (k, a, b) => { const t = Math.min(1, Math.max(0, (k - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 export class Hoist {

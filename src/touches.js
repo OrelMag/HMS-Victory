@@ -49,7 +49,7 @@ export function touches(S) {
   }
   // What men leave about them.
   for (const [l, x, z, n] of [
-    ['lower', -18.9, 1.9, 'kit_heap'], ['lower', -15.8, 2.2, 'shoes'], ['lower', -8.4, 2.6, 'kit_heap'], ['lower', -4.0, -3.0, 'shoes'], ['lower', 5.4, 2.6, 'kit_heap'], ['lower', 8.6, 2.6, 'shoes'], ['lower', 8.2, -3.3, 'kit_heap'], ['lower', 12.0, -2.4, 'shoes'], ['lower', 14.7, 2.4, 'kit_heap'], ['lower', 17.0, 2.6, 'shoes'], ['lower', 19.0, -2.5, 'kit_heap'],
+    ['lower', -18.9, 1.9, 'kit_heap'], ['lower', -15.8, 2.2, 'shoes'], ['lower', -9.4, 3.2, 'kit_heap'], ['lower', -4.0, -3.0, 'shoes'], ['lower', 5.6, 3.1, 'kit_heap'], ['lower', 8.6, 2.6, 'shoes'], ['lower', 8.2, -3.3, 'kit_heap'], ['lower', 12.0, -2.4, 'shoes'], ['lower', 14.7, 2.4, 'kit_heap'], ['lower', 17.0, 2.6, 'shoes'], ['lower', 19.0, -2.5, 'kit_heap'],
     ['middle', -11.4, 2.3, 'kit_heap'], ['middle', -9.4, -2.6, 'shoes'], ['middle', 4.6, 2.7, 'kit_heap'], ['middle', 11.4, 2.7, 'shoes'], ['middle', 14.0, -2.5, 'kit_heap'], ['upper', -11.6, 2.5, 'kit_heap'], ['upper', -9.6, -2.7, 'shoes'], ['upper', 18.7, -3.3, 'kit_heap'],
   ]) put(n, l, x, z, any(), small);
 
@@ -66,15 +66,15 @@ export function touches(S) {
   // The galley: tomorrow's coal and yesterday's ash, slush, peelings, kids waiting to be filled.
   lay('coal_spill', 'middle', 20.8, -2.1); lay('coal_spill', 'middle', 22.6, -2.5, 1); put('ash_heap', 'middle', 23.9, 0.0, 0.4, small); put('slush_tub', 'middle', 19.3, 2.5); S.hang('ladle_rail', 'middle', 20.2, 1.65, 0, { drop: 0.05 });
   put('mess_kids', 'middle', 17.4, 3.4, 0.1); put('mess_kids', 'middle', 16.0, 3.3, 0.2); man('m_talk', 'middle', 15.9, 2.3, 0.4); lay('peelings', 'middle', 24.2, 2.0); lay('peelings', 'middle', 23.7, 0.5); put('sack_pease', 'middle', 24.4, 3.7); lay('straw_litter', 'middle', 26.0, 0.2); lay('straw_litter', 'middle', 25.6, -0.8);
-  put('oakum_pile', 'middle', -8.9, 2.9, 2, small); man('m_sit_deck', 'middle', -8.2, 3.2, 2.6); put('dice_game', 'middle', 12.9, 3.1, 1.2, small); man('m_sit_deck', 'middle', 13.5, 3.6, 2.5); put('basket_empty', 'middle', 14.6, 3.0, 1, small); put('laundry', 'middle', -4.4, 2.9, 0.3); put('broom', 'middle', 16.1, -2.1, 0, small); put('grape_shot', 'middle', -10.9, -3.0, 0.1);
+  put('oakum_pile', 'middle', -8.9, 2.9, 2, small); man('m_sit_deck', 'middle', -8.2, 3.2, 2.6); put('dice_game', 'middle', 12.9, 3.1, 1.2, small); man('m_sit_deck', 'middle', 13.5, 3.6, 2.5); put('basket_empty', 'middle', 13.4, 2.7, 1, small); put('laundry', 'middle', -4.4, 2.9, 0.3); put('broom', 'middle', 16.1, -2.1, 0, small); put('grape_shot', 'middle', -10.9, -3.0, 0.1);
   // Wardroom and officers' cabins.
   const sternCurtains = (level, tier) => {
     const w = STERN_WINDOWS.find((q) => q.deck === level); // hung level, though the deck is rounded
     for (const [z0, z1] of w.panes) { const z = (z0 + z1) / 2, x = sternX(z, w.lo) + STERN + 0.06; S.fix('curtains', level, x, z, w.hi + 0.05 - floor(level, x, z), H, { s: 0.9, state: tier }); }
   };
   sternCurtains('middle', 'day');
-  S.fix('chart_wall', 'middle', -18.33, -1.9, 1.3, -H); S.fix('chart_rack', 'middle', -21.5, 2.8, 1.35, PI); put('sea_boots', 'middle', -23.4, 5.4, 1, small); put('sea_boots', 'middle', -20.3, -5.6, 2, small); put('shaving_stand', 'middle', -21.5, 6.1, 0, { nudge: 0.9 }); put('shaving_stand', 'middle', -22.6, -5.6, 0, { nudge: 0.9 }); put('charts_floor', 'middle', -25.9, -2.1, 0.2, small);
-  S.fix('coat_marine', 'middle', -16.4, -2.98, 1.55, PI, { state: 'day' });
+  S.fix('chart_wall', 'middle', -18.33, -1.9, 1.3, -H); S.fix('chart_rack', 'middle', -20.75, 2.8, 1.35, PI); put('sea_boots', 'middle', -23.4, 5.4, 1, small); put('sea_boots', 'middle', -20.3, -5.6, 2, small); put('shaving_stand', 'middle', -21.5, 6.1, 0, { nudge: 0.9 }); put('shaving_stand', 'middle', -22.6, -5.6, 0, { nudge: 0.9 }); put('charts_floor', 'middle', -25.9, -2.1, 0.2, small);
+  S.fix('coat_marine', 'middle', -15.6, -2.98, 1.55, PI, { state: 'day' });
 
   // ================= Upper gun deck =================
   sternCurtains('upper', 'day');
@@ -94,7 +94,7 @@ export function touches(S) {
   put('watch_stand', 'qd', POOP_FWD + 0.62, 1.2, 1.3, { nudge: 0.4 }); for (const [m, l] of [['mizzen', 'poop'], ['main', 'upper']]) { const { x, rake } = MASTS[m], y = deckY(l, x) + 1.1; S.fix('pikes_mast', l, x - Math.tan(rake) * y, 0, 0, 0, { s: l === 'upper' ? 0.74 : 1 }); } // the masts lean aft
   S.fix('chart_wall', 'qd', -25.29, -4.6, 1.25, -H, { s: 0.9 }); S.fix('chart_rack', 'qd', -25.1, -1.2, 1.3, H); put('charts_floor', 'qd', -27.2, 2.2, 0.3, small); lay('letters', 'qd', -20.4, -3.3, 1.2); put('sea_boots', 'qd', -24.8, 4.6, 2, small); put('shaving_stand', 'qd', -22.3, 3.5, 0, { nudge: 0.7 }); lay('letters', 'qd', -20.4, 3.3, 0.5);
   { const t = near('table_round', 'qd', -23.4, -3.0); if (t) S.on(t, 'decanter_tray', -0.12, 0.755, -0.28, 0.2); }
-  put('deck_buckets', 'qd', -4.6, 2.9, 0.1, small); put('deck_buckets', 'qd', -6.6, -1.9, 0, small); put('signal_open', 'qd', -2.2, 3.1, 0.2, { ...small, lift: 0.05 }); lay('rope_ends', 'qd', -1.4, -2.4);
+  put('deck_buckets', 'qd', -4.6, 2.9, 0.1, small); put('deck_buckets', 'qd', -6.6, -1.9, 0, small); put('signal_open', 'qd', -3.6, 3.1, 0.2, { ...small, lift: 0.05 }); lay('rope_ends', 'qd', -1.4, -2.4);
   put('wash_place', 'qd', 23.05, 3.0, H, { nudge: 0.5 });
   both((s) => put('anchor_buoy', 'qd', s > 0 ? 24.4 : 23.6, s * (s > 0 ? 4.0 : 3.4), s * 0.3, { nudge: 1.2, lift: 0.02 })); put('fish_tub', 'qd', 20.6, 3.0, 0.4, { nudge: 0.9 }); man('m_sit_deck', 'qd', 21.7, 2.8, 2.9); put('laundry', 'qd', 25.2, 2.7, 1.1, { nudge: 0.6 }); put('deck_buckets', 'qd', 18.2, -3.3, 0.4, { ...small, nudge: 1.1 }); lay('rope_ends', 'qd', 24.3, -2.6); lay('oak_chips', 'qd', 17.6, 2.4); put('oakum_pile', 'qd', 17.2, 0.7, 0.6, small); put('dice_game', 'qd', 22.7, -2.6, 0.7, small);
   put('hewn_spar', 'qd', 16.9, -2.0, H, { nudge: 1.0 });
@@ -105,10 +105,10 @@ export function touches(S) {
   // Amidships, the cable tiers proper: long bights on gratings, nippers hung over them.
   for (const x of [5.55, 8.25]) both((s) => put('cable_tier', 'orlop', x, s * 4.75, 0, { nudge: 0.4, s: 0.78 }));
   for (const x of [3.4, 6.6, 8.8]) both((s) => S.hang('nippers_hung', 'orlop', x, s * 3.1, H, small));
-  put('gun_spares', 'orlop', -8.5, -2.3, 0.1); put('gun_spares', 'orlop', -8.3, 3.4, 1.5, { nudge: 1, state: 'day' }); put('iron_stores', 'orlop', -4.0, -3.3, 0.2, { nudge: 1 }); put('iron_stores', 'orlop', 12.9, -3.2, 1.3, { nudge: 1 }); put('cask_rack', 'orlop', -8.9, -3.9, 0, { nudge: 1.2, state: 'day' }); put('cask_rack', 'orlop', -6.4, 3.8, 0, { nudge: 1.2, state: 'day' }); put('shooks', 'orlop', -0.4, -5.2, 0.2, { nudge: 1 }); put('shooks', 'orlop', 0.4, 5.1, 2.8, { nudge: 1 }); put('sack_pease', 'orlop', -2.2, -3.9); put('sack_pease', 'orlop', -1.5, -3.6, 2); put('crates', 'orlop', -2.4, 5.0, 0.05, { nudge: 1 }); put('mess_kid', 'orlop', -5.0, 1.9); put('basket_empty', 'orlop', -4.6, 3.9, 0, small);
+  put('gun_spares', 'orlop', -8.5, -1.7, 0.1); put('gun_spares', 'orlop', -8.3, 3.4, 1.5, { nudge: 1, state: 'day' }); put('iron_stores', 'orlop', -4.0, -3.3, 0.2, { nudge: 1 }); put('iron_stores', 'orlop', 12.9, -3.2, 1.3, { nudge: 1 }); put('cask_rack', 'orlop', -8.9, -3.9, 0, { nudge: 1.2, state: 'day' }); put('cask_rack', 'orlop', -6.4, 3.8, 0, { nudge: 1.2, state: 'day' }); put('shooks', 'orlop', -0.4, -5.2, 0.2, { nudge: 1 }); put('shooks', 'orlop', 0.4, 5.1, 2.8, { nudge: 1 }); put('sack_pease', 'orlop', -2.2, -3.9); put('sack_pease', 'orlop', -1.5, -3.6, 2); put('crates', 'orlop', -2.4, 5.0, 0.05, { nudge: 1 }); put('mess_kid', 'orlop', -5.0, 1.9); put('basket_empty', 'orlop', -4.6, 3.9, 0, small);
   put('oakum_pile', 'orlop', 0.5, -3.7, 0.6, small); lay('rope_ends', 'orlop', 7.4, -2.1); lay('rope_ends', 'orlop', 3.6, 3.2); man('m_coil', 'orlop', 7.6, 2.7, -1.5); man('m_stand', 'orlop', -8.0, 1.6, 2.4); lay('straw_litter', 'orlop', -3.2, 4.0); lay('straw_litter', 'orlop', -8.7, 4.2);
   for (const [x, z] of [[-1.0, 2.7], [11.9, -2.2], [-24.2, 2.6], [13.0, 3.9]]) put('rat_trap', 'orlop', x, z, any(), small);
-  for (const [x, z] of [[-8.6, 2.0], [-6.0, -1.9], [-4.7, 2.4], [-0.6, -2.8]]) { S.hang('mess_net', 'orlop', x, z, 0, small); S.hang('ham_net', 'orlop', x + 0.7, z + 0.3, 0, small); }
+  for (const [x, z] of [[-8.6, 2.0], [-6.0, -2.2], [-4.7, 2.4], [-0.6, -2.8]]) { S.hang('mess_net', 'orlop', x, z, 0, small); S.hang('ham_net', 'orlop', x + 0.7, z + 0.3, 0, small); }
   [-8.6, -4.4, -0.2, 4.0, 8.2, 12.2].forEach((x, i) => S.side('lantern_side', 'orlop', x, i % 2 ? 1 : -1, 1.0, 0.06)); // along the carpenter's walks, turn about
   // Aft: the cockpit and its berths, the stores and the workshops.
   S.fix('surgeon_shelf', 'orlop', -18.12, 2.2, 1.15, H); S.fix('surgeon_shelf', 'orlop', -21.12, 2.6, 1.2, H); { const c = put('chest', 'orlop', -11.7, 1.15, 0, { solid: true, nudge: 0.7 }); S.on(c, 'saw_roll', 0, 0.45, 0, 0.05, { state: 'battle' }); } put('basket_linen', 'orlop', -16.1, 1.2, 0, small);
@@ -127,7 +127,7 @@ export function touches(S) {
 
   // ================= Before breakfast =================
   // The decks are washed: men on their knees with holystones in lines across her, others with swabs behind them.
-  for (const [l, xs] of [['qd', [-9.6, -4.0, -0.6, 17.4, 21.6, -12.9]], ['poop', [-26.7, -23.3, -18.5]], ['upper', [-11.4, -7.6, 2.5, 4.2, 9.6, 13.2]], ['middle', [-12.2, -8.6, -1.4, 6.6, 10.6]], ['lower', [-16.4, -8.6, 6.8, 10.4, 14.2]]])
+  for (const [l, xs] of [['qd', [-9.6, -7.0, -1.8, 17.4, 21.6, -12.9]], ['poop', [-26.7, -23.3, -18.5]], ['upper', [-11.4, -7.6, 2.5, 4.2, 9.6, 14.4]], ['middle', [-12.2, -8.6, -1.4, 6.6, 10.6]], ['lower', [-16.4, 5.4, 6.8, 10.4, 14.2]]])
     for (const [i, x] of xs.entries()) { const w = inside(x, deckY(l, x) + 0.4) - 1.2; for (let z = 0.9, k = 0; z < Math.min(w, l === 'qd' || l === 'poop' ? w : 3.6); z += 1.0, k++) both((s) => S.put((k + i) % 3 === 2 ? 'm_swab' : 'm_scrub', l, x, s * z, i % 2 ? PI : 0, { state: 'wash', body: 0.2, nudge: 0.5, spare: true })); }
 
   // ================= After dark =================
@@ -139,14 +139,14 @@ export function touches(S) {
     if (l === 'middle' && x > 15 && Math.abs(z) < 2.2) return false; // (the galley's bulkhead)
     if (HATCHES.some((h) => h.deck === l && (h.ladder || h.name === 'main hatch') && Math.abs(x - h.x) < h.w / 2 + 1.1 && Math.abs(z) < h.d / 2 + 1.2)) return false;
     if (slung.some(([ll, hx, hz, down]) => ll === l && Math.abs(hx - x) < 1.9 && Math.abs(hz - z) < (!!down === low ? 0.5 : 0.35)) || inWay.some(([ll, hx, hz]) => ll === l && Math.abs(hx - x) < 1.35 && Math.abs(hz - z) < 0.6) || S.near(/^gun_tools$/, l, x, z, 2.4, 1.7)) return false;
-    if (guns[l].fixed.some((b) => /mast|flue|pillar/.test(b.tag) && overlap({ cx: x, cz: z, hx: 1.2, hz: 0.28, c: 1, s: 0 }, b, 0))) return false;
+    if (guns[l].fixed.some((b) => /mast|flue|pillar|capstan/.test(b.tag) && overlap({ cx: x, cz: z, hx: 1.2, hz: 0.28, c: 1, s: 0 }, b, 0))) return false;
     const over = beamUnder(l, x, z) - (low ? 0.8 : 0.53); if ([...S.solids, ...S.hung].some((b) => b.level === l && !/^(hammock_battens|tiller ropes)$/.test(b.name) && b.state !== 'sun' && b.state !== 'battle' && b.y1 > over && b.y0 < over + 0.8 && overlap({ cx: x, cz: z, hx: 1.05, hz: 0.27, c: 1, s: 0 }, b, 0))) return false;
     if (low && guns[l].fixed.some((b) => overlap({ cx: x, cz: z, hx: 1.05, hz: 0.27, c: 1, s: 0 }, b, 0))) return false; // over a gun there is no room for long clews
     S.hang(low ? 'hammock_low_empty' : 'hammock_empty', l, x, z, r() < 0.5 ? 0 : PI, { snap: false, minor: false, state: 'dark' }); slung.push([l, x, z, low]); return true;
   };
-  for (const [l, x0, x1] of [['lower', -18.9, 20.2], ['middle', -11.6, 17.5], ['upper', -11.4, 0.5], ['upper', 18, 26], ['orlop', -10.6, -4], ['orlop', 2, 13]]) for (const { x, w: bay } of baysOf(ABOVE[l])) if (x > x0 - 1 && x < x1 && bay > 1.6) {
+  for (const [l, x0, x1] of [['lower', -18.9, 20.2], ['middle', -14.8, 17.5], ['upper', -11.4, 0.5], ['upper', 18, 26], ['orlop', -8.9, -4], ['orlop', 2, 13]]) for (const { x, w: bay } of baysOf(ABOVE[l])) if (x > x0 - 1 && x < x1 && bay > 1.45) {
     const w = Math.min(...[-1.2, 0, 1.2].map((d) => inside(x + d, deckY(l, x) + 1.35))) - (l === 'lower' ? 0.41 : l === 'middle' ? 0.46 : 0.5);
     both((s) => { let low = false; for (let z = 0.96; z <= w; z += 0.03) if (sling(l, x, s * z, low) || (low && sling(l, x, s * z, false))) low = !low; });
   }
-  for (const s of [1, -1]) for (let z = 2.3; z < 5; z += 0.36) if (s > 0 || (z > 2.6 && Math.abs(z - 3.6) > 0.3)) sling('orlop', -14.62, s * z, Math.round(z / 0.36) % 2 === 1);
+  for (const s of [1, -1]) for (let z = 2.3; z < 5; z += 0.36) if (s > 0 || (z > 2.6 && Math.abs(z - 3.6) > 0.3)) sling('orlop', -13.73, s * z, Math.round(z / 0.36) % 2 === 1);
 }

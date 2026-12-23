@@ -96,7 +96,7 @@ def framing(lo, y_of, hs, spans, name):
             for s in (1, -1): a.loft([[(xm - .05, under(xm, z) - .11, s * z), (xm + .05, under(xm, z) - .11, s * z), (xm + .05, under(xm, z), s * z), (xm - .05, under(xm, z), s * z)] for z in np.linspace(zi, w - .02, n)], 'cream', smooth=20)
     # where the masts and the main hatch hold two beams far apart, a pair of forked half-beams: from the beam abaft, beside the opening, curving out and forward to the side
     if name in ('lower', 'middle', 'upper'):
-        for x0, z0, x1 in ((-4.2, .98, -2.35), (-.9, 1.36, .85), (21.9, .95, 23.15)):
+        for x0, z0, x1 in C['FORKS']:
             w = liner(x1, deckY(name, x1) - .3) + .03; h = side * .42; B = []
             for q in np.linspace(0, 1, 13): B.append((x0 + (x1 - x0) * smoothstep(0, .62, q) + .1 * (1 - q), z0 + (w - z0) * q))
             for s in (1, -1): a.loft([[(x + dx, under(x, z) - dy, s * z) for dx, dy in ((-h, foot - DTH - .02), (h, foot - DTH - .02), (h, 0), (-h, 0))] for x, z in B], 'cream', smooth=30)
@@ -264,7 +264,7 @@ a.box(.12, .08, 1.1, x, y1 + .01, 0, 'ochre')
 # --- edges round the open waist, breast rails, skid beams
 a = A('waist', FREE, ao=False, **ip)
 for x, s in ((QD_FWD, 1), (FC_AFT, -1)):
-    w = inner(x, deckY('qd', x)); y = deckY('qd', x); a.box(.12, .34, 2 * w, x + s * .05, y - .1, 0, 'ochre', c=.015); a.box(.16, .06, 2 * w, x + s * .06, y + .1, 0, 'cream', c=.012); [a.lathe([(0, 0), (.09, 0), (.07, .1), (.08, 1.0), (.06, 1.5), (.1, 1.65), (0, 1.65)], 10, x + s * .02, deckY('upper', x) + .08, z, 'ochre') for z in (-3.2, -1.3, 1.3, 3.2)]
+    w = inner(x, deckY('qd', x)); y = deckY('qd', x); a.box(.12, .34, 2 * w, x + s * .05, y - .1, 0, 'ochre', c=.015); a.box(.16, .06, 2 * w, x + s * .06, y + .1, 0, 'cream', c=.012); [a.lathe([(0, 0), (.09, 0), (.07, .1), (.08, 1.0), (.06, 1.5), (.1, 1.65), (0, 1.65)], 10, x + s * .02, deckY('upper', x) + .08, z, 'ochre') for z in (-2.0, 2.0)]
 for s in (1, -1):
     for k in range(20): xa, xb = lerp(QD_FWD, FC_AFT, k / 20), lerp(QD_FWD, FC_AFT, (k + 1) / 20); za, zb = (halfBreadth(q, deckY('qd', q) + .4) - BULWARK - gw for q in (xa, xb)); a.beam((xa, deckY('qd', xa) - .12, s * za), (xb, deckY('qd', xb) - .12, s * zb), .12, .3, 'ochre', c=.012)
 def rail(p0, p1, h, step=.24):
@@ -277,7 +277,7 @@ for s in (1, -1):
     pts = [(x, deckY('qd', x) + .04, s * (halfBreadth(x, deckY('qd', x) + .4) - BULWARK - gw + .08)) for x in np.linspace(QD_FWD, FC_AFT, 7)]; [rail(p, q, .95, .45) for p, q in zip(pts, pts[1:])]
 for x in SKIDS: y = deckY('qd', x) + .2; w = halfBreadth(x, y) - BULWARK - gw + .2; a.box(.26, .28, 2 * w, x, y, 0, 'oak', c=.03)
 for k in ('launch', 'barge', 'pinnace'):  # the boats' chocks, on every beam that lies under them
-    b = BOATS[k]; y0 = deckY('qd', SKIDS[2]) + SKID_TOP + BOAT_KEEL + b['D']
+    b = BOATS[k]; y0 = deckY('qd', SKIDS[4]) + SKID_TOP + BOAT_KEEL + b['D']
     for x in SKIDS:
         if abs(x - b['x']) < b['L'] / 2 - .9: chock(a, b, x - b['x'], deckY('qd', x) + SKID_TOP - .03, y0, b['z'], x, b['B'] * .3)
 a = A('poop_rail', FREE, ao=False, **ip); across(POOP_FWD - .1, 'poop', 0, 3.4); y = deckY('poop', POOP_FWD); a.box(.14, .3, 2 * inner(POOP_FWD, y), POOP_FWD + .02, y - .08, 0, 'ochre', c=.02); a.box(.2, .05, 2 * inner(POOP_FWD, y), POOP_FWD + .03, y + .09, 0, 'gold', c=.012)
