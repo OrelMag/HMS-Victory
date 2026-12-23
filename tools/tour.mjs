@@ -105,6 +105,13 @@ const parts = {
     await p.waitForFunction(() => window.__victory.ship.guns.ports.every((q) => q.fireAt < 0), null, { timeout: 20000 }); // the whole side
     const f = await p.evaluate(() => { const v = window.__victory; return { fired: v.tour.fired, guns: v.ship.guns.ports.filter((q) => q.firedAt != null).length, fire: v.tour.i, stop: v.tour.stops.findIndex((s) => s.fire) }; });
     check(f.fired && f.guns >= 45 && f.fire === f.stop, `the broadside goes off while the stop is up (${f.guns} guns)`);
+    const ready = () => p.evaluate(() => { const g = window.__victory.ship.guns.ports.filter((q) => q.side === 1); return g.every((q) => q.firedAt == null && q.fireAt < 0 && q.run > 0.98); });
+    await p.click('#tour [data-k=next]'); await settled(p);
+    check(await ready(), 'on the gun deck afterwards every gun stands run out');
+    if (shots) await p.screenshot({ path: 'screenshots/tmp/tour_guns_after.jpg', type: 'jpeg' });
+    await p.click('#tour [data-k=back]'); await settled(p);
+    await p.waitForFunction(() => window.__victory.tour.fired, null, { timeout: 20000 }).catch(() => {});
+    check(await p.evaluate(() => window.__victory.tour.fired), 'going back fires again');
     await p.evaluate(() => { const T = window.__victory.tour; T.go(T.stops.length - 1); });
     await settled(p);
     await p.evaluate(() => { window.__victory.tour.t = 1e3; });

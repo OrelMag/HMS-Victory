@@ -161,6 +161,7 @@ function start() {
       setLevel('all');
       return () => {
         ship.stock.setWhole(null);
+        ship.readyGuns();
         ship.setPose(was.pose, true);
         ui?.setPose(was.pose);
         setWind(was.wind.dir, was.wind.str, true);
@@ -177,9 +178,11 @@ function start() {
       };
     },
     state(s, instant) {
-      if (ship.pose !== s.pose || (instant && ship.tween)) ship.setPose(s.pose, instant);
+      const turned = ship.pose !== s.pose;
+      if (turned || (instant && ship.tween)) ship.setPose(s.pose, instant);
+      ship.readyGuns();
       setWind(...s.wind, instant);
-      if (timeName !== s.time) setTime(s.time);
+      if (turned || timeName !== s.time) setTime(s.time); // (a pose may have a sun of its own)
       ship.stock.setWhole(s.deck ?? null); // on a slow device too: Nelson and the gun crews count as extras
     },
   });
