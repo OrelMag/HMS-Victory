@@ -15,7 +15,7 @@ export const TOUR = [
     text: "A first-rate ship of the line: 104 guns on three gun decks, and some 820 men. She is shown as she was in the year of Trafalgar, when she was already forty years afloat. The tour goes down through her decks to the hold, and then into action." },
   { title: 'Figurehead', at: [44, 8.5, 15], to: [30, 7.5, 0], drift: [-3, 0.6, 4], fov: 40, ...UNDER_WAY,
     text: 'Two cupids hold up the royal arms under a crown. This is a plainer figurehead, fitted in her great repair of 1800 to 1803. The oversized original had figures for the four continents.', source: 'Wikipedia, "HMS Victory"' },
-  { room: 'Wheel', at: [-9.6, 1.6, 1.9], to: [-14.4, 1.0, 0], drift: [-0.8, 0, -0.5], ...UNDER_WAY },
+  { room: 'Wheel', at: [-14.0, 1.6, 1.9], to: [-18.2, 1.0, 0], drift: [-0.8, 0, -0.5], ...UNDER_WAY },
   { room: 'Great cabin', at: [-24.1, 1.55, 2.9], to: [-27, 0.95, -0.5], drift: [-0.3, 0, -1.0], ...UNDER_WAY },
   { room: 'Galley (Brodie stove)', at: [18.9, 1.5, 3.7], to: [20.9, 0.9, 0], drift: [0.9, 0, 0.1], ...UNDER_WAY },
   { room: 'Crew messes', at: [1.0, 1.5, 1.4], to: [-5, 0.8, 4.9], drift: [-0.9, 0, 0], ...UNDER_WAY },

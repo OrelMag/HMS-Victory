@@ -87,21 +87,31 @@ for s in (1, -1):
 a.torus(.34, .055, 0, 5.78, 0, 'tar', 18, 7, axis='z'); [a.torus(.34, .068, 0, 5.78, 0, 'rope', 3, 6, axis='z', arc=.5, rz=t) for t in (.3, 2.4, 4.5)]
 for s in (1, -1): a.extrude([(0, -.2), (2.5, -.13), (2.5, .1), (0, .2)] if s > 0 else [(0, -.2), (0, .2), (-2.5, .1), (-2.5, -.13)], .34, 0, 5.0, 0, 'oak', ry=-pi / 2, c=.02)
 [a.box(.38 - abs(z) * .03, .42 - abs(z) * .06, .06, 0, 5.0, z, 'iron') for z in (-2.2, -1.5, -.8, -.3, .3, .8, 1.5, 2.2)]; [a.tube([(.12 * math.cos(t), 4.3 + t * .02, .12 * math.sin(t)) for t in np.linspace(0, 25, 50)], .012, 'rope', 3)]
-# the double wheel: axle along x, two wheels at x = +-0.55, hub 1.15 up (then .83 of that, to turn under the poop)
-a = A('wheel', **dict(solid=True)); a.stack.append(a.stack[-1] @ T(s=(1, .83, .83)))
-for x in (-.55, .55):
-    a.torus(.66, .035, x, 1.15, 0, 'mahog', 28, 6, axis='x', flat=1.5); a.torus(.66, .012, x + .04, 1.15, 0, 'brass', 28, 4, axis='x'); a.torus(.66, .012, x - .04, 1.15, 0, 'brass', 28, 4, axis='x'); a.torus(.42, .022, x, 1.15, 0, 'mahog', 24, 5, axis='x'); a.cyl(.14, .16, x, 1.15, 0, 'mahog', axis='x', seg=16, c=.02); a.cyl(.09, .19, x, 1.15, 0, 'brass', axis='x', seg=14, c=.015)
+# the double wheel, by the museum's deck plan and photographs of the one she carries: axle along x, rims 4 ft across, 27 in apart, on a barrel
+# 20 in thick; broad plain rims, naves as wide as the barrel, and black posts, the foremost with a gilt wreath. (The after post is assumed like it.)
+a = A('wheel', solid=True); HY = .93
+a.cyl(.036, 1.3, 0, HY, 0, 'iron', axis='x', seg=16)  # the axle, from post to post
+a.cyl(.232, .62, 0, HY, 0, 'mahogd', axis='x', seg=32, c=.006); [a.torus(.25, .02, -.2 + i * .04, HY, 0, 'rope', 30, 6, axis='x') for i in range(11)]
+for x in (-.34, .34):
+    a.lathe([(.5, -.034), (.512, -.04), (.59, -.04), (.6, -.03), (.6, .03), (.59, .04), (.512, .04), (.5, .034), (.5, -.034)], 48, x, HY, 0, 'mahogd', axis='x', smooth=30)
+    a.cyl(.25, .085, x, HY, 0, 'mahogd', axis='x', seg=36, c=.01)
     for k in range(10):
-        t = k * TAU / 10
-        with a.at(x, 1.15, 0, rx=t): a.lathe([(.022, .12), (.03, .2), (.018, .3), (.03, .38), (.018, .46), (.024, .6), (.026, .7), (.017, .74), (.026, .82), (.024, .92), (.012, .96), (0, .965)], 7, mat='mahog', smooth=60)
-a.cyl(.21, .86, 0, 1.15, 0, 'elm', axis='x', seg=16); [a.torus(.225, .022, -.26 + i * .048, 1.15, 0, 'rope', 14, 4, axis='x') for i in range(11)]; [a.rod((s * .1, 1.1, s * .22), (.05, 0, s * .24), .02, mat='rope') for s in (1, -1)]
-for x in (-.85, .85): a.extrude([(-.3, 0), (.3, 0), (.24, .1), (.12, .5), (.13, 1.2), (.1, 1.33), (-.1, 1.33), (-.13, 1.2), (-.12, .5), (-.24, .1)], .11, x, 0, 0, 'mahog', ry=pi / 2, c=.02); a.box(.13, .04, .16, x, 1.34, 0, 'brass', c=.01); a.cyl(.06, .14, x, 1.15, 0, 'brass', axis='x', seg=12)
-a.box(1.9, .05, 1.3, 0, .025, 0, 'scrub', c=.01); [a.box(1.9, .025, .035, 0, .055, -.6 + i * .15, 'oak', c=.004) for i in range(9)]
-a.stack.pop()
-# binnacle: a cupboard with two compasses and a light between
-a = A('binnacle', solid=True); a.box(.55, .95, 1.25, 0, .5, 0, 'mahog', c=.012); a.box(.6, .05, 1.32, 0, .03, 0, 'mahogd'); a.box(.6, .05, 1.32, 0, .99, 0, 'mahogd', c=.012); a.lathe([(.12, .02), (.13, .03), (.128, .08), (.075, .17), (.06, .22), (.062, .27), (.085, .285), (.08, .3), (.04, .335), (0, .345)], 14, 0, 1.0, 0, 'copper', smooth=60); [a.cyl(.009, .03, .062 * math.cos(t), 1.245, .062 * math.sin(t), 'ink', seg=5) for t in np.arange(0, 6.2, .785)]
-for z in (-.4, .4): a.box(.012, .34, .34, -.278, .74, z, 'mahogd', c=.004); a.box(.008, .27, .27, -.284, .74, z, 'winglass', c=0); a.cyl(.11, .01, -.29, .74, z, 'china', axis='x', seg=16); a.box(.005, .19, .015, -.297, .74, z, 'red', c=0, rx=.6); a.torus(.115, .009, -.29, .74, z, 'brass', 16, 4, axis='x'); a.box(.012, .3, .34, -.278, .3, z, 'mahogd', c=.005)
-a.box(.012, .3, .22, -.278, .74, 0, 'horn', c=0); [a.box(.012, .3, .012, -.284, .74, z, 'mahogd', c=0) for z in (-.055, 0, .055)]; [a.box(.012, .72, .5, .279, .51, z, 'mahogd', c=.005) for z in (-.29, .29)]; [a.box(.008, .6, .38, .286, .51, z, 'mahog', c=.003) for z in (-.29, .29)]; [a.box(.36, .72, .012, 0, .51, s * .629, 'mahogd', c=.005) for s in (1, -1)]; [a.torus(.045, .008, 0, .8, s * .643, 'brass', 12, 5, axis='z') for s in (1, -1)]; a.box(.5, .02, 1.2, 0, 1.022, 0, 'mahog', c=.008); [a.box(.012, .02, 1.25, x, .935, 0, 'brass', c=.002) for x in (-.279, .279)]; [a.ball(.014, -.29, y, z, 'brass', 6, 4) for y in (.3,) for z in (-.25, .25)]
+        with a.at(x, HY, 0, rx=k * TAU / 10):
+            a.box(.05, .045, .06, 0, .262, 0, 'mahogd', c=.006); a.box(.05, .03, .055, 0, .49, 0, 'mahogd', c=.005); a.box(.048, .03, .05, 0, .61, 0, 'mahogd', c=.005)
+            a.lathe([(.017, .28), (.024, .3), (.016, .315), (.026, .35), (.02, .4), (.015, .44), (.024, .46), (.017, .48)], 12, mat='mahogd', smooth=60)
+            a.lathe([(.017, .62), (.022, .635), (.013, .65), (.018, .69), (.026, .745), (.024, .785), (.012, .812), (0, .816)], 12, mat='mahog', smooth=60)
+for s in (1, -1):
+    x = s * .585; a.extrude([(-.24, 0), (.24, 0), (.24, .1), (.15, .16), (.13, HY - .2), (.13, 1.6), (-.13, 1.6), (-.13, HY - .2), (-.15, .16), (-.24, .1)], .12, x, 0, 0, 'slate', ry=pi / 2, c=.012)
+    a.cyl(.19, .135, x, HY, 0, 'slate', axis='x', seg=28, c=.012); a.box(.15, .035, .3, x, 1.615, 0, 'gold', c=.008); a.box(.14, .02, .28, x, HY + .225, 0, 'gold', c=.004)
+    a.torus(.13, .006, x + s * .068, HY, 0, 'gold', 28, 5, axis='x')  # the wreath: leaves along a stem
+    for k in range(22):
+        t = k * TAU / 22 + .14; q = .13 + (.017 if k % 2 else -.017); a.blob(.02, x + s * .07, HY + q * math.cos(t), q * math.sin(t), 'gold', (.35, 1.25, .6), .1, sub=1)
+a.box(1.05, .06, .3, 0, .03, 0, 'scrub', c=.01); [a.box(.98, .035, .16, 0, .0175, q * .4, 'scrub', c=.008) for q in (1, -1)]
+[a.rod((.05 * q, HY, q * .272), (.05 * q, 0, q * .272), .02, mat='rope', seg=8) for q in (1, -1)]; [a.lathe([(.024, .036), (.05, .036), (.045, .05), (.024, .052)], 12, .05 * q, 0, q * .272, 'lead') for q in (1, -1)]
+# binnacle: a cupboard painted black, with two compasses and a light between, and a straight copper funnel
+a = A('binnacle', solid=True); a.box(.55, .95, 1.25, 0, .5, 0, 'slate', c=.012); a.box(.6, .05, 1.32, 0, .03, 0, 'slate'); a.box(.6, .05, 1.32, 0, .99, 0, 'slate', c=.012); a.lathe([(.085, .02), (.09, .035), (.06, .05), (.055, .06), (.055, .3), (.05, .3), (0, .3)], 20, 0, 1.0, 0, 'copper', smooth=40); a.lathe([(0, .33), (.075, .325), (.08, .335), (0, .385)], 20, 0, 1.0, 0, 'copper', smooth=30); [a.rod((.045 * math.cos(t), 1.29, .045 * math.sin(t)), (.045 * math.cos(t), 1.33, .045 * math.sin(t)), .005, mat='copper', seg=5) for t in (0, 2.1, 4.2)]
+for z in (-.4, .4): a.box(.012, .34, .34, -.278, .74, z, 'slate', c=.004); a.box(.008, .27, .27, -.284, .74, z, 'winglass', c=0); a.cyl(.11, .01, -.29, .74, z, 'china', axis='x', seg=16); a.box(.005, .19, .015, -.297, .74, z, 'red', c=0, rx=.6); a.torus(.115, .009, -.29, .74, z, 'brass', 16, 4, axis='x'); a.box(.012, .3, .34, -.278, .3, z, 'slate', c=.005)
+a.box(.012, .3, .22, -.278, .74, 0, 'horn', c=0); [a.box(.012, .3, .012, -.284, .74, z, 'slate', c=0) for z in (-.055, 0, .055)]; [a.box(.012, .72, .5, .279, .51, z, 'slate', c=.005) for z in (-.29, .29)]; [a.box(.008, .6, .38, .286, .51, z, 'slate', c=.003) for z in (-.29, .29)]; [a.box(.36, .72, .012, 0, .51, s * .629, 'slate', c=.005) for s in (1, -1)]; [a.torus(.045, .008, 0, .8, s * .643, 'brass', 12, 5, axis='z') for s in (1, -1)]; a.box(.5, .02, 1.2, 0, 1.022, 0, 'slate', c=.008); [a.box(.012, .02, 1.25, x, .935, 0, 'brass', c=.002) for x in (-.279, .279)]; [a.ball(.014, -.29, y, z, 'brass', 6, 4) for y in (.3,) for z in (-.25, .25)]
 def capstan(name, r):
     """Drumhead, whelps, chocks and pawls, with four bars shipped on the large one."""
     a = A(name, solid=True); a.lathe([(r * .55, 0), (r * .5, .12), (r * .42, .5), (r * .5, .95)], 12, mat='oak'); a.cyl(r * 1.25, .06, 0, .03, 0, 'oak', seg=20, c=.01)

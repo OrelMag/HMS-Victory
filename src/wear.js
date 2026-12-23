@@ -36,7 +36,7 @@ export function wearMaps(stage, px) {
     const w = (x) => inside(x, deckY(level, x) + 0.3);
 
     // Dirt gathers in the angle of the ship's side; the ways fore and aft are trodden pale.
-    const a = level === 'poop' ? -28 : -27, b = level === 'poop' ? -14 : 26;
+    const a = level === 'poop' ? -28 : -27, b = level === 'poop' ? -17.6 : 26;
     both((s) => {
       const side = [], lane = [];
       for (let x = a; x <= b; x += 0.5) { side.push([x, s * w(x)]); if (Math.abs(x) < 26) lane.push([x, s * Math.min(level === 'qd' && x > 1.2 && x < 15.6 ? w(x) - 1.1 : 2.15, w(x) - 1) + Math.sin(x * 0.9 + s) * 0.12]); }

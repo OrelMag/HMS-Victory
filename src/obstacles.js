@@ -51,7 +51,7 @@ export function obstacles() {
   for (const [l, r] of [['lower', 0.25], ['orlop', 0.18], ['hold', 0.16]]) out[l].fixed.push(box(ELM_PUMP.x, ELM_PUMP.z, r, r, 0, 'elm-tree pump'));
   // Quarterdeck and forecastle fittings.
   const Q = out.qd.fixed;
-  Q.push(box(POOP_FWD - 1, 0, 0.98, 0.8, 0, 'wheel'), box(POOP_FWD + 1, 0, 0.32, 0.68, 0, 'binnacle'), box(-8.8, 0, 1.35, 1.05, 0, 'skylight'),
+  Q.push(box(POOP_FWD - 1, 0, 0.67, 0.82, 0, 'wheel'), box(POOP_FWD + 0.6, 0, 0.32, 0.68, 0, 'binnacle'), box(-8.8, 0, 1.35, 1.05, 0, 'skylight'),
     box(FC_AFT + 0.8, 0, 0.55, 0.55, 0, 'belfry'), box(CHIMNEY.x, CHIMNEY.z, 0.36, 0.36, 0, 'chimney'), box(MASTS.main.x, 0, 1.12, 1.12, 0, 'fife rail'), box(MASTS.fore.x, 0, 1.12, 1.12, 0, 'fife rail'));
   Q.push(box(25.35, 0, 1.4, 0.52, 0, 'bowsprit'));
   out.upper.fixed.push(box(23.62, 0, 0.24, 0.5, 0, 'bowsprit step'));

@@ -21,7 +21,7 @@ export const DECK = { hold: -5.75, orlop: -1.15, lower: 1.0, middle: 3.1, upper:
 // Fore-and-aft extents of the raised decks.
 export const QD_FWD = 1.2;      // forward edge of the quarterdeck
 export const FC_AFT = 15.6;     // after edge of the forecastle
-export const POOP_FWD = -13.4;  // forward edge of the poop
+export const POOP_FWD = -17.2;  // forward edge of the poop, 2.4 m before the mizzen (museum's deck plan)
 
 export function sheer(x) {
   const t = (x - 2) / 28;
@@ -233,7 +233,7 @@ export const COPPER_TOP = 0.45; // absolute height of the copper sheathing
 // their under side lies below the top of the deck (the poop is a light deck, on lighter beams).
 export const BEAMS = { orlop: [-26.2, 26.8], lower: [-26.5, 27.3], middle: [-26.8, 27.4], upper: [-27, 26.7], qd: [-27.5, 26.7], poop: [-28.2, POOP_FWD] };
 // Where the tiller ropes come down from the wheel (+-z), and the elm-tree pump stands on the lower deck, its pipe going on down.
-export const WHEEL_ROPES = { x: POOP_FWD - 0.95, z: 0.2 }, ELM_PUMP = { x: -4.15, z: -0.9 };
+export const WHEEL_ROPES = { x: POOP_FWD - 1.0, z: 0.27 }, ELM_PUMP = { x: -4.15, z: -0.9 };
 // The scuppers that drain the gun decks through her side: x along each deck (their lead is in blender/libs/gear.py, their stains in textures.js).
 export const SCUPPERS = Object.fromEntries(['lower', 'middle', 'upper'].map((d) => [d, Array.from({ length: 11 }, (_, i) => -24 + i * 4.6 + (d === 'middle' ? 1.5 : 0)).filter((x) => x < 23 && !(d === 'upper' && x < -23))]));
 // The boomkins, one each side of the head, that the fore tacks are hauled down to: heel and outer end (z: mirrored to larboard).
@@ -268,8 +268,8 @@ export const YARDS = {
 // Where the beams lie: one line of them for every deck, so that a pillar stands over a pillar all the way down to the keelson. They lie
 // clear of the hatchways and the masts. Of these the orlop has the twenty that Steel gives a ship of her rate, the aftermost 25 ft before
 // the after perpendicular and the foremost 10 ft abaft the fore one (quoted by Goodwin), and three more abaft them under the bread room,
-// which were added to her at some time. For the other decks no number was found: they follow the orlop.
-const LINE = [-26.9, -25.4, -23.6, -22.1, -20.35, -17.9, -15.8, -13.45, -10.35, -7.1, -5.2, -3.5, -1.45, 0.25, 3.95, 7.95, 12.2, 14.75, 16.85, 19.6, 21.6, 23.8, 25.3, 26.6];
+// which were added to her at some time. The other decks follow the orlop, not the museum's framing plans (see the README).
+const LINE = [-26.9, -25.4, -23.6, -22.1, -20.35, -17.45, -15.8, -13.45, -10.35, -7.1, -5.2, -3.5, -1.45, 0.25, 3.95, 7.95, 12.2, 14.75, 16.85, 19.6, 21.6, 23.8, 25.3, 26.6];
 // Beams cut by a hatchway: in two halves, let into the carlings that run along its sides from beam to beam.
 const HALVES = [-11.9, -8.7, 2.1, 5.95, 10.1, 18.2];
 export const holesIn = (deck) => (deck === 'qd' ? [SKYLIGHT] : deck === 'poop' || deck === 'hold' ? [] : HATCHES.filter((h) => deck !== 'orlop' || (h.x > -14 && h.x < 15)));
@@ -305,10 +305,10 @@ export const PILLARS = (() => {
   const MOVED = {
     hold: [[-26, -24.5, 0], [-1.7, -1.2, 0], [18, 18.4, 0], [24, 27, 0]],
     orlop: [[-26, -25, 0], [-16.2, -15.4, 1.35], [19, 20, 0.6], [21.3, 22, 1.68]],
-    lower: [[-28, -26, 0], [-26, -25, 1.9], [-24, -23, 2.75], [-22.5, -21.5, 4.1], [-21, -20, 0], [-18, -17.8, 1.5], [-7.3, -7, 1.25], [3, 4.6, 1.1], [21.3, 22, 0], [25, 27, 0]], // (right aft, outside the sweep of the tiller)
+    lower: [[-28, -26, 0], [-26, -25, 1.9], [-24, -23, 2.75], [-22.5, -21.5, 4.1], [-21, -20, 0], [-17.5, -17.4, 1.5], [-7.3, -7, 1.25], [3, 4.6, 1.1], [21.3, 22, 0], [25, 27, 0]], // (right aft, outside the sweep of the tiller)
     middle: [[-28, -26, 0], [-20.5, -20.2, 2.48], [-26, -15.7, 2.9], [-7.3, -7, 1.35], [3, 4.6, 1.2], [19, 22, 2.05]],
     upper: [[-28, -26, 0], [-26, -13, 1.75], [-1.5, -1.4, 1.2], [19, 20, 0.9], [21.3, 22, 1.2], [23, 24.5, 0.78]],
-    qd: [[-28, -26, 0], [-16, -15.5, 0], [-26, -13, 1.75]],
+    qd: [[-28, -26, 0], [-26, -21.8, 1.3], [-21, -17, 1.75]],
   };
   for (const [lo, hi] of Object.entries(over)) {
     out[lo] = [];

@@ -196,7 +196,7 @@ the surfaces of the planking, copper, decks and stern.
 ### Solid timber
 Her 27 stern windows are openings through the stern, with sashes and clear glass (`src/glass.js`; the layout is `STERN_WINDOWS` in
 `src/config.js`): you see into the cabins from outside and the sea from within. The skylight on the quarterdeck is open to the deck
-below. The quarter galleries are rooms too: a door through the side on the middle and the upper deck leads to each, and the storey above them is blind (`GALLERY`).
+below (it is kept to light the cabin, though it is not true to 1805: Nelson had it taken out, and it was put back in 1830, by Wikipedia's account). The quarter galleries are rooms too: a door through the side on the middle and the upper deck leads to each, and the storey above them is blind (`GALLERY`).
 
 The ship is built of closed bodies, not sheets: a side of nearly 60 cm at the water (wale and all) that tapers
 to 36 cm from the upper deck up, a stern of 25 cm, decks of 10 cm under the heaviest guns down to 6.5 cm on the poop, on beams rounded up like them, boats with planking and lining, casks of whole staves with what is in them. A cut
@@ -208,7 +208,7 @@ are sheets. People and animals are never sawn through: they are there or they ar
 Nothing goes through anything else by more than 2.5 cm, unless it is meant to (a trunnion in its carriage, a man on his stool):
 `node tools/through.mjs` tests the real meshes of everything aboard against each other, every man at his place among it, at eight times and states: by day, by night, washing the decks, in the forenoon, in the dog watch, at sea, and with the guns out and
 recoiled, and says what may touch and why. Things stand square to the sloping, cambered decks, and what hangs, hangs from a beam.
-The wheel is drawn at 83% of the size first modelled, to turn under the low poop; no survey of its size was found.
+The wheel is 1.21 m across the rims, as measured off the deck plan in the museum's conservation plan, and stands where that plan has it, 1.3 m before the mizzen under the edge of the poop.
 
 Her timbers hang together (`blender/libs/structure.py`; sizes in `src/config.js`). The keelson lies on the floor timbers and all three masts stand in
 steps upon it. The beams of every deck lie on one line (`BEAMS_AT`), clear of the hatchways and the masts, so that the pillars stand one over another from the keelson
@@ -256,15 +256,18 @@ Not modelled: bowlines, reef tackles, breast and shifting backstays, trusses and
 Sail carried follows Beaufort's scale, speed the 8 to 9 knots she was known for (11 at most), and the
 swell, wind and course at Trafalgar the ships' logs. How far the yards brace is measured against this
 model's own rigging. The shapes of the head, galleries, davits and rudder irons were read off photographs of the ship (Wikimedia Commons),
-by eye, not from a survey; the galleries are about a metre and a half longer than hers, to keep the doors and closets where they are. Striking the colours at sunset is assumed from later custom; no 1805 rule was found.
+by eye, not from a survey; the galleries are about a metre and a half longer than hers, to keep the doors and closets where they are. The wheel's place, its size, the length of the poop
+and the captain's bulkhead abaft the mizzen are measured off the plan of the ship as she is now, and the wheel's shape is that of the one she carries today: the wheel of 1805 was shot to pieces.
+Her mizzen here stands about a metre too far aft by the same plan. Striking the colours at sunset is assumed from later custom; no 1805 rule was found.
 The crew's day follows the usual routine of the service in these years, simplified; how the men were told off to it here is made up.
 Timbers and lanterns follow Falconer's *Universal Dictionary of the Marine* (1769) for what there was and where. Peter Goodwin's thesis on her building (St Andrews, 1998) gives her keelson, 19 inches
 square, and Steel's rule for the orlop of a ship of her rate: twenty beams, from 25 ft before the after perpendicular to 10 ft abaft the fore one. She has those, and three more abaft them, added at some time. It also shows
-knees cast to one side. No number of beams was found for the other decks, which follow the orlop, and no table of beam sizes: the side's 60 cm
+knees cast to one side. The other decks follow the orlop. The museum's framing plans of the ship as she is now (conservation plan, figure 9) show about as many beams on the three gun decks (28, 29 and 31, against 29, 29 and 30 here), but in other places and
+none cut by a hatchway, and many more, lighter ones on the quarterdeck, forecastle and poop: that is not followed here. No table of beam sizes was found: the side's 60 cm
 is the figure commonly given, and how it, the decks and the beams grow lighter upward is judged. The beams and pillars were tried in a calculation of all six decks together, under guns, boats, men and stores:
-the worst stress in a beam is about 12 MPa if the knees hold its ends rigid and 20 if they do not hold them at all, against about 11.5 taken as safe for ever and 30 as the strength of ordinary oak. Those limits, the boats' weights and the stores' are
+the worst stress in a beam is about 13 MPa if the knees hold its ends rigid and 19 if they do not hold them at all, against about 11.5 taken as safe for ever and 30 as the strength of ordinary oak. Those limits, the boats' weights and the stores' are
 assumed, and racking as she rolls was not tried. Falconer puts the mizzen's step "usually" on the lower deck; here it is on the keelson, as the plan in the
-museum's conservation plan suggests, which is assumed for 1805. The hold is 6.7 m deep against 6.55 recorded. The ballast is about 240 cubic metres; one account gives 257 tons of iron, the shingle is not recorded. She has 147 pillars
+museum's conservation plan suggests, which is assumed for 1805. The hold is 6.7 m deep against 6.55 recorded. The ballast is about 240 cubic metres; one account gives 257 tons of iron, the shingle is not recorded. She has 145 pillars
 against the museum's 173. The slanting riders between her gun decks, 35 a side on a plan of about 1787, are not modelled, nor are the transoms of the stern.
 Nelson's signal is flown in its twelve hoists with the numeral flags of 1803-1810 as W. G. Perrin gives them (*British Flags*, 1922, plate XIII);
 the mast and the diagonal of the telegraph flag are uncertain (`src/signal.js`).

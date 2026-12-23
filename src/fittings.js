@@ -26,7 +26,7 @@ function loosen(mesh, pivot, test) {
   return turning;
 }
 
-export const HUB = 0.9545, WHEEL = 0.83; // the wheel's axle over its platform, and its size to the drawing (it turns under the poop)
+export const HUB = 0.93; // the wheel's axle over the deck
 
 export class Fittings {
   constructor(parent, rig) {
@@ -77,8 +77,8 @@ export class Fittings {
     // Wheel just forward of the poop, binnacle before it.
     const wx = POOP_FWD - 1.0;
     this.wheel = loosen(stand('wheel', 'qd', wx), V(0, HUB, 0),
-      (x, y, z) => Math.abs(x) < 0.68 && y > 0.125 && Math.hypot(y - HUB, z) < (Math.abs(x) < 0.44 ? 0.27 : 0.98) * WHEEL);
-    stand('binnacle', 'qd', wx + 2.0);
+      (x, y, z) => Math.abs(x) < 0.45 && y > 0.09 && Math.hypot(y - HUB, z) < (Math.abs(x) < 0.29 ? 0.271 : 0.84)); // (not the posts, nor the ropes that hang from the barrel)
+    stand('binnacle', 'qd', wx + 1.6);
     // Capstans, each with a drumhead on two decks.
     for (const [deck, end] of [['middle', ''], ['lower', '_l']]) {
       for (const [n, x] of [['capstan_main', -6.4], ['capstan_jeer', 3.7]]) {
