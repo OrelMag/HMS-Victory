@@ -124,7 +124,7 @@ function start() {
   });
   function setWind(dir, str, instant = false) { ship.setWind(dir, str, instant); ui?.windSet(dir, str); }
   function setLevel(l) { cut.setLevel(l); rooms.setLevel(l); ui?.setLevel(l); }
-  const iso = new IsoMode({ ship, cut, rooms, renderer, ui });
+  const iso = new IsoMode({ ship, cut, rooms, renderer, ui, onWind: (dir, str) => setWind(dir, str) });
   // Things that glow after dark, and lantern light below decks.
   env.nightMaterials.push(...ship.nightMaterials);
   const lanternLights = new LanternLights(ship, ship.lanterns);
@@ -265,7 +265,7 @@ function start() {
     t = fixedT ?? t + dt;
     ship.update(t, fixedT != null ? 1 / 30 : dt);
     tour.update(dt);
-    ship.strollers.eye = tour.active ? ship.body.worldToLocal(camera.position.clone()) : null;
+    ship.strollers.eye = tour.active || iso.eyes ? ship.body.worldToLocal((iso.eyes ? iso.camera : camera).position.clone()) : null;
     cut.update(iso.active ? iso.camera : camera);
     sea.update(t, ship.distance);
 
@@ -279,9 +279,9 @@ function start() {
     // Lanterns nearest what you are looking at light up after dark.
     const focus = iso.active ? iso.sailor.figure.position.clone() : ship.body.worldToLocal(controls.target.clone());
     // Between decks with the ship whole the eye loses the sky, and the lanterns do the work.
-    const shut = cut.inboard && !cut.active && !cut.xray && !iso.active ? 1 : 0, B = cut.uniforms.uBelow;
+    const shut = cut.inboard && !cut.active && !cut.xray && (!iso.active || iso.eyes) ? 1 : 0, B = cut.uniforms.uBelow;
     B.value += (1 - shut - B.value) * (fixedT != null ? 1 : 1 - Math.exp(-dt * 3));
-    lanternLights.update(dt, shut ? cut.eye : focus, env.night, cut.uniforms.uCutY.value, 1 - B.value, !cut.active && !cut.xray && !cut.inboard && !iso.active);
+    lanternLights.update(dt, shut ? cut.eye : focus, env.night, cut.uniforms.uCutY.value, 1 - B.value, !cut.active && !cut.xray && !cut.inboard && (!iso.active || iso.eyes));
     let cam = camera;
     if (iso.active) { iso.update(fixedT != null ? 1 / 30 : dt); cam = iso.camera; } else if (!tour.active) controls.update();
     // Sun direction in view space, for light through the sails.

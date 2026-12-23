@@ -158,6 +158,7 @@ export class Ship {
     this.effects = new Effects(scene);
     this.wake = new Wake(scene, sea.uniforms);
 
+    this.helm = 0; // -1 port .. 1 starboard, when somebody has the wheel
     this.distance = 0;
     this.pose = 'sail';
     this.cur = flat(POSES.sail);
@@ -206,7 +207,7 @@ export class Ship {
 
   // Every gun loaded and run out again at once (the tour, while the screen is dark).
   readyGuns() {
-    for (const p of this.guns.ports) { p.fireAt = -1; p.firedAt = null; p.recoil = 0; }
+    for (const p of this.guns.ports) { p.fireAt = -1; p.firedAt = null; p.recoil = 0; p.served = false; }
     this.gunsMoved = 0;
     this.dirty = true;
     this.layoutVersion++;
@@ -215,7 +216,7 @@ export class Ship {
   // Seconds until the last gun on that side is run out again (0 = ready).
   reloading(side) {
     let left = 0;
-    for (const p of this.guns.ports) if (p.side === side && (p.firedAt != null || p.fireAt >= 0)) left = Math.max(left, p.firedAt == null ? RELOAD : p.firedAt + p.readyIn + RUN_OUT - this.time);
+    for (const p of this.guns.ports) if (p.side === side && !p.served && (p.firedAt != null || p.fireAt >= 0)) left = Math.max(left, p.firedAt == null ? RELOAD : p.firedAt + p.readyIn + RUN_OUT - this.time);
     return left;
   }
 
@@ -353,6 +354,7 @@ export class Ship {
 
     this.rigging.updateRunning(this.sails, S, W);
     if (this.dirty) this.fittings.setAnchor(S.anchor);
+    this.fittings.update(dt, this.helm);
     const cleared = S.cleared > 0.5;
     if (cleared !== this.isCleared) {
       this.isCleared = cleared;

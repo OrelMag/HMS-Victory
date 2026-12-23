@@ -6,6 +6,25 @@ import { cylBetween, merge } from './geom.js';
 import { mats } from './materials.js';
 import { single } from './models.js';
 
+// Take the triangles that pass `test` (given their centre) out of a mesh, as a mesh of their own
+// that turns about `pivot`.
+function loosen(mesh, pivot, test) {
+  const g = mesh.geometry, P = g.attributes.position, I = g.index.array, stay = [], go = [];
+  for (let t = 0; t < I.length; t += 3) {
+    const c = [0, 1, 2].map((k) => (P.array[I[t] * 3 + k] + P.array[I[t + 1] * 3 + k] + P.array[I[t + 2] * 3 + k]) / 3);
+    (test(...c) ? go : stay).push(I[t], I[t + 1], I[t + 2]);
+  }
+  const part = (idx) => { const q = new THREE.BufferGeometry(); for (const [k, a] of Object.entries(g.attributes)) q.setAttribute(k, a); q.setIndex(idx); q.boundingSphere = g.boundingSphere; q.boundingBox = g.boundingBox; return q; };
+  const turning = new THREE.Group(), m = new THREE.Mesh(part(go), mesh.material);
+  mesh.geometry = part(stay);
+  m.name = `${mesh.name}_moving`; m.castShadow = m.receiveShadow = true;
+  m.position.copy(pivot).negate();
+  turning.position.copy(pivot);
+  turning.add(m);
+  mesh.add(turning);
+  return turning;
+}
+
 export class Fittings {
   constructor(parent, rig) {
     const M = mats();
@@ -46,7 +65,8 @@ export class Fittings {
 
     // Wheel just forward of the poop, binnacle before it.
     const wx = POOP_FWD - 1.0;
-    put('wheel', wx, deckY('qd', wx) + 0.09, 0);
+    this.wheel = loosen(put('wheel', wx, deckY('qd', wx) + 0.09, 0), V(0, 1.15, 0),
+      (x, y, z) => Math.abs(x) < 0.68 && y > 0.15 && Math.hypot(y - 1.15, z) < (Math.abs(x) < 0.44 ? 0.27 : 0.98));
     put('binnacle', wx + 2.0, deckY('qd', wx + 2.0) + 0.09, 0);
     // Capstans, each with a drumhead on two decks.
     for (const [deck, end] of [['middle', ''], ['lower', '_l']]) {
@@ -57,7 +77,9 @@ export class Fittings {
       }
     }
     put('skylight', -8.8, deckY('qd', -8.8) + 0.08, 0);
-    put('belfry', FC_AFT + 0.8, deckY('qd', FC_AFT + 0.8) + 0.09, 0);
+    this.bell = loosen(put('belfry', FC_AFT + 0.8, deckY('qd', FC_AFT + 0.8) + 0.09, 0), V(0, 1.4, 0),
+      (x, y, z) => y > 0.6 && y < 1.39 && Math.hypot(x, z) < 0.3);
+    this.ringing = 0; // seconds of ringing left
     put('chimney', 20.3, deckY('qd', 20.3) + 0.08, 1.6);
 
     // Three poop lanterns on the taffrail.
@@ -132,6 +154,25 @@ export class Fittings {
     // Out through the after hawse hole on the lower deck (modelled in blender/libs/hull.py).
     this.hawse = V(28.58, 2.77, halfBreadth(28.58, 2.77) + 0.02);
   }
+  // Strike the bell n times, in pairs as the half-hours are struck.
+  ring(n) {
+    this.strokes = Array.from({ length: n }, (_, i) => i * 0.55 + Math.floor(i / 2) * 0.6);
+    this.rung = 0;
+    this.ringing = this.strokes.at(-1) + 2.5;
+  }
+
+  // helm: -1 hard to port .. 1 hard to starboard.
+  update(dt, helm) {
+    this.turned = (this.turned ?? 0) + (helm * 5 - (this.turned ?? 0)) * Math.min(1, dt * 4);
+    this.wheel.rotation.x = this.turned;
+    if (this.ringing > 0) {
+      this.ringing -= dt; this.rung += dt;
+      let a = 0;
+      for (const s of this.strokes) if (this.rung > s) a += Math.sin((this.rung - s) * 9) * Math.exp(-(this.rung - s) * 2.2) * 0.32;
+      this.bell.rotation.x = this.ringing > 0 ? a : 0;
+    }
+  }
+
   // drop: 0 = catted, 1 = let go and holding.
   setAnchor(drop) {
     const A = this.anchors[0];

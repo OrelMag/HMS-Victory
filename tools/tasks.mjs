@@ -1,0 +1,132 @@
+// What the sailor can do: the wheel, the bell, a gun, and looking through his own eyes.
+// Usage: node tools/tasks.mjs [wheel|bell|gun|eyes] [--phone] [--shots]   (none named: all, side by side)
+import { chromium } from 'playwright-core';
+import { mkdirSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+const args = process.argv.slice(2), phone = args.includes('--phone'), shots = args.includes('--shots'), named = args.filter((a) => !a.startsWith('--'));
+mkdirSync('screenshots/tmp', { recursive: true });
+const b = await chromium.launch({ channel: process.env.SHOT_CHANNEL || 'msedge', headless: true, args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
+const ctx = await b.newContext(phone ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } : { viewport: { width: 1280, height: 720 } });
+let failed = 0;
+const check = (ok, what) => { if (!ok) failed++; console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`); };
+async function open(q) {
+  const p = await ctx.newPage();
+  p.on('pageerror', (e) => check(false, `page error: ${e.message}`));
+  await p.goto(`${pathToFileURL(resolve('index.html')).href}?quality=low&mode=sailor&${q}`);
+  await p.waitForFunction(() => window.__ready === true, null, { timeout: 120000 });
+  await p.waitForTimeout(600);
+  return p;
+}
+const offer = (p) => p.evaluate(() => { const o = document.querySelector('#task .do'); return o.offsetParent === null ? '' : o.textContent; });
+// Whether the prompt comes to begin with these words (a loaded machine may take a few frames over it).
+const offers = (p, text) => p.waitForFunction((t) => { const o = document.querySelector('#task .do'); return (o.offsetParent === null ? '' : o.textContent).startsWith(t); }, text, { timeout: 5000 }).then(() => true, () => false);
+const note = (p) => p.textContent('#task .note');
+const act = (p) => (phone ? p.tap('#task .do') : p.keyboard.press('KeyF'));
+const shot = (p, n) => shots && p.screenshot({ path: `screenshots/tmp/task_${phone ? 'phone' : 'wide'}_${n}.jpg`, type: 'jpeg', quality: 85 });
+
+const parts = {
+  async wheel() {
+    const p = await open('sl=qd&sx=-13.6&sz=1.6&wind=100&windStr=0.5&zoom=5');
+    check(await offers(p, 'Take the wheel'), 'the wheel is offered beside it');
+    await act(p); await p.waitForTimeout(400);
+    const st = () => p.evaluate(() => { const { ship, iso } = window.__victory; return { dir: ship.windTarget.dir, x: iso.sailor.x, spin: ship.fittings.wheel.rotation.x, slider: +document.getElementById('windDir').value }; });
+    const a = await st();
+    await p.keyboard.down('KeyD'); await p.waitForTimeout(3000);
+    await shot(p, 'wheel');
+    const z = await st();
+    await p.keyboard.up('KeyD');
+    check(z.dir < a.dir - 2 && z.x === a.x && Math.abs(z.spin) > 1 && Math.abs(z.slider - z.dir) <= 5, `turning to starboard brings the starboard wind ahead (${a.dir.toFixed(0)} to ${z.dir.toFixed(0)} degrees)`);
+    await act(p); await p.waitForTimeout(300);
+    check(await offers(p, 'Take the wheel') && await p.evaluate(() => window.__victory.ship.helm === 0), 'let go again');
+    await p.evaluate(() => window.__victory.ship.setPose('anchor', true)); await p.waitForTimeout(300);
+    check(await offers(p, 'At anchor'), 'no steering at anchor');
+    await p.close();
+  },
+  async bell() {
+    const p = await open('sl=qd&sx=17.4&sz=0.6&zoom=4');
+    check(await offers(p, 'Strike the bell'), 'the bell is offered on the forecastle');
+    await act(p); await p.waitForTimeout(250);
+    check((await note(p)).startsWith('One bell') && await p.evaluate(() => Math.abs(window.__victory.ship.fittings.bell.rotation.x) > 0.01), 'one bell, and it swings');
+    await shot(p, 'bell');
+    await p.waitForFunction(() => window.__victory.ship.fittings.ringing <= 0, null, { timeout: 10000 }); await p.waitForTimeout(200);
+    await act(p); await p.waitForTimeout(250);
+    check((await note(p)).startsWith('Two bells'), 'then two');
+    await p.evaluate(() => window.__victory.setMode('free')); await p.waitForTimeout(200);
+    check(await offer(p) === '', 'nothing offered once out of sailor mode');
+    await p.close();
+  },
+  async gun() {
+    const p = await open('sl=lower&sx=5&sz=1.9&pose=action&windStr=0.3&zoom=5');
+    // Stand behind a starboard gun: first in the way of the recoil, then clear of it.
+    const stand = (clear) => p.evaluate((clear) => {
+      const { ship, iso } = window.__victory, s = iso.sailor, T = iso.tasks;
+      for (const g of ship.guns.ports.filter((q) => q.side === 1 && q.tier.name === 'lower')) for (let back = 2.5; back < 6; back += 0.1) for (const off of [0, 0.5, -0.5, 0.8, -0.8, 1.2, -1.2]) {
+        const x = g.basis.p.x - g.out.x * back + g.basis.a.x * off, z = g.basis.p.z - g.out.z * back + g.basis.a.z * off;
+        if (!s.map.free('lower', x, z)) continue;
+        s.x = x; s.z = z;
+        if (T.gunHere() === g && T.inRecoil(g) === !clear) return true;
+      }
+      return false;
+    }, clear);
+    check(await stand(false), 'a place in the way of the recoil'); await p.waitForTimeout(200);
+    check(await offers(p, 'Stand clear'), 'he may not fire from there');
+    check(await stand(true), 'a place clear of it'); await p.waitForTimeout(200);
+    check(await offers(p, 'Fire this gun'), 'and may from here');
+    const at = await p.evaluate(() => [window.__victory.iso.sailor.x, window.__victory.iso.sailor.z]);
+    await act(p); await p.waitForTimeout(1600);
+    const fired = await p.evaluate(() => window.__victory.ship.guns.ports.filter((q) => q.firedAt != null).length);
+    check(fired === 1, `one gun fired (${fired})`);
+    check(await p.evaluate(([x, z]) => Math.hypot(window.__victory.iso.sailor.x - x, window.__victory.iso.sailor.z - z) < 0.05, at), 'the recoil leaves him where he stood');
+    check(await p.evaluate(() => window.__victory.ship.reloading(1) === 0), 'the broadside does not wait for his gun');
+    const asked = [];
+    for (let i = 0; i < 4; i++) {
+      await p.waitForFunction((n) => new RegExp(`${n} of 4`).test(document.querySelector('#task .do').textContent), i + 1, { timeout: 15000 });
+      asked.push(await offer(p)); await act(p); await p.waitForTimeout(300);
+      if (i === 1) await shot(p, 'gun');
+    }
+    check(asked[0].startsWith('Sponge') && asked[3].startsWith('Prime'), 'the drill goes in order');
+    await p.waitForFunction(() => window.__victory.ship.guns.ports.every((q) => q.firedAt == null), null, { timeout: 20000 });
+    check(true, 'loaded, and run out again');
+    await p.waitForTimeout(300);
+    await act(p); await p.waitForTimeout(1500);
+    await p.evaluate(() => window.__victory.setMode('free')); await p.waitForTimeout(200);
+    const left = await p.evaluate(() => { const { ship } = window.__victory; return ship.reloading(1); });
+    check(left > 0 && left < 120, `left half way, the crew finish it (${left.toFixed(0)} s)`);
+    await p.close();
+  },
+  async eyes() {
+    const p = await open('sl=qd&sx=-6&sz=-2.2&pose=trafalgar');
+    if (phone) await p.tap('#eyes'); else await p.keyboard.press('KeyV');
+    await p.waitForTimeout(600);
+    const st = () => p.evaluate(() => { const { iso, cut } = window.__victory, s = iso.sailor, d = s.figure.parent.worldToLocal(iso.camera.position.clone()); return { eyes: iso.eyes, level: cut.level, near: Math.hypot(d.x - s.x, d.z - s.z), h: iso.gaze.h, x: s.x, z: s.z, lens: iso.lensNow, shown: s.figure.visible }; });
+    const a = await st();
+    check(a.eyes && a.level === 'all' && a.near < 0.05 && !a.shown, 'through his eyes, the ship whole');
+    await shot(p, 'eyes_deck');
+    const { width, height } = p.viewportSize();
+    await p.mouse.move(width / 2, height * 0.35); await p.mouse.down(); await p.mouse.move(width / 2 - 80, height * 0.35, { steps: 4 }); await p.mouse.up();
+    const t = await st(); check(t.h < a.h - 0.2 && t.x === a.x, 'a drag turns his head and does not walk him');
+    await p.keyboard.down('KeyW'); await p.waitForTimeout(900); await p.keyboard.up('KeyW');
+    const w = await st(), along = (w.x - t.x) * Math.cos(t.h) - (w.z - t.z) * Math.sin(t.h);
+    check(along > 0.3, `forward is where he looks (${along.toFixed(1)} m)`);
+    await p.evaluate(() => { window.__victory.iso.lens = 8; }); await p.waitForTimeout(900);
+    check(await p.evaluate(() => document.body.classList.contains('spyglass')), 'the spyglass on deck');
+    await shot(p, 'eyes_glass');
+    await p.evaluate(() => { const { iso } = window.__victory, s = iso.sailor; s.level = 'lower'; s.x = 5; s.z = 1.9; s.respawn(); iso.gaze.h = Math.PI; iso.gaze.p = 0; }); await p.waitForTimeout(1200);
+    const l = await st(); check(l.lens >= 34 && await p.evaluate(() => window.__victory.cut.inboard), 'below: no spyglass, and the light shut out');
+    await shot(p, 'eyes_below');
+    if (phone) await p.tap('#eyes'); else await p.keyboard.press('KeyV');
+    await p.waitForTimeout(500);
+    const z = await st(); check(!z.eyes && z.level === 'lower' && z.shown, 'from above again, the decks peeled');
+    if (phone) await p.tap('#eyes'); else await p.keyboard.press('KeyV');
+    await p.evaluate(() => window.__victory.setMode('free')); await p.waitForTimeout(300);
+    check(await p.evaluate(() => !document.body.classList.contains('own-eyes') && window.__victory.cut.level === 'all'), 'free camera restored');
+    await p.close();
+  },
+};
+const results = await Promise.allSettled((named.length ? named : Object.keys(parts)).map((k) => parts[k]()));
+for (const r of results) if (r.status === 'rejected') check(false, r.reason?.message);
+console.log(failed ? `${failed} failed` : 'tasks: all passed');
+await b.close();
+process.exit(failed ? 1 : 0);

@@ -220,6 +220,11 @@ export class Sailor {
     if (speed > 0) this.phase += dt * (speed > 2 ? 11 : 7.5);
     this.amp = (this.amp || 0) + (amp - (this.amp || 0)) * Math.min(1, dt * 10);
     stride(J, this.phase, this.amp);
+    if (this.pose && this.amp < 0.2) { // hands on the wheel, or at a gun
+      this.phase += dt * (this.pose === 'work' ? 4 : 0);
+      const push = this.pose === 'work' ? Math.sin(this.phase) * 0.35 : 0;
+      for (const i of [0, 1]) { J.shoulders[i].rotation.z = 1.25 + push + (this.pose === 'helm' ? (i ? 0.25 : -0.25) : 0); J.elbows[i].rotation.z = 0.35 - push * 0.8; }
+    }
     const rot = this.figure.rotation.y;
     let d = this.heading - rot;
     d = Math.atan2(Math.sin(d), Math.cos(d));

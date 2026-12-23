@@ -72,6 +72,14 @@ peeled away automatically, and the room labels for his deck appear. He can go al
 to the hold by the long ladder at the main hatch; on the orlop and in the hold the near side of
 the ship is cut away instead.
 
+He can lend a hand too: **F** (or tap the prompt) when he stands by
+- the **wheel**: left and right turn her, and the wind draws ahead or aft as she comes round;
+- the **bell** on the forecastle: the half-hours of the watch, struck in pairs;
+- any **gun**, once she is cleared for action: stand clear of the recoil, fire, then sponge, ram, load and
+  prime. Walk away and the crew finish it.
+
+**V** looks through his own eyes, on any deck: drag to look, and on the open decks scroll or pinch for the spyglass.
+
 ### Guided tour
 **Take the tour** visits thirteen places in about four minutes: round the outside, down through the decks to
 the hold, then into action, ending at sunset. It goes on by itself; Back, Pause, Next and End (or the arrow keys,
@@ -154,6 +162,7 @@ Tools (need Microsoft Edge, or set `SHOT_CHANNEL=chrome`):
 - `node tools/sailing.mjs`: checks speed, bracing, heel and sail carried for every wind (`--table` prints them).
 - `node tools/phone.mjs`: phone emulation test of touch controls and quality switching.
 - `node tools/tour.mjs`: every stop of the tour, its controls, and that ending it puts everything back (`--phone`, `--shots`).
+- `node tools/tasks.mjs`: the wheel, the bell, a gun and the sailor's own eyes (`--phone`, `--shots`).
 - `node tools/fps.mjs`: frame time at 1080p for a few views.
 - `node tools/cold.mjs`: load time for a first visitor, before the driver has any shader ready. Run it after changing a shader.
 - `node tools/clash.mjs`: checks that no rope or spar passes through a sail, every sail is sheeted home, and no sail through
