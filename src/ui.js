@@ -1,4 +1,5 @@
 // On-screen controls.
+import { WEATHERS } from './weather.js';
 import { windSpeed, beaufort, FORCE_NAMES, KNOT } from './sailing.js';
 
 const LABELS = {
@@ -18,7 +19,7 @@ export function windName(dir, str, anchored = false) {
 }
 
 export class UI {
-  constructor({ onTour, onPose, onView, onFire, onWind, wind, poses, views, levels, onLevel, onCut, onXray, onLabels, onMode, onTime, onQuality, touch }) {
+  constructor({ onWeather, onSound, onTour, onPose, onView, onFire, onWind, wind, poses, views, levels, onLevel, onCut, onXray, onLabels, onMode, onTime, onQuality, touch }) {
     const el = document.getElementById('ui');
     el.innerHTML = `
       <h1>HMS Victory <span>1805</span><button id="collapse" title="Hide or show the controls">&#9776;</button></h1>
@@ -36,7 +37,9 @@ export class UI {
         <div class="windText" id="windText"></div>
         <div class="sailText" id="sailText"></div>
         <div class="windHint" id="windHint"></div></div>
+      <div class="group"><div class="label">Weather</div><div class="row" id="weathers"></div></div>
       <div class="group"><div class="label">Time</div><div class="row" id="times"></div></div>
+      <div class="group"><div class="label">Sound</div><div class="row"><button id="sound" aria-pressed="false">Off</button></div></div>
       <div class="group"><div class="label">Inside: show decks down to</div><div class="row" id="levels"></div>
         <div class="slider"><span>Cut open</span><input id="cut" type="range" min="0" max="100" step="1" value="0"></div>
         <label class="check"><input id="xray" type="checkbox"> X-ray hull</label>
@@ -77,6 +80,20 @@ export class UI {
       te.appendChild(b);
       this.timeButtons[k] = b;
     }
+    this.weatherButtons = {};
+    for (const [k, label] of Object.entries(WEATHERS)) {
+      const b = document.createElement('button');
+      b.textContent = label;
+      b.onclick = () => onWeather(k);
+      el.querySelector('#weathers').appendChild(b);
+      this.weatherButtons[k] = b;
+    }
+    const snd = el.querySelector('#sound');
+    snd.onclick = () => {
+      const on = snd.getAttribute('aria-pressed') !== 'true';
+      snd.setAttribute('aria-pressed', on); snd.textContent = on ? 'On' : 'Off'; snd.classList.toggle('active', on);
+      onSound(on);
+    };
     this.poseButtons = {};
     const pe = el.querySelector('#poses');
     for (const p of poses) {
@@ -148,6 +165,10 @@ export class UI {
 
   setQuality(q) {
     for (const [k, b] of Object.entries(this.qualityButtons)) b.classList.toggle('active', k === q);
+  }
+
+  setWeather(w) {
+    for (const [k, b] of Object.entries(this.weatherButtons)) b.classList.toggle('active', k === w);
   }
 
   setTime(t) {

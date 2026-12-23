@@ -36,17 +36,31 @@ function moonTexture() {
   return t;
 }
 
+// The clouds can close into one grey sheet, or fog, the colour of the air; lightning shows through them.
+function clouded(sky, air) {
+  const m = sky.material;
+  Object.assign(m.uniforms, air);
+  m.fragmentShader = m.fragmentShader.replace('uniform float time;', 'uniform float time; uniform float uGrey, uFlash; uniform vec3 uAir;')
+    .replace('gl_FragColor = vec4( texColor, 1.0 );', `float up = max(direction.y, 0.0);
+			float mottled = 1.0 + (0.22 * fbm(direction.xz / (up + 0.18) * 1.3 + time * 0.004, 0.0) - 0.1) * smoothstep(0.02, 0.35, up);
+			texColor = mix(texColor, uAir * mottled, uGrey);
+			gl_FragColor = vec4(texColor + vec3(0.75, 0.8, 1.0) * uFlash * (0.4 + 0.6 * up), 1.0);`);
+  return sky;
+}
+
 export class Environment {
   constructor(renderer, scene) {
     this.renderer = renderer;
     this.scene = scene;
-    this.sky = new Sky();
+    this.air = { uGrey: { value: 0 }, uFlash: { value: 0 }, uAir: { value: new THREE.Color() } };
+    this.wx = { cover: 0.4, thick: 0.4, grey: 0, sun: 1, sky: 1, far: 3800, rain: 0 };
+    this.sky = clouded(new Sky(), this.air);
     this.sky.scale.setScalar(8000);
     this.sky.userData.noAO = true;
     scene.add(this.sky);
     this.pmrem = new THREE.PMREMGenerator(renderer);
     this.envScene = new THREE.Scene();
-    this.envSky = new Sky();
+    this.envSky = clouded(new Sky(), this.air);
     this.envSky.scale.setScalar(1000);
     this.envScene.add(this.envSky);
 
@@ -87,6 +101,40 @@ export class Environment {
     return new THREE.Vector3().setFromSphericalCoords(1, THREE.MathUtils.degToRad(90 - elev), THREE.MathUtils.degToRad(az));
   }
 
+  // The state of the air: see KINDS in weather.js.
+  setAir(w) {
+    this.wx = w;
+    const T = this.T;
+    if (!T) return;
+    this.sun.intensity = T.intensity * w.sun;
+    this.hemi.intensity = T.hemi[2] * w.sky;
+    // Under cloud the air takes the colour of the cloud: grey, warmer at dusk, near black at night.
+    const grey = this.air.uAir.value.set(T.moon ? '#10151f' : T.night ? '#6d6468' : '#a9b2b8').multiplyScalar((T.night ? 1 : 1.75) * (1 - 0.3 * w.rain));
+    this.scene.fog.color.set(T.fog).lerp(grey, Math.min(1, w.grey * 1.1));
+    this.scene.environmentIntensity = T.env * (1 + 0.8 * w.grey);
+    this.scene.fog.near = Math.min(400, w.far * 0.08);
+    this.scene.fog.far = w.far;
+    this.air.uGrey.value = w.grey;
+    for (const sky of [this.sky, this.envSky]) { sky.material.uniforms.cloudCoverage.value = w.cover; sky.material.uniforms.cloudDensity.value = w.thick; }
+    this.stars.material.opacity = Math.max(0, 1 - w.grey * 1.3) * (1 - 0.5 * Math.max(0, w.cover - 0.4));
+    this.moon.material.opacity = Math.max(0.08, 1 - w.grey) * (w.far < 1000 ? 0.4 : 1);
+    if (this.sea) this.sea.setLight(this.sun, T.moon ? 0.12 : 1);
+  }
+  setFlash(f) {
+    this.air.uFlash.value = f * 0.8;
+    if (this.T) this.hemi.intensity = this.T.hemi[2] * this.wx.sky + f * 3;
+  }
+  // The light that the whole sky throws on things.
+  relight() {
+    const flash = this.air.uFlash.value;
+    this.air.uFlash.value = 0;
+    this.envRT?.dispose();
+    this.envRT = this.pmrem.fromScene(this.envScene, 0, 0.1, 2000);
+    this.air.uFlash.value = flash;
+    this.scene.environment = this.envRT.texture;
+    if (this.sea) this.sea.mesh.material.envMap = this.envRT.texture;
+  }
+
   // noon: where the sun stands by day, if this pose has an hour of its own.
   setTime(name, sea, noon) {
     const T = { ...(TIMES[name] || TIMES.day), ...(noon && name === 'day' ? noon : {}) };
@@ -102,20 +150,16 @@ export class Environment {
     const lightDir = T.moon ? this.dir(T.moon.elev, T.moon.az) : sunDir;
     this.sun.position.copy(lightDir).multiplyScalar(150);
     this.sun.color.set(T.color);
-    this.sun.intensity = T.intensity;
+    this.T = T;
     this.hemi.color.set(T.hemi[0]);
     this.hemi.groundColor.set(T.hemi[1]);
-    this.hemi.intensity = T.hemi[2];
     this.renderer.toneMappingExposure = T.exposure;
-    this.scene.fog.color.set(T.fog);
+    this.sea = sea ?? this.sea;
+    this.setAir(this.wx);
     this.stars.visible = this.moon.visible = !!T.moon;
     if (T.moon) this.moon.position.copy(lightDir).multiplyScalar(2900);
-    if (this.envRT) this.envRT.dispose();
-    this.envRT = this.pmrem.fromScene(this.envScene, 0, 0.1, 2000);
-    this.scene.environment = this.envRT.texture;
-    this.scene.environmentIntensity = T.env;
+    this.relight();
     if (sea) {
-      sea.mesh.material.envMap = this.envRT.texture;
       sea.mesh.material.envMapIntensity = T.moon ? 0.07 : 0.4;
       // A rougher sea by night spreads the moon's reflection into a soft path.
       sea.mesh.material.roughness = T.moon ? 0.32 : 0.14;

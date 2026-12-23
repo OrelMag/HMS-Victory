@@ -94,6 +94,15 @@ along the rail, and the watch below sleeps in them on the lower and middle decks
 are for messing and work. In action the surgeon's table is set up in the cockpit, and Nelson, who
 writes in his great cabin by day, is on the quarterdeck with Hardy.
 
+### Sea, weather and sound
+- The big waves move the ship; on top of them each pixel of water carries wind chop, short waves spread either
+  side of the wind and running at their natural speeds, as rough as Cox and Munk measured for that wind. Crests
+  let the light through, and whitecaps and foam streaks come with a strong breeze and more.
+- The weather goes with the wind, or choose fair, overcast, rain, squall (with lightning) or fog. Rain wets the
+  open decks. No lightning flashes if the system asks for reduced motion.
+- **Sound** is off until you turn it on: sea, wind in the rigging, rain, thunder, gulls, guns and the bell, muffled
+  between decks, where the timbers creak as she rolls. All of it is made in the browser; nothing is loaded.
+
 ### Quality and phones
 High, Medium or Low quality (high on desktops, low on phones by default; remembered in the
 browser). On touch screens: pinch and drag in the free camera; in sailor mode an on-screen stick,
@@ -163,6 +172,7 @@ Tools (need Microsoft Edge, or set `SHOT_CHANNEL=chrome`):
 - `node tools/phone.mjs`: phone emulation test of touch controls and quality switching.
 - `node tools/tour.mjs`: every stop of the tour, its controls, and that ending it puts everything back (`--phone`, `--shots`).
 - `node tools/tasks.mjs`: the wheel, the bell, a gun and the sailor's own eyes (`--phone`, `--shots`).
+- `node tools/ambient.mjs`: each kind of weather, and that the sounds follow the ship (`--shots`).
 - `node tools/fps.mjs`: frame time at 1080p for a few views.
 - `node tools/cold.mjs`: load time for a first visitor, before the driver has any shader ready. Run it after changing a shader.
 - `node tools/clash.mjs`: checks that no rope or spar passes through a sail, every sail is sheeted home, and no sail through

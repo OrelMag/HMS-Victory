@@ -30,6 +30,7 @@ export class Cutaway {
     };
     // Light that finds its way below when you stand between decks with the ship whole: 1 = as outside.
     this.uniforms.uBelow = { value: 1 };
+    this.uniforms.uWet = { value: 0 }; // rain on whatever lies open to the sky
     // The rig is never sliced lengthwise (cutaway drawings keep masts and sails whole).
     this.rigCutZ = { value: 1e5 };
     // The shell is never peeled below the waterline (there would be no water to hold back).
@@ -78,6 +79,7 @@ export class Cutaway {
       sh.uniforms.uCutZ = rig ? this.rigCutZ : U.uCutZ;
       sh.uniforms.uCutSide = U.uCutSide;
       sh.uniforms.uBelow = U.uBelow;
+      sh.uniforms.uWet = U.uWet;
       sh.vertexShader = sh.vertexShader
         .replace('#include <common>', '#include <common>\nuniform mat4 uShipInv;\nvarying vec3 vCutPos;')
         .replace('#include <project_vertex>', `#include <project_vertex>
@@ -87,10 +89,17 @@ cutP = instanceMatrix * cutP;
 #endif
 vCutPos = (uShipInv * modelMatrix * cutP).xyz;`);
       sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', '#include <common>\nuniform float uCutY, uCutZ, uCutSide, uBelow;\nvarying vec3 vCutPos;')
+        .replace('#include <common>', '#include <common>\nuniform float uCutY, uCutZ, uCutSide, uBelow, uWet;\nvarying vec3 vCutPos;')
         .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
 { float cutSheer = 0.85 * pow((vCutPos.x - 2.0) / 28.0, 2.0);
   if (vCutPos.y > uCutY + cutSheer || vCutPos.z * uCutSide > uCutZ) discard; }`)
+        // Wet wood and iron are darker and shine; the poop, quarterdeck, forecastle and waist lie open.
+        .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
+{ float up = vCutPos.y - 0.85 * pow((vCutPos.x - 2.0) / 28.0, 2.0), waist = step(1.4, vCutPos.x) * step(vCutPos.x, 15.4) * step(abs(vCutPos.z), 4.6);
+  float open = max(smoothstep(vCutPos.x < -13.4 ? 9.0 : 7.1, vCutPos.x < -13.4 ? 9.15 : 7.25, up), waist * smoothstep(5.1, 5.25, up));
+  float wet = uWet * max(open, step(7.6, abs(vCutPos.z)) * 0.7), top = clamp(dot(normal, (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz), 0.0, 1.0);
+  material.diffuseColor *= 1.0 - 0.38 * wet;
+  material.roughness = mix(material.roughness, 0.16 + material.roughness * 0.25, wet * (0.35 + 0.65 * top)); }`)
         // Sky light only: the sun's own beams through the ports and hatches stay as they are. Darkest
         // on the orlop and in the hold; the waist lies open amidships.
         .replace('#include <aomap_fragment>', `#include <aomap_fragment>

@@ -306,7 +306,7 @@ export class Ship {
     this.distance += W.speed * dt;
     // An old swell runs a little across the wind; off Trafalgar it was heavy, and from the west, astern.
     const windTo = Math.atan2(W.toward.z, W.toward.x);
-    sea.setState({ windTo, scale: W.waveScale, swellTo: windTo + S.swellTurn, swell: S.swell });
+    sea.setState({ windTo, scale: W.waveScale, swellTo: windTo + S.swellTurn, swell: S.swell, wind: W.U });
     sea.advance(t, this.distance);
     const M = sea.motion(W.speed);
     this.root.position.y = M.heave;
