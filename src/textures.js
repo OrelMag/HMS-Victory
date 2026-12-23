@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import {
   TEX_X0, TEX_X1, TEX_H0, TEX_H1, sheer, portList, BANDS, COPPER_TOP, DECK,
-  STERN_WINDOWS,
+  STERN_WINDOWS, SCUPPERS,
 } from './config.js';
 
 function canvas(w, h) {
@@ -68,8 +68,8 @@ export function hullStains() {
     for (let k = 0; k < 9; k++) run(x0 + rand() * w, foot, 2 + rand() * 7, (0.25 + rand() * rand() * 1.9) * sy, DIRT, 0.25 + rand() * 0.4);
     for (const f of [0.22, 0.78]) if (rand() < 0.75) run(x0 + w * f, foot - t.h * sy, 2 + rand() * 3, (0.9 + rand() * 1.1) * sy, RUST, 0.3 + rand() * 0.35); // the hinges weep
   }
-  for (const d of ['lower', 'middle', 'upper']) for (let x = -24; x < 24; x += 4.6) {
-    const cx = px(x + (d === 'middle' ? 1.5 : 0)), cy = py(DECK[d] - 0.05);
+  for (const d of ['lower', 'middle', 'upper']) for (const x of SCUPPERS[d]) {
+    const cx = px(x), cy = py(DECK[d] - 0.05);
     for (let k = 0; k < 4; k++) run(cx + (rand() - 0.5) * 8, cy, 4 + rand() * 7, (0.8 + rand() * 1.4) * sy, k ? DIRT : RUST, 0.4 + rand() * 0.25);
     g.fillStyle = 'rgb(150,152,154)'; g.beginPath(); g.ellipse(cx, cy, 6.5, 4.4, 0, 0, 7); g.fill(); // lead
     g.fillStyle = 'rgb(6,5,4)'; g.beginPath(); g.ellipse(cx, cy, 4, 2.8, 0, 0, 7); g.fill();
@@ -195,6 +195,21 @@ export function flagTexture(kind) {
     g.fillRect(0, H / 2 - 20, W, 40);
     if (kind === 'ensign') drawUnion(g, 0, 0, W / 2 - 20, H / 2 - 20);
   }
+  return toTexture(c);
+}
+
+// ---------- The numeral flags of the Signal Book ----------
+// As they stood from November 1803 to 1810: Perrin, British Flags (1922), plate XIII, last column. The hoist is at the left.
+export function signalTexture(kind) {
+  const W = 256, H = 192, c = canvas(W, H), g = c.getContext('2d'), R = '#b8232c', B = '#1f3f7d', Y = '#e8c02e', K = '#1c1b1d', L = '#f2efe6';
+  const box = (col, x, y, w, h) => { g.fillStyle = col; g.fillRect(x * W, y * H, w * W, h * H); }, rows = (...cs) => cs.forEach((q, i) => box(q, 0, i / cs.length, 1, 1 / cs.length)), cols = (...cs) => cs.forEach((q, i) => box(q, i / cs.length, 0, 1 / cs.length, 1));
+  const half = (upper, lower) => { box(upper, 0, 0, 1, 1); g.fillStyle = lower; g.beginPath(); g.moveTo(0, H); g.lineTo(W, 0); g.lineTo(W, H); g.fill(); }; // from the lower corner at the hoist
+  ({
+    0: () => half(L, B), 1: () => { box(L, 0, 0, 1, 1); box(B, 0.42, 0, 0.16, 1); box(B, 0, 0.4, 1, 0.2); }, 2: () => { box(B, 0, 0, 1, 1); box(L, 0.27, 0.3, 0.46, 0.4); },
+    3: () => { box(B, 0, 0, 1, 1); g.strokeStyle = Y; g.lineWidth = 26; for (const [a, b] of [[0, H], [H, 0]]) { g.beginPath(); g.moveTo(0, a); g.lineTo(W, b); g.stroke(); } },
+    4: () => { box(L, 0, 0, 1, 1); box(R, 0, 0, 0.5, 0.5); box(R, 0.5, 0.5, 0.5, 0.5); }, 5: () => rows(Y, R, Y), 6: () => rows(B, L, R), 7: () => cols(B, L, B), 8: () => rows(L), 9: () => cols(Y, B),
+    s: () => { box(Y, 0, 0, 1, 1); box(K, 0, 0, 1, 0.2); box(K, 0, 0.8, 1, 0.2); }, telegraph: () => half(R, L),
+  })[kind]();
   return toTexture(c);
 }
 

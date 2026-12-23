@@ -47,15 +47,18 @@ export function onDeck(deck, x, z, ry = 0, s = 1, lift = 0, cx = x, cz = z) {
 // When something is there: 'all' always, 'day' until the ship clears for action, 'battle' only then.
 // Uncleared she keeps two watches: 'sun' by daylight only, 'dark' after hammocks are piped down.
 // 'riding' and 'passage': with the cables bent to the anchors, or stowed below for an ocean passage.
-export function present(state, { cleared, night, riding }) {
+// 'air': by day, in harbour and in dry weather, when windsails are rigged down the main hatch; 'shut': whenever they are not.
+export function present(state, { cleared, night, riding, air }) {
   if (state === 'all') return true;
   if (state === 'wash') return false; // (a man at work before breakfast: crew.js knows when)
   if (state === 'riding') return riding;
+  if (state === 'air') return !!air;
+  if (state === 'shut') return !air;
   if (state === 'passage') return !riding;
   if (state === 'battle') return cleared;
   return !cleared && (state === 'day' || (state === 'dark') === night);
 }
-const TIMES = [{ cleared: true }, { night: false }, { night: true }].map((c) => ({ riding: true, cleared: false, ...c }));
+const TIMES = [{ cleared: true }, { night: false, air: true }, { night: true }].map((c) => ({ riding: true, cleared: false, ...c }));
 const together = (a, b) => { const q = (s) => (s === 'wash' ? 'sun' : s); return TIMES.some((c) => present(q(a), c) && present(q(b), c)); };
 // After dark the hands below are in their hammocks, not at mess or at work.
 const watchBelow = (name, level, state) => (state === 'day' && ['lower', 'middle', 'upper'].includes(level) && /^m_(?!hammock|patient|marine|officer|nelson|surgeon)/.test(name) ? 'sun' : state);

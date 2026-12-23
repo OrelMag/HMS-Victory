@@ -38,7 +38,7 @@ export const TOUR = [
 
 const DIP = 0.45, FLY = 3.2; // seconds to go dark (and to come back), and to fly between two outside views
 const smooth = (k) => k * k * (3 - 2 * k);
-export const readingTime = (s) => 5 + s.text.split(/\s+/).length * 0.34;
+export const readingTime = (s) => Math.max(s.stay ?? 0, 5 + s.text.split(/\s+/).length * 0.34);
 
 export class Tour {
   // host: { ship, camera, canvas, target (what the free camera looks at), save() -> restore(), state(stop, instant) }
@@ -59,6 +59,7 @@ export class Tour {
     bar.setAttribute('aria-label', 'Guided tour');
     bar.innerHTML = `<div class="time"><i></i></div>
       <div class="words" aria-live="polite"><h2></h2><div class="deck"></div><p></p><div class="src"></div></div>
+      <div class="now"></div>
       <div class="keys"><span class="count"></span><button data-k="back">Back</button><button data-k="pause">Pause</button><button data-k="next">Next</button><button data-k="end">End tour</button></div>`;
     document.body.append(dark, bar);
     this.$ = (q) => bar.querySelector(q);
@@ -180,6 +181,7 @@ export class Tour {
         if (this.i < this.stops.length - 1) this.go(this.i + 1); else this.setPaused(true); // the last view stays
       }
     }
+    { const w = ship.signal.word, say = w ? `Flying now: ${w.code}, ${w.word.length > 1 ? `“${w.word}”` : `the letter ${w.word}`} (${w.i + 1} of 12)` : ''; if (say !== this.said) this.$('.now').textContent = this.said = say; }
     // The broadside waits until every gun is run out.
     if (s.fire && !this.fired && !ship.tween && this.shown === s && ship.loaded(s.fire).length) this.fired = ship.fireBroadside(s.fire);
 

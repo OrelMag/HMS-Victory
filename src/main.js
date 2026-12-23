@@ -176,6 +176,7 @@ function start() {
     onSound: (on) => sound.setOn(on),
     onView: (v) => setView(v),
     onFire: (side) => ship.fireBroadside(side),
+    onBoat: (out) => ship.hoist.set(out),
     onWind: (dir, str) => ship.setWind(dir, str),
     wind: { dir: +(params.get('wind') ?? -135), str: +(params.get('windStr') ?? 0.6) },
     levels: Object.keys(LEVELS),
@@ -292,7 +293,7 @@ function start() {
         setWeather(was.weather, true);
         ship.stock.setWhole(null);
         fleet.set(null);
-        ship.damage.set();
+        ship.damage.set(); ship.signal.show(false);
         ship.readyGuns();
         ship.setPose(was.pose, true);
         ui?.setPose(was.pose);
@@ -312,7 +313,7 @@ function start() {
     },
     state(s, instant) {
       fleet.set(s.fleet ?? null);
-      ship.damage.set(s.hurt);
+      ship.damage.set(s.hurt); ship.signal.show(!!s.signal);
       const turned = ship.pose !== s.pose;
       if (turned || (instant && ship.tween)) ship.setPose(s.pose, instant);
       ship.readyGuns();
@@ -342,6 +343,7 @@ function start() {
   if (params.has('cut')) cut.setCut(+params.get('cut'));
   if (params.has('room')) { const r = ROOMS.find((q) => q.name.toLowerCase().startsWith(params.get('room').toLowerCase())), p = PLACES.find((q) => q.name.toLowerCase().startsWith(params.get('room').toLowerCase())); if (r) openRoom(r, true); else if (p) showPlace(p, true); }
   if (params.has('xray')) cut.setXray(true);
+  if (params.get('boat') === 'out') ship.hoist.set(true, true);
   if (params.has('fire')) setTimeout(() => ship.fireBroadside(params.get('fire') === 'port' ? -1 : 1), 300);
   if (params.get('mode') === 'sailor') {
     if (params.has('peel')) iso.setWhole(false);
@@ -439,6 +441,7 @@ function start() {
     weather.update(fixedT != null ? 1 / 30 : dt, { wind: ship.windNow.str, windVec: ship.W.apparent, eye: iso.active && !iso.eyes ? iso.focus : view.position, under: belowDeck });
     env.sky.material.uniforms.time.value = t * 6;
     { const o = ship.portsOpen, U = cut.uniforms; U.uPortOpen.value.set(o * ship.carry.lowerPorts, o, o); U.uPortSky.value.set('#dfe8f2').lerp(env.sun.color, 0.25).multiplyScalar(env.light * PORT_SKY * (1 - 0.35 * weather.now.grey)); ship.rain = weather.now.rain; }
+    ship.wet = weather.now.rain > 0.1;
     cut.uniforms.uWet.value = sea.uniforms.uRain.value = Math.min(1, weather.now.rain * 1.5);
     sound.update(dt, { wind: ship.W.U, speed: ship.W.speed, waves: ship.W.waveScale, rain: weather.now.rain, roll: ship.root.rotation.x, under: belowDeck, night: env.night > 0.9, crest: Math.sin(t * 0.8) * 0.5 + Math.sin(t * 0.53) * 0.5 });
     // Lanterns nearest what you are looking at light up after dark.

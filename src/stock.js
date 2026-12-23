@@ -1,8 +1,8 @@
 // What is where: every room and deck, stocked. Models come from blender/libs; the Stage refuses
 // clashes, so positions here are intentions and small things may shift a hand's breadth.
 import * as THREE from 'three';
-import { HATCHES, HOLD_FLOOR, MASTS, FC_AFT, POOP_FWD, QD_FWD, portList, deckY, halfBreadth, xStern, xBow } from './config.js';
-import { inside, onDeck } from './stage.js';
+import { HATCHES, HOLD_FLOOR, MAST_BITTS, WHEEL_ROPES, MASTS, FC_AFT, POOP_FWD, QD_FWD, portList, deckY, halfBreadth, xStern, xBow } from './config.js';
+import { beamUnder, inside, onDeck } from './stage.js';
 import { SCREEN_X } from './obstacles.js';
 
 const PI = Math.PI, H = PI / 2;
@@ -24,6 +24,11 @@ export function stock(S) {
   const seated = (n, level, x, z, ry) => at(S.put('stool', level, x, z, ry, { nudge: 0.8 }), n, 0, 0, 0, 0, { state: 'day' });
   const both = (f) => { f(1); f(-1); };
 
+  // The tiller ropes under the beams, right aft on the lower deck: a tall man keeps his head clear of them.
+  both((s) => { for (let i = 0; i < 8; i++) { const a = i / 8, x = WHEEL_ROPES.x - 6.45 * (a + 1 / 16), z = WHEEL_ROPES.z + 4.4 * (a + 1 / 16), y = beamUnder('lower', x, z); S.hung.push({ cx: x, cz: s * z, hx: 0.42, hz: 0.3, c: 1, s: 0, y0: y - 0.07, y1: y, level: 'lower', state: 'all', name: 'tiller ropes' }); } });
+  for (const [l, x, r] of MAST_BITTS) S.put('mast_bitts', l, x, 0, r, { nudge: 0 });
+  // The carpenter's walk: a passage along both sides of the orlop, so that he can get at shot holes near the water. Nothing is stowed in it.
+  both((s) => { for (let x = -16; x < 17; x += 1) { const w = (q) => inside(q, deckY('orlop', q) + 0.3) - 0.42; S.strip('orlop', x, s * w(x), x + 1, s * w(x + 1), 0.36, 'all', "the carpenter's walk"); } });
   // The messenger (blender/libs/gear.py) lies along both sides of the lower deck while she rides to her anchor; at sea it is coiled
   // down among the cables. It passes under the pump winches and
   // between the legs of the pump dale, so its track is only kept clear forward of them.
@@ -200,7 +205,7 @@ export function stock(S) {
   S.put('store_shelves', 'orlop', -23.85, -2.2, -H, { nudge: 0.5, s: 0.75 }); S.put('cheeses', 'orlop', -21.55, 2.0); S.put('crate_bottles', 'orlop', -21.55, 2.8, H);
   S.hang('cot', 'orlop', -20.3, 4.6, H, { minor: false }); S.put('medicine_chest', 'orlop', -18.7, 5.0, -H, { nudge: 0.8 }); S.put('table_small', 'orlop', -19.4, 2.3, 0, { nudge: 0.5 }); S.put('stool', 'orlop', -19.4, 2.9); S.put('bookcase', 'orlop', -20.7, 2.4, H, { nudge: 0.5, s: 0.95 });
   S.put('cartridge_rack', 'orlop', -22.4, -1.1, 0, { nudge: 0.3, s: 0.8 }); for (const z of [-0.6, -0.1]) S.put('powder', 'orlop', -21.6, z, 0, { nudge: 0.3 });
-  // Amidships: cables, casks, spare gear; the carpenter's walk stays open along the side.
+  // Amidships: cables, casks, spare gear, inboard of the carpenter's walk.
   for (const x of [2.7, 11.4]) both((s) => S.put('cable_coil', 'orlop', x, s * 4.4, x * s, { nudge: 0.5 }));
   for (const [n, x, z, r] of [['hawser_heap', 4.0, 2.4, 0], ['rope_reel', 8.1, -2.6, 0], ['rope_coil_tar', 4.2, -2.6, 0], ['spare_spars', -5.4, 5.0, 0.05], ['crates', -9.4, 4.7, 0], ['barrel_stack', -7.2, -4.9, 0.4], ['barrel', -5.9, -5.0, 0], ['barrel', -5.2, -4.8, 0], ['sacks', -9.2, -5.0, 0], ['crate_lemons', -3.4, 4.6, 0.1], ['crate_oranges', -1.9, 3.6, 0.2], ['sack_potato', -3.2, -4.8, 0], ['sack_onion', -2.4, -4.9, 0], ['barrel_open_apples', -1.6, -4.8, 0], ['canvas_bolts', -0.8, 4.8, 0], ['pump_case', -3.3, 1.1, 0], ['pump_case', -1.5, -1.1, 0], ['fire_bucket', -4.6, 1.4, 0], ['firewood', 12.4, 2.7, H], ['cat', 0.0, 2.2, 1]]) S.put(n, 'orlop', x, z, r, { nudge: 0.6, ...(n === 'cat' ? { state: 'all' } : {}) });
   man('m_carry_cask', 'orlop', -3.0, 3.0, PI); man('m_carry_sack', 'orlop', 10.3, 2.9, H); man('m_sit_deck', 'orlop', 0.2, -3.0, 1);
@@ -275,8 +280,10 @@ export function stock(S) {
     pinRail(QD_FWD + 1.4, FC_AFT - 0.4, s); pinRail(qp[qp.length - 1] + 0.7, xBow(8) - 4.6, s); pinRail(xStern(10) + 3.0, POOP_FWD - 0.8, s);
     for (let x = -27; x < POOP_FWD - 2.2; x += 1.75) S.side('fire_buckets', 'poop', x, s, 0.62, 0.05, { s: 0.92 });
   });
-  for (const x of [MASTS.main.x, MASTS.fore.x]) { S.push('fife_rail', 'qd', onDeck('qd', x, 0), 'all'); for (const [dx, dz] of [[-1.7, 1.0], [1.6, -1.1], [-1.6, -1.3]]) S.fix('rope_coil', 'qd', x + dx, dz, 0); }
+  for (const x of [MASTS.main.x, MASTS.fore.x]) { S.push('fife_rail', 'qd', onDeck('qd', x, 0), 'all'); for (const [dx, dz] of [[-1.7, 1.5], [1.6, -1.5], [-1.6, -1.6]]) S.fix('rope_coil', 'qd', x + dx, dz, 0); }
   for (const p of portList()) both((s) => { for (const [dx, back] of [[-0.62, 0.55], [0.62, 0.55], [0, p.tier.len + 1.35]]) { const z = s * Math.min(halfBreadth(p.x, p.y) - back - (back > 1 ? 0 : 0.2), inside(p.x + dx, deckY(p.tier.deck, p.x) + 0.05) - 0.12); S.fix('ring_bolt', p.tier.deck, p.x + dx, z, 0.005, H * s); } });
-  for (const n of ['after hatch', 'fore hatch', 'main hatch']) { const h = hatch(n); if (h.x > QD_FWD && h.x < FC_AFT) S.push(`hatch_grate_${n.replace(' ', '_')}`, 'upper', S.matrix(h.x, deckY('upper', h.x) + 0.12, 0), 'all'); }
+  for (const n of ['after hatch', 'fore hatch', 'main hatch']) { const h = hatch(n); if (h.x > QD_FWD && h.x < FC_AFT) S.push(`hatch_grate_${n.replace(' ', '_')}`, 'upper', S.matrix(h.x, deckY('upper', h.x) + 0.12, 0), n === 'main hatch' ? 'shut' : 'all'); }
+  // The windsails down the main hatch, with its grating off; and the bitts at the masts, on two decks (blender/libs/gear.py).
+  for (const [n, l] of [['windsail_head', 'qd'], ['windsail_upper', 'upper'], ['windsail_middle', 'middle'], ['windsail_lower', 'lower']]) S.push(n, l, new THREE.Matrix4(), 'air');
   for (const l of ['middle', 'lower']) S.push(`hatch_grate_forward_hatch`, l, S.matrix(18.2, deckY(l, 18.2) + 0.12, 0), 'all');
 }

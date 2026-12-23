@@ -133,6 +133,8 @@ const ALLOW = [
   [SHIP, SHIP, 9, 'timbers are jointed into each other'],
   [/./, /^ballast$/, 0.09, 'bedded in the shingle'],
   [/^(capstan|bitts|stove_flue|cables_in|tiller|ladders_|hawse_|chimney)/, SHIP, 9, 'goes through the deck or the side, or is let into it'],
+  [/^(hull_scuppers|anchor_linings|boomkins|fish_davit)$/, SHIP, 0.12, 'bolted to her side'],
+  [/^anchor$/, /^anchor_linings$/, 0.05, 'its bill bears on them'],
   [/^(wheel_ropes|elm_pump)/, /^(deck_|hull|ballast$)/, 9, 'goes down through the decks'],
   [/^wheel_ropes_lower$/, /^tiller$/, 0.2, 'one rope'],
   [/^m_walk/, /^messenger$/, 0.12, 'steps over it'],

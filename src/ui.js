@@ -20,7 +20,7 @@ export function windName(dir, str, anchored = false) {
 }
 
 export class UI {
-  constructor({ onBattle, onWeather, onSound, onTour, onPose, onView, onFire, onWind, wind, poses, views, levels, onLevel, onCut, rooms, onRoom, onWhole, onXray, onLabels, onMode, onTime, onHour, onRun, onQuality, touch }) {
+  constructor({ onBattle, onWeather, onSound, onTour, onPose, onView, onFire, onBoat, onWind, wind, poses, views, levels, onLevel, onCut, rooms, onRoom, onWhole, onXray, onLabels, onMode, onTime, onHour, onRun, onQuality, touch }) {
     const el = document.getElementById('ui');
     el.innerHTML = `
       <h1>HMS Victory <span>1805</span><button id="collapse" title="Hide or show the controls">&#9776;</button></h1>
@@ -33,6 +33,7 @@ export class UI {
           : 'WASD or arrows to walk, Shift to run, click to walk there. Walk into a ladder to climb. Q / E turn the view, scroll to zoom. V looks through his eyes (drag to look, scroll for the spyglass on deck). F lends a hand: at the wheel, the bell on the forecastle and, cleared for action, any gun.'}</div></div>
       <div class="group"><div class="label">Pose</div><div class="row" id="poses"></div></div>
       <div class="group" id="fireGroup"><div class="label">Fire a broadside</div><div class="row" id="fire"></div></div>
+      <div class="group" id="boatGroup"><div class="label">Boats</div><div class="row"><button id="boat">Hoist out the pinnace</button></div></div>
       <div class="group"><div class="label">Wind</div>
         <div class="slider"><span>From</span><input id="windDir" type="range" min="-180" max="180" step="5"></div>
         <div class="slider"><span>Strength</span><input id="windStr" type="range" min="0" max="100" step="1"></div>
@@ -156,6 +157,8 @@ export class UI {
       el.querySelector('#fire').appendChild(b);
       return { b, side, name: side < 0 ? 'Port' : 'Starboard' };
     });
+    this.boatGroup = el.querySelector('#boatGroup'); this.boat = el.querySelector('#boat');
+    this.boat.onclick = () => { this.boatOut = !this.boatOut; onBoat(this.boatOut); this.setBoat(this.boatOut); };
     this.windText = el.querySelector('#windText');
     this.sailText = el.querySelector('#sailText');
     this.windHint = el.querySelector('#windHint');
@@ -219,7 +222,10 @@ export class UI {
     for (const [k, b] of Object.entries(this.levelButtons)) b.classList.toggle('active', k === l);
   }
 
+  setBoat(out) { this.boatOut = out; this.boat.textContent = out ? 'Hoist her in again' : 'Hoist out the pinnace'; }
+
   setPose(p) {
+    this.boatGroup.style.display = p === 'anchor' ? '' : 'none'; if (p !== 'anchor') this.setBoat(false);
     for (const [k, b] of Object.entries(this.poseButtons)) b.classList.toggle('active', k === p);
     this.fireGroup.style.display = p === 'action' || p === 'trafalgar' ? '' : 'none';
   }

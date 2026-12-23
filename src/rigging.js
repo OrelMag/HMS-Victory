@@ -1,7 +1,7 @@
 // Standing and running rigging as instanced rope segments, plus channels and deadeyes.
 import * as THREE from 'three';
 import { mats } from './materials.js';
-import { deckY, railTop, halfBreadth, BEAK, TIERS, lerp } from './config.js';
+import { deckY, railTop, halfBreadth, BEAK, BOOMKIN, MAST_BITTS, TIERS, lerp } from './config.js';
 import { beamBetween, merge } from './geom.js';
 import { geo, surface } from './models.js';
 import { xform } from './sails.js';
@@ -367,6 +367,12 @@ export class Rigging {
         }
       }
     }
+    // The topsail sheets, from the sheaves in the lower yardarms in along the yard to the slings, and down to the bitts at the mast.
+    for (const [n, i] of [['main', 0], ['fore', 1]]) for (const side of [1, -1]) {
+      const y = rig.masts[n].yards.course, x = MAST_BITTS[i][1], q = xform(V(n === 'fore' ? -0.4 : 0, -y.r - 0.12, side * 0.75), y.group, this.space);
+      R.tag = `${n} topsail sheet`;
+      R.add(xform(V(0, -y.r - 0.05, side * y.L * 0.46), y.group, this.space), q, 0.022); R.add(q, V(x, deckY('qd', x) + 0.45, side * 0.62), 0.028);
+    }
     // Course sheets & tacks when set.
     for (const s of sails.square) {
       if (s.kind !== 'course' || !s.mesh.visible) continue;
@@ -378,7 +384,9 @@ export class Rigging {
         const side = Math.sign(p.z) || (k === 0 ? -1 : 1);
         const x = s.mastName === 'fore' ? 9 : -12;
         R.addSag(p, V(x, railTop(x) + 0.3, side * (halfBreadth(x, 9) + 0.1)), 0.03, 0.01, 3);
-        R.add(p, V(p.x + 6, railTop(p.x + 6) + 0.2, side * (halfBreadth(p.x + 6, 9) - 0.1)), 0.03);
+        // The tack: the main goes to her side, the fore down to its boomkin and in along that to the head.
+        if (s.mastName === 'fore') { const [e, h] = [BOOMKIN.end, BOOMKIN.heel].map(([a, b, c]) => V(a, b, side * c)), b = e.clone().lerp(h, 0.045).add(V(0, 0.24, 0)); R.add(p, b, 0.03); R.add(b, h.clone().add(V(0.3, 0.42, 0)), 0.025); }
+        else R.add(p, V(p.x + 6, railTop(p.x + 6) + 0.2, side * (halfBreadth(p.x + 6, 9) - 0.1)), 0.03);
       });
     }
     // Headsail sheets.

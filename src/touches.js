@@ -140,7 +140,7 @@ export function touches(S) {
     if (HATCHES.some((h) => Math.abs(x - h.x) < h.w / 2 + 1.1 && Math.abs(z) < h.d / 2 + 1.2)) return false;
     if (slung.some(([ll, hx, hz, down]) => ll === l && Math.abs(hx - x) < 2.3 && Math.abs(hz - z) < (!!down === low ? 0.5 : 0.35)) || inWay.some(([ll, hx, hz]) => ll === l && Math.abs(hx - x) < 1.35 && Math.abs(hz - z) < 0.6) || S.near(/^gun_tools$/, l, x, z, 2.4, 1.7)) return false;
     if (guns[l].fixed.some((b) => /mast|flue|pillar/.test(b.tag) && overlap({ cx: x, cz: z, hx: 1.2, hz: 0.28, c: 1, s: 0 }, b, 0))) return false;
-    const over = beamUnder(l, x, z) - (low ? 0.8 : 0.53); if ([...S.solids, ...S.hung].some((b) => b.level === l && b.name !== 'hammock_battens' && b.state !== 'sun' && b.state !== 'battle' && b.y1 > over && b.y0 < over + 0.8 && overlap({ cx: x, cz: z, hx: 1.05, hz: 0.27, c: 1, s: 0 }, b, 0))) return false;
+    const over = beamUnder(l, x, z) - (low ? 0.8 : 0.53); if ([...S.solids, ...S.hung].some((b) => b.level === l && !/^(hammock_battens|tiller ropes)$/.test(b.name) && b.state !== 'sun' && b.state !== 'battle' && b.y1 > over && b.y0 < over + 0.8 && overlap({ cx: x, cz: z, hx: 1.05, hz: 0.27, c: 1, s: 0 }, b, 0))) return false;
     if (low && guns[l].fixed.some((b) => overlap({ cx: x, cz: z, hx: 1.05, hz: 0.27, c: 1, s: 0 }, b, 0))) return false; // over a gun there is no room for long clews
     S.hang(low ? 'hammock_low_empty' : 'hammock_empty', l, x, z, r() < 0.5 ? 0 : PI, { minor: false, state: 'dark' }); slung.push([l, x, z, low]); return true;
   };

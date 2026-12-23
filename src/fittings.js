@@ -54,7 +54,8 @@ export class Fittings {
     const onSkids = (b) => deckY('qd', SKIDS[2]) + SKID_TOP + BOAT_KEEL + b.D;
     put('boat_launch', launch.x, onSkids(launch), launch.z);
     put('boat_barge', barge.x, onSkids(barge), barge.z);
-    put('boat_pinnace', pinnace.x, onSkids(pinnace), pinnace.z);
+    this.pinnace = put('boat_pinnace', pinnace.x, onSkids(pinnace), pinnace.z);
+    this.pinnaceOut = put('boat_pinnace_out', pinnace.x, onSkids(pinnace), pinnace.z); this.pinnaceOut.visible = false;
     // The smallest stands inside the launch, on chocks over her bottom boards (see boat() in blender/libs/deck.py).
     put('boat_jolly', jolly.x, onSkids(launch) - launch.D * 0.74 + 0.062 + BOAT_KEEL + jolly.D, jolly.z);
 
@@ -143,6 +144,7 @@ export class Fittings {
       a.position.copy(crown);
       this.anchors.push({ obj: a, side, home: a.position.clone() });
     }
+    this.fishDavit = put('fish_davit', 0, 0, 0); // (rigged only while she rides to her anchor: see ship.js)
     this.stowed = []; // left out with the decks they are lashed to
     // Sheet anchors (one each side) and the spare (starboard) stowed outside, abaft the fore channels.
     // With them, on the larboard side, the stream anchor and the kedge.

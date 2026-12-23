@@ -16,6 +16,8 @@ import { Rigging } from './rigging.js';
 import { Guns } from './guns.js';
 import { Fittings } from './fittings.js';
 import { Flag } from './flags.js';
+import { Hoist } from './hoist.js';
+import { Signal } from './signal.js';
 import { Damage } from './damage.js';
 import { Effects, Wake } from './effects.js';
 import { sail, sailPlan, SAIL_KEYS, KNOT } from './sailing.js';
@@ -168,6 +170,9 @@ export class Ship {
     };
 
     this.damage = new Damage(this);
+    this.hoist = new Hoist(this);
+    this.signal = new Signal(this);
+    this.wet = false; // it rains (main.js says so)
     this.effects = new Effects(scene);
     this.wake = new Wake(scene, sea.uniforms);
 
@@ -383,6 +388,7 @@ export class Ship {
 
     this.rigging.updateRunning(this.sails, S, W);
     if (this.dirty) this.fittings.setAnchor(S.anchor);
+    this.hoist.update(dt, !!this.when.air);
     this.fittings.update(dt, this.helm);
     const cleared = S.cleared > 0.5;
     if (cleared !== this.isCleared) {
@@ -390,9 +396,9 @@ export class Ship {
       for (const c of this.clearables) c.setCleared(cleared);
       this.when.changed = true;
     }
-    const night = this.night > 0.9, riding = S.cables > 0.5, w = this.when;
-    if (w.changed || w.night !== night || w.riding !== riding) {
-      this.when = { cleared, night, riding };
+    const night = this.night > 0.9, riding = S.cables > 0.5, breezy = riding && !night && !cleared && !this.wet, w = this.when;
+    if (w.changed || w.night !== night || w.riding !== riding || w.air !== breezy) {
+      this.when = { cleared, night, riding, air: breezy }; this.fittings.fishDavit.visible = riding;
       this.stock.setWhen(this.when);
       this.hammocks.visible = cleared || !night; // by day they are stowed in the nettings along the rail
       for (const m of this.tops) m.visible = m.name === 'm_aloft1' || !night || cleared; // by night only the lookouts
@@ -421,6 +427,7 @@ export class Ship {
     if (S.gaffEnsign > 0.5) ens.place(peak, flagDir);
     else ens.place(this.fittings.ensignStaff, flagDir);
     this.flags.admiral.place(P(rig.masts.fore, 'poleHead').add(new THREE.Vector3(0, 0.1, 0)), flagDir);
+    this.signal.update(dt, P(rig.masts.mizzen, 'poleHead'), flagDir);
     const onStay = (name, f) => {
       const [a, b] = this.rigging.stayLines[name];
       return a.clone().lerp(b, f).add(new THREE.Vector3(0, -0.3, 0));

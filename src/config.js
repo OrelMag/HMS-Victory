@@ -234,6 +234,12 @@ export const COPPER_TOP = 0.45; // absolute height of the copper sheathing
 export const BEAMS = { orlop: [-26.2, 26.8], lower: [-26.5, 27.3], middle: [-26.8, 27.4], upper: [-27, 26.7], qd: [-27.5, 26.7], poop: [-28.2, POOP_FWD] };
 // Where the tiller ropes come down from the wheel (+-z), and the elm-tree pump stands on the lower deck, its pipe going on down.
 export const WHEEL_ROPES = { x: POOP_FWD - 0.95, z: 0.2 }, ELM_PUMP = { x: -4.15, z: -0.9 };
+// The scuppers that drain the gun decks through her side: x along each deck (their lead is in blender/libs/gear.py, their stains in textures.js).
+export const SCUPPERS = Object.fromEntries(['lower', 'middle', 'upper'].map((d) => [d, Array.from({ length: 11 }, (_, i) => -24 + i * 4.6 + (d === 'middle' ? 1.5 : 0)).filter((x) => x < 23 && !(d === 'upper' && x < -23))]));
+// The boomkins, one each side of the head, that the fore tacks are hauled down to: heel and outer end (z: mirrored to larboard).
+export const BOOMKIN = { heel: [27.3, 7.64, 1.75], end: [30.0, 9.0, 4.7] };
+// The topsail-sheet bitts at the main and the fore mast: deck, x, and which way they face.
+export const MAST_BITTS = [['qd', -2.45 + 1.8, 0], ['qd', 22.75 - 1.9, Math.PI], ['upper', -2.45 + 1.05, 0], ['upper', 22.75 - 1.1, Math.PI]];
 export const BEAM_STEP = 1.25;
 export const BEAM_FOOT = { orlop: 0.415, lower: 0.46, middle: 0.42, upper: 0.38, qd: 0.32, poop: 0.25 };
 // How broad they are, and how thick the planks upon them: heaviest under the 32-pounders, lighter the higher they lie. No table of

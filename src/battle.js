@@ -1,5 +1,6 @@
 // Trafalgar, 21 October 1805, hour by hour as seen from Victory: scenes for the director in tour.js.
 // Times are Dr Beatty's, her surgeon, where he gives one. No two ships' clocks agreed that day.
+import { MESSAGE } from './signal.js';
 const BEATTY = 'Beatty, Authentic Narrative of the Death of Lord Nelson (1807)', WP = 'Wikipedia, "Battle of Trafalgar"';
 const RUNNING_IN = { pose: 'trafalgar', wind: [-160, 0.22], time: 'day' };
 // What she has suffered by then (damage.js). Beatty has the mizzen topmast and the wheel shot away as she ran in.
@@ -9,8 +10,8 @@ const CLOSE = { pose: 'close', wind: [-160, 0.2], time: 'day' };
 export const BATTLE = [
   { clock: 'Morning', title: 'The enemy in sight', at: [-62, 26, 38], to: [60, 14, -8], drift: [14, 3, -10], fov: 42, ...RUNNING_IN, fleet: 'sighted',
     text: 'The Combined Fleet of France and Spain, thirty-three ships of the line, stretches across the eastern horizon. Nelson has twenty-seven, in two columns. He means to break the line in the middle and destroy that half before the rest can turn back. With so little wind it will take all morning to reach them.', source: `${WP}; ${BEATTY}` },
-  { clock: 'About 11:45', title: 'England expects', deck: 'poop', at: [-16.6, 2.6, -3.6], to: [2, 2.4, 1.5], drift: [0.8, 0.1, 0.8], ...RUNNING_IN, fleet: 'signal', whole: 'qd',
-    text: '"England expects that every man will do his duty." Nelson wanted "confides"; Lieutenant Pasco, at the signal flags, asked for "expects", which was in the code book and needed no spelling out. Union flags fly from the stays, so that friends may be known in the smoke.', source: `${WP}; ${BEATTY}` },
+  { clock: 'About 11:45', title: 'England expects', at: [-52, 27, 30], to: [-20, 27, 1], drift: [5, 1, 5], fov: 50, ...RUNNING_IN, fleet: 'signal', signal: true, stay: MESSAGE,
+    text: '"England expects that every man will do his duty." Nelson wanted "confides"; Lieutenant Pasco, at the signal flags, asked for "expects", which was in the code book and needed no spelling out. Union flags fly from the stays, so that friends may be known in the smoke.', source: `${WP}; ${BEATTY}. The hoists and the colours of the flags: Perrin, British Flags (1922). Which mast they flew from, and which way the diagonal of the red and white telegraph flag ran, is not certain` },
   { clock: '11:50', title: 'Under fire', at: [-52, 24, -30], to: [80, 9, -14], drift: [18, -2, 4], fov: 46, ...RUNNING_IN, fleet: 'fire', hurt: { holes: 0.25 }, shoot: { rate: 4, reach: 620, splash: true },
     text: 'Eight or nine ships open on Victory as she comes on, bows first, unable to reply. Nelson’s secretary is killed beside Hardy. One shot kills eight marines on the poop. A splinter tears the buckle from Hardy’s shoe. "This is too warm work, Hardy, to last long."', source: BEATTY },
   { clock: '12:04', title: 'Through the line', at: [-58, 17, -50], to: [6, 9, -15], drift: [16, 2, -6], fov: 46, ...CLOSE, hurt: { ...SHOT, holes: 0.45, wreck: true }, fleet: 'rake', fire: -1,
