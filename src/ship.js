@@ -16,7 +16,7 @@ import { buildSails, xform } from './sails.js';
 import { Rigging } from './rigging.js';
 import { Guns } from './guns.js';
 import { Fittings } from './fittings.js';
-import { Flag } from './flags.js';
+import { Flag, SIZES } from './flags.js';
 import { Hoist } from './hoist.js';
 import { Signal } from './signal.js';
 import { Damage } from './damage.js';
@@ -162,13 +162,14 @@ export class Ship {
 
     // Flags (in body space; placed every frame).
     this.flags = {
-      ensign: new Flag('ensign', 8.5, 4.25, this.body),
-      admiral: new Flag('admiral', 5.0, 2.5, this.body),
-      jack: new Flag('union', 4.2, 2.1, this.body),
-      // Nelson's order: Union flags at the fore topgallant stay and main topmast stay.
-      unionFore: new Flag('union', 3.6, 1.8, this.body),
-      unionMain: new Flag('union', 3.6, 1.8, this.body),
+      ensign: new Flag('ensign', SIZES.ensign, this.body),
+      admiral: new Flag('admiral', SIZES.admiral, this.body),
+      jack: new Flag('union', SIZES.union, this.body),
+      // Nelson ordered a union at the fore topgallant stay; James (Naval History of Great Britain) has each ship carry another at the main topmast stay.
+      unionFore: new Flag('union', SIZES.union, this.body),
+      unionMain: new Flag('union', SIZES.union, this.body),
     };
+    this.rigging.staffs = { ensign: this.fittings.ensignStaff, jack: this.fittings.jackStaff };
 
     this.steering = new Steering(hull, this.interior.userData.levels.lower, this.fittings.wheel);
     this.damage = new Damage(this);
@@ -423,25 +424,22 @@ export class Ship {
     const flagDir = W.apparent.clone().setY(0).normalize();
     Flag.update(t, 0.2 + 0.8 * Math.min(1, W.apparent.length() / 12));
     const P = (m, key) => xform(m.local[key].clone(), m.group, this.body);
-    const peak = xform(new THREE.Vector3(rig.gaff.L - 0.1, 0, 0), rig.gaff.group, this.body);
-    const ens = this.flags.ensign;
     // Colours are struck at sunset, but never in action; the admiral's flag stays up.
     const colours = !(this.night > 0.9) || cleared;
-    ens.mesh.visible = colours;
-    if (S.gaffEnsign > 0.5) ens.place(peak, flagDir);
-    else ens.place(this.fittings.ensignStaff, flagDir);
-    this.flags.admiral.place(P(rig.masts.fore, 'poleHead').add(new THREE.Vector3(0, 0.1, 0)), flagDir);
-    this.signal.update(dt, P(rig.masts.mizzen, 'poleHead'), flagDir);
-    const onStay = (name, f) => {
-      const [a, b] = this.rigging.stayLines[name];
-      return a.clone().lerp(b, f).add(new THREE.Vector3(0, -0.3, 0));
+    this.fittings.ensignStaff.mesh.visible = !(S.gaffEnsign > 0.5); this.fittings.jackStaff.mesh.visible = S.jack > 0.5;
+    // A flag that would blow into a sail set beside it lies along the sail instead. side: 1 it flies before the sail, -1 abaft it.
+    const along = (yard, sail, side) => {
+      if (!yard.group.visible || S[`set.${sail}`] < 0.05) return flagDir;
+      const q = yard.group.rotation.y, n = new THREE.Vector3(Math.cos(q), 0, -Math.sin(q)), off = flagDir.dot(n) * side; if (off > 0.2) return flagDir;
+      const d = flagDir.clone().addScaledVector(n, -off * side); if (d.lengthSq() < 1e-3) d.set(-n.z * W.lee, 0, n.x * W.lee);
+      return d.normalize().addScaledVector(n, 0.2 * side);
     };
-    for (const [flag, stay, f] of [[this.flags.unionFore, 'fore topgallant stay', 0.42], [this.flags.unionMain, 'main topmast stay', 0.5]]) {
-      flag.mesh.visible = S.unionStays > 0.5;
-      flag.place(onStay(stay, f), flagDir);
+    for (const [k, f] of Object.entries(this.flags)) {
+      const line = this.rigging.colours[k];
+      f.mesh.visible = !!line && (colours || k === 'admiral' || k.startsWith('union'));
+      if (f.mesh.visible) f.place(line, k === 'admiral' ? along(rig.masts.fore.yards.royal, 'royal', -1) : k === 'unionFore' ? along(rig.masts.fore.yards.topgallant, 'topgallant', 1) : k === 'unionMain' ? along(rig.masts.main.yards.topsail, 'topsail', 1) : flagDir);
     }
-    this.flags.jack.mesh.visible = S.jack > 0.5 && colours;
-    this.flags.jack.place(this.fittings.jackStaff, flagDir);
+    this.signal.update(dt, P(rig.masts.mizzen, 'poleHead'), flagDir, along(rig.masts.mizzen.yards.topgallant, 'topgallant', -1));
 
     // Spray at the bow when she is going fast or pitching into a sea.
     if (dt > 0 && W.speed > 0.5 && !this.cutOpen) {

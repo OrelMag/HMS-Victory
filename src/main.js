@@ -413,7 +413,7 @@ function start() {
     tour.update(dt);
     if (tour.active && fleet.ships.length) {
       const s = tour.shown, wind = ship.W.apparent.clone().multiplyScalar(0.5);
-      fleet.update(tour.t, t);
+      fleet.update(tour.t, t, ship.W.toward);
       if (s.shoot && !tour.paused) fleet.shoot(dt, s.shoot, wind);
       if (s.snipe && !tour.paused) fleet.snipe(dt, wind);
     }
