@@ -5,6 +5,23 @@ built with Three.js. Opens as a static page, no install needed.
 
 **Live:** https://orelmag.github.io/HMS-Victory/
 
+## Pictures
+
+[![HMS Victory under full sail, seen from the port quarter](screenshots/full-sail.jpg)](https://orelmag.github.io/HMS-Victory/)
+
+| | |
+|---|---|
+| [![The stern and quarter galleries, at anchor](screenshots/stern.jpg)](screenshots/stern.jpg)<br>The stern and quarter galleries, at anchor | [![The bow, with sails furled](screenshots/bow.jpg)](screenshots/bow.jpg)<br>The bow, with sails furled |
+| [![The figurehead and the rails of the head](screenshots/figurehead.jpg)](screenshots/figurehead.jpg)<br>The figurehead and the rails of the head | [![The forecastle under sail](screenshots/forecastle.jpg)](screenshots/forecastle.jpg)<br>The forecastle under sail |
+| [![The quarterdeck, with the poop beyond](screenshots/quarterdeck.jpg)](screenshots/quarterdeck.jpg)<br>The quarterdeck, with the poop beyond | [![The wheel, binnacle and mizzen mast under the poop](screenshots/wheel.jpg)](screenshots/wheel.jpg)<br>The wheel, binnacle and mizzen mast under the poop |
+| [![Nelson at the desk in the great cabin](screenshots/great-cabin.jpg)](screenshots/great-cabin.jpg)<br>Nelson at the desk in the great cabin | [![The after part cut open, from the poop to the hold](screenshots/section-aft.jpg)](screenshots/section-aft.jpg)<br>The after part cut open, from the poop to the hold |
+| [![The upper gun deck, with the decks above lifted off](screenshots/upper-deck.jpg)](screenshots/upper-deck.jpg)<br>The upper gun deck, with the decks above lifted off | [![The gunroom: the tiller, which the wheel moves](screenshots/gunroom.jpg)](screenshots/gunroom.jpg)<br>The gunroom: the tiller, which the wheel moves |
+| [![Dinner between the guns](screenshots/crew-messes.jpg)](screenshots/crew-messes.jpg)<br>Dinner between the guns | [![The lower-deck guns run out for action](screenshots/great-guns.jpg)](screenshots/great-guns.jpg)<br>The lower-deck guns run out for action |
+
+![Sailing into the sunset](screenshots/evening.jpg)
+
+All of these are drawn by the page itself; `node tools/gallery.mjs` renders them again after the model changes.
+
 ## Planned features
 
 ### Exterior
@@ -311,6 +328,7 @@ Tools (need Microsoft Edge, or set `SHOT_CHANNEL=chrome`):
 - `node tools/sealife.mjs`: the dolphins keep clear of the hull, gulls sit on the water as drawn, and all of them keep away when they should (`--shots`).
 - `node tools/frames.mjs`: whether every beam, carling, knee, pillar and rider bears on something, and no knee stands in a gunport.
 - `node tools/proud.mjs`: whether any deck, beam, knee or bulkhead comes through the ship's side.
+- `node tools/gallery.mjs [name ...]`: renders the pictures above to `screenshots/`. Look through them, and through the guided tour, after moving anything on board: something may stand in front of a camera.
 - `node tools/fps.mjs`: frame time at 1080p for a few views.
 - `node tools/cold.mjs`: load time for a first visitor, before the driver has any shader ready. Run it after changing a shader.
 - `node tools/clash.mjs`: checks that no rope, spar or flag passes through a sail, every sail is sheeted home, and no sail through
