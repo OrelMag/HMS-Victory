@@ -89,8 +89,7 @@ export class WalkMap {
     }
   }
 
-  stamp(G, sh) {
-    const R = RADIUS;
+  stamp(G, sh, R = RADIUS) {
     const ex = Math.abs(sh.c) * sh.hx + Math.abs(sh.s) * sh.hz + R, ez = Math.abs(sh.s) * sh.hx + Math.abs(sh.c) * sh.hz + R;
     const x0 = sh.cx - ex, x1 = sh.cx + ex, z0 = sh.cz - ez, z1 = sh.cz + ez;
     const i0 = Math.max(0, Math.floor((x0 - X0) / CELL)), i1 = Math.min(NX - 1, Math.floor((x1 - X0) / CELL));

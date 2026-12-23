@@ -41,7 +41,7 @@ const parts = {
         const { tour: T, ship, camera, cut } = window.__victory, s = T.shown, box = document.getElementById('tour').getBoundingClientRect();
         const e = ship.body.worldToLocal(camera.position.clone());
         return { title: s.title, pose: ship.pose === s.pose, inside: !s.deck || s.deck === 'qd' || cut.inboard, words: document.querySelector('#tour h2').textContent === s.title,
-          fits: box.left >= 0 && box.right <= innerWidth && box.top > innerHeight * 0.4 && box.bottom <= innerHeight, eye: [e.x, e.y, e.z].map((v) => +v.toFixed(1)).join(', '), people: !s.room?.includes('Nelson fell') || ship.stock.levels.qd.children.some((m) => m.visible && /nelson/.test(m.name)),
+          fits: box.left >= 0 && box.right <= innerWidth && box.top > innerHeight * 0.4 && box.bottom <= innerHeight, eye: [e.x, e.y, e.z].map((v) => +v.toFixed(1)).join(', '), people: !s.room?.includes('Nelson fell') || ship.crew.men.some((m) => m.group === 'admiral' && m.level === 'qd' && ship.crew.visible(m)),
           hidden: getComputedStyle(document.getElementById('ui')).display === 'none' };
       });
       check(s.people && s.pose && s.inside && s.words && s.fits && s.hidden, `stop ${i + 1}, ${s.title} (eye ${s.eye})${s.fits ? '' : ': caption does not fit'}${s.inside ? '' : ': not inboard'}${s.people ? '' : ': no Nelson'}`);

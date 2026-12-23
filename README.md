@@ -95,8 +95,23 @@ ladder with its footholds).
 Doors open as he, the crew or your own eye between decks come up to them, swinging away from whoever it is, and shut again behind
 (`src/doors.js`). On the tour they all stand open.
 
-The crew use the same ladders: a hand now and then goes to the deck above or below his own and comes back later, one man to a ladder,
-and none while you stand at it (`Strollers` in `src/figures.js`).
+The crew use the same ladders, all one way at a time and well spaced, in line at the foot of them, and none while you stand at one.
+
+### The ship's company
+Every man aboard is on one roll of 426 (`src/crew.js`): 342 seamen, 37 marines, 23 boys, 7 officers, 6 midshipmen, 4 carpenters and coopers,
+2 surgeons, 2 cooks, the purser, Hardy and Nelson. (Victory had 821 at Trafalgar; here every other gun has a crew.) Each has a hammock or a cot of
+his own, turns of duty by day and a station in action; the seamen, marines, boys, cooks and carpenters each have a mess table too. Click a man, with a deck
+open or on the open decks, to see who he is and how he spends his day.
+
+The day goes by the ship's clock in the Time panel: up hammocks and wash decks at six, breakfast at eight, work in the forenoon and the afternoon in two
+turns each, dinner in two sittings, supper, music and dancing in the last dog watch, and lights out at eight, with the wheel, the lookouts and the
+sentries relieved through the night by the starboard and larboard watches in turn. Move the slider and everybody is where he belongs at that hour; tick **Let the day run** (an hour in two minutes) and
+they walk there, along the decks and by the ladders (`src/paths.js` finds the way). On the low decks they stoop under the beams.
+
+A man is put together from the parts of his dress and bent to a pose (`src/pose.js`); the poses and the tools in his hands come from
+`blender/libs/people.py`. The places come from the layout: every `m_` figure put on a deck in `src/stock.js` or `src/touches.js` is a post
+to be manned, every seat at a mess table a seat, every hammock and cot a berth. Neighbours sling their hammocks high and low by turns, for there were
+fourteen inches to a man. On the Low quality setting a third of the seamen are not drawn, except on the deck you are looking at.
 
 ### Guided tour
 **Take the tour** visits thirteen places in about four minutes: round the outside, down through the decks to
@@ -118,7 +133,7 @@ alongside at first. Where each hole lies is invented; all is whole again when th
 Day, dusk or night. By night the moon lights the sails, stars come out, the stern and quarter
 gallery windows and the poop lanterns glow, and the lanterns below decks light the deck you are
 looking at (the nearest eight cast light). The colours come down, the hammocks leave the nettings
-along the rail, and the watch below sleeps in them on the lower and middle decks; by day the decks
+along the rail, and all but the watch on deck sleep in them; by day the decks
 are for messing and work. In action the surgeon's table is set up in the cockpit, and Nelson, who
 writes in his great cabin by day, is on the quarterdeck with Hardy.
 
@@ -179,7 +194,7 @@ are sheets. People and animals are never sawn through: they are there or they ar
 `node tools/cuts.mjs` whatever would show hollow (`--shots` for pictures).
 
 Nothing goes through anything else by more than 2.5 cm, unless it is meant to (a trunnion in its carriage, a man on his stool):
-`node tools/through.mjs` tests the real meshes of everything aboard against each other, by day, by night, at sea, and with the guns out and
+`node tools/through.mjs` tests the real meshes of everything aboard against each other, every man at his place among it, at eight times and states: by day, by night, washing the decks, in the forenoon, in the dog watch, at sea, and with the guns out and
 recoiled, and says what may touch and why. Things stand square to the sloping, cambered decks, and what hangs, hangs from a beam.
 The wheel is drawn at 83% of the size first modelled, to turn under the low poop; no survey of its size was found.
 
@@ -214,6 +229,7 @@ Sail carried follows Beaufort's scale, speed the 8 to 9 knots she was known for 
 swell, wind and course at Trafalgar the ships' logs. How far the yards brace is measured against this
 model's own rigging. The shapes of the head, galleries, davits and rudder irons were read off photographs of the ship (Wikimedia Commons),
 by eye, not from a survey; the galleries are about a metre and a half longer than hers, to keep the doors and closets where they are. Striking the colours at sunset is assumed from later custom; no 1805 rule was found.
+The crew's day follows the usual routine of the service in these years, simplified; how the men were told off to it here is made up.
 Not modelled: Popham's signal flags (sources disagree on their colours).
 
 ## Running it
@@ -232,7 +248,8 @@ Tools (need Microsoft Edge, or set `SHOT_CHANNEL=chrome`):
 - `node tools/tasks.mjs`: the wheel, the bell, a gun and the sailor's own eyes (`--phone`, `--shots`).
 - `node tools/rooms.mjs`: every room opens from the list and shuts again, and the sailor's opening follows him (`--phone`).
 - `node tools/ambient.mjs`: each kind of weather, and that the sounds follow the ship (`--shots`).
-- `node tools/through.mjs`: finds things that go through each other (about half a minute; the men who walk about only with `--walkers`).
+- `node tools/through.mjs`: finds things that go through each other (about a minute and a quarter; `--seed=2` scatters the men who walk about differently. Two of them may brush shoulders in passing: they do not dodge one another).
+- `node tools/crew.mjs`: that every man has a berth, work, meals and a station of his own, can walk to each, and gets there when the clock runs.
 - `node tools/cuts.mjs`: finds things that a cut would show hollow.
 - `node tools/sealife.mjs`: the dolphins keep clear of the hull, gulls sit on the water as drawn, and all of them keep away when they should (`--shots`).
 - `node tools/proud.mjs`: whether any deck, beam, knee or bulkhead comes through the ship's side.

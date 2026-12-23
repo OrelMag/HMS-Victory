@@ -1,5 +1,6 @@
 // On-screen controls.
 import { WEATHERS } from './weather.js';
+import { DAY, periodAt } from './crew.js';
 import { windSpeed, beaufort, FORCE_NAMES, KNOT } from './sailing.js';
 
 const LABELS = {
@@ -19,7 +20,7 @@ export function windName(dir, str, anchored = false) {
 }
 
 export class UI {
-  constructor({ onBattle, onWeather, onSound, onTour, onPose, onView, onFire, onWind, wind, poses, views, levels, onLevel, onCut, rooms, onRoom, onWhole, onXray, onLabels, onMode, onTime, onQuality, touch }) {
+  constructor({ onBattle, onWeather, onSound, onTour, onPose, onView, onFire, onWind, wind, poses, views, levels, onLevel, onCut, rooms, onRoom, onWhole, onXray, onLabels, onMode, onTime, onHour, onRun, onQuality, touch }) {
     const el = document.getElementById('ui');
     el.innerHTML = `
       <h1>HMS Victory <span>1805</span><button id="collapse" title="Hide or show the controls">&#9776;</button></h1>
@@ -39,7 +40,10 @@ export class UI {
         <div class="sailText" id="sailText"></div>
         <div class="windHint" id="windHint"></div></div>
       <div class="group"><div class="label">Weather</div><div class="row" id="weathers"></div></div>
-      <div class="group"><div class="label">Time</div><div class="row" id="times"></div></div>
+      <div class="group"><div class="label">Time</div><div class="row" id="times"></div>
+        <div class="slider"><span>Clock</span><input id="hour" type="range" min="0" max="23.75" step="0.25" aria-label="Ship's clock"></div>
+        <div class="windText" id="hourText"></div>
+        <label class="check"><input id="run" type="checkbox"> Let the day run (an hour in two minutes)</label></div>
       <div class="group"><div class="label">Sound</div><div class="row"><button id="sound" aria-pressed="false">Off</button></div></div>
       <div class="group"><div class="label">Open one room</div>
         <select id="room"><option value="">None: ship closed</option></select>
@@ -85,6 +89,8 @@ export class UI {
       te.appendChild(b);
       this.timeButtons[k] = b;
     }
+    this.hour = el.querySelector('#hour'); this.hour.oninput = () => onHour(+this.hour.value);
+    el.querySelector('#run').onchange = (e) => onRun(e.target.checked);
     this.weatherButtons = {};
     for (const [k, label] of Object.entries(WEATHERS)) {
       const b = document.createElement('button');
@@ -192,6 +198,12 @@ export class UI {
 
   setTime(t) {
     for (const [k, b] of Object.entries(this.timeButtons)) b.classList.toggle('active', k === t);
+  }
+
+  setHour(h, cleared) {
+    if (document.activeElement !== this.hour || Math.abs(+this.hour.value - h) > 0.3) this.hour.value = h;
+    const text = `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.floor(h % 1 * 60)).padStart(2, '0')}  ${cleared ? 'All hands at quarters' : DAY[periodAt(h)].name}`, t = this.el.querySelector('#hourText');
+    if (t.textContent !== text) t.textContent = text;
   }
 
   setMode(m) {

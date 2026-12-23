@@ -1,6 +1,7 @@
 // What passes through what: the real meshes of everything aboard, tested against each other in every state of the ship
-// (at anchor by day and by night, at sea, cleared with the guns out, and with every gun recoiled and every door open).
-// Usage: node tools/through.mjs [--all] [--only=<name pattern>] [--state=day,night,...] [--workers=12] [--walkers]
+// (at anchor by day and by night, at sea, cleared with the guns out, and with every gun recoiled and every door open), and
+// every man of the crew at his place at those times and at the washing of the decks, in the forenoon and in the last dog watch besides.
+// Usage: node tools/through.mjs [--all] [--only=<name pattern>] [--state=day,night,...] [--workers=12] [--seed=1]
 //   --all lists what is allowed too. Fails if anything goes deeper into something than LIMIT without being allowed in ALLOW.
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { readdirSync } from 'node:fs';
@@ -138,8 +139,19 @@ const ALLOW = [
   [/^davit$/, /^davit_shoe$/, 0.2, 'stepped in its shoe'],
   [/^gun_tools|^hat_pegs/, /^frame_/, 0.05, 'on hooks in the beam'],
   [/^(stove|chimney)$/, /^stove_flue$/, 0.2, 'one flue'],
-  [/^m_/, /^(table_|chess_table|mess_|desk)/, 0.05, 'hands and arms upon it'],
-  [/^m_sit/, /^m_sit/, 0.05, 'shoulder to shoulder'],
+  [/^m_/, /^(table_|chess_table|mess_|desk)/, 0.065, 'hands and arms upon it, knees under it'],
+  [/^(oak_chips|sawdust|shavings|straw_litter|peelings|ash_heap|shingle|cask_wedges|rope_ends|signal_open|oakum_pile)/, /./, 0.05, 'loose stuff, lying against it'],
+  [/^shingle$/, /^hold_frame/, 0.15, 'ballast against the keelson'],
+  [/^ring_bolt$/, SHIP, 0.06, 'bolted through the timber'],
+  [/^m_wounded/, /^pallet$/, 0.1, 'lies on it'], [/^m_operated/, /^surgeon_table$/, 0.08, 'lies on it'],
+  [/^m_climb:/, /^(ladders_|waist)/, 0.07, 'his shin against the tread as he climbs'],
+  [/^m_lanyard:m_lanyard/, /^gun_/, 0.1, 'made fast to the lock'],
+  [/^m_spike:m_spike/, /^(carriage|gun)_/, 0.07, 'a lever under the carriage'],
+  [/^(m_)?hammock/, /^(m_)?hammock/, 0.05, 'canvas against canvas'],
+  [/^(m_)?hammock/, /^mess_/, 0.06, 'canvas against the ropes of the table'],
+  [/^m_marine_fire/, /^hull_trim/, 0.05, 'rests his musket on the rail'],
+  [/^m_(sit|officer|scrub|swab)/, /^deck_/, 0.035, 'feet on the deck, which slopes'],
+  [/^m_sit/, /^m_sit/, 0.065, 'shoulder to shoulder'],
   [/^(sail_bundle|sail_stack|sacks|kit_heap|laundry)/, /^deck_/, 0.045, 'soft, and settled on the planks'],
   [/^door_/, /^bulkheads$/, 0.035, 'hung on it'],
   [/^skylight/, /^skylight/, 9, 'its panes in their bars'],
@@ -171,13 +183,15 @@ if (!isMainThread && workerData?.through) {
 }
 
 // ---------- The page: everything aboard, as { name, geometry, matrix } in the ship's own axes ----------
-const collect = ([state, walkers]) => {
+const collect = ([state, seed]) => {
   const { ship, doors } = window.__victory;
-  ship.night = state === 'night' ? 1 : 0;
-  ship.setPose({ day: 'anchor', night: 'anchor', sea: 'sail', out: 'action', recoil: 'action' }[state], true); if (/out|recoil/.test(state)) ship.setWind(-160, 0.22, true); ship.update(12, 0.01); ship.update(12.02, 0.01); // (a calm, so that the lowest ports open too)
+  { let q = seed; ship.crew.r = () => ((q = (q * 48271) % 2147483647) / 2147483647); ship.clockSet = true; } // the same men on the same spots every time (--seed=2 for others)
+  window.__victory.setHour({ night: 23, morning: 9.5, dogs: 18.5, wash: 6.5 }[state] ?? 12.25);
+  ship.setPose({ day: 'anchor', night: 'anchor', morning: 'sail', dogs: 'anchor', wash: 'anchor', sea: 'sail', out: 'action', recoil: 'action' }[state], true); if (/out|recoil/.test(state)) ship.setWind(-160, 0.22, true); ship.update(12, 0.01); ship.update(12.02, 0.01); // (a calm, so that the lowest ports open too)
   if (state === 'recoil') { for (const p of ship.guns.ports) p.recoil = 1; ship.guns.apply(1, 1, 1); }
   if (state === 'recoil' || state === 'night') for (let i = 0; i < 60; i++) doors.update(0.1, [], true);
   for (const L of [ship.interior.userData.levels, ship.stock.levels, ship.fittings.levels, window.__victory.rooms.levels]) for (const g of Object.values(L)) g.visible = true;
+  ship.stock.setSparse(false); const crew = ship.crew; crew.eye = null; crew.render(() => true);
   ship.root.updateMatrixWorld(true);
   const inv = ship.body.matrixWorld.clone().invert(), items = [], own = {}, M = ship.body.matrixWorld.constructor, m = new M(), w = new M();
   const rig = ship.rig.group, on = (o) => { for (let p = o; p && p !== ship.body; p = p.parent) { if (p === rig || !p.visible) return false; } return true; };
@@ -185,22 +199,23 @@ const collect = ([state, walkers]) => {
   ship.body.traverse((o) => {
     if (!o.isMesh || o.userData.section || !o.geometry.index || !on(o) || !o.visible) return;
     const g = o.geometry, name = o.name || g.name || '?';
-    if (name.startsWith('w_') && !walkers) return; // men on the move: --walkers
     if (name === '?') return; // ropes and their blocks give way (tools/clash.mjs has those of the rig)
     w.multiplyMatrices(inv, o.matrixWorld);
     if (SKINS.test(name)) { const n = body.pos.length / 3, P = g.attributes.position; for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(w); body.pos.push(v.x, v.y, v.z); } for (const i of g.index.array) body.idx.push(n + i); return; } // together they are one closed body
+    // A part of a man, or what he holds, goes by what he is doing: "m_sit_eat:w_sailor_farm".
+    const who = o.userData.who, called = (i) => { const q = crew.men[who[i]], h = q.hold?.berth ? null : q.climb ? 'm_climb' : q.hold?.name ?? q.load?.name; return /^(m_|hammock)/.test(name) && name !== h ? name : `${h ?? 'm_walk'}:${name}`; };
     const known = g.name === name && !/^(planking|innerPlanking)$/.test(name); // else its triangles come with it
     const id = known ? name : `${name}#${g.id}`;
     if (!known && !own[id]) own[id] = { pos: Array.from(g.attributes.position.array.slice(0, g.attributes.position.count * 3)), idx: Array.from(g.index.array.slice(0, g.drawRange.count === Infinity ? undefined : g.drawRange.count)) };
     let level = ''; for (let p = o; p; p = p.parent) { const q = /^(?:stock|interior)-(\w+)/.exec(p.name || ''); if (q) level = q[1]; }
-    const add = (mm, i = 0) => { if (Math.abs(mm.elements[0]) + Math.abs(mm.elements[1]) + Math.abs(mm.elements[2]) > 1e-4) items.push({ name, level, g: id, m: Array.from(mm.elements), who: name.startsWith('w_') ? `${/^w_[a-z]+/.exec(name)[0]}${Math.floor(i / (/body$/.test(name) ? 1 : 2))}` : null }); };
+    const add = (mm, i = 0) => { if (Math.abs(mm.elements[0]) + Math.abs(mm.elements[1]) + Math.abs(mm.elements[2]) > 1e-4) items.push({ name: who ? called(i) : name, level: who ? crew.men[who[i]].level : level, g: id, m: Array.from(mm.elements), who: who && !/hammock|_patient|_wounded|_operated/.test(name) ? who[i] + 1 : null }); };
     if (o.isInstancedMesh) for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m); add(new M().multiplyMatrices(w, m), i); } else add(w.clone());
   });
   own.hullside = body; items.push({ name: 'hull side', level: '', g: 'hullside', m: Array.from(new M().elements) });
   return { items, own };
 };
 
-export async function audit({ states = ['day', 'night', 'sea', 'out', 'recoil'], only = null, walkers = false, workers = Math.min(12, Math.max(2, availableParallelism() - 8)) } = {}) {
+export async function audit({ states = ['day', 'night', 'morning', 'dogs', 'wash', 'sea', 'out', 'recoil'], only = null, seed = 1, workers = Math.min(12, Math.max(2, availableParallelism() - 8)) } = {}) {
   const { chromium } = await import('playwright-core'), { readPack } = await import('./solid.mjs'), geos = {};
   const dir = new URL('../assets/', import.meta.url);
   for (const f of readdirSync(dir)) for (const m of readPack(new URL(f, dir))) geos[m.name] = { pos: Float32Array.from(m.pos), idx: m.idx };
@@ -209,7 +224,7 @@ export async function audit({ states = ['day', 'night', 'sea', 'out', 'recoil'],
   await p.goto(pathToFileURL(resolve('index.html')).href + '?shot=1&ui=0&t=12&pose=anchor&quality=low'); await p.waitForFunction(() => window.__ready === true, null, { timeout: 120000 });
   const items = [], pairs = [], seen = new Set(), z0 = (v) => (Math.round(v * 1000) || 0);
   for (const state of states) {
-    const r = await p.evaluate(collect, [state, walkers]), here = [];
+    const r = await p.evaluate(collect, [state, seed * 7919 + state.length]), here = [];
     for (const [k, g] of Object.entries(r.own)) geos[`${k}@${state}`] = { pos: Float32Array.from(g.pos), idx: Uint32Array.from(g.idx) };
     for (const it of r.items) {
       if (!geos[it.g]) it.g = `${it.g}@${state}`;
@@ -240,7 +255,7 @@ export async function audit({ states = ['day', 'night', 'sea', 'out', 'recoil'],
 
 if (isMainThread && process.argv[1]?.endsWith('through.mjs')) {
   const arg = (n) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3), t0 = Date.now();
-  const r = await audit({ ...(arg('state') ? { states: arg('state').split(',') } : {}), only: arg('only') ? new RegExp(arg('only')) : null, walkers: process.argv.includes('--walkers'), ...(arg('workers') ? { workers: +arg('workers') } : {}) });
+  const r = await audit({ ...(arg('state') ? { states: arg('state').split(',') } : {}), only: arg('only') ? new RegExp(arg('only')) : null, seed: +(arg('seed') ?? 1), ...(arg('workers') ? { workers: +arg('workers') } : {}) });
   const groups = new Map(); let bad = 0;
   for (const h of r.hits) {
     if (h.d < LIMIT) continue;

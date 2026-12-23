@@ -67,7 +67,7 @@ export function wearMaps(stage, px) {
     }
     for (const [key, list] of stage.batches) {
       const [n, l, state] = key.split('|');
-      if (l !== level || state === 'battle') continue;
+      if (l !== level || state === 'battle' || state === 'wash') continue;
       for (const [re, col, R, al] of MARKS) if (re.test(n)) for (const { m } of list) { const e = m.elements, d = n === 'm_scrub' ? 0.5 : 0; patch(e[12] + e[0] * d, e[14] + e[2] * d, R, col, al); } // (it is wet where the stone goes)
     }
     // A working life of spills, drips of tar and dropped tools.

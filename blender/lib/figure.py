@@ -154,13 +154,15 @@ def folds(limbs, seed, body=.0022):
         n1 = np.array([noise.noise((p[0] * 7 + seed, p[1] * 7, p[2] * 7)) for p in vs]); n2 = np.array([noise.noise((p[0] * 15, p[1] * 5 + seed, p[2] * 15)) for p in vs])
         w = np.where(best < .035, np.sin(S / .042 * TAU + 7 * n1), 0); return K * .0062 * (w * .8 + .4 * w * w - .2) + .0042 * n2 + body * n1
     f.key = repr(([[tuple(np.round(q[0], 5)), tuple(np.round(q[1], 5))] + list(np.round(q[2:], 5)) for q in limbs], round(seed, 5), body)); return f
-def figure(a, kit='sailor', pelvis=(0, .92, 0), lean=0, hands=((.1, .8, .28), (.1, .8, -.28)), feet=((.02, .07, .11), (-.02, .07, -.11)), head=(0, 0), side=0, elbow=(-1, -.3, 0), knee=(1, .15, 0), toes=None, s=1, grip=True, twist=0, fup=None, limbs=True):
+def figure(a, kit='sailor', pelvis=(0, .92, 0), lean=0, hands=((.1, .8, .28), (.1, .8, -.28)), feet=((.02, .07, .11), (-.02, .07, -.11)), head=(0, 0), side=0, elbow=(-1, -.3, 0), knee=(1, .15, 0), toes=None, s=1, grip=True, twist=0, fup=None, limbs=True, headless=False):
     """hands / feet: (starboard +z, port -z). lean: forward tilt of the back; head: (pitch down, yaw)."""
     if not want(a.name): a.tips = [V(0, 0, 0)] * 2; return
+    if limbs == 'sitting': limbs = False; sat = True
+    else: sat = False
     K = KIT[kit] if isinstance(kit, str) else kit; r = a.r; P = Vector(pelvis); elb = elbow if isinstance(elbow[0], (tuple, list)) else (elbow, elbow); kn = knee if isinstance(knee[0], (tuple, list)) else (knee, knee)
     B = Matrix.Rotation(twist, 3, 'Y') @ Matrix.Rotation(side, 3, 'X') @ Matrix.Rotation(-lean, 3, 'Z'); H = Matrix.Rotation(twist * .5, 3, 'Y') @ Matrix.Rotation(-lean * .35, 3, 'Z')
     up = B @ V(0, 1, 0); fx, fz = B @ V(1, 0, 0), B @ V(0, 0, 1); hx, hz = H @ V(1, 0, 0), H @ V(0, 0, 1); hu = H @ V(0, 1, 0)
-    waist = P + (hu + up).normalized() * .13; chest = waist + up * .23; neck = chest + up * .17; seed = r.random() * 40; seated = P.y < .7
+    waist = P + (hu + up).normalized() * .13; chest = waist + up * .23; neck = chest + up * .17; seed = r.random() * 40; seated = P.y < .7 or sat
     top, sleeve = K['top'], K['sleeve']; jacket = top == 'coat' or bool(K.get('short')); laced = bool(K.get('tails')) and top != 'scarlet'; tucked = not jacket and not K.get('tails') and top != 'skin'
     bare = kit in ('bare', 'gun', 'cap', 'cook', 'artisan', 'surgeon') if isinstance(kit, str) else False
     # joints
@@ -286,5 +288,5 @@ def figure(a, kit='sailor', pelvis=(0, .92, 0), lean=0, hands=((.1, .8, .28), (.
         for q, (h_, z_) in enumerate(((.4, -.115), (.345, -.147), (.335, -.1), (.28, -.132))): m = face_.to_4x4(); m.translation = on(h_, z_, .004); a.mat(m).__enter__(); a.extrude(star, .006, mat='silver', c=.002); a.ball(.011, 0, 0, -.004, ('scarlet', 'gold', 'bluec', 'gold')[q], 9, 5, s=(1, 1, .4)); a.stack.pop()
         strap([(.5, .075), (.38, .045), (.24, -.01), (.1, -.06)], .034, 'kerch', .0045); [a.cyl(.019, .005, *on(.4 - .05 * q, 0, .012), 'gold', axis='x', seg=12) for q in (0, 1)]
     hm = Matrix.Translation(neck + up * .045 + fx * .01) @ (Matrix.Rotation(twist + head[1], 4, 'Y') @ Matrix.Rotation(-lean * .45 - head[0], 4, 'Z'))
-    headshape(a, hm, K, r)
+    if not headless: headshape(a, hm, K, r)
     return dict(neck=neck, chest=chest, up=up, fx=fx, fz=fz)

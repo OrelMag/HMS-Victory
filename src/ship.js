@@ -2,11 +2,12 @@
 import * as THREE from 'three';
 import { buildHull } from './hull.js';
 import { buildInterior } from './interior.js';
-import { Stage } from './stage.js';
+import { Stage, floor } from './stage.js';
 import { stock } from './stock.js';
 import { touches } from './touches.js';
 import { WalkMap } from './sailor.js';
-import { Strollers, Gulls, menAloft } from './figures.js';
+import { Gulls, menAloft } from './figures.js';
+import { Crew, isNight } from './crew.js';
 import { surfaces, life } from './models.js';
 import { CHIMNEY, TRIM, deckY } from './config.js';
 import { Rig } from './masts.js';
@@ -19,6 +20,7 @@ import { Damage } from './damage.js';
 import { Effects, Wake } from './effects.js';
 import { sail, sailPlan, SAIL_KEYS, KNOT } from './sailing.js';
 
+const BELOW = new Set(['hold', 'orlop', 'lower', 'middle']);
 const NO_STUNS = { stunTop: 0, stunTg: 0, stunLower: 0 };
 
 const allSails = (v) => Object.fromEntries(SAIL_KEYS.map((k) => [k, v]));
@@ -111,9 +113,14 @@ export class Ship {
     this.furnishing = stage.build();
     this.stock = this.furnishing.userData;
     this.body.add(this.furnishing);
-    this.topmen = menAloft(this.rig, this.rigging);
+    const aloft = menAloft(this.rig, this.rigging);
+    this.topmen = aloft.parties; this.tops = aloft.standing;
     this.walkMap = new WalkMap();
-    this.strollers = new Strollers(this.body, this.walkMap);
+    // (the men aloft are of the crew too: they go up and come down in their turn, at the foot of the shrouds)
+    let k = 0;
+    for (const m of this.tops) for (let i = 0; i < m.count; i++, k++) { const x = [-4.4, 19.4, -3.6][k % 3], z = (k % 2 ? -1 : 1) * 5.2; this.stock.posts.push({ name: m.name === 'm_aloft1' ? m.name : 'm_aloft2', aloft: true, state: 'all', level: 'qd', x, y: floor('qd', x, z), z, ry: z > 0 ? -Math.PI / 2 : Math.PI / 2 }); }
+    this.crew = new Crew(this.body, this.walkMap, this.stock);
+    this.hour = 12.25; // by the ship's clock
     this.gulls = new Gulls(this.root);
     this.night = 0;
     // After dark: what glows (material, day intensity, night intensity) and where the lanterns hang.
@@ -296,6 +303,7 @@ export class Ship {
       if (busy) p.until = t + 4;
       p.group.visible = t < p.until && p.until - t < 5;
     }
+    this.crew.setAloft(this.topmen.reduce((n, p) => n + (p.group.visible ? p.men : 0), 0));
 
     // Ease the wind toward the target so yards swing round smoothly.
     const wn = this.windNow, wt = this.windTarget;
@@ -387,7 +395,7 @@ export class Ship {
       this.when = { cleared, night, riding };
       this.stock.setWhen(this.when);
       this.hammocks.visible = cleared || !night; // by day they are stowed in the nettings along the rail
-      this.strollers.below = !night || cleared;
+      for (const m of this.tops) m.visible = m.name === 'm_aloft1' || !night || cleared; // by night only the lookouts
       this.layoutVersion++;
     }
 
@@ -395,7 +403,9 @@ export class Ship {
     life.uTime.value = t;
     life.uSway.value.set(-Math.tan(this.root.rotation.x + W.heel), Math.tan(this.root.rotation.z + TRIM));
     this.walkMap.sync(this);
-    this.strollers.update(dt, (level) => this.furnishing.userData.levels[level].visible);
+    // (whoever darkens the ship without setting the clock means the middle of the night)
+    const hour = night === isNight(this.hour) ? this.hour : night ? 23 : 12.25;
+    this.crew.update(dt, { hour, cleared, jump: this.clockSet || hour !== this.hour, shown: (level) => this.furnishing.userData.levels[level].visible && !(this.crew.closed && BELOW.has(level)) }); this.clockSet = false;
     this.gulls.update(t, this.night);
 
     // Flags stream along the apparent wind.
