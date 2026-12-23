@@ -94,10 +94,10 @@ const VARIANTS = {};
 // figure: an articulated person.
 export function surface(kind = 'still') {
   if (VARIANTS[kind]) return VARIANTS[kind];
-  const people = kind === 'alive' || kind === 'figure';
+  const people = kind === 'alive' || kind === 'figure' || kind === 'crew' || kind === 'sling';
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 1, emissive: '#ffffff', emissiveIntensity: 0.9 });
   mat.name = `surface-${kind}`; mat.userData.hang = kind === 'hang';
-  mat.userData.people = people;
+  mat.userData.people = people; mat.userData.crew = kind === 'crew' || kind === 'sling'; // (sling: a man in his hammock)
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uDetail = detail; sh.uniforms.uSway = life.uSway; sh.uniforms.uTime = life.uTime;
     sh.vertexShader = sh.vertexShader
@@ -111,7 +111,7 @@ if (surf.w > 0.8) vColor.rgb *= instanceColor.rgb;
 #endif`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
 #ifdef USE_INSTANCING
-${kind === 'hang' ? SWAY : ''}
+${kind === 'hang' || kind === 'sling' ? SWAY : ''}
 ${kind === 'alive' ? `float ph = instanceMatrix[3].x * 2.7 + instanceMatrix[3].z * 4.1;
 transformed.xz += vec2(sin(uTime * 0.8 + ph), cos(uTime * 0.63 + ph * 1.3)) * 0.012 * max(0.0, transformed.y);
 transformed.y += sin(uTime * 1.7 + ph) * 0.003 * smoothstep(0.7, 1.3, transformed.y);` : ''}
@@ -154,7 +154,7 @@ normal = tilted(normal, -vViewPosition, gSlope, gAt, gl_FrontFacing ? 1.0 : -1.0
   mat.customProgramCacheKey = () => `surface-${kind}`;
   return (VARIANTS[kind] = mat);
 }
-export const surfaces = () => ['still', 'hang', 'alive', 'figure'].map(surface);
+export const surfaces = () => ['still', 'hang', 'alive', 'figure', 'crew', 'sling'].map(surface);
 
 // Copies of one model. matrices: THREE.Matrix4[]; colors: THREE.Color[] for the parts that take a tint.
 export function copies(name, matrices, { material, colors, shadow = true, cull = true } = {}) {

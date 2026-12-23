@@ -18,7 +18,7 @@ export class Doors {
     const add = (level, model, hx, hz, ux, uz, mid, o = {}) => {
       const e = 0.4, slope = (y0(level, hx + ux * e) - y0(level, hx)) / e;
       // Hung high enough to swing clear over the slope and camber of the deck.
-      const sill = model === 'door_leaf' ? y0(level, hx) : Math.max(...[0, 0.5, 1].flatMap((r) => [0, 1, 2, 3].map((q) => floor(level, hx + Math.cos(q * Math.PI / 2) * r * WIDE, hz + Math.sin(q * Math.PI / 2) * r * WIDE) - slope * (Math.cos(q * Math.PI / 2) * r * WIDE * ux + Math.sin(q * Math.PI / 2) * r * WIDE * uz))));
+      const sill = model === 'door_leaf' ? y0(level, hx) : Math.max(...[0, 0.5, 1].flatMap((r) => [0, 1, 2, 3].map((q) => floor(level, hx + Math.cos(q * Math.PI / 2) * r * WIDE, level === 'hold' ? 9 : hz + Math.sin(q * Math.PI / 2) * r * WIDE) - slope * (Math.cos(q * Math.PI / 2) * r * WIDE * ux + Math.sin(q * Math.PI / 2) * r * WIDE * uz))));
       this.list.push({ level, model, hinge: new THREE.Vector3(hx, sill + (o.lift ?? 0), hz), u: new THREE.Vector3(ux, slope, uz), n: new THREE.Vector3(-uz, 0, ux), mid, turn: 0, to: 0, idle: 0, ...o });
     };
     for (const w of [...roomWallSegments(), { deck: 'qd', a: { x: POOP_FWD - 4.6, z: -3 }, b: { x: POOP_FWD - 4.6, z: 3 }, door: 3, stays: true }]) {

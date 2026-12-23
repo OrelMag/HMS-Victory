@@ -96,11 +96,14 @@ export class Cutaway {
       if (!o.material || inRig(o) !== rig) return;
       for (const m of Array.isArray(o.material) ? o.material : [o.material]) this.inject(m, rig, !!o.userData.shell);
       // Shadows are cut along with the thing that casts them.
-      if (o.castShadow) o.customDepthMaterial = this.depth(rig, !!o.userData.shell, !!o.material.userData?.people);
+      if (o.castShadow) o.customDepthMaterial = this.depth(rig, !!o.userData.shell, !!o.material.userData?.people, !!o.material.userData?.crew);
     });
     pass(false);
     pass(true);
   }
+
+  // Does the cut leave a man who stands with his middle here (ship's axes)?
+  keeps(x, y, z) { return y <= this.headCutY.value + 0.85 * ((x - 2) / 28) ** 2 && z * this.uniforms.uCutSide.value <= this.uniforms.uCutZ.value; }
 
   // A sawn face for everything built of solid timber: drawn only while she is cut.
   section() {
@@ -122,17 +125,17 @@ export class Cutaway {
     }
   }
 
-  depth(rig, shell, people) {
-    const k = (rig ? 'R' : '') + (shell ? 'S' : '') + (people ? 'P' : '');
+  depth(rig, shell, people, crew) {
+    const k = (rig ? 'R' : '') + (shell ? 'S' : '') + (people ? 'P' : '') + (crew ? 'M' : '');
     this.depths ||= {};
-    if (!this.depths[k]) { this.depths[k] = new THREE.MeshDepthMaterial(); Object.assign(this.depths[k].userData, { people, depth: true }); this.inject(this.depths[k], rig, shell); }
+    if (!this.depths[k]) { this.depths[k] = new THREE.MeshDepthMaterial(); Object.assign(this.depths[k].userData, { people, crew, depth: true }); this.inject(this.depths[k], rig, shell); }
     return this.depths[k];
   }
 
   inject(mat, rig = false, shell = false) {
     if (this.applied.has(mat)) return;
     this.applied.add(mat);
-    const people = !!mat.userData.people, depth = !!mat.userData.depth, ports = !depth && !rig && !!mat.isMeshStandardMaterial;
+    const people = !!mat.userData.people, crew = !!mat.userData.crew, depth = !!mat.userData.depth, ports = !depth && !rig && !!mat.isMeshStandardMaterial;
     const cloth = rig && mat.side === THREE.DoubleSide; // sails and flags veil more than ropes do
     if (rig && !depth) mat.alphaToCoverage = true; // lets sails and ropes before an open room turn ghostly
     const U = this.uniforms;
@@ -149,7 +152,7 @@ export class Cutaway {
       sh.uniforms.uWet = U.uWet;
       if (!depth) Object.assign(sh.uniforms, { uPortSky: U.uPortSky, uPortOpen: U.uPortOpen, uPortZ: { value: PORT_Z } });
       sh.vertexShader = sh.vertexShader
-        .replace('#include <common>', '#include <common>\nuniform mat4 uShipInv;\nvarying vec3 vCutPos;' + (people ? '\nvarying vec3 vMan;' : '') + (ports ? PORTS_GLSL : ''))
+        .replace('#include <common>', '#include <common>\nuniform mat4 uShipInv;\nvarying vec3 vCutPos;' + (people ? '\nvarying vec3 vMan;' : '') + (crew ? '\nattribute vec3 aMan;' : '') + (ports ? PORTS_GLSL : ''))
         .replace('#include <project_vertex>', `#include <project_vertex>
 vec4 cutP = vec4(transformed, 1.0);
 #ifdef USE_INSTANCING
@@ -161,7 +164,7 @@ cutP = vec4(0.0, position.y < -0.01 ? -0.4 : 0.9, 0.0, 1.0);
 #ifdef USE_INSTANCING
 cutP = instanceMatrix * cutP;
 #endif
-vMan = (uShipInv * modelMatrix * cutP).xyz;` : ''}
+${crew ? 'cutP = vec4(aMan, 1.0); // (his parts have places of their own)\n' : ''}vMan = (uShipInv * modelMatrix * cutP).xyz;` : ''}
 ${ports ? 'vPortLight = uBelow < 0.98 ? (1.0 - uBelow) * portLight(vCutPos, mat3(uShipInv) * inverseTransformDirection(transformedNormal, viewMatrix)) : vec3(0.0);' : ''}`);
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', '#include <common>\nuniform float uCutY, uCutZ, uCutSide, uBelow, uWet;\nvarying vec3 vCutPos;' + (people ? '\nvarying vec3 vMan;' : '') + REVEAL_GLSL + (ports ? '\nvarying vec3 vPortLight;' : ''))
@@ -194,7 +197,7 @@ if (uRoomK > 0.01) {
   reflectedLight.indirectDiffuse *= k; reflectedLight.indirectSpecular *= k;
   ${ports ? 'reflectedLight.indirectDiffuse += vPortLight * BRDF_Lambert(material.diffuseColor);' : ''} }`);
     };
-    mat.customProgramCacheKey = () => `${prevKey}|cut${rig ? 'R' : ''}${cloth ? 'C' : ''}${shell ? 'S' : ''}${people ? 'P' : ''}`;
+    mat.customProgramCacheKey = () => `${prevKey}|cut${rig ? 'R' : ''}${cloth ? 'C' : ''}${shell ? 'S' : ''}${people ? 'P' : ''}${crew ? 'M' : ''}`;
     mat.needsUpdate = true;
   }
 

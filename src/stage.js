@@ -1,11 +1,12 @@
 // The layout engine: puts models about the ship, refuses anything that would stand in a gun, a
 // bulkhead, a hatchway, the ship's side or something else, and draws them as instances per deck.
 import * as THREE from 'three';
-import { BEAK, BEAM_FOOT, BEAM_STEP, FC_AFT, POOP_FWD, QD_FWD, beamNear, deckY, halfBreadth, xBow, xStern, HOLD_FLOOR } from './config.js';
+import { BEAK, GANGWAY, BEAM_FOOT, BEAM_STEP, FC_AFT, POOP_FWD, QD_FWD, beamNear, deckY, halfBreadth, xBow, xStern, HOLD_FLOOR } from './config.js';
 import { model, copies, surface } from './models.js';
 import { obstacles, overlap, LEVEL_ORDER } from './obstacles.js';
 import { SKIN } from './walls.js';
 import { rng } from './textures.js';
+import { isPose, pose, poseOf, tall } from './pose.js';
 
 const GUN_DECKS = new Set(['lower', 'middle', 'upper', 'qd']);
 export const ABOVE = { hold: 'orlop', orlop: 'lower', lower: 'middle', middle: 'upper', upper: 'qd', qd: 'poop' };
@@ -13,7 +14,7 @@ const UP = new THREE.Vector3(0, 1, 0);
 
 // Height of a deck at (x, z), with its camber.
 export function floor(deck, x, z) {
-  if (deck === 'hold') return HOLD_FLOOR;
+  if (deck === 'hold') return HOLD_FLOOR + 0.135 * Math.min(1, Math.max(0, (0.42 - Math.abs(z)) / 0.05)); // (one steps up on the keelson)
   const y = deckY(deck, x), w = Math.max(0.5, halfBreadth(x, y + 0.25) - 0.1);
   return y + 0.1 * (1 - Math.min(1, (z / w) ** 2));
 }
@@ -24,6 +25,15 @@ export const beamUnder = (deck, x, z = 9) => floor(ABOVE[deck], x, z) - BEAM_FOO
 export function beamOver(deck, x, r = 0.3) {
   const up = ABOVE[deck]; if (!up || (up === 'poop' && x > POOP_FWD) || (up === 'qd' && x > QD_FWD && x < FC_AFT)) return false;
   return Math.abs(beamNear(up, x) - x) < r;
+}
+// From the deck to whatever is lowest overhead there: a beam, or the planks between two.
+export function headroom(deck, x, z) {
+  const up = ABOVE[deck], gangway = up === 'qd' && x > QD_FWD && x < FC_AFT && Math.abs(z) > halfBreadth(x, deckY('qd', x) + 0.5) - GANGWAY - 0.6;
+  if (up === 'poop' && x > POOP_FWD - 0.8 && x < POOP_FWD + 0.95) return beamUnder(deck, POOP_FWD - 0.01, 9) - floor(deck, x, z) - 0.06; // (the edge of the poop)
+  if (deck === 'lower' && x < -19.4) return 1.4; // (under the sweep of the tiller)
+  if (deck === 'hold' || (!gangway && !beamOver(deck, x, 9))) return 9;
+  if (gangway) return beamUnder(deck, x, z) - floor(deck, x, z);
+  const planks = floor(ABOVE[deck], x, z) - 0.06 - floor(deck, x, z); return beamOver(deck, x, 0.5) ? beamUnder(deck, x, Math.abs(z) > 4 ? 9 : z) - floor(deck, x, z) - (Math.abs(z) > 4 ? 0.03 : 0) : planks;
 }
 // How a thing stands on a deck: square to it, for the deck slopes with the sheer and is cambered. (cx, cz) is the middle of
 // what it stands on, if that is not its origin.
@@ -49,9 +59,26 @@ const together = (a, b) => TIMES.some((c) => present(a, c) && present(b, c));
 // After dark the hands below are in their hammocks, not at mess or at work.
 const watchBelow = (name, level, state) => (state === 'day' && ['lower', 'middle', 'upper'].includes(level) && /^m_(?!hammock|patient|marine|officer|nelson|surgeon)/.test(name) ? 'sun' : state);
 
+// People, and the hammocks they sleep in, are not drawn from here: each is a place for one of the crew (crew.js).
+// Hung on a bulkhead, a thing stands off it by its own thickness (m).
+const OFF = { coat_officer: 0.065, coat_marine: 0.065, coat_admiral: 0.065, coat_pegs: 0.065, hat_pegs: 0.06, painting_sea: 0.045, painting_lady: 0.045, barometer: 0.045 };
+// The room a man takes up in his pose, as circles on the deck [x, z, r]: chest, seat, knees, feet, hands and what he holds.
+const LONG = { m_ram: [[-0.5, 0.05], [0, 0.05], [0.5, 0.05], [1, 0.05], [1.5, 0.05]], m_spike: [[0.35, 0], [0.6, 0.1], [0.85, 0.2]] };
+function room(name, x, z, ry) {
+  if (!isPose(name)) return [[x, z, 0.2]];
+  const P = pose(name), k = poseOf(name).s, c = Math.cos(ry), s = Math.sin(ry), at = (a, b, r) => [x + (a * c + b * s) * k, z + (-a * s + b * c) * k, r], out = [at(P[0] + 0.42 * Math.sin(P[3]), 0, 0.24), at(P[0], 0, 0.2)];
+  for (const i of [0, 3]) out.push(at((P[0] + P[14 + i]) / 2 + 0.1, P[16 + i], 0.1), at(P[14 + i], P[16 + i], 0.1), at(P[8 + i], P[10 + i], 0.06)); for (const [a, b] of LONG[name] ?? []) out.push(at(a, b, 0.06)); return out;
+}
+const touch = (A, B) => A.some(([x, z, r]) => B.some(([u, v, q]) => Math.hypot(x - u, z - v) < r + q));
+const BREAKS = [1.2, 15.6]; // the ends of the waist: posts and sills across the upper deck
+const CREW = /^(m_|hammock_(empty|low_empty)$)/;
+const meta = (name) => { if (!isPose(name)) return model(name).meta; const h = tall(pose(name)) * poseOf(name).s; return { lo: [-0.25, 0, -0.27], sc: [0.5, h, 0.54], clear: true, solid: false }; };
+
 export class Stage {
   constructor() {
     this.batches = new Map();
+    this.hung = []; // what hangs about a man's head
+    this.people = []; this.posts = []; this.seats = []; this.berths = [];
     this.solids = [];
     this.refused = [];
     this.crowded = [];
@@ -61,7 +88,7 @@ export class Stage {
   }
 
   footprint(name, m, s) {
-    const { lo, sc } = model(name).meta, e = m.elements;
+    const { lo, sc } = meta(name), e = m.elements;
     const cx = lo[0] + sc[0] / 2, cz = lo[2] + sc[2] / 2;
     return { cx: e[12] + e[0] * cx + e[8] * cz, cz: e[14] + e[2] * cx + e[10] * cz, hx: sc[0] / 2 * s, hz: sc[2] / 2 * s, c: e[0] / s, s: e[2] / s, y0: e[13] + lo[1] * s, y1: e[13] + (lo[1] + sc[1]) * s };
   }
@@ -94,32 +121,50 @@ export class Stage {
     if (!this.batches.has(key)) this.batches.set(key, []);
     this.batches.get(key).push({ m, color: o.color });
     this.count++;
+    if (/^m_(?!hammock|patient)/.test(name)) { const e = m.elements; this.people.push({ level, state, C: room(name, e[12], e[14], Math.atan2(-e[2], e[0])) }); }
+    if (/^(dog|goat|sheep|hen|cat|cow|pig|grating_|chair|stool|windsor|armchair)/.test(name) || o.small) this.hung.push({ ...this.footprint(name, m, o.s ?? 1), level, state, name, room: 0.24 });
+    if (CREW.test(name) || name.startsWith('cot')) {
+      const e = m.elements, at = { name, level, state, m, x: e[12], y: e[13], z: e[14], ry: Math.atan2(-e[2], e[0]) };
+      if (name.startsWith('cot')) this.berths.push({ ...at, cot: name === 'cot_nelson' ? 'admiral' : level === 'upper' && at.x > 20 ? 'sick' : 'cabin', lie: m.clone().multiply(this.matrix(0.02, 0, 0, Math.PI)) });
+      else if (/hammock/.test(name)) this.berths.push({ ...at, low: /low/.test(name) });
+      else if (o.seat) this.seats.push({ ...at, ...o.seat });
+      else this.posts.push({ ...at, sick: name === 'm_patient' });
+    }
     if (name.startsWith('lantern') && name !== 'lantern_deck') this.lanterns.push(new THREE.Vector3(0, 0, name === 'lantern_side' ? 0.3 : 0).applyMatrix4(m)); // that one hangs on a bracket
     return { name, level, m, state, x: m.elements[12], y: m.elements[13], z: m.elements[14] };
   }
 
   // Stand a model on a deck. If the exact spot is taken, the nearest free one within `nudge` is used.
   put(name, level, x, z, ry = 0, o = {}) {
-    const meta = model(name).meta, s = o.s ?? 1;
-    const state = o.state ?? (meta.clear && GUN_DECKS.has(level) ? 'day' : 'all');
-    const c0 = meta.lo[0] + meta.sc[0] / 2, c2 = meta.lo[2] + meta.sc[2] / 2, person = name.startsWith('m_'); // men stand upright, things lie to the deck
+    const M = meta(name), s = o.s ?? 1;
+    const state = o.state ?? (M.clear && GUN_DECKS.has(level) ? 'day' : 'all');
+    const c0 = M.lo[0] + M.sc[0] / 2, c2 = M.lo[2] + M.sc[2] / 2, person = name.startsWith('m_'); // men stand upright, things lie to the deck
     const at = (px, pz) => (person ? this.matrix(px, floor(level, px, pz) + (o.lift ?? 0), pz, ry, s) : onDeck(level, px, pz, ry, s, o.lift ?? 0, px + (c0 * Math.cos(ry) + c2 * Math.sin(ry)) * s, pz + (-c0 * Math.sin(ry) + c2 * Math.cos(ry)) * s));
-    const solid = o.solid ?? meta.solid;
+    const solid = o.solid ?? M.solid;
     if (!solid && !o.check) {
       // The crew are no obstacle (the sailor can always squeeze by), but they do not stand in things:
       // a man whose place is taken steps to the nearest free one.
       if (o.body) {
-        const tall = meta.lo[1] + meta.sc[1] > 1.5, taken = (px, pz) => (tall && beamOver(level, px) ? 'a beam' : null) ?? this.clash(level, { cx: px, cz: pz, hx: 0.12, hz: 0.12, c: 1, s: 0, y0: 0, y1: 1.7 }, state, 0);
+        const high = M.lo[1] + M.sc[1] > 1.47, rail = (level === 'qd' || level === 'poop') && !/fire|rail/.test(name), taken = (px, pz) => {
+          const C = room(name, px, pz, ry), [mx, mz] = C[0], y = deckY(level, mx); if (high && state !== 'battle' && beamOver(level, mx, 0.4)) return 'a beam'; // (at the guns they stoop)
+          if (this.people.some((q) => q.level === level && together(q.state, state) && touch(C, q.C))) return 'another man';
+          if (!/fire|rail/.test(name) && Math.abs(mz) > Math.min(inside(mx, y + 1), inside(mx, y + 1.5)) - (level === 'qd' && x < POOP_FWD ? 0.95 : rail ? 0.66 : 0.55)) return 'the side'; // (pin rails, or the knees of the beams) if (level === 'upper' && BREAKS.some((b) => C.some(([u, , r]) => Math.abs(u - b) < r + 0.06))) return 'the end of the waist';
+          for (const [k, [u, v, r]] of C.entries()) {
+            const f = { cx: u, cz: v, hx: r * 0.9, hz: r * 0.9, c: 1, s: 0, y0: 0, y1: 1.7 }; if (k > 7 && name === 'm_ram') break;
+            let w = this.clash(level, f, state, 0); if (w === 'gun' && k > 7) w = null; w ??= (k < 6 && this.hung.find((b) => b.level === level && !b.soft && (b.y0 < y + 0.4 || (high && k === 0)) && together(b.state, state) && overlap(f, b, 0))?.name) || null; if (w) return w;
+          }
+          return null;
+        };
         const why = taken(x, z);
         let free = null;
-        for (let r = 0.1; why && !free && r <= Math.max(0.7, o.nudge ?? 0); r += 0.1) for (let a = 0; a < 12 && !free; a++) {
+        for (let r = 0.1; why && !free && r <= Math.max(1.5, o.nudge ?? 0); r += 0.1) for (let a = 0; a < 12 && !free; a++) {
           const px = x + Math.cos(a * Math.PI / 6) * r, pz = z + Math.sin(a * Math.PI / 6) * r;
           if (!taken(px, pz)) free = [px, pz];
         }
         if (free) [x, z] = free;
         else if (why) this.crowded.push(`${name} on ${level} (${state}) at ${x.toFixed(1)}, ${z.toFixed(1)}: in ${why}`);
       }
-      return this.push(name, level, at(x, z), state, { minor: true, ...o });
+      return this.push(name, level, at(x, z), state, { minor: true, small: !person && M.lo[1] + M.sc[1] > 0.1, ...o });
     }
     let why = null;
     const spots = [[0, 0]];
@@ -127,11 +172,11 @@ export class Stage {
     for (const [dx, dz] of spots) {
       const m = at(x + dx, z + dz), f = this.footprint(name, m, s);
       if (o.body) { f.hx = f.hz = o.body; f.cx = x + dx; f.cz = z + dz; f.c = 1; f.s = 0; }
-      const w = this.clash(level, f, state);
+      const w = this.clash(level, f, state) ?? (o.check && this.people.some((q) => q.level === level && together(q.state, state) && q.C.some(([cx, cz, r]) => overlap(f, { cx, cz, hx: r * 0.9, hz: r * 0.9, c: 1, s: 0 }))) ? 'a man' : null);
       why ??= w;
       if (w) continue;
       if (solid || o.body) this.solids.push({ ...f, level, state: watchBelow(name, level, state), name });
-      return this.push(name, level, m, state, o);
+      return this.push(name, level, m, state, { small: !solid && !person && M.lo[1] + M.sc[1] > 0.1, ...o });
     }
     if (!o.quiet) this.refused.push(`${name} on ${level} at ${x.toFixed(1)}, ${z.toFixed(1)}: ${why}`);
     return null;
@@ -145,19 +190,34 @@ export class Stage {
     const state = o.state ?? (model(name).meta.clear && GUN_DECKS.has(level) ? 'day' : 'all');
     // From the nearest beam; a line is made fast to two of them.
     if (o.snap !== false) { const b = beamNear(ABOVE[level], x); x = name === 'shirt_line' ? b + (x < b ? -1 : 1) * BEAM_STEP / 2 : b; }
-    return this.push(name, level, this.matrix(x, beamUnder(level, x, z) - (o.drop ?? 0), z, ry, o.s ?? 1), state, o);
+    const m = this.matrix(x, beamUnder(level, x, z) - (o.drop ?? 0), z, ry, o.s ?? 1);
+    if (!/hammock/.test(name)) { const f = this.footprint(name, m, o.s ?? 1); if (f.y0 - floor(level, x, z) < 1.7) this.hung.push({ ...f, level, state, name, soft: /lantern/.test(name) }); }
+    return this.push(name, level, m, state, o);
   }
 
   // Fix a model at height h: free-standing coordinates, or on the ship's side (its back to the planking).
   fix(name, level, x, z, h, ry = 0, o = {}) {
-    const state = o.state ?? (model(name).meta.clear && GUN_DECKS.has(level) ? 'day' : 'all');
-    return this.push(name, level, h < 0.05 && h >= 0 ? onDeck(level, x, z, ry, o.s ?? 1, h) : this.matrix(x, floor(level, x, z) + h, z, ry, o.s ?? 1), state, { minor: true, ...o });
+    const state = o.state ?? (model(name).meta.clear && GUN_DECKS.has(level) ? 'day' : 'all'), off = OFF[name] ?? 0;
+    if (!o.side) { x += off * Math.sin(ry); z += off * Math.cos(ry); }
+    return this.push(name, level, h < 0.05 && h >= 0 ? onDeck(level, x, z, ry, o.s ?? 1, h) : this.matrix(x, floor(level, x, z) + h, z, ry, o.s ?? 1), state, { minor: true, small: h < 0.05 && h >= 0 && meta(name).sc[1] > 0.08, ...o });
   }
+  // On the ship's side: clear of the beams overhead, and standing off just as far as the curve of the side asks.
   side(name, level, x, s, h, out = 0.1, o = {}) {
-    const y = level === 'hold' ? HOLD_FLOOR : deckY(level, x);
-    const z = inside(x, y + h) - out;
-    const slope = Math.atan2(halfBreadth(x + 0.3, y + h) - halfBreadth(x - 0.3, y + h), 0.6);
-    return this.fix(name, level, x, s * z, h, s > 0 ? Math.PI + slope : -slope, o);
+    const { lo, sc } = model(name).meta; let k = o.s ?? 1; const base = (q) => (level === 'hold' ? HOLD_FLOOR : deckY(level, q)), up = ABOVE[level];
+    if (up) {
+      const over = beamUnder(level, x) - base(x), top = () => h + (lo[1] + sc[1]) * k;
+      h = Math.min(h, over - 0.03 - (lo[1] + sc[1]) * k);
+      if (top() > over - 0.8) { // beside the knees that hold the beams: it goes between two, if need be a little smaller
+        const from = 0.29, to = BEAM_STEP - 0.12, mid = (q) => (lo[0] + sc[0] / 2) * q * -s; k = Math.min(k, Math.max(0.5, (to - from) / sc[0])); const w = sc[0] * k / 2, c = x + mid(k), b = beamNear(up, c), d = c - b, bay = d > (from + to) / 2 - BEAM_STEP / 2 ? b : b - BEAM_STEP; // (each beam has its knee on the forward side)
+        x = Math.min(bay + to - w, Math.max(bay + from + w, c)) - mid(k);
+      }
+    }
+    const y = base(x), slope = Math.atan2(halfBreadth(x + 0.3, y + h) - halfBreadth(x - 0.3, y + h), 0.6), ry = s > 0 ? Math.PI + slope : -slope;
+    let z = inside(x, y + h) - out;
+    for (const a of [lo[0], lo[0] + sc[0] / 2, lo[0] + sc[0]]) for (const b of [lo[1], lo[1] + sc[1] / 2, lo[1] + sc[1]]) { // each corner of its back
+      const px = x + (Math.cos(ry) * a + Math.sin(ry) * lo[2]) * k, dz = (-Math.sin(ry) * a + Math.cos(ry) * lo[2]) * k * s; z = Math.min(z, inside(px, y + h + b * k) - 0.004 - dz);
+    }
+    return this.fix(name, level, x, s * z, h, ry, { ...o, s: k, side: true });
   }
 
   // Something on, or sitting at, another thing: position in that thing's own axes.
@@ -176,6 +236,7 @@ export class Stage {
     const grey = new THREE.Color('#d8d2c4');
     for (const [key, list] of this.batches) {
       const [name, level, state, small] = key.split('|');
+      if (CREW.test(name)) continue;
       const meta = model(name).meta, tiny = Math.max(...meta.sc) < 0.35;
       const mesh = copies(name, list.map((i) => i.m), {
         material: surface(meta.alive ? 'alive' : meta.hang ? 'hang' : 'still'),
@@ -194,10 +255,10 @@ export class Stage {
       for (const [m, st] of timed) if (!present(st, when)) m.visible = false;
     };
     Object.assign(group.userData, {
-      levels, lanterns: this.lanterns, solids: this.solids, refused: this.refused, crowded: this.crowded, count: this.count,
-      setWhen: (w) => { when = w; refresh(); },
-      setSparse: (s) => { sparse = s; refresh(); }, // small extras are left out on slow devices...
-      setWhole: (level) => { if (level !== whole) { whole = level; refresh(); } }, // ...except on this deck
+      levels, lanterns: this.lanterns, solids: this.solids, refused: this.refused, crowded: this.crowded, count: this.count, hung: this.hung, posts: this.posts, seats: this.seats, berths: this.berths,
+      setWhen: (w) => { group.userData.when = when = w; refresh(); },
+      setSparse: (s) => { group.userData.sparse = sparse = s; refresh(); }, // small extras are left out on slow devices...
+      setWhole: (level) => { if (level !== whole) { group.userData.whole = whole = level; refresh(); } }, // ...except on this deck
     });
     refresh();
     return group;

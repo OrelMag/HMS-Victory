@@ -5,6 +5,7 @@ const PORT_SKY = 32; // brightness of the sky seen through an open gunport
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { Environment, LanternLights } from './environment.js';
 import { Sea } from './sea.js';
+import { lightAt } from './crew.js';
 import { Ship, POSES } from './ship.js';
 import { UI } from './ui.js';
 import { findClashes, yardClearance } from './clash.js';
@@ -80,6 +81,23 @@ function start() {
     info.style.display = 'block';
     info.querySelector('.close').onclick = () => { info.style.display = 'none'; };
   }
+  // Click a man to see who he is and how he spends his day.
+  function showMan(m) {
+    const c = ship.crew.card(m), hh = (h) => `${String(Math.floor(h)).padStart(2, '0')}:${h % 1 ? '30' : '00'}`;
+    info.innerHTML = `<span class="close">×</span><h2>${c.name}</h2><div class="deck">${[c.watch, c.mess].filter(Boolean).join(' · ')}</div>
+      <div><b>Now:</b> ${c.now}.<br><b>Sleeps:</b> ${c.berth}.<br><b>In action:</b> ${c.action}.</div>
+      <table class="day">${c.day.map(([h, n, w], k) => `<tr${k === ship.crew.slot ? ' class="now"' : ''}><td>${hh(h)}</td><td>${n}<br><i>${w}</i></td></tr>`).join('')}</table>`;
+    info.style.display = 'block'; info.querySelector('.close').onclick = () => { info.style.display = 'none'; };
+  }
+  {
+    let from = null; const el = renderer.domElement, ray = new THREE.Raycaster();
+    el.addEventListener('pointerdown', (e) => { from = e.button === 0 ? [e.clientX, e.clientY] : null; });
+    el.addEventListener('pointerup', (e) => {
+      if (!from || iso.active || tour.active || Math.hypot(e.clientX - from[0], e.clientY - from[1]) > 5) return;
+      ray.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2), camera);
+      const m = ship.crew.pick(ray.ray.clone().applyMatrix4(ship.body.matrixWorld.clone().invert()), (x, y, z) => cut.keeps(x, y, z)); if (m) showMan(m);
+    });
+  }
   const rooms = new Rooms(ship.body, document.body, (r) => (iso.active ? showRoom(r) : openRoom(r)));
   ship.clearables.push(rooms);
   const doors = new Doors(rooms, ship);
@@ -144,6 +162,8 @@ function start() {
     onXray: (on) => cut.setXray(on),
     onMode: (m) => setMode(m),
     onTime: (tm) => setTime(tm),
+    onHour: (h) => setHour(h),
+    onRun: (on) => { running = on; },
     onQuality: (q) => setQuality(q),
     touch,
     poses: ship.poseNames(),
@@ -188,16 +208,23 @@ function start() {
   // Things that glow after dark, and lantern light below decks.
   env.nightMaterials.push(...ship.nightMaterials);
   const lanternLights = new LanternLights(ship, ship.lanterns);
-  let timeName = 'day';
-  function setTime(name) {
+  const HOURS = { day: 12.25, dusk: 18.5, night: 23 };
+  let timeName = 'day', running = false; // running: the ship's clock goes, an hour to the minute
+  // The clock: it sets the light, and the crew go by it (crew.js). jump: put on or back by hand, so nobody walks there.
+  function setHour(h, jump = true) {
+    ship.hour = h; if (jump) ship.clockSet = true;
+    if (lightAt(h) !== timeName) setTime(lightAt(h), true); else ui?.setHour(h, ship.isCleared);
+  }
+  function setTime(name, byClock = false) {
     timeName = name;
+    if (!byClock) { if (lightAt(ship.hour) !== name) ship.hour = HOURS[name] ?? 12.25; ship.clockSet = true; }
     env.setTime(name, sea, POSES[ship.pose].sun);
     ship.wake.uniforms.uLight.value = env.light * (env.night > 0.9 ? 0.45 : 1);
     ship.effects.light = env.light;
     ship.night = env.night;
     sea.uniforms.uLight.value = env.light;
     sea.deep.material.color.set('#0b2f40').multiplyScalar(env.light);
-    ui?.setTime(name);
+    ui?.setTime(name); ui?.setHour(ship.hour, ship.isCleared);
     if (post) tuneBloom();
   }
   function setMode(m) {
@@ -214,7 +241,7 @@ function start() {
       setMode('free');
       shutRoom();
       camTween = null;
-      const was = { weather: weather.name, pose: ship.pose, wind: { ...ship.windTarget }, time: timeName, level: cut.level, cutZ: cut.cutZ, xray: cut.xray, p: camera.position.clone(), t: controls.target.clone(), fov: camera.fov };
+      const was = { weather: weather.name, pose: ship.pose, wind: { ...ship.windTarget }, time: timeName, hour: ship.hour, level: cut.level, cutZ: cut.cutZ, xray: cut.xray, p: camera.position.clone(), t: controls.target.clone(), fov: camera.fov };
       info.style.display = 'none';
       controls.enabled = false;
       if (was.xray) cut.setXray(false);
@@ -230,7 +257,7 @@ function start() {
         ship.setPose(was.pose, true);
         ui?.setPose(was.pose);
         setWind(was.wind.dir, was.wind.str, true);
-        setTime(was.time);
+        setTime(was.time); setHour(was.hour);
         setLevel(was.level);
         cut.setCutPlane(was.cutZ, 1);
         if (was.xray) cut.setXray(true);
@@ -261,7 +288,7 @@ function start() {
     ship.setWind(dir, str, true);
     ui?.windSet(dir, str);
   }
-  setTime(params.get('time') || 'day');
+  setTime(params.get('time') || 'day'); if (params.has('hour')) setHour(+params.get('hour')); if (params.has('run')) running = true;
   setView(params.get('view') || 'quarter', true);
   if (params.has('cam')) {
     const c = params.get('cam').split(',').map(Number);
@@ -337,6 +364,7 @@ function start() {
   function frame() {
     const dt = Math.min(clock.getDelta(), 0.05);
     t = fixedT ?? t + dt;
+    if (running && !tour.active) setHour((ship.hour + dt / 60) % 24, false);
     ship.update(t, fixedT != null ? 1 / 30 : dt);
     tour.update(dt);
     if (tour.active && fleet.ships.length) {
@@ -345,11 +373,13 @@ function start() {
       if (s.shoot && !tour.paused) fleet.shoot(dt, s.shoot, wind);
       if (s.snipe && !tour.paused) fleet.snipe(dt, wind);
     }
-    ship.strollers.sailor = iso.active ? iso.sailor : null;
-    ship.strollers.eye = tour.active || iso.eyes ? ship.body.worldToLocal((iso.eyes ? iso.camera : camera).position.clone()) : null;
+    // Seen from some way off, or from above her decks, with the ship whole, nobody below decks is drawn (or walks).
+    ship.crew.closed = !iso.active && !cut.active && !cut.xray && !cut.inboard && !(cut.opened > 0) && (camera.position.length() > 45 || camera.position.y > 10);
+    ship.crew.sailor = iso.active ? iso.sailor : null;
+    ship.crew.eye = tour.active || iso.eyes ? ship.body.worldToLocal((iso.eyes ? iso.camera : camera).position.clone()) : null;
     cut.update(iso.active ? iso.camera : camera);
     { // whoever may want a door opened: the sailor (or the eye between decks), and the crew as they walk about
-      const me = iso.active ? iso.sailor : cut.inboard ? Doors.under(cut.eye) : null, crew = ship.strollers.men.filter((m) => m.placed && !m.on);
+      const me = iso.active ? iso.sailor : cut.inboard ? Doors.under(cut.eye) : null, crew = ship.crew.men.filter((m) => m.moving);
       doors.update(Math.min(dt, 0.1), me ? [me, ...crew] : crew, tour.active);
     }
     sea.update(t, ship.distance);
@@ -384,14 +414,14 @@ function start() {
     post.setCamera(cam);
     post.render(cut.active || cut.xray, cut.inboard, Math.min(1, Math.max(0, ship.effects.smoke.list.length - 150) / 300 + Math.max(0, 1 - weather.now.far / 1300) * (cut.inboard ? 0 : 1)));
     rooms.render(scene, cam, window.innerWidth, window.innerHeight);
-    if (frames++ % 15 === 0) ui?.report(ship);
+    if (frames++ % 15 === 0) { ui?.report(ship); ui?.setHour(ship.hour, ship.isCleared); }
     if (frames === 3) window.__ready = true;
     requestAnimationFrame(frame);
   }
   frame();
   const loading = document.getElementById('loading');
   if (loading) { loading.classList.add('done'); setTimeout(() => loading.remove(), 700); }
-  window.__victory = { HATCHES, doors, rooms, ship, camera, controls, scene, setView, cut, iso, tour, BATTLE, fleet, life, weather, sound, env, sea, setMode, ROOMS, post, clashes: () => findClashes(ship), clearance: () => yardClearance(ship) };
+  window.__victory = { setHour, setTime, HATCHES, doors, rooms, ship, camera, controls, scene, setView, cut, iso, tour, BATTLE, fleet, life, weather, sound, env, sea, setMode, ROOMS, post, clashes: () => findClashes(ship), clearance: () => yardClearance(ship) };
 }
 requestAnimationFrame(() => setTimeout(() => loadModels().then(start).catch((e) => {
   console.error(e);

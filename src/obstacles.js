@@ -79,6 +79,7 @@ export function obstacles() {
   for (const w of roomWallSegments()) wall(w.deck, w.a, w.b, w.door);
   const hw = halfBreadth(SCREEN_X, deckY('qd', SCREEN_X) + 1) - SKIN;
   wall('qd', { x: SCREEN_X, z: -hw }, { x: SCREEN_X, z: hw }, hw);
+  { const W = out.qd.walls, mine = W.filter((b) => Math.abs(b.cx - SCREEN_X) < 0.05); out.qd.walls = W.filter((b) => !mine.includes(b)); out.qd.fixed.push(...mine.map((b) => ({ ...b, wall: false }))); } // (the screen stands in action too)
   return (memo = out);
 }
 
