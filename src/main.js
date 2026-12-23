@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { HATCHES } from './config.js';
+import { Doors } from './doors.js';
 const PORT_SKY = 32; // brightness of the sky seen through an open gunport
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { Environment, LanternLights } from './environment.js';
@@ -78,6 +79,7 @@ function start() {
   }
   const rooms = new Rooms(ship.body, document.body, (r) => (iso.active ? showRoom(r) : openRoom(r)));
   ship.clearables.push(rooms);
+  const doors = new Doors(rooms, ship);
   rooms.setCleared(ship.isCleared);
   const cut = new Cutaway(ship, sunLight, rooms);
 
@@ -341,6 +343,10 @@ function start() {
     ship.strollers.sailor = iso.active ? iso.sailor : null;
     ship.strollers.eye = tour.active || iso.eyes ? ship.body.worldToLocal((iso.eyes ? iso.camera : camera).position.clone()) : null;
     cut.update(iso.active ? iso.camera : camera);
+    { // whoever may want a door opened: the sailor (or the eye between decks), and the crew as they walk about
+      const me = iso.active ? iso.sailor : cut.inboard ? Doors.under(cut.eye) : null, crew = ship.strollers.men.filter((m) => m.placed && !m.on);
+      doors.update(Math.min(dt, 0.1), me ? [me, ...crew] : crew, tour.active);
+    }
     sea.update(t, ship.distance);
 
     if (camTween) {
@@ -379,7 +385,7 @@ function start() {
   frame();
   const loading = document.getElementById('loading');
   if (loading) { loading.classList.add('done'); setTimeout(() => loading.remove(), 700); }
-  window.__victory = { HATCHES, ship, camera, controls, scene, setView, cut, iso, tour, BATTLE, fleet, weather, sound, env, sea, setMode, ROOMS, post, clashes: () => findClashes(ship), clearance: () => yardClearance(ship) };
+  window.__victory = { HATCHES, doors, ship, camera, controls, scene, setView, cut, iso, tour, BATTLE, fleet, weather, sound, env, sea, setMode, ROOMS, post, clashes: () => findClashes(ship), clearance: () => yardClearance(ship) };
 }
 requestAnimationFrame(() => setTimeout(() => loadModels().then(start).catch((e) => {
   console.error(e);

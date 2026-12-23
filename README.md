@@ -86,6 +86,9 @@ He goes up and down facing the ladder, a foot on every tread and his hands on th
 open for the ladder coming up, the other has a grating on which the next ladder stands (`flights()` in `src/climb.js` lists every
 ladder with its footholds).
 
+Doors open as he, the crew or your own eye between decks come up to them, swinging away from whoever it is, and shut again behind
+(`src/doors.js`). On the tour they all stand open.
+
 The crew use the same ladders: a hand now and then goes to the deck above or below his own and comes back later, one man to a ladder,
 and none while you stand at it (`Strollers` in `src/figures.js`).
 

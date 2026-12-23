@@ -300,11 +300,6 @@ for s in (1, -1):
         for o in (.03, -SKIN - .01):
             for x in (dl - .04, dr + .04): a.beam(q(x, GD['lo'] - .08, o), q(x, GD['hi'] + .08, o), .035, .08, 'white', up=(1, 0, 0), c=.006)
             for h in (GD['lo'] - .04, GD['hi'] + .04): a.beam(q(dl, h, o), q(dr, h, o), .035, .08, 'white', c=.006)
-        for x, e in ((dl - .005, 1), (dr + .005, -1)):  # two leaves, standing open into the cabin
-            z = halfBreadth(x, deckY(n, x) + .9) - SKIN - .02; y = deckY(n, x) + (GD['lo'] + GD['hi']) / 2 + .01; hh = GD['hi'] - GD['lo'] - .03
-            a.box(.034, hh, .4, x, y, s * (z - .2), 'cream', c=.005)
-            for f in (1, -1): [a.box(.01, h1, .27, x + f * .018, y + c1, s * (z - .2), 'white', c=.004) for h1, c1 in ((hh * .5, -hh * .19), (hh * .28, hh * .28))]
-            a.ball(.018, x + e * .035, y, s * (z - .365), 'brass', 9, 7); [a.cyl(.012, .07, x, y + c1, s * (z + .012), 'brass', seg=8) for c1 in (-hh * .35, hh * .35)]
         def fitted(xa, xb, y0, y1, m, o=.0, c=0):
             """A block that fills the gallery from side to window between xa and xb."""
             v = np.linspace(xa, xb, 6); f = deckY(n, (xa + xb) / 2); ring = [(x, s * (halfBreadth(x, f + .3) + .02)) for x in v] + [(x, s * (out(x, f + .3) - .045 + o)) for x in v[::-1]]; a.loft([[(x, f + y, z) for x, z in ring] for y in (y0, y1)], m, smooth=25)
