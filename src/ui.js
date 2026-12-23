@@ -26,8 +26,8 @@ export class UI {
       <div id="panelBody">
       <div class="group"><div class="label">Mode</div><div class="row" id="modes"></div>
         <div class="hint" id="sailorHint" style="display:none">${touch
-          ? 'Use the stick to walk, or tap where to go. Walk into a ladder to climb. Pinch to zoom; the arrows turn the view.'
-          : 'WASD or arrows to walk, Shift to run, click to walk there. Walk into a ladder to climb. Q / E turn the view, scroll to zoom.'}</div></div>
+          ? 'Use the stick to walk, or tap where to go. Walk into a ladder to climb. Pinch to zoom; the arrows turn the view. Try the wheel, the bell on the forecastle and, cleared for action, any gun.'
+          : 'WASD or arrows to walk, Shift to run, click to walk there. Walk into a ladder to climb. Q / E turn the view, scroll to zoom. V looks through his eyes (drag to look, scroll for the spyglass on deck). F lends a hand: at the wheel, the bell on the forecastle and, cleared for action, any gun.'}</div></div>
       <div class="group"><div class="label">Pose</div><div class="row" id="poses"></div></div>
       <div class="group" id="fireGroup"><div class="label">Fire a broadside</div><div class="row" id="fire"></div></div>
       <div class="group"><div class="label">Wind</div>

@@ -70,6 +70,22 @@
   #ui #startTour { width: 100%; }
   #ui.collapsed #startTour { margin-top: 8px; }
   body.touring #ui, body.touring #info, body.touring .labels, body.touring #stick, body.touring #turn { display: none !important; }
+  #task, #eyes, #glass { display: none; }
+  #task { flex-direction: column; align-items: center; position: fixed; z-index: 3; left: 50%; bottom: 26px; transform: translateX(-50%); width: min(460px, calc(100% - 32px)); text-align: center; pointer-events: none; }
+  #task .note { display: inline-block; margin-bottom: 8px; padding: 6px 12px; color: #f3ead6; background: rgba(18, 16, 13, 0.78); border-radius: 6px; font: 14px/1.4 Georgia, serif; }
+  #task .note:empty { display: none; }
+  #task .do, #eyes { pointer-events: auto; font: 15px Georgia, serif; min-height: 44px; padding: 8px 16px; color: #f3ead6; background: rgba(18, 16, 13, 0.82);
+          border: 1px solid #c9913a; border-radius: 6px; cursor: pointer; }
+  #task .do::before { content: 'F'; display: inline-block; margin-right: 9px; padding: 0 6px; border: 1px solid rgba(231, 192, 121, 0.7); border-radius: 3px; font-size: 12px; color: #e7c079; }
+  #task .do:hover, #eyes:hover { background: rgba(120, 84, 34, 0.9); }
+  #task .do:disabled { opacity: 0.75; cursor: default; border-color: rgba(201, 145, 58, 0.35); }
+  #task .do:disabled::before { display: none; }
+  #eyes { position: fixed; z-index: 3; right: 16px; bottom: 26px; font-size: 13px; }
+  body.sailor-mode #eyes { display: block; }
+  body.touring #task, body.touring #eyes { display: none !important; }
+  #glass { position: fixed; inset: 0; z-index: 1; pointer-events: none; background: radial-gradient(circle at center, transparent 41vmin, #000 43vmin); }
+  body.spyglass #glass { display: block; }
+  @media (pointer: coarse) { #task { bottom: 170px; } #task .do::before { display: none; } #eyes { bottom: 112px; right: 24px; } }
   #tourDark { position: fixed; inset: 0; z-index: 1; background: #0a0c0e; opacity: 0; pointer-events: none; }
   #tour { position: fixed; z-index: 4; left: 50%; bottom: 20px; transform: translateX(-50%); width: min(720px, calc(100% - 32px)); box-sizing: border-box;
           display: none; padding: 14px 18px 12px; color: #f3ead6; background: rgba(18, 16, 13, 0.85); border: 1px solid rgba(201, 145, 58, 0.55);
