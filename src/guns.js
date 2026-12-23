@@ -1,6 +1,7 @@
 // Guns, carriages and port lids. Lids swing open and guns run out; broadside with recoil.
 import * as THREE from 'three';
-import { portList, halfBreadth, deckY } from './config.js';
+import { portList, halfBreadth } from './config.js';
+import { beamUnder, floor, onDeck } from './stage.js';
 import { mats } from './materials.js';
 import { copies } from './models.js';
 import { Ropes, Blocks } from './rigging.js';
@@ -78,7 +79,10 @@ export class Guns {
 
   // Where the muzzle is, outboard of the ship's side (m): run out it pokes 0.7 m through the port;
   // housed, or brought up by the breeching after firing, it is well inboard.
-  out(p) { return Math.max(-0.9, -0.9 + p.run * 1.6 - p.recoil * 1.4); }
+  // It stops when the fore trucks come up against the waterway.
+  out(p) { return Math.max(-0.9, -0.9 + p.run * p.tier.reach - p.recoil * 1.4); }
+  // How much higher the deck is under the carriage than at the level the ports were measured from (it is cambered).
+  rise(p) { const back = this.out(p) - p.tier.len * (p.tier.carronade ? 0.55 : 0.6), x = p.basis.p.x + p.out.x * back, z = p.basis.p.z + p.out.z * back; return floor(p.tier.deck, x, z) + 0.01 - (p.y - p.tier.cy); }
 
   // open: 0..1 lid angle, runOut: 0..1 guns run out, lowest: 0 when the lower-deck ports are kept
   // shut for the sea.
@@ -106,10 +110,10 @@ export class Guns {
           corner.set(s * p.tier.w, -p.tier.h * 0.94, 0.1).applyMatrix4(m);
           const hole = c.clone().addScaledVector(up, p.tier.h / 2 + 0.42).addScaledVector(a, s * p.tier.w).addScaledVector(n, 0.03);
           if (p.open > 0.05) LR.add(corner, hole, 0.018);
-          const inner = hole.clone().addScaledVector(p.out, -SKIN - 0.05), join = c.clone().addScaledVector(p.out, -SKIN - 0.4 - 0.55 * p.open).setY(hole.y - 0.05);
+          const inner = hole.clone().addScaledVector(p.out, -SKIN - 0.05), join = c.clone().addScaledVector(p.out, -SKIN - 0.4 - 0.55 * p.open); join.y = Math.min(hole.y - 0.05, beamUnder(p.tier.deck, join.x, join.z) - 0.13);
           LR.add(hole, inner, 0.018); LR.add(inner, join, 0.016);
-          if (s > 0) {
-            const eye = c.clone().addScaledVector(p.out, -SKIN - 1.75).setY(hole.y - 0.02), fall = eye.clone().addScaledVector(p.out, 0.12).addScaledVector(a, 0.1).setY(hole.y - 0.42);
+                    if (s > 0) {
+            const eye = c.clone().addScaledVector(p.out, -SKIN - 1.75); eye.y = Math.min(hole.y - 0.02, beamUnder(p.tier.deck, eye.x, eye.z) - 0.13); const fall = eye.clone().addScaledVector(p.out, 0.12).addScaledVector(a, 0.1).setY(hole.y - 0.42);
             LR.add(join, eye, 0.012); LR.add(eye, fall, 0.012); LR.add(fall, eye.clone().addScaledVector(a, 0.16), 0.012);
             this.lidBlocks.add(join, eye, 0.06, 0.55); this.lidBlocks.add(eye, join, 0.06, 0.55);
           }
@@ -124,11 +128,10 @@ export class Guns {
       list.forEach((p, i) => {
         const t = p.tier;
         q.setFromUnitVectors(fwd, p.out);
-        const deck = deckY(t.deck, p.x);
         const surf = p.basis.p.clone();
         const muzzleOut = this.out(p);
-        pos.copy(surf).addScaledVector(p.out, muzzleOut - t.len);
-        pos.y = p.y - 0.02;
+        pos.copy(surf).addScaledVector(p.out, muzzleOut - t.len * (t.carronade ? 1.15 : 1));
+        pos.y = p.y - 0.02 + this.rise(p);
         mesh.setMatrixAt(i, m.compose(pos, q, one));
         if (p.run > 0.3) m.makeScale(0, 0, 0); // out before she fires
         tampions.setMatrixAt(i, m);
@@ -138,12 +141,10 @@ export class Guns {
     for (const { mesh, list } of this.carriages) {
       list.forEach((p, i) => {
         const t = p.tier;
-        q.setFromUnitVectors(fwd, p.out);
-        const surf = p.basis.p.clone();
         const muzzleOut = this.out(p);
-        pos.copy(surf).addScaledVector(p.out, muzzleOut - t.len * (t.carronade ? 1.2 : 0.88));
-        pos.y = deckY(t.deck, p.x) + 0.02;
-        mesh.setMatrixAt(i, m.compose(pos, q, one));
+        pos.copy(p.basis.p).addScaledVector(p.out, muzzleOut - t.len * (t.carronade ? 1.26 : 0.88));
+        const mid = pos.clone().addScaledVector(p.out, t.len * 0.25); // half way between its axles
+        mesh.setMatrixAt(i, onDeck(t.deck, pos.x, pos.z, Math.atan2(p.out.x, p.out.z), 1, 0.01, mid.x, mid.z));
       });
       mesh.instanceMatrix.needsUpdate = true;
     }
@@ -157,7 +158,7 @@ export class Guns {
       const t = p.tier;
       if (t.carronade) continue;
       const out = this.out(p);
-      const breech = p.basis.p.clone().addScaledVector(p.out, out - t.len - 0.1).setY(p.y - 0.02);
+      const breech = p.basis.p.clone().addScaledVector(p.out, out - t.len - 0.1).setY(p.y - 0.02 + this.rise(p));
       for (const s of [1, -1]) {
         const ring = p.basis.p.clone().addScaledVector(p.basis.a, s * (t.w / 2 + 0.28)).addScaledVector(p.basis.n, -0.04);
         ring.y = p.y - 0.25;
@@ -169,6 +170,6 @@ export class Guns {
 
   muzzle(p) {
     const out = this.out(p);
-    return p.basis.p.clone().addScaledVector(p.out, out + 0.1).setY(p.y);
+    return p.basis.p.clone().addScaledVector(p.out, out + 0.1).setY(p.y + this.rise(p));
   }
 }

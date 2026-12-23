@@ -84,7 +84,7 @@ export const ROOMS = [
     note: 'Behind (abaft) the galley.', source: S.mckay },
 
   // ---- Lower gun deck ----
-  { deck: 'lower', name: 'Gunroom', x0: -28.6, x1: -23.6, z0: -6.6, z1: 6.6, walls: [['fore', 6.6]],
+  { deck: 'lower', name: 'Gunroom', x0: -28.6, x1: -23.6, z0: -6.6, z1: 6.6, walls: [['fore', 8.2]],
     note: "Aft on this deck: the gunner's domain and the junior officers' mess, with the tiller sweeping overhead. Some sources put a gun room on the orlop instead. After the wheel was shot away Victory was steered from here.", source: `${S.wp} (Gunroom); ${S.beatty}` },
   { deck: 'lower', name: 'Crew messes', x0: -12, x1: 12, z0: 3.5, z1: 5.5, lx: -4, lz: 4.6,
     note: 'About 600 men ate here and 460 slept, in hammocks slung from the beams in rows 14 inches wide. Messes of up to a dozen men ate at tables hung between the guns.', source: `${S.hv}; ${S.nmrn}` },

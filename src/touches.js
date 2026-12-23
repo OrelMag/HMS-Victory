@@ -77,7 +77,7 @@ export function touches(S) {
   // ================= Upper gun deck =================
   sternCurtains('upper', 'day');
   { const t = near('table_round', 'upper', -25.6, 4.3); if (t) S.on(t, 'decanter_tray', -0.12, 0.755, -0.28, 0.5); }
-  put('charts_floor', 'upper', -25.3, -3.2, 0.5, small); S.fix('chart_wall', 'upper', -23.69, -3.6, 1.3, -H); S.fix('chart_rack', 'upper', -23.5, -4.2, 1.35, H); put('parrot', 'upper', -24.3, 1.5, 0.6, { state: 'day', nudge: 0.3 });
+  put('charts_floor', 'upper', -25.3, -3.2, 0.5, small); S.fix('chart_wall', 'upper', -23.69, -3.6, 1.3, -H); S.fix('chart_rack', 'upper', -23.5, -4.2, 1.35, H); { const c = near('armchair', 'upper', -25.0, 3.8); if (c) S.on(c, 'parrot', 0, 0.955, -0.33, -H, { state: 'day', minor: false }); } // on the back of a chair
   put('sea_boots', 'upper', -17.2, 6.2, 1, small); put('shaving_stand', 'upper', -17.9, 5.4, 2, { nudge: 0.9 }); S.fix('sword_rack', 'upper', -18.5, 5.0, 1.35, H); lay('letters', 'upper', -15.4, -2.2, 0.4); put('charts_floor', 'upper', -15.2, -1.0, 1.0, { ...small, nudge: 1.2 });
   // The waist: the carpenter's, cooper's and butcher's mess, and the cow that keeps the officers in milk.
   lay('sawdust', 'upper', 1.6, -3.0, 0.2); lay('sawdust', 'upper', 2.5, -3.1, 1.4); lay('shavings', 'upper', 0.9, -3.5); lay('oak_chips', 'upper', 11.6, 3.3); lay('shavings', 'upper', 12.4, 2.7); put('hewn_spar', 'upper', -7.9, -2.5, 0.05); man('m_hammer', 'upper', -7.7, -1.8, H); lay('oak_chips', 'upper', -8.4, -2.4); lay('oak_chips', 'upper', -7.3, -2.6);
@@ -93,7 +93,7 @@ export function touches(S) {
   S.fix('chart_wall', 'qd', -23.29, -4.6, 1.25, -H, { s: 0.9 }); S.fix('chart_rack', 'qd', -17.9, -4.3, 1.3, H); put('charts_floor', 'qd', -27.2, 2.2, 0.3, small); lay('letters', 'qd', -16.2, -3.2, 1.2); put('sea_boots', 'qd', -20.4, 4.25, 2, small); put('shaving_stand', 'qd', -20.2, 3.4, 0, { nudge: 0.7 }); lay('letters', 'qd', -15.0, 3.7, 0.5);
   { const t = near('table_round', 'qd', -21.9, -3.0); if (t) S.on(t, 'decanter_tray', -0.12, 0.755, -0.28, 0.2); }
   put('deck_buckets', 'qd', -4.6, 2.9, 0.1, small); put('deck_buckets', 'qd', -8.6, -1.6, 0, small); put('signal_open', 'qd', -2.2, 3.1, 0.2, small); lay('rope_ends', 'qd', -1.4, -2.4);
-  both((s) => put('anchor_buoy', 'qd', 23.6, s * 3.4, s * 0.3, { nudge: 0.9 })); put('fish_tub', 'qd', 20.6, 3.0, 0.4, { nudge: 0.9 }); man('m_sit_deck', 'qd', 21.7, 2.8, 2.9); put('laundry', 'qd', 24.9, 0.9, 1.1); put('deck_buckets', 'qd', 18.2, -3.3, 0.4, small); lay('rope_ends', 'qd', 24.3, -2.6); lay('oak_chips', 'qd', 17.6, 2.4); put('oakum_pile', 'qd', 19.4, 0.4, 0.6, small); put('dice_game', 'qd', 22.7, -2.6, 0.7, small);
+  both((s) => put('anchor_buoy', 'qd', 23.6, s * 3.4, s * 0.3, { nudge: 0.9, lift: 0.02 })); put('fish_tub', 'qd', 20.6, 3.0, 0.4, { nudge: 0.9 }); man('m_sit_deck', 'qd', 21.7, 2.8, 2.9); put('laundry', 'qd', 24.9, 0.9, 1.1); put('deck_buckets', 'qd', 18.2, -3.3, 0.4, small); lay('rope_ends', 'qd', 24.3, -2.6); lay('oak_chips', 'qd', 17.6, 2.4); put('oakum_pile', 'qd', 19.4, 0.4, 0.6, small); put('dice_game', 'qd', 22.7, -2.6, 0.7, small);
   put('hewn_spar', 'qd', 16.9, -2.0, H, { nudge: 1.0 });
   put('signal_open', 'poop', -25.5, 0.9, 0.3, small); put('signal_open', 'poop', -22.8, -2.0, 2.2, small); put('deck_buckets', 'poop', -15.4, 3.4, 0.2, small); put('deck_buckets', 'poop', -27.9, -2.6, 1.2, small); put('mop_bucket', 'poop', -14.4, -4.2, 1, small); put('hen_ladder', 'poop', -23.7, -0.3, 1.0, small); lay('straw_litter', 'poop', -24.3, 0.4, 0, { s: 0.7 }); lay('rope_ends', 'poop', -19.6, -2.8); put('kit_heap', 'poop', -17.6, 2.6, 0.7, small); put('dice_game', 'poop', -17.6, 3.5, 0.5, small);
   both((s) => { for (const x of [-26.0, -23.0]) S.fix('swivel', 'poop', x, s * (inside(x, deckY('poop', x) + 1.4) + 0.1), 1.2, s > 0 ? -H : H, { s: 0.8 }); });
@@ -118,7 +118,7 @@ export function touches(S) {
   for (let x = -18; x < 14.5; x += 1.15) both((s) => { if (Math.abs(x - MASTS.main.x) > 2.6) lay('shingle', 'hold', x + r() * 0.5, s * (0.75 + r() * 0.35), any(), { s: 0.7 }); });
   for (let x = 5.4; x < 14; x += 1.7) both((s) => lay('cask_wedges', 'hold', x, s * 1.12, r() < 0.5 ? 0 : PI));
   for (let x = -17.8; x < -10.4; x += 1.9) both((s) => lay('cask_wedges', 'hold', x, s * 1.08, r() < 0.5 ? 0 : PI));
-  S.hang('cask_tackle', 'hold', 1.8, 0.75, 0, { drop: -0.75 });
+  S.hang('cask_tackle', 'hold', 1.8, 0.75, 0, { drop: -0.75, snap: false });
   // (The way aft lies along the port side of the well: leave it clear.)
   put('dunnage', 'hold', 3.4, 1.8, 0.1, { nudge: 0.6 }); put('shooks', 'hold', -5.4, 3.7, 0.3, { nudge: 1 }); put('shooks', 'hold', 1.6, 4.3, 2.6, { nudge: 1.4 }); put('cooper_kit', 'hold', -7.3, 0.6, 0.5, small); put('rat_trap', 'hold', 4.6, -2.4, 0.4, small); man('m_haul2', 'hold', 2.9, 1.0, PI, 'all'); put('lantern_deck', 'hold', -9.0, 0.7, 0, { nudge: 0.8 });
 
@@ -127,13 +127,14 @@ export function touches(S) {
   // the walk amidships and what hangs there already. The watch on deck has left its own empty.
   const slung = [...S.batches].filter(([k]) => /^(m_hammock|hammock_empty)\|/.test(k)).flatMap(([k, l]) => l.map(({ m }) => [k.split('|')[1], m.elements[12], m.elements[14]]));
   const inWay = [...S.batches].filter(([k]) => /^(lantern\w*|pump_\w+|scuttlebutt|wad_net|mess_net|m_marine\w*)\|/.test(k)).flatMap(([k, q]) => q.map(({ m }) => [k.split('|')[1], m.elements[12], m.elements[14]]));
-  for (const [l, x0, x1, step] of [['lower', -18.15, 8.0, 2.45], ['middle', -11.4, 14, 3.05]]) for (let x = x0; x < x1; x += step) {
-    const w = inside(x, deckY(l, x) + 1.4) - 2.0; // (inboard of the slung mess tables)
+  for (const [l, x0, x1, step] of [['lower', -18.9, 7.5, 2.5], ['middle', -11.6, 14, 2.5]]) for (let x = x0; x < x1; x += step) {
+    const w = inside(x, deckY(l, x) + 1.4) - 2.5; // (inboard of the slung mess tables)
     for (let z = -w; z <= w; z += 0.58) {
       if (Math.abs(z) < 0.95 || HATCHES.some((h) => Math.abs(x - h.x) < h.w / 2 + 1.1 && Math.abs(z) < h.d / 2 + 1.2)) continue;
       if (slung.some(([ll, hx, hz]) => ll === l && Math.abs(hx - x) < 2.3 && Math.abs(hz - z) < 0.5)) continue;
-      if (inWay.some(([ll, hx, hz]) => ll === l && Math.abs(hx - x) < 1.35 && Math.abs(hz - z) < 0.55)) continue;
-      S.hang(r() < 0.6 ? 'm_hammock' : 'hammock_empty', l, x + (r() - 0.5) * 0.1, z + (r() - 0.5) * 0.06, r() < 0.5 ? 0 : PI, { minor: false, state: 'dark' });
+      if (inWay.some(([ll, hx, hz]) => ll === l && Math.abs(hx - x) < 1.35 && Math.abs(hz - z) < 0.68)) continue;
+      if (S.near(/^gun_tools$/, l, x, z, 2.4, 1.7)) continue;
+      S.hang(r() < 0.6 ? 'm_hammock' : 'hammock_empty', l, x, z + (r() - 0.5) * 0.04, r() < 0.5 ? 0 : PI, { minor: false, state: 'dark' });
     }
   }
 }

@@ -42,7 +42,7 @@ def carriage(t):
             a.torus(.05, .011, s * (W / 2 + .008), .36, .5, 'ironw', 12, 5, axis='x'); a.torus(.05, .011, s * (W / 2 + .008), .36, L * 1.2, 'ironw', 12, 5, axis='x'); [a.ball(.016, s * W / 2, .36, z, 'iron', 7, 5, s=(.6, 1, 1)) for z in (.12, .3, L * .7, L)]
         a.cyl(.05, .4, 0, .2, L * 1.4, 'iron', seg=12); a.cyl(.085, .02, 0, .43, L * 1.4, 'ironw', seg=12); a.cyl(.018, .45, 0, ax - .1, .1, 'ironw', seg=9); [a.torus(.0185, .003, 0, ax - .3 + k * .018, .1, 'ironw', 8, 4) for k in range(12)]; a.cyl(.014, .28, 0, ax + .1, .1, 'ironw', axis='x', seg=8); a.cyl(.014, .28, 0, ax + .1, .1, 'ironw', axis='z', seg=8); [a.ball(.02, x, ax + .1, .1 + z, 'ironw', 8, 5) for x, z in ((.14, 0), (-.14, 0), (0, .14), (0, -.14))]
         return
-    l = L * .56; zt = L * .3; rh, rf = .19 * (.7 + b * 2), .22 * (.7 + b * 2); w = R * 2.18; th = b * .85
+    l = L * .5; zt = L * .3; rh, rf = .19 * (.7 + b * 2), .22 * (.7 + b * 2); w = R * 2.18; th = b * .85
     ybot = rf * .75; top = ax + .02
     step = (top - ybot)
     cheek = [(0, ybot), (l * .30, ybot), (l * .38, ybot + .05), (l * .52, ybot + .05), (l * .6, ybot), (l, ybot), (l, top - .03), (l - .04, top), (zt - .13, top), (zt - .13, top - step * .2), (zt - .32, top - step * .2 - .01), (zt - .32, top - step * .42),

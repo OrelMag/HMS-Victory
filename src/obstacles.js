@@ -1,7 +1,7 @@
 // Everything fixed that stands on a deck, as flat shapes: used both by the layout (nothing may be
 // put where something already stands) and by the sailor's walk map.
 import {
-  HATCHES, GALLERY, MASTS, FC_AFT, POOP_FWD, portList, halfBreadth, deckY,
+  HATCHES, GALLERY, MASTS, PILLARS, CHIMNEY, FLUE, FC_AFT, POOP_FWD, portList, halfBreadth, deckY,
 } from './config.js';
 import { flights } from './climb.js';
 import { mastSpec } from './rigspec.js';
@@ -21,7 +21,7 @@ function outAt(x, y) {
 // A gun's footprint; run: 0 run in, 1 run out, null for the room it needs in both.
 export function gunBox(p, side, run = null) {
   const t = p.tier, o = outAt(p.x, p.y), ox = o.x, oz = o.z * side;
-  const lo = (run ?? 0) * 1.6 - 0.9 - t.len - 0.42, hi = Math.min((run ?? 1) * 1.6 - 0.9, 0);
+  const lo = (run ?? 0) * t.reach - 0.9 - t.len - 0.42, hi = Math.min((run ?? 1) * t.reach - 0.9, 0);
   const mid = (lo + hi) / 2;
   return { ...box(p.x + ox * mid, side * halfBreadth(p.x, p.y) + oz * mid, (hi - lo) / 2, t.carronade ? 0.42 : Math.min(0.62, t.bore * 1.62 * 1.09 + t.bore * 1.75 + 0.02), Math.atan2(oz, ox), 'gun'), gun: true };
 }
@@ -39,16 +39,17 @@ export function obstacles() {
     const r = mastSpec(n).rl0 + 0.04;
     for (const l of LEVEL_ORDER) if (!(l === 'poop' && m.x > POOP_FWD) && !(l === 'hold' && n === 'mizzen')) out[l].fixed.push(box(m.x, 0, r, r, 0, `${n} mast`));
   }
-  for (const l of ['orlop', 'lower', 'middle']) for (let x = -20; x < 20; x += 2.5) {
-    if (HATCHES.some((h) => Math.abs(x - h.x) < h.w / 2 + 0.3) || (l === 'orlop' && (x < -14 || x > 15)) || Object.values(MASTS).some((m) => Math.abs(x - m.x) < 0.75)) continue;
-    out[l].fixed.push(box(x, 0, 0.11, 0.11, 0, 'pillar'));
+  for (const [l, xs] of Object.entries(PILLARS)) for (const x of xs) out[l].fixed.push(box(x, 0, 0.11, 0.11, 0, 'pillar'));
+  { // the flue from the galley crosses the upper deck
+    const dx = CHIMNEY.x - FLUE.x, dz = CHIMNEY.z - FLUE.z;
+    out.upper.fixed.push(box((CHIMNEY.x + FLUE.x) / 2, (CHIMNEY.z + FLUE.z) / 2, Math.hypot(dx, dz) / 2 + 0.2, 0.22, Math.atan2(dz, dx), 'flue'));
   }
   const cap = { middle: [0.92, 0.7], lower: [0.79, 0.61] };
   for (const [l, [a, b]] of Object.entries(cap)) out[l].fixed.push(box(-6.4, 0, a * 0.93, a * 0.93, 0, 'capstan'), box(3.7, 0, b * 0.93, b * 0.93, 0, 'capstan'));
   // Quarterdeck and forecastle fittings.
   const Q = out.qd.fixed;
-  Q.push(box(POOP_FWD - 1, 0, 0.98, 0.68, 0, 'wheel'), box(POOP_FWD + 1, 0, 0.32, 0.68, 0, 'binnacle'), box(-8.8, 0, 1.35, 1.05, 0, 'skylight'),
-    box(FC_AFT + 0.8, 0, 0.55, 0.55, 0, 'belfry'), box(20.3, 1.6, 0.36, 0.36, 0, 'chimney'), box(MASTS.main.x, 0, 1.12, 1.12, 0, 'fife rail'), box(MASTS.fore.x, 0, 1.12, 1.12, 0, 'fife rail'));
+  Q.push(box(POOP_FWD - 1, 0, 0.98, 0.8, 0, 'wheel'), box(POOP_FWD + 1, 0, 0.32, 0.68, 0, 'binnacle'), box(-8.8, 0, 1.35, 1.05, 0, 'skylight'),
+    box(FC_AFT + 0.8, 0, 0.55, 0.55, 0, 'belfry'), box(CHIMNEY.x, CHIMNEY.z, 0.36, 0.36, 0, 'chimney'), box(MASTS.main.x, 0, 1.12, 1.12, 0, 'fife rail'), box(MASTS.fore.x, 0, 1.12, 1.12, 0, 'fife rail'));
   for (const sx of [1, -1]) Q.push(box(21.2, 0, 1.6, 0.5, 0, 'bowsprit heel'));
   // The doors of the quarter galleries: their two leaves stand open into the cabin.
   for (const l of GALLERY.decks) for (const s of [1, -1]) {

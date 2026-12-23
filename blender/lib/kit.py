@@ -43,7 +43,8 @@ def shell_(a, L, R, hoop, wood, seg, open_=None):
         d = y - s * (.035 if not (open_ and s > 0) else L * .16); q = [(lip, d), (lip, y), (at(0) - .003, y)]
         with a.at(0, y, 0, rx=0 if s > 0 else pi): a.lathe([(at(0) - .003, 0), (lip, 0), (lip, -abs(d - y)), (at(0) - .003, -abs(d - y)), (at(0) - .003, 0)], seg, mat=wood, tone=g * .9, smooth=20)
         if not (open_ and s > 0): boards(a, lip + .003, d + s * .004, 5 if R > .3 else 4, wood, s, g * .9)
-    if open_: a.cyl(R * .79, .02, 0, L * .85, 0, open_, seg=seg)
+    # What is in it, seen when the cut goes through: water in the ground tier, powder in the magazine.
+    top = .86 if open_ else .95; a.lathe([(0, L * .05)] + [(at(t) - .034, t * L) for t in (.05, .2, .35, .5, .65, .8, top)] + [(0, L * top)], seg, mat=open_ or ('coal' if a.name.startswith('powder') else 'water'), smooth=60, tone=1 if open_ else 1.7)
 def cask(a, L=1.0, R=.36, hoop='iron', wood='oak', seg=14, bung=True):
     """Lying along x, on y = 0."""
     with a.at(-L / 2, R, 0, rz=-pi / 2): shell_(a, L, R, hoop, wood, seg)
@@ -55,7 +56,7 @@ def tub(a, R=.3, H=.32, fill=None, wood='oak', taper=.86, hoop='iron', seg=14, h
     r = lambda t: R * (taper + (1 - taper) * t); staves(a, [(r(0), 0), (r(1), H)], max(11, round(R * 40)), wood)
     a.lathe([(0, .02), (r(.05) - .008, .02), (R - .003, H), (R - .02, H), (r(.1) - .02, .05), (0, .05)], seg, mat=wood, smooth=30, tone=.92)
     for t in (.18, .78): w = .016 / H; hoop_(a, r(t - w), H * (t - w), r(t + w), H * (t + w), hoop, .005, seg)
-    if fill: a.cyl(R * .92, .02, 0, H * .78, 0, fill, seg=seg)
+    if fill: a.lathe([(0, .051), (r(.1) - .024, .051), (R * .92, H * .79), (0, H * .79)], seg, mat=fill, smooth=20)
     if handles:
         for s in (1, -1): a.torus(.05, .01, s * R, H * .82, 0, 'rope', 8, 5, axis='z')
 def bucket(a, R=.15, H=.3, mat='oak', hoop='iron', fill=None, bail=True, lean=.5):
@@ -66,7 +67,7 @@ def bucket(a, R=.15, H=.3, mat='oak', hoop='iron', fill=None, bail=True, lean=.5
     else: a.lathe([(0, .012), (R * .78, .012), (R * .78, 0), (R, H), (R - .012, H), (R * .76, .03), (0, .03)], 12, mat=mat, smooth=30)
     if hoop:
         for t in (.2, .8): w = .011 / H; hoop_(a, r(t - w), H * (t - w), r(t + w), H * (t + w), hoop, .004, 12)
-    if fill: a.cyl(R * .9, .012, 0, H * .75, 0, fill, seg=12)
+    if fill: a.lathe([(0, .031), (R * .74, .031), (R * .9, H * .76), (0, H * .76)], 12, mat=fill, smooth=20)
     if bail: a.tube([((R + .004) * math.cos(t), H * 1.02 + R * .95 * math.sin(t) * math.cos(lean), R * .95 * math.sin(t) * math.sin(lean)) for t in np.linspace(0, pi, 13)], .008, 'rope', 6)
 def lbucket(a, bail=True): # leather fire bucket
     bucket(a, .13, .29, 'bleather', None, bail=bail); a.torus(.13, .009, 0, .29, 0, 'bleather', 12, 4); a.cyl(.05, .004, .108, .16, 0, 'ochre', axis='x', seg=8)

@@ -17,19 +17,21 @@ export class Doors {
     // hinge: where it hangs; u: along the wall from the hinge; mid: the middle of the doorway; wide: half the doorway.
     const add = (level, model, hx, hz, ux, uz, mid, o = {}) => {
       const e = 0.4, slope = (y0(level, hx + ux * e) - y0(level, hx)) / e;
-      this.list.push({ level, model, hinge: new THREE.Vector3(hx, y0(level, hx) + (o.lift ?? 0), hz), u: new THREE.Vector3(ux, slope, uz), n: new THREE.Vector3(-uz, 0, ux), mid, turn: 0, to: 0, idle: 0, ...o });
+      // Hung high enough to swing clear over the slope and camber of the deck.
+      const sill = model === 'door_leaf' ? y0(level, hx) : Math.max(...[0, 0.5, 1].flatMap((r) => [0, 1, 2, 3].map((q) => floor(level, hx + Math.cos(q * Math.PI / 2) * r * WIDE, hz + Math.sin(q * Math.PI / 2) * r * WIDE) - slope * (Math.cos(q * Math.PI / 2) * r * WIDE * ux + Math.sin(q * Math.PI / 2) * r * WIDE * uz))));
+      this.list.push({ level, model, hinge: new THREE.Vector3(hx, sill + (o.lift ?? 0), hz), u: new THREE.Vector3(ux, slope, uz), n: new THREE.Vector3(-uz, 0, ux), mid, turn: 0, to: 0, idle: 0, ...o });
     };
     for (const w of [...roomWallSegments(), { deck: 'qd', a: { x: POOP_FWD - 4.6, z: -3 }, b: { x: POOP_FWD - 4.6, z: 3 }, door: 3, stays: true }]) {
       if (w.door == null) continue;
       const L = Math.hypot(w.b.x - w.a.x, w.b.z - w.a.z), ux = (w.b.x - w.a.x) / L, uz = (w.b.z - w.a.z) / L, at = (d) => ({ x: w.a.x + ux * d, z: w.a.z + uz * d }), h = at(w.door - WIDE / 2);
-      add(w.deck, rough(w.deck) ? 'door_rough' : 'door_fine', h.x, h.z, ux, uz, at(w.door), { stays: w.stays || w.deck === 'orlop' || w.deck === 'hold' });
+      add(w.deck, rough(w.deck) ? 'door_rough' : w.deck === 'qd' ? 'door_low' : 'door_fine', h.x, h.z, ux, uz, at(w.door), { lift: w.deck === 'hold' ? 0.15 : 0, stays: w.stays || w.deck === 'orlop' || w.deck === 'hold' });
     }
     for (const l of GALLERY.decks) for (const s of [1, -1]) for (const e of [1, -1]) {
-      const { x, w, lo } = GALLERY.door, hx = x - e * (w / 2 - 0.005), z = halfBreadth(hx, deckY(l, hx) + 0.9) - SKIN - 0.02;
+      const { x, w, lo } = GALLERY.door, hx = x - e * (w / 2 - 0.005), z = halfBreadth(hx, deckY(l, hx) + 0.9) - SKIN - 0.075;
       add(l, 'door_leaf', hx, s * z, e, 0, { x, z: s * z }, { lift: lo + 0.015, stays: true, only: -s * e }); // only: the way it swings (sign along its n)
     }
     this.meshes = [];
-    for (const l of LEVEL_ORDER) for (const model of ['door_fine', 'door_rough', 'door_leaf']) for (const stays of [false, true]) {
+    for (const l of LEVEL_ORDER) for (const model of ['door_fine', 'door_low', 'door_rough', 'door_leaf']) for (const stays of [false, true]) {
       const doors = this.list.filter((d) => d.level === l && d.model === model && !!d.stays === stays);
       if (!doors.length || !rooms.levels[l]) continue;
       const mesh = copies(model, doors.map(() => new THREE.Matrix4()), { cull: false });
@@ -59,7 +61,7 @@ export class Doors {
 
   // Its room to swing; hung from the other jamb if there it has more.
   measure(d) {
-    if (d.only) { d.free = { [d.only]: WIDEST }; return; }
+    if (d.only) { d.free = { [d.only]: 1.5 }; return; }
     const both = () => ({ 1: this.room(d, 1), '-1': this.room(d, -1) }), most = (f) => Math.max(f[1], f[-1]);
     const turn = () => { d.hinge.addScaledVector(d.u, WIDE); d.u.negate(); d.n.negate(); };
     d.free = both();

@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { portList, deckY, sheer, xBow, POOP_FWD } from './config.js';
 import { copies, single } from './models.js';
 import { sideBasis } from './guns.js';
+import { HUB } from './fittings.js';
 import { Ropes } from './rigging.js';
 import { mats } from './materials.js';
 import { wounds } from './planks.js';
@@ -17,7 +18,7 @@ function some(g, test) {
   for (let t = 0; t < I.length; t += 3) if (test(...[0, 1, 2].map((k) => (P.getComponent(I[t], k) + P.getComponent(I[t + 1], k) + P.getComponent(I[t + 2], k)) / 3))) idx.push(I[t], I[t + 1], I[t + 2]);
   const q = new THREE.BufferGeometry();
   for (const [n, a] of Object.entries(g.attributes)) q.setAttribute(n, a);
-  q.setIndex(idx); q.boundingSphere = g.boundingSphere; q.boundingBox = g.boundingBox;
+  q.userData.closed = g.userData.closed; q.setIndex(idx); q.boundingSphere = g.boundingSphere; q.boundingBox = g.boundingBox;
   return q;
 }
 const like = (m, g) => { const q = new THREE.Mesh(g, m.material); q.name = `${m.name}_part`; q.castShadow = q.receiveShadow = true; return q; };
@@ -56,12 +57,12 @@ export class Damage {
     R.end();
 
     // The wheel: a sector of rim and a few spokes left on the stand, the rest in pieces on the deck.
-    const turning = this.wheel = fittings.wheel, round = turning.children[0], left = (x, y, z) => { const a = Math.atan2(z, y - 1.15) + (x > 0 ? 0.5 : -0.4); return a > 1.5 || a < -2.6 || Math.hypot(y - 1.15, z) < 0.24; };
+    const turning = this.wheel = fittings.wheel, round = turning.children[0], left = (x, y, z) => { const a = Math.atan2(z, y - HUB) + (x > 0 ? 0.5 : -0.4); return a > 1.5 || a < -2.6 || Math.hypot(y - HUB, z) < 0.2; };
     this.wheelLeft = like(round, some(round.geometry, left)); this.wheelLeft.position.copy(round.position);
     this.wheelGone = new THREE.Group();
     [[-0.75, 1.35, 0.4, (x, y, z) => !left(x, y, z) && x < 0 && z > 0], [0.95, -1.3, 1.9, (x, y, z) => !left(x, y, z) && x > 0 && z > 0], [0.6, 1.7, -0.8, (x, y, z) => !left(x, y, z) && x > 0 && z <= 0]].forEach(([x, z, ry, test], i) => {
       const bit = like(round, some(round.geometry, test)), g = new THREE.Group(); // laid flat
-      bit.position.set(0, -1.15, 0); g.add(bit); g.rotation.set(0, ry, Math.PI / 2 + 0.05, 'YXZ');
+      bit.position.set(0, -HUB, 0); g.add(bit); g.rotation.set(0, ry, Math.PI / 2 + 0.05, 'YXZ');
       g.position.set(POOP_FWD - 1 + x, deckY('qd', POOP_FWD - 1) + 0.55 + i * 0.01, z); this.wheelGone.add(g);
     });
     turning.parent.add(this.wheelLeft); this.wheelLeft.position.add(turning.position);

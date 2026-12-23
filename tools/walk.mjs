@@ -143,4 +143,4 @@ for (const pose of ['anchor', 'night', 'sail', 'action']) {
 }
 console.log(out.join('\n'));
 await b.close();
-process.exit(out.some((l) => l.startsWith('FAIL')) ? 1 : 0);
+process.exit(out.some((l) => l.startsWith('FAIL')) || process.exitCode ? 1 : 0);

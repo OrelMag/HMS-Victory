@@ -26,7 +26,7 @@ with a.at(.34, .94, 0, ry=pi / 2): cask(a, .48, .17)
 a = man('m_carry_bucket', 'bare', side=.08, hands=((.04, .72, .33), (.05, .85, -.36)), feet=((.2, .07, .1), (-.2, .07, -.1))); a.use(bucket, .05, .32, .34, fill='water', lean=0)
 a = man('m_basket', 'cap', hands=((.34, 1.02, .2), (.34, 1.02, -.2)), feet=((.18, .07, .11), (-.2, .07, -.11))); a.use(basket, .36, .96, 0, R=.22, H=.18, fill='potato')
 a = man('m_coil', pelvis=(-.1, .84, 0), lean=.95, hands=((.43, .68, .1), (.41, .62, -.1)), feet=((.1, .07, .14), (-.18, .07, -.14)), head=(-.1, 0)); a.torus(.2, .016, .46, .45, 0, 'rope', 14, 4, axis='x', s=(1, 1.4, 1)); a.torus(.21, .016, .49, .44, 0, 'rope', 14, 4, axis='x', s=(1, 1.4, 1)); a.use(coil, .5, 0, 0, R=.3)
-man('m_helm', hands=((.44, 1.4, .3), (.44, 1.1, -.32)), feet=((.1, .07, .16), (-.1, .07, -.16)), head=(-.05, 0), lean=.06)
+man('m_helm', hands=((.44, 1.22, .22), (.44, .96, -.3)), feet=((.1, .07, .16), (-.1, .07, -.16)), head=(-.05, 0), lean=.06)
 a = man('m_climb', 'bare', FREE, pelvis=(-.22, .92, 0), lean=.16, hands=((.18, 1.86, .17), (.14, 1.52, -.17)), feet=((.02, .42, .13), (-.06, .05, -.13)), head=(-.5, 0), toes=((1, .1, 0), (1, .1, 0)), elbow=(-.7, -.5, .5))
 man('m_climb2', 'cap', FREE, pelvis=(-.24, .98, 0), lean=.2, hands=((.16, 1.55, .17), (.22, 1.9, -.17)), feet=((-.06, .05, .13), (.02, .44, -.13)), head=(-.4, .2), toes=((1, .1, 0), (1, .1, 0)), elbow=(-.7, -.5, .5))
 # on a yard: the feet on the footrope at y = 0, the spar at y = 1.0 before the waist
@@ -55,11 +55,11 @@ man('m_chess_watch', 'sailor', pelvis=(-.12, .84, 0), lean=.68, hands=((.2, .62,
 # --- asleep and hurt
 a = Asset('m_hammock', HANG, clear=True)  # asleep in his hammock
 n = 15; rings_ = []
-for i in range(n): t = i / (n - 1) * 2 - 1; w = .30 * (1 - abs(t) ** 2.6) ** .7 + .03; y = -.62 + .30 * t * t; d = .16 * (1 - abs(t) ** 2.4) + .025; rings_.append([(t * .98, y - d * math.sin(q) * (1 if math.sin(q) > 0 else .3), w * math.cos(q) * .8) for q in np.linspace(0, TAU, 12, endpoint=False)])
-a.loft(rings_, 'canvas'); [a.rod((s * .97, -.33, k * .012), (s * 1.2, -.02, k * .004), .005, mat='rope', seg=3, caps=False) for s in (1, -1) for k in (-2, 0, 2)]
-a.blob(1, .12, -.58, 0, 'wool', (.68, .13, .2), .12, 1.6); a.blob(1, -.52, -.55, 0, 'linen', (.16, .08, .17), .1); 
-headshape(a, T(-.36, -.53, 0, ry=pi) @ rot(0, 0, 1.2), dict(KIT['bare'], hat='cap'), a.r)
-a.tube([(-.28, -.5, .17), (-.05, -.44, .2), (.1, -.44, .05)], [.05, .046, .035], 'shirt', 7, res=3); a.ball(.035, .13, -.44, .03, 'skin', 7, 5)
+for i in range(n): t = i / (n - 1) * 2 - 1; w = .30 * (1 - abs(t) ** 2.6) ** .7 + .03; y = -.38 + .14 * t * t; d = .16 * (1 - abs(t) ** 2.4) + .025; rings_.append([(t * .98, y - d * math.sin(q) * (1 if math.sin(q) > 0 else .3), w * math.cos(q) * .8) for q in np.linspace(0, TAU, 12, endpoint=False)])
+a.loft(rings_, 'canvas'); [a.rod((s * .97, -.245, k * .012), (s * 1.2, -.02, k * .004), .005, mat='rope', seg=3, caps=False) for s in (1, -1) for k in (-2, 0, 2)]
+a.blob(1, .12, -.36, 0, 'wool', (.68, .12, .2), .12, 1.6); a.blob(1, -.52, -.34, 0, 'linen', (.16, .08, .17), .1); 
+headshape(a, T(-.36, -.32, 0, ry=pi) @ rot(0, 0, 1.2), dict(KIT['bare'], hat='cap'), a.r)
+a.tube([(-.28, -.29, .17), (-.05, -.23, .2), (.1, -.23, .05)], [.05, .046, .035], 'shirt', 7, res=3); a.ball(.035, .13, -.23, .03, 'skin', 7, 5)
 def lying(name, y, blanketm='wool', blood=False, kit='bare', kind=GROUND, **m):
     a = Asset(name, kind, alive=False, **m)
     with a.at(-.05, y, 0, rz=pi / 2): figure(a, kit, pelvis=(0, 0, 0), hands=((.13, .22, .1), (.02, -.02, -.26)), feet=((.02, -.83, .1), (.0, -.83, -.1)), head=(-.1, .2), toes=((1, -.2, .2), (1, -.2, -.2)))

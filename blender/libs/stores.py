@@ -134,15 +134,15 @@ for z in (-2.2, 0, 2.2): a.box(.12, 1.25, .14, 0, .62, z, 'dark'); a.box(.3, .08
 a.cyl(.035, 4.6, 0, 1.15, 0, 'ironw', axis='z', seg=8)
 for z, s in ((-1.1, 1), (1.1, -1)): [a.box(.05, .36, .03, 0, 1.15 + s * .17, z + d, 'iron') for d in (-.6, .6)]; a.cyl(.03, 1.2, 0, 1.15 + s * .33, z, 'pine', axis='z', seg=8)
 a = A('pump_dale', **S); a.box(.3, .04, 2.6, 0, .3, 0, 'pine'); [a.box(.035, .22, 2.6, x, .4, 0, 'pine') for x in (-.15, .15)]; [a.box(.36, .3, .08, 0, .15, z, 'dark') for z in (-1, 1)]
-a = A('bitts', aod=1.4, **S); [a.box(.46, 1.75, .46, 0, .87, z, 'oak', c=.04) for z in (-1.1, 1.1)]; a.box(.42, .42, 3.0, .1, 1.05, 0, 'oak', c=.04); [a.torus(.33, .085, 0, .95 + k * .17, s * 1.1, 'tar', 14, 6) for k in range(3) for s in (1, -1)]; [a.extrude([(0, 0), (.9, 0), (0, .9)], .3, .22, .0, z, 'oak', c=.03) for z in (-1.1, 1.1)]
+a = A('bitts', aod=1.4, **S); [a.box(.46, 1.52, .46, 0, .76, z, 'oak', c=.04) for z in (-1.1, 1.1)]; a.box(.42, .42, 3.7, .1, 1.05, 0, 'oak', c=.04); [a.torus(.33, .085, 0, .95 + k * .17, s * 1.1, 'tar', 14, 6) for k in range(3) for s in (1, -1)]; [a.extrude([(0, 0), (.9, 0), (0, .9)], .3, .22, .0, z, 'oak', c=.03) for z in (-1.1, 1.1)]
 # hammocks
 def hammock(a, body='canvas', full=True):
     n = 17; rings = []
     for i in range(n):
-        t = i / (n - 1) * 2 - 1; w = .30 * (1 - abs(t) ** 2.6) ** .7 + .03; y = -.62 + .30 * t * t; d = (.15 if full else .05) * (1 - abs(t) ** 2.4) + .025
+        t = i / (n - 1) * 2 - 1; w = .30 * (1 - abs(t) ** 2.6) ** .7 + .03; y = -.38 + .14 * t * t; d = (.15 if full else .05) * (1 - abs(t) ** 2.4) + .025
         rings.append([(t * .98, y - d * math.sin(q) * (1 if math.sin(q) > 0 else .75), w * math.cos(q) * .8) for q in np.linspace(0, TAU, 18, endpoint=False)])
     a.loft([[(x, y + .012 * noise.noise(Vector((x * 5, z * 9, 1))) + .007 * math.sin(z * 60) * abs(x) ** 3, z) for x, y, z in r] for r in rings], body, tone=1)
-    for s in (1, -1): [a.rod((s * .965, -.32, k * .008), (s * 1.2, -.02, k * .001), .0032, mat='rope', seg=3, caps=False) for k in range(-4, 5)]; a.torus(.03, .006, s * 1.2, -.02, 0, 'iron', 6, 3, axis='z')
+    for s in (1, -1): [a.rod((s * .965, -.235, k * .008), (s * 1.2, -.02, k * .001), .0032, mat='rope', seg=3, caps=False) for k in range(-4, 5)]; a.torus(.03, .006, s * 1.2, -.02, 0, 'iron', 6, 3, axis='z')
 a = A('hammock', HANG, clear=True); hammock(a)
 a = A('hammock_empty', HANG, clear=True); hammock(a, full=False)
 a = A('hammock_roll', FREE, clear=True); bundle(a, .95, .13)
