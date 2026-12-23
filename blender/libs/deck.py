@@ -66,7 +66,7 @@ def boat(name, kind, paint, trim='cream', oars=6, clinker=False, stern=False, ne
             a.tube([(x, foot, -w - .07), (x, g - .1, -w - .05), (x, g, -w)] + top + [(x, g, w), (x, g - .1, w + .05), (x, foot, w + .07)], .015, 'tar', 6)
             for s in (1, -1): a.torus(.045, .011, x, foot + .01, s * (w + .07), 'iron', 12, 5, axis='x'); a.cyl(.05, .035, x, foot + .24, s * (w + .06), 'elm', axis='x', seg=12); [a.tube([(x + o, foot + .02, s * (w + .07)), (x - o, foot + .22, s * (w + .06))], .008, 'rope', 5) for o in (-.025, .025)]
 # The three big boats carvel, the cutters clinker, as such boats were commonly built.
-boat('boat_launch', 'launch', 'white', 'slate', 12, nest=True); boat('boat_barge', 'barge', 'green', 'ochre', 10, stern=True); boat('boat_pinnace', 'pinnace', 'slate', 'cream', 8, stern=True)
+boat('boat_launch', 'launch', 'white', 'slate', 12, nest=True); boat('boat_barge', 'barge', 'green', 'ochre', 10, stern=True); [boat(n_, 'pinnace', 'slate', 'cream', 8, stern=True, gripes=g_) for n_, g_ in (('boat_pinnace', True), ('boat_pinnace_out', False))]  # (the second with her lashings cast off: src/hoist.js)
 boat('boat_cutter', 'cutter', 'slate', 'white', 6, clinker=True, masts=2); boat('boat_jolly', 'jolly', 'slate', 'white', 4, clinker=True, gripes=False)
 # --- where the watch washes: a cask sawn in half, buckets on lanyards to draw with, a bench
 a = A('wash_place'); tub(a, .43, .46, 'water', seg=20)

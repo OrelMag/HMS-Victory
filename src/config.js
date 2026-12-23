@@ -230,6 +230,8 @@ export const WHEEL_ROPES = { x: POOP_FWD - 0.95, z: 0.2 }, ELM_PUMP = { x: -4.15
 export const SCUPPERS = Object.fromEntries(['lower', 'middle', 'upper'].map((d) => [d, Array.from({ length: 11 }, (_, i) => -24 + i * 4.6 + (d === 'middle' ? 1.5 : 0)).filter((x) => x < 23 && !(d === 'upper' && x < -23))]));
 // The boomkins, one each side of the head, that the fore tacks are hauled down to: heel and outer end (z: mirrored to larboard).
 export const BOOMKIN = { heel: [27.3, 7.64, 1.75], end: [30.0, 9.0, 4.7] };
+// The topsail-sheet bitts at the main and the fore mast: deck, x, and which way they face.
+export const MAST_BITTS = [['qd', -2.45 + 1.8, 0], ['qd', 22.75 - 1.9, Math.PI], ['upper', -2.45 + 1.05, 0], ['upper', 22.75 - 1.1, Math.PI]];
 export const BEAM_STEP = 1.25;
 export const BEAM_FOOT = { orlop: 0.43, lower: 0.43, middle: 0.43, upper: 0.43, qd: 0.38, poop: 0.3 };
 export const beamNear = (deck, x) => { const [a, b] = BEAMS[deck], n = Math.ceil((b - a - 0.4) / BEAM_STEP) - 1; return a + 0.4 + BEAM_STEP * Math.max(0, Math.min(n, Math.round((x - a - 0.4) / BEAM_STEP))); };

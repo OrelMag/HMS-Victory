@@ -1,7 +1,7 @@
 // Standing and running rigging as instanced rope segments, plus channels and deadeyes.
 import * as THREE from 'three';
 import { mats } from './materials.js';
-import { deckY, railTop, halfBreadth, BEAK, BOOMKIN, TIERS, lerp } from './config.js';
+import { deckY, railTop, halfBreadth, BEAK, BOOMKIN, MAST_BITTS, TIERS, lerp } from './config.js';
 import { beamBetween, merge } from './geom.js';
 import { geo, surface } from './models.js';
 import { xform } from './sails.js';
@@ -366,6 +366,12 @@ export class Rigging {
           R.add(head.clone().add(V(-0.35, -0.3, side * 0.2)), foot, 0.03);
         }
       }
+    }
+    // The topsail sheets, from the sheaves in the lower yardarms in along the yard to the slings, and down to the bitts at the mast.
+    for (const [n, i] of [['main', 0], ['fore', 1]]) for (const side of [1, -1]) {
+      const y = rig.masts[n].yards.course, x = MAST_BITTS[i][1], q = xform(V(n === 'fore' ? -0.4 : 0, -y.r - 0.12, side * 0.75), y.group, this.space);
+      R.tag = `${n} topsail sheet`;
+      R.add(xform(V(0, -y.r - 0.05, side * y.L * 0.46), y.group, this.space), q, 0.022); R.add(q, V(x, deckY('qd', x) + 0.45, side * 0.62), 0.028);
     }
     // Course sheets & tacks when set.
     for (const s of sails.square) {

@@ -115,6 +115,8 @@ export const ROOMS = [
     note: 'Around the mainmast, over the well, where the pump chains ran down.', source: S.mckay },
   { deck: 'orlop', name: 'Cable tiers', x0: 0.5, x1: 12, z0: 2.6, z1: 6, lx: 6.5, lz: 4.2,
     note: 'The great hemp anchor cables were coiled down here on both sides when the anchors were up.', source: S.mckay },
+  ...[1, -1].map((s) => ({ deck: 'orlop', name: `Carpenter's walk (${s > 0 ? 'starboard' : 'larboard'})`, x0: -16, x1: 17, z0: s > 0 ? 6.45 : -7.4, z1: s > 0 ? 7.4 : -6.45, lx: s > 0 ? -2 : 1, lz: s * 6.9, ly: 0.9,
+    note: "A passage kept clear along the ship's side, near the waterline. In action the carpenter and his mates went up and down it to find shot holes and drive plugs into them. How far aft hers ran is not known here: it is shown up to the cabins.", source: `${S.mckay}; extent assumed` })),
   { deck: 'orlop', name: "Boatswain's store", x0: 14, x1: 17.5, z0: 1.6, z1: 6, walls: ['aft', ['port', 1.8], 'fore'],
     note: "The boatswain's cabin and store: spare rope, blocks and rigging stores.", source: S.mckay },
   { deck: 'orlop', name: "Carpenter's workshop", x0: 14, x1: 17.5, z0: -6, z1: -1.6, walls: ['aft', ['stbd', 1.8], 'fore'],

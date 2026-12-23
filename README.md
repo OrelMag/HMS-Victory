@@ -22,6 +22,9 @@ built with Three.js. Opens as a static page, no install needed.
 - The heads: six open seats over the water, three a side, and two roundhouses. A washing place on the forecastle (assumed; no showers)
 - Lead scuppers along the three gun decks (their number and places are assumed); boomkins at the head for the fore tacks; linings on the bow
   where the anchors come up, and at anchor a fish davit rigged on the starboard bow (one side only, its position assumed)
+- At anchor, **Hoist out the pinnace** (`?boat=out`): tackles from the mastheads lift her off the skids, tackles from the yardarms sway her over the
+  side, and she is lowered into the water (`src/hoist.js`). By day and in the dry, two windsails lead fresh air down the main hatch; how many she
+  rigged, and where, is assumed
 - Seven anchors, Nelson's Vice-Admiral of the White flag at the fore, white ensign
 - Four switchable poses with animated transitions:
   - **Full sail**: all plain sail set
@@ -57,7 +60,7 @@ built with Three.js. Opens as a static page, no install needed.
 - Steering and ground tackle: tiller ropes from the wheel down through two decks to the tiller (their route is assumed), and, at anchor, the
   messenger from the main capstan to the bow and back, nipped to the cable. An elm-tree pump brings up sea water to wash the decks.
 - Running rigging: lifts, braces, ties, halyards, course sheets and tacks, headsail sheets,
-  buntlines, leechlines, clewlines, spanker brails, boom lifts, gaff vangs; footropes and stirrups,
+  buntlines, leechlines, clewlines, topsail sheets down to the bitts at the masts, spanker brails, boom lifts, gaff vangs; footropes and stirrups,
   studding-sail booms, reef bands on the topsails.
 - Sails lie against the lee shrouds and backstays when braced sharp, instead of passing through.
 
@@ -70,7 +73,7 @@ built with Three.js. Opens as a static page, no install needed.
   action), wardroom, guns, mess tables
 - **Lower gun deck**: 32-pounders, hammocks and mess tables, gunroom, capstan, anchor cables led from
   the hawse holes round the bitts and below
-- **Orlop**: surgeon's cockpit, midshipmen's berths, cable tiers, storerooms
+- **Orlop**: the carpenter's walk along both sides, surgeon's cockpit, midshipmen's berths, cable tiers, storerooms
 - **Hold**: casks, bread and spirit rooms, shot locker, ballast, pumps, powder magazines
 
 The planking shows its use: truck tracks behind the guns, trodden ways, damp by the pumps, tar and
@@ -172,7 +175,7 @@ tap to walk, pinch to zoom and buttons to turn the view. The control panel colla
 - **In the open** (in the room list): the heads, roundhouses, washing place and boats, each with its story (`PLACES` in `src/roomData.js`)
 
 ## Models
-Every object is modelled in Blender by the scripts in `blender/libs/` (478 models: hull,
+Every object is modelled in Blender by the scripts in `blender/libs/` (484 models: hull,
 decks, rig, guns, stores, furniture, trades, people, animals, chess sets, and the small touches of
 daily life). Each library is
 also saved as a `.blend` file in `blender/`, to open and look at. People wear garments cut as one
@@ -265,7 +268,7 @@ Tools (need Microsoft Edge, or set `SHOT_CHANNEL=chrome`):
 
 ## Phases
 1. Exterior and poses (done)
-2. Deck structure and room layout (done: decks, hatchways, ladders, beams, bulkheads, 46 labelled rooms and features with notes)
+2. Deck structure and room layout (done: decks, hatchways, ladders, beams, bulkheads, 48 labelled rooms and features with notes)
 3. Interior furnishing (done)
 4. Isometric character mode (done)
 5. Every model rebuilt in Blender, all decks stocked and manned (done)

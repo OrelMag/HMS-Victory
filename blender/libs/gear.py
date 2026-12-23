@@ -120,3 +120,34 @@ block(a, up_, (0, 1, 0), up=(1, 0, 0), s=1.7); block(a, dn, (0, 1, 0), up=(1, 0,
 for o in (-.1, 0, .1): a.rod(up_ + V(0, -.1, o), dn + V(0, .1, o), .016, mat='rope', seg=6)
 a.tube([dn + V(0, -.2, 0), dn + V(0, -.5, 0), dn + V(0, -.72, .1), dn + V(0, -.74, .26), dn + V(0, -.58, .34), dn + V(0, -.44, .32)], [.035, .04, .05, .045, .035, .015], 'iron', 9, res=3)  # the fish hook
 e = V(FX - .5, railTop(FX - .5) + .07, halfBreadth(FX - .5, railTop(FX - .5)) - .1); a.rod(up_ + V(0, -.05, -.12), e, .016, mat='rope', seg=6)  # the fall, in over the rail
+
+# --- the bitts at the masts: two posts through the deck and a crosspiece, where the topsail sheets are belayed, their sheaves in the feet
+a = Asset('mast_bitts', solid=True)
+for s in (1, -1):
+    a.box(.24, 1.12, .24, 0, .56, s * .62, 'oak', c=.02); a.box(.3, .1, .3, 0, 1.14, s * .62, 'oak', c=.03); a.box(.12, .22, .06, .1, .3, s * .62, 'ink', c=.004); a.cyl(.1, .05, .09, .3, s * .62, 'brass', axis='z', seg=14)
+    a.extrude([(-.5, 0), (-.1, 0), (-.1, .55)], .16, 0, 0, s * .62, 'oak', c=.015)  # a standard abaft each
+    for k in range(3): a.torus(.185, .024, 0, .84 + k * .045, s * .62, 'rope', 20, 6)
+a.box(.2, .2, 1.95, .1, .72, 0, 'oak', c=.02)
+for z in (-.3, 0, .3): a.lathe([(.014, -.2), (.02, 0), (.026, .06), (.018, .13), (.024, .16), (0, .18)], 8, .1, .86, z, 'elm')
+for z in (-.3, .3): a.use(hangcoil, .22, .84, z, ry=pi / 2, R=.13, r=.013, n=4, L=1.4)
+
+# --- the windsails: canvas trunks that lead fresh air down the main hatch, their mouths spread to the wind, ahead. A piece for each deck.
+WS = ((2.3, -.62, 2.15), (2.3, .62, 4.25)); WR = .29  # x, z and how far down each goes; see src/hoist.js
+def trunk(a, x, z, y0, y1):
+    n = max(3, int((y1 - y0) / .16)); hoop = lambda y: .93 + .07 * abs(math.cos((y - 2.15) / .9 * pi)) ** .5
+    a.loft([[(x + WR * hoop(y) * (1 + .03 * math.sin(3 * t + y * 4)) * math.cos(t), y, z + WR * hoop(y) * (1 + .03 * math.sin(3 * t + y * 4)) * math.sin(t)) for t in np.linspace(0, TAU, 20, endpoint=False)][::-1] for y in np.linspace(y0, y1, n)], 'canvas', caps=True, smooth=70)
+    y = 2.15 + .9 * math.ceil((y0 - 2.15) / .9)
+    while y < y1 - .05: a.torus(WR * 1.0, .014, x, y, z, 'rope', 22, 6); y += .9
+for name, lo, hi in (('lower', 1.0, 3.12), ('middle', 3.12, 5.22), ('upper', 5.22, 7.3)):
+    a = Asset(f'windsail_{name}', FREE, inplace=True, aod=.6)
+    for x, z, foot in WS:
+        if foot < hi - .1: trunk(a, x, z, max(lo, foot), hi)
+a = Asset('windsail_head', FREE, inplace=True, aod=.6)
+for x, z, _ in WS:
+    trunk(a, x, z, 7.3, 9.6)
+    top = 12.3
+    # the head: the after half of the trunk runs on up as a hood, and a wing on each side is stretched forward and out to catch the air
+    sheet = lambda o: (lambda i, j: (lambda t, h: V(x + (WR + o) * math.cos(t) * (1 - .75 * max(0, h - .75) / .25) + .8 * (abs(t - pi) / (pi * .5)) ** 2 * math.sin(min(1, h / .55) * pi / 2) * (1 - max(0, h - .6) / .4 * .8), 9.58 + (top - 9.58) * h, z + (WR + o + .3 * (abs(t - pi) / (pi * .5)) ** 2 * math.sin(min(1, h / .55) * pi / 2)) * math.sin(t) * (1 - .8 * max(0, h - .75) / .25)))(pi * (.5 + i / 16), j / 14))
+    a.slab(17, 15, sheet(-.006), sheet(.006), 'canvas', smooth=70)
+    for e in (0, 16): a.tube([sheet(0)(e, j) for j in range(15)], .014, 'rope', 6)
+    a.torus(.05, .012, x - .04, top + .03, z, 'iron', 12, 6, axis='z')
