@@ -36,12 +36,20 @@ built with Three.js. Opens as a static page, no install needed.
 - Sails lie against the lee shrouds and backstays when braced sharp, instead of passing through.
 
 ### Interior (fully furnished, deck by deck)
-- **Quarterdeck & poop**: wheel, binnacle, Captain Hardy's cabin
-- **Upper gun deck**: Nelson's great cabin, dining and sleeping cabins, sick berth
-- **Middle gun deck**: galley with the Brodie stove, wardroom, guns, mess tables
-- **Lower gun deck**: 32-pounders, hammocks and mess tables, gunroom, capstan
+- **Quarterdeck & poop**: wheel, binnacle, watch glass and traverse board, signal flags being
+  folded, boarding pikes round the mast, Captain Hardy's cabin
+- **Upper gun deck**: Nelson's great cabin with daylight in the curtained stern windows, dining and
+  sleeping cabins, sick berth; carpenters, cooper and livestock in the waist
+- **Middle gun deck**: galley with the Brodie stove (its chimney smokes until the fire is put out for
+  action), wardroom, guns, mess tables
+- **Lower gun deck**: 32-pounders, hammocks and mess tables, gunroom, capstan, anchor cables led from
+  the hawse holes round the bitts and below
 - **Orlop**: surgeon's cockpit, midshipmen's berths, cable tiers, storerooms
 - **Hold**: casks, bread and spirit rooms, shot locker, ballast, pumps, powder magazines
+
+The planking shows its use: truck tracks behind the guns, trodden ways, damp by the pumps, tar and
+soot where they belong. Go between decks with the free camera and the daylight falls away, leaving
+the lanterns to do the work.
 
 ### Sailor mode (isometric)
 Press **Sailor (isometric)**. WASD or arrows to walk, Shift to run, click to walk to a spot,
@@ -66,8 +74,9 @@ tap to walk, pinch to zoom and buttons to turn the view. The control panel colla
 - **Free camera** with deck peel, cutaway slider, X-ray hull, and clickable room labels
 
 ## Models
-Every object is modelled in Blender by the scripts in `blender/libs/` (402 models: hull,
-decks, rig, guns, stores, furniture, trades, people, animals and the chess sets). Each library is
+Every object is modelled in Blender by the scripts in `blender/libs/` (459 models: hull,
+decks, rig, guns, stores, furniture, trades, people, animals, chess sets, and the small touches of
+daily life). Each library is
 also saved as a `.blend` file in `blender/`, to open and look at. Shapes, ambient occlusion and
 colours are baked into the mesh; the grain of wood, cloth, rope and metal is drawn by one shader.
 Everything is our own work; no third-party models or textures are used. Nelson's leather armchair
@@ -80,7 +89,8 @@ the painted textures for planking and the stern.
   for contact sheets, `--fresh` when many models are new)
 - `npm run assets` packs them into `dist/assets.js`, then `npm run build`
 - `index.html?models=^chess` opens the model room: any models by name, close up (`&turn=90` turns them)
-- `src/stock.js` says where everything stands. It refuses to put one thing inside another;
+- `src/stock.js` says where everything stands, and `src/touches.js` lays the litter and belongings
+  over it; `src/wear.js` draws the wear and dirt of each deck from what stands there. It refuses to put one thing inside another;
   `node tools/report.mjs` lists what was refused, `node tools/where.mjs <name>` where a model stands
 
 ## Historical basis

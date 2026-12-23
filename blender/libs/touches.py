@@ -81,7 +81,7 @@ for i in range(7):
     if i % 3 == 0: a.ball(.05, x, -.07 - L, 0, 'copper', 10, 6, s=(1, .7, 1), top=.5)
     elif i % 3 == 1: a.cyl(.055, .008, x, -.08 - L, 0, 'iron', axis='z', seg=12)
     else: a.box(.06, .11, .006, x, -.1 - L, 0, 'iron', c=.002)
-a = A('peelings'); [a.tube([(.4 * math.sqrt(a.r.random()) * math.cos(i * 2.4) + d * .02, .008 + .006 * (d % 2), .35 * math.sqrt((i + 1) / 22) * math.sin(i * 2.4) + d * .015) for d in range(3)], .009, ('potato', 'onion', 'cabbage')[i % 3], 4, flat=.3) for i in range(22)]; a.use(basket, .1, 0, 0, R=.18, H=.2, fill='potato', n=16); a.use(bucket, -.3, 0, .1, R=.12, H=.2, fill='water')
+a = A('peelings', **D); [a.tube([(.4 * math.sqrt(a.r.random()) * math.cos(i * 2.4) + d * .02, .008 + .006 * (d % 2), .35 * math.sqrt((i + 1) / 22) * math.sin(i * 2.4) + d * .015) for d in range(3)], .009, ('potato', 'onion', 'cabbage')[i % 3], 4, flat=.3) for i in range(22)]; a.use(basket, .1, 0, 0, R=.18, H=.2, fill='potato', n=16); a.use(bucket, -.3, 0, .1, R=.12, H=.2, fill='water')
 
 # ---------- cabins ----------
 def drape(a, x0, x1, y0, y1, mat, n=15, k=9.0, pull=0):
@@ -90,15 +90,15 @@ def drape(a, x0, x1, y0, y1, mat, n=15, k=9.0, pull=0):
 a = A('curtains', FREE)  # one stern window's worth: a brass rod, valance and a pair tied back
 a.cyl(.012, 1.34, 0, 0, .05, 'brass', axis='x', seg=8); drape(a, -.66, .66, -.24, .01, 'scarlet', 31, 7); a.tube([(-.66, -.245, .06), (.66, -.245, .06)], .012, 'gold', 5)
 for s in (1, -1): drape(a, s * .66, s * .3, -1.42, -.02, 'scarlet', 13, 5, .5); a.torus(.07, .011, s * .585, -1.0, .05, 'gold', 12, 5, s=(1, 1, .7))
-a = A('decanter_tray'); a.box(.46, .014, .3, 0, .008, 0, 'silver', c=.005); a.use(decanter, -.13, .015, .03); a.use(decanter, -.02, .015, -.06, fill='stonew'); [a.use(wglass, x, .015, z) for x, z in ((.1, .06), (.17, -.03), (.09, -.08))]; a.use(plate, .02, .015, .09, r=.05, mat='china')
-a = A('letters')  # correspondence, sealing wax, a sand pot
+a = A('decanter_tray', **D); a.box(.46, .014, .3, 0, .008, 0, 'silver', c=.005); a.use(decanter, -.13, .015, .03); a.use(decanter, -.02, .015, -.06, fill='stonew'); [a.use(wglass, x, .015, z) for x, z in ((.1, .06), (.17, -.03), (.09, -.08))]; a.use(plate, .02, .015, .09, r=.05, mat='china')
+a = A('letters', **D)  # correspondence, sealing wax, a sand pot
 [a.use(paper, x, i * .003, z, ry=r) for i, (x, z, r) in enumerate(((0, 0, .1), (.17, .05, -.3), (-.16, .06, .5), (.05, -.12, 1.2)))]; [a.box(.13, .008, .09, x, .016, z, 'paper', c=.002, ry=r) for x, z, r in ((.1, .12, .4), (-.1, -.1, .1))]; [a.cyl(.014, .005, x, .022, z, 'red', seg=9) for x, z in ((.1, .12), (-.1, -.1))]; a.cyl(.009, .1, -.24, .012, -.08, 'red', axis='x', seg=6); a.lathe([(0, 0), (.03, 0), (.026, .05), (.034, .065), (0, .06)], 10, .28, .003, -.1, 'pewter')
-a = A('charts_floor')  # charts unrolled where there was room for them, held flat with books
+a = A('charts_floor', **D)  # charts unrolled where there was room for them, held flat with books
 a.use(chart, 0, 0, 0, ry=.1, w=1.05, d=.72); a.use(chart, .5, .008, .42, ry=-.5, w=.8, d=.55); a.use(book, -.42, .02, .2, ry=.4); a.use(book, .36, .02, -.26, ry=1.2, mat='greenc'); a.use(scroll, -.5, 0, -.5, ry=.3, L=.8); a.use(scroll, .1, 0, -.56, ry=-.1, L=.7); [a.rod((-.05, .03, .05), (.09 * s - .05, .025, .2), .004, mat='brass', seg=5) for s in (1, -1)]
-a = A('chart_wall', FREE)  # the coast by Cadiz, framed
+a = A('chart_wall', FREE, **D)  # the coast by Cadiz, framed
 a.box(1.2, .86, .025, 0, 0, 0, 'mahog'); a.box(1.12, .78, .012, 0, 0, .012, 'map', c=0); a.extrude([(.56, .39), (.56, -.39), (.2, -.39), (.24, -.27), (.12, -.2), (.05, -.05), (.14, .02), (.02, .14), (.1, .2), (-.04, .39)], .004, 0, 0, .019, 'biscuit', c=0, tone=.85); a.tube([(.2, -.39, .022), (.24, -.27, .022), (.12, -.2, .022), (.05, -.05, .022), (.14, .02, .022), (.02, .14, .022), (.1, .2, .022), (-.04, .39, .022)], .005, 'ink', 4, tone=3)
 [a.box(.5, .003, .002, -.18, -.12, .0195, 'ink', c=0, rz=k * pi / 8, tone=5) for k in range(8)]; a.torus(.07, .004, -.18, -.12, .02, 'red', 20, 4, axis='z')
-a = A('chart_rack', FREE); [a.box(.03, .5, .16, x, 0, .02, 'mahog') for x in (-.45, .45)]; [a.box(.9, .02, .16, 0, y, .02, 'mahog') for y in (-.22, .0, .22)]; [a.cyl(.03, .84 + .06 * (i % 3), .02 * (i % 2), -.18 + (i // 4) * .22, -.03 + (i % 4) * .035, ('map', 'paper', 'canvasd')[i % 3], axis='x', seg=9) for i in range(8)]
+a = A('chart_rack', FREE, **D); [a.box(.03, .5, .16, x, 0, .02, 'mahog') for x in (-.45, .45)]; [a.box(.9, .02, .16, 0, y, .02, 'mahog') for y in (-.22, .0, .22)]; [a.cyl(.03, .84 + .06 * (i % 3), .02 * (i % 2), -.18 + (i // 4) * .22, -.03 + (i % 4) * .035, ('map', 'paper', 'canvasd')[i % 3], axis='x', seg=9) for i in range(8)]
 a = A('shaving_stand', **D); a.lathe([(.16, 0), (.15, .02), (.025, .05), (.02, .5), (.035, .6), (.02, .72), (.14, .78), (.15, .8), (0, .8)], 14, mat='mahog', smooth=40); a.use(bowl, 0, .8, 0, r=.12, h=.07); a.box(.02, .012, .13, .1, .81, -.08, 'ivory', c=.003); a.box(.24, .3, .015, 0, 1.06, -.11, 'mahog', rx=-.15); a.box(.2, .26, .006, 0, 1.06, -.1, 'mirror', c=0, rx=-.15); a.rod((0, .8, -.12), (0, .95, -.12), .01, mat='brass')
 a = A('sea_boots', **D)
 for z, r in ((0, .1), (.17, -.15)):
@@ -119,11 +119,11 @@ tub(a, .3, .28, 'water')
 def fish(a, L=.34): a.tube([(-L / 2, 0, 0), (-L * .25, .01, 0), (L * .1, .012, 0), (L * .32, .004, 0), (L * .42, 0, 0)], [.008, .045, .05, .022, .012], 'pewter', 9, res=3, flat=.62); a.extrude([(0, 0), (.08, .06), (.06, 0), (.08, -.06)], .006, L * .42, 0, 0, 'lead', c=.001); a.ball(.007, -L * .36, .012, .026, 'ink', 6, 4)
 [a.use(fish, x, .26 + i * .02, z, ry=r) for i, (x, z, r) in enumerate(((0, .06, .2), (.03, -.08, 2.9), (-.04, 0, 1.2)))]; [a.use(fish, .5, .04, z, ry=r) for z, r in ((.1, .3), (-.06, .1))]; a.box(.14, .02, .2, -.45, .012, .1, 'pine'); [a.torus(.08, .004, -.45, .026 + k * .006, .1, 'rope', 12, 4, s=(.8, 1, 1.2)) for k in range(4)]
 a = A('laundry', **C); tub(a, .33, .32, 'water'); a.blob(.2, .06, .28, .02, 'linen', (1, .4, .9), .35, 3); a.use(basket, .68, 0, .1, R=.26, H=.22); a.blob(.23, .68, .24, .1, 'shirt', (1, .4, 1), .4, 3); a.blob(.13, .74, .33, .04, 'bluec', (1, .4, 1), .4, 3); a.box(.12, .05, .07, -.42, .025, .2, 'tallow', c=.015)
-a = A('signal_open')  # flags shaken out and being folded, the code book beside them
+a = A('signal_open', **D)  # flags shaken out and being folded, the code book beside them
 with a.at(0, .02, -.35, rx=-pi / 2): flag(a, 1.1, .75, ('ochre', 'blue', 'ochre'), .02)
 with a.at(.5, .035, -.1, rx=-pi / 2, rz=.5): flag(a, .8, .6, ('ochre', 'blue'), .025)
 a.use(book, -.72, 0, .1, ry=.3, open_=True, mat='lead'); [a.use(blanket, -.65 + i * .01, i * .06, -.35, w=.32, d=.24, h=.05, mat=m) for i, m in enumerate(('blue', 'linen', 'red'))]
-a = A('spare_oars'); [a.rod((-1.9 + .1 * i, .035 + .06 * (i // 3), (i % 3 - 1) * .1), (1.5 + .1 * i, .035 + .06 * (i // 3), (i % 3 - 1) * .1), .026, mat='pine', seg=8) for i in range(5)]; [a.box(.75, .02, .13, 1.75 + .1 * i, .035 + .06 * (i // 3), (i % 3 - 1) * .11, 'pine', c=.006) for i in range(5)]; [a.torus(.17, .012, x, .07, 0, 'rope', 12, 5, axis='x', s=(1, .5, 1)) for x in (-1, .8)]
+a = A('spare_oars', **D); [a.rod((-1.9 + .1 * i, .035 + .06 * (i // 3), (i % 3 - 1) * .1), (1.5 + .1 * i, .035 + .06 * (i // 3), (i % 3 - 1) * .1), .026, mat='pine', seg=8) for i in range(5)]; [a.box(.75, .02, .13, 1.75 + .1 * i, .035 + .06 * (i // 3), (i % 3 - 1) * .11, 'pine', c=.006) for i in range(5)]; [a.torus(.17, .012, x, .07, 0, 'rope', 12, 5, axis='x', s=(1, .5, 1)) for x in (-1, .8)]
 a = A('hewn_spar', **C)  # a topmast fid and spar under the adze
 a.lathe([(.11, -1.35), (.13, 0), (.105, 1.35)], 8, 0, .36, 0, 'pine', 'x', smooth=10); [a.extrude([(-.22, 0), (.22, 0), (.18, .25), (.08, .2), (-.08, .2), (-.18, .25)], .14, x, 0, 0, 'oak', ry=pi / 2) for x in (-.9, .9)]; a.rod((.3, .02, .42), (.95, .06, .5), .016, mat='elm'); a.tube([(.3, .02, .42), (.28, .1, .42), (.22, .17, .42)], [.02, .022, .01], 'steel', 6, flat=.4); a.box(.3, .1, .09, -.4, .05, .4, 'oak', ry=.3)
 a = A('milking', **C); a.cyl(.15, .035, 0, .27, 0, 'elm', seg=12, c=.008); [a.rod((.09 * math.cos(t), .26, .09 * math.sin(t)), (.14 * math.cos(t), 0, .14 * math.sin(t)), .015, mat='elm') for t in (0, 2.1, 4.2)]; a.use(bucket, .4, 0, .08, R=.14, H=.24, fill='flour')
@@ -141,12 +141,12 @@ a = A('gun_spares', **S)  # spare trucks on a bar, axletrees and quoins
 [a.cyl(.2, .1, -.5 + i * .115, .2, 0, 'elm', axis='x', seg=16, c=.012) for i in range(7)]; a.rod((-.62, .2, 0), (.32, .2, 0), .03, mat='pine'); [a.box(1.1, .13, .15, .0, .07 + (i // 2) * .135, .36 + (i % 2) * .17, 'oak', c=.012) for i in range(4)]; [a.extrude([(0, 0), (.4, 0), (.4, .05), (0, .17)], .17, .5, 0, -.1 + i * .2, 'pine') for i in range(2)]; [a.cyl(.03, .3, .75, .03 + .05 * i, .42, 'iron', axis='z', seg=8) for i in range(2)]
 a = A('iron_stores', **S)  # hoops, chain plates and bolts for the armourer and the cooper
 [a.torus(.36 - .006 * i, .012, .02 * math.sin(i), .015 + i * .028, .02 * math.cos(i * 2), 'iron', 20, 4, s=(1, 1.6, 1)) for i in range(9)]; a.use(crate, .75, 0, .05, w=.5, h=.24, d=.4, fill='rust'); [a.cyl(.012, .2, .75 + a.r.uniform(-.15, .15), .2 + .01 * i, .05 + a.r.uniform(-.1, .1), 'iron', axis='x', seg=6, ry=a.r.random() * 3) for i in range(9)]; [a.rod((-.35 + .05 * i, .02, .52), (.85 + .05 * i, .02, .56 + .04 * i), .016, mat='iron') for i in range(3)]
-a = A('surgeon_shelf', FREE)  # bottles in a fiddled rack, jars, splints
+a = A('surgeon_shelf', FREE, **D)  # bottles in a fiddled rack, jars, splints
 [a.box(1.15, .02, .16, 0, y, .06, 'pine') for y in (-.2, .08)]; [a.box(.02, .5, .16, x, 0, .06, 'pine') for x in (-.57, .57)]; [a.box(1.15, .02, .01, 0, y, .135, 'pine') for y in (-.14, .15)]
 for i in range(9): (a.use(bottle, -.5 + i * .12, .09, .06, h=.2, r=.035, mat=('gglass', 'glass', 'leather')[i % 3]) if i < 6 else a.lathe([(0, 0), (.045, 0), (.05, .1), (.035, .13), (.04, .15), (0, .15)], 10, -.5 + i * .12, .09, .06, 'china'))
 for i in range(6): a.lathe([(0, 0), (.055, 0), (.06, .1), (.045, .14), (.05, .16), (0, .165)], 10, -.48 + i * .125, -.19, .06, ('china', 'stonew')[i % 2]); a.box(.05, .04, .003, -.48 + i * .125, -.13, .12, 'paper', c=0)
 [a.box(.035, .008, .1, .42 + i * .04, -.185 + i * .01, .06, 'pine', c=0) for i in range(3)]; a.cyl(.035, .06, .36, -.16, .06, 'linen', seg=10)
-a = A('saw_roll')  # the surgeon's instruments laid out on their canvas
+a = A('saw_roll', **D)  # the surgeon's instruments laid out on their canvas
 a.box(.8, .008, .4, 0, .005, 0, 'canvas', c=0); a.box(.44, .05, .003, -.12, .035, -.1, 'steel', c=0); a.box(.13, .07, .025, .17, .035, -.1, 'ebony', c=.01)
 [(a.box(.17, .003, .018, -.25 + i * .13, .012, .06, 'steel', c=0, ry=pi / 2), a.box(.09, .014, .02, -.25 + i * .13, .014, .17, 'ivory', c=.004, ry=pi / 2)) for i in range(5)]; a.torus(.05, .006, .32, .014, .04, 'leather', 12, 5); a.use(mug, .34, 0, .14, r=.035, h=.08)
 a = A('berth_litter', **D)  # a midshipmen's mess: candle in a bottle, sums on a slate, a flute, an orange

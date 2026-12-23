@@ -117,5 +117,6 @@ export function touches(S) {
   for (let x = 5.4; x < 14; x += 1.7) both((s) => lay('cask_wedges', 'hold', x, s * 1.12, r() < 0.5 ? 0 : PI));
   for (let x = -17.8; x < -10.4; x += 1.9) both((s) => lay('cask_wedges', 'hold', x, s * 1.08, r() < 0.5 ? 0 : PI));
   S.hang('cask_tackle', 'hold', 1.8, 0.75, 0, { drop: -0.75 });
-  put('dunnage', 'hold', -4.9, -3.4, 0.1, { nudge: 1 }); put('dunnage', 'hold', -9.6, -0.2, H, { nudge: 1.4 }); put('dunnage', 'hold', 3.0, 1.4, 0.1, { nudge: 1 }); put('shooks', 'hold', -5.4, 3.7, 0.3, { nudge: 1 }); put('shooks', 'hold', 1.6, 4.3, 2.6, { nudge: 1.4 }); put('cooper_kit', 'hold', 4.6, 0.6, 0.5, small); put('cooper_kit', 'hold', -9.4, 0.6, 2, small); put('rat_trap', 'hold', 4.6, -2.4, 0.4, small); put('cask_rack', 'hold', -5.6, -2.4, H, { nudge: 1.2 }); man('m_haul2', 'hold', 2.9, 1.0, PI, 'all'); put('lantern_deck', 'hold', -9.0, 0.7, 0, { nudge: 0.8 });
+  // (The way aft lies along the port side of the well: leave it clear.)
+  put('dunnage', 'hold', 3.0, 1.4, 0.1, { nudge: 1 }); put('shooks', 'hold', -5.4, 3.7, 0.3, { nudge: 1 }); put('shooks', 'hold', 1.6, 4.3, 2.6, { nudge: 1.4 }); put('cooper_kit', 'hold', 4.6, 0.6, 0.5, small); lay('cooper_kit', 'hold', -9.4, 0.6, 2); put('rat_trap', 'hold', 4.6, -2.4, 0.4, small); man('m_haul2', 'hold', 2.9, 1.0, PI, 'all'); put('lantern_deck', 'hold', -9.0, 0.7, 0, { nudge: 0.8 });
 }

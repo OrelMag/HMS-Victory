@@ -61,7 +61,7 @@ export function wearMaps(stage, px) {
     for (const f of stage.solids) {
       if (f.level !== level || f.state === 'battle' || /^m_|^mess_\d/.test(f.name)) continue;
       g.save(); g.transform(f.c, f.s, -f.s, f.c, f.cx, f.cz);
-      for (const [o, al] of [[0.26, 0.14], [0.14, 0.18], [0.05, 0.22]]) { g.fillStyle = `rgba(${DARK},${al})`; g.fillRect(-f.hx - o, -f.hz - o, 2 * (f.hx + o), 2 * (f.hz + o)); }
+      for (const [o, al] of [[0.26, 0.12], [0.14, 0.14], [0.05, 0.18]]) { g.fillStyle = `rgba(${DARK},${al})`; g.fillRect(-f.hx - o, -f.hz - o, 2 * (f.hx + o), 2 * (f.hz + o)); }
       g.restore();
     }
     for (const [key, list] of stage.batches) {
@@ -98,7 +98,7 @@ export function worn(mat, map) {
   gWear.b = smoothstep(0.25, 0.6, gWear.b * (0.6 + rag * 0.9)); diffuseColor.rgb *= 1.0 - 0.42 * gWear.b; }
 #include <roughnessmap_fragment>`)
       // Water fills the grain and shines.
-      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.16, gWear.b * 0.9);');
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.34, gWear.b * 0.9);');
   };
   mat.customProgramCacheKey = () => `${key}|worn`;
   return mat;
