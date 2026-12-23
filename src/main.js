@@ -98,6 +98,7 @@ function start() {
   const ui = params.get('ui') === '0' ? null : new UI({
     onPose: (p) => {
       ship.setPose(p);
+      if (timeName === 'day') setTime('day'); // the sun is where it stood at that hour
       const w = POSES[p].wind;
       if (w) { ship.setWind(w.dir, w.str); ui?.windSet(w.dir, w.str); }
     },
@@ -121,8 +122,10 @@ function start() {
   // Things that glow after dark, and lantern light below decks.
   env.nightMaterials.push(...ship.nightMaterials);
   const lanternLights = new LanternLights(ship, ship.lanterns);
+  let timeName = 'day';
   function setTime(name) {
-    env.setTime(name, sea);
+    timeName = name;
+    env.setTime(name, sea, POSES[ship.pose].sun);
     ship.wake.uniforms.uLight.value = env.light * (env.night > 0.9 ? 0.45 : 1);
     ship.effects.light = env.light;
     ship.night = env.night;
@@ -130,7 +133,6 @@ function start() {
     ui?.setTime(name);
     if (post) tuneBloom();
   }
-  setTime(params.get('time') || 'day');
   function setMode(m) {
     if (m === 'sailor' && !iso.active) { iso.enter(); controls.enabled = false; }
     if (m === 'free' && iso.active) { iso.exit(); controls.enabled = true; }
@@ -144,6 +146,7 @@ function start() {
     ship.setWind(dir, str, true);
     ui?.windSet(dir, str);
   }
+  setTime(params.get('time') || 'day');
   setView(params.get('view') || 'quarter', true);
   if (params.has('cam')) {
     const c = params.get('cam').split(',').map(Number);

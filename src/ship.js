@@ -28,25 +28,26 @@ export const POSES = {
   sail: {
     set: { ...allSails(1), sprit: 0, ...NO_STUNS },
     hoist: { topsail: 1, topgallant: 1, royal: 1 },
-    ports: 0, runOut: 0, anchor: 0, gaffEnsign: 1, jack: 0, unionStays: 0, cleared: 0,
+    ports: 0, runOut: 0, anchor: 0, gaffEnsign: 1, jack: 0, unionStays: 0, cleared: 0, swell: 0.3, swellTurn: 0.45,
   },
   // Going into action at Trafalgar: very light wind from astern, every stitch set including
   // studding sails, ports open and guns run out, Union flags on the stays (Nelson's order).
   trafalgar: {
     set: { ...allSails(1), sprit: 0 },
     hoist: { topsail: 1, topgallant: 1, royal: 1 },
-    ports: 1, runOut: 1, anchor: 0, gaffEnsign: 1, jack: 0, unionStays: 1, cleared: 1,
+    ports: 1, runOut: 1, anchor: 0, gaffEnsign: 1, jack: 0, unionStays: 1, cleared: 1, swell: 0.9, swellTurn: 0.1,
     wind: { dir: -160, str: 0.22 },
+    sun: { elev: 42, az: -8 }, // about noon on 21 October, steering east: the sun high on the starboard beam
   },
   action: {
     set: { ...allSails(0), topsail: 1, foreTopmastStaysail: 1, jib: 1, spanker: 1 },
     hoist: { topsail: 1, topgallant: 1, royal: 0 },
-    ports: 1, runOut: 1, anchor: 0, gaffEnsign: 1, jack: 0, unionStays: 0, cleared: 1,
+    ports: 1, runOut: 1, anchor: 0, gaffEnsign: 1, jack: 0, unionStays: 0, cleared: 1, swell: 0.3, swellTurn: 0.45,
   },
   anchor: {
     set: allSails(0),
     hoist: { topsail: 0, topgallant: 0, royal: 0 },
-    ports: 0, runOut: 0, anchor: 1, gaffEnsign: 0, jack: 1, unionStays: 0, cleared: 0,
+    ports: 0, runOut: 0, anchor: 1, gaffEnsign: 0, jack: 1, unionStays: 0, cleared: 0, swell: 0.06, swellTurn: 0.45,
   },
 };
 
@@ -56,7 +57,7 @@ const wrapDeg = (a) => ((a + 540) % 360) - 180;
 function flat(p) {
   const o = {};
   for (const [k, v] of Object.entries(p)) {
-    if (k === 'wind') continue;
+    if (k === 'wind' || k === 'sun') continue;
     if (typeof v === 'object') for (const [k2, v2] of Object.entries(v)) o[`${k}.${k2}`] = v2;
     else o[k] = v;
   }
@@ -258,17 +259,17 @@ export class Ship {
 
     // Wave motion and heel.
     const sea = this.sea;
-    sea.setScale(W.waveScale);
-    sea.setDirection(Math.atan2(W.toward.z, W.toward.x));
-    const L = 22, B = 6;
-    const hb = sea.heightAt(L, 0), hs = sea.heightAt(-L, 0);
-    const hp = sea.heightAt(0, -B), hst = sea.heightAt(0, B), hc = sea.heightAt(0, 0);
-    this.root.position.y = ((hb + hs + hp + hst + hc * 2) / 6) * 0.85;
-    this.root.rotation.z = Math.atan2(hb - hs, 2 * L) * 0.8;
-    this.root.rotation.x = -Math.atan2(hst - hp, 2 * B) * 0.6;
+    this.distance += W.speed * dt;
+    // An old swell runs a little across the wind; off Trafalgar it was heavy, and from the west, astern.
+    const windTo = Math.atan2(W.toward.z, W.toward.x);
+    sea.setState({ windTo, scale: W.waveScale, swellTo: windTo + S.swellTurn, swell: S.swell });
+    sea.advance(t, this.distance);
+    const M = sea.motion(W.speed);
+    this.root.position.y = M.heave;
+    this.root.rotation.z = M.pitch;
+    this.root.rotation.x = -M.roll;
     this.body.rotation.x = W.heel;
     this.body.rotation.z = TRIM;
-    this.distance += W.speed * dt;
 
     if (this.dirty) {
       this.rig.applyYards({

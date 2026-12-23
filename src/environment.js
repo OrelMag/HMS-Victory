@@ -87,8 +87,9 @@ export class Environment {
     return new THREE.Vector3().setFromSphericalCoords(1, THREE.MathUtils.degToRad(90 - elev), THREE.MathUtils.degToRad(az));
   }
 
-  setTime(name, sea) {
-    const T = TIMES[name] || TIMES.day;
+  // noon: where the sun stands by day, if this pose has an hour of its own.
+  setTime(name, sea, noon) {
+    const T = { ...(TIMES[name] || TIMES.day), ...(noon && name === 'day' ? noon : {}) };
     this.name = name;
     this.night = T.night;
     const sunDir = this.dir(T.elev, T.az);
