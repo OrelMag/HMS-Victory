@@ -1,7 +1,7 @@
 // The layout engine: puts models about the ship, refuses anything that would stand in a gun, a
 // bulkhead, a hatchway, the ship's side or something else, and draws them as instances per deck.
 import * as THREE from 'three';
-import { BEAK, GANGWAY, BEAM_FOOT, BEAM_STEP, FC_AFT, POOP_FWD, QD_FWD, BEAM_SIDE, CLAMP, beamNear, deckY, halfBreadth, xBow, xStern, HOLD_FLOOR } from './config.js';
+import { BEAK, DECK_THICK, PILLARS, baysOf, GANGWAY, BEAM_FOOT, KNEES, FC_AFT, POOP_FWD, QD_FWD, CLAMP, beamNear, deckY, halfBreadth, xBow, xStern, HOLD_FLOOR } from './config.js';
 import { model, copies, surface } from './models.js';
 import { obstacles, overlap, LEVEL_ORDER } from './obstacles.js';
 import { skin } from './walls.js';
@@ -33,7 +33,8 @@ export function headroom(deck, x, z) {
   if (deck === 'lower' && x < -19.4) return 1.4; // (under the sweep of the tiller)
   if (deck === 'hold' || (!gangway && !beamOver(deck, x, 9))) return 9;
   if (gangway) return beamUnder(deck, x, z) - floor(deck, x, z);
-  const planks = floor(ABOVE[deck], x, z) - 0.06 - floor(deck, x, z); return beamOver(deck, x, 0.5) ? beamUnder(deck, x, Math.abs(z) > 4 ? 9 : z) - floor(deck, x, z) - 0.03 : planks;
+  const planks = floor(ABOVE[deck], x, z) - DECK_THICK[ABOVE[deck]] - 0.13 - floor(deck, x, z); // (under the ledges)
+   return beamOver(deck, x, 0.5) ? beamUnder(deck, x, Math.abs(z) > 4 ? 9 : z) - floor(deck, x, z) - 0.03 : planks;
 }
 // How a thing stands on a deck: square to it, for the deck slopes with the sheer and is cambered. (cx, cz) is the middle of
 // what it stands on, if that is not its origin.
@@ -200,7 +201,14 @@ export class Stage {
   hang(name, level, x, z, ry = 0, o = {}) {
     const state = o.state ?? (model(name).meta.clear && GUN_DECKS.has(level) ? 'day' : 'all');
     // From the nearest beam; a line is made fast to two of them.
-    if (o.snap !== false) { const b = beamNear(ABOVE[level], x); x = name === 'shirt_line' ? b + (x < b ? -1 : 1) * BEAM_STEP / 2 : b; }
+    if (o.snap !== false) {
+      const bay = (q) => baysOf(ABOVE[level]).filter((b) => b.w > 1.4).reduce((p, b) => (Math.abs(b.x - q) < Math.abs(p.x - q) ? b : p)).x;
+      if (/^cot|^m_patient/.test(name) && !o.beam) { // a cot hangs from beam to beam; or, across the ship, from the ledge between two
+        const across = Math.abs(Math.sin(ry)) > 0.7; x = bay(x); if (across) o = { ...o, drop: (o.drop ?? 0) - (BEAM_FOOT[ABOVE[level]] - DECK_THICK[ABOVE[level]] - 0.11) };
+      } else x = beamNear(ABOVE[level], x);
+      if (name === 'shirt_line') ry += Math.PI / 2; // along under its beam
+      if (/^lantern/.test(name)) for (const [px, pz] of PILLARS[level] ?? []) if (Math.abs(px - x) < 0.4 && Math.abs(pz - z) < 0.42) z = pz + (z < pz ? -0.45 : 0.45);
+    }
     const m = this.matrix(x, beamUnder(level, x, z) - (o.drop ?? 0), z, ry, o.s ?? 1);
     if (!/m_hammock|hammock_(low_)?empty/.test(name)) { const f = this.footprint(name, m, o.s ?? 1); if (f.y0 - floor(level, x, z) < 1.86) this.hung.push({ ...f, level, state, name, soft: /lantern/.test(name) }); }
     return this.push(name, level, m, state, o);
@@ -219,8 +227,9 @@ export class Stage {
       const over = beamUnder(level, x) - base(x), top = () => h + (lo[1] + sc[1]) * k;
       h = Math.min(h, over - 0.03 - (lo[1] + sc[1]) * k);
       if (top() > over - 0.8) { // beside the knees that hold the beams: it goes between two, if need be a little smaller
-        const half = BEAM_SIDE[up] / 2, from = half + 0.16, to = BEAM_STEP - half + 0.01, mid = (q) => (lo[0] + sc[0] / 2) * q * -s; k = Math.min(k, Math.max(0.5, (to - from) / sc[0])); const w = sc[0] * k / 2, c = x + mid(k), b = beamNear(up, c), d = c - b, bay = d > (from + to) / 2 - BEAM_STEP / 2 ? b : b - BEAM_STEP; // (each beam has its knee on the forward side)
-        x = Math.min(bay + to - w, Math.max(bay + from + w, c)) - mid(k);
+        const mid = (q) => (lo[0] + sc[0] / 2) * q * -s, c = x + mid(k), edge = KNEES[up].filter(Boolean).map((q) => [Math.min(q.x, q.foot) - 0.1, Math.max(q.x, q.foot) + 0.1]), gaps = edge.slice(1).map(([b], i) => [edge[i][1], b]);
+        const [from, to] = gaps.reduce((p, q) => { const far = ([u, v]) => Math.max(u - c, c - v, 0) + (v - u < sc[0] * 0.5 ? 9 : 0); return far(q) < far(p) ? q : p; }); k = Math.min(k, Math.max(0.5, (to - from) / sc[0])); const w = sc[0] * k / 2;
+        x = Math.min(to - w, Math.max(from + w, c)) - mid(k);
       }
     }
     const clamp = up ? beamUnder(level, x) - base(x) - CLAMP.deep - 0.02 : 99; // (above that the clamp under the beams stands out)

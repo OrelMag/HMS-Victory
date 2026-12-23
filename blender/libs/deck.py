@@ -60,7 +60,7 @@ def boat(name, kind, paint, trim='cream', oars=6, clinker=False, stern=False, ne
         a.use(cask, -L * .1, ys + .014, B * .04, L=.8, R=.17); a.use(bucket, L * .2, ys + .014, -.05, fill=None)
         a.tube([(-L * .27, ys + .05, -.12), (-L * .27 + .95, ys + .05, -.1)], .02, 'oak', 6); a.box(.12, .03, .03, -L * .27 + .98, ys + .05, -.1, 'iron', c=.004)  # boathook
     if gripes and 'x' in b:  # lashed down to the skid beams
-        for xw in SKIDS[1:3]:
+        for xw in [q for q in SKIDS if abs(q - b['x']) < H - .9]:
             x = xw - b['x']; xn = x / H; w = half(xn); g = rim(xn) + .06; foot = kb + .03; j = BOATS['jolly']
             top = [(x, max(g, yj + .055), s * (boatHalf(j, x / (j['L'] / 2)) + .02)) for s in (-1, 1)] if nest else [(x, g - .012, 0)]
             a.tube([(x, foot, -w - .07), (x, g - .1, -w - .05), (x, g, -w)] + top + [(x, g, w), (x, g - .1, w + .05), (x, foot, w + .07)], .015, 'tar', 6)
