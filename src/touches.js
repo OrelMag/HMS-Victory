@@ -144,7 +144,7 @@ export function touches(S) {
     if (low && guns[l].fixed.some((b) => overlap({ cx: x, cz: z, hx: 1.05, hz: 0.27, c: 1, s: 0 }, b, 0))) return false; // over a gun there is no room for long clews
     S.hang(low ? 'hammock_low_empty' : 'hammock_empty', l, x, z, r() < 0.5 ? 0 : PI, { snap: false, minor: false, state: 'dark' }); slung.push([l, x, z, low]); return true;
   };
-  for (const [l, x0, x1] of [['lower', -18.9, 20.2], ['middle', -14.8, 17.5], ['upper', -11.4, 0.5], ['upper', 18, 26], ['orlop', -8.9, -4], ['orlop', 2, 13]]) for (const { x, w: bay } of baysOf(ABOVE[l])) if (x > x0 - 1 && x < x1 && bay > 1.45) {
+  for (const [l, x0, x1] of [['lower', -18.9, 20.2], ['middle', -14.5, 17.5], ['upper', -11.4, 0.5], ['upper', 18, 26], ['orlop', -8.9, -4], ['orlop', 2, 13]]) for (const { x, w: bay } of baysOf(ABOVE[l])) if (x > x0 - 1 && x < x1 && bay > 1.45) {
     const w = Math.min(...[-1.2, 0, 1.2].map((d) => inside(x + d, deckY(l, x) + 1.35))) - (l === 'lower' ? 0.41 : l === 'middle' ? 0.46 : 0.5);
     both((s) => { let low = false; for (let z = 0.96; z <= w; z += 0.03) if (sling(l, x, s * z, low) || (low && sling(l, x, s * z, false))) low = !low; });
   }

@@ -211,11 +211,12 @@ open model and on any body turned inside out, and `node tools/cuts.mjs` on whate
 Nothing goes through anything else by more than 2.5 cm, unless it is meant to (a trunnion in its carriage, a man on his stool):
 `node tools/through.mjs` tests the real meshes of everything aboard against each other, every man at his place among it, at eight times and states: by day, by night, washing the decks, in the forenoon, in the dog watch, at sea, and with the guns out and
 recoiled, and says what may touch and why. Things stand square to the sloping, cambered decks, and what hangs, hangs from a beam.
-The wheel is 1.21 m across the rims, as measured off the deck plan in the museum's conservation plan, and stands where that plan has it, 1.3 m before the mizzen under the edge of the poop.
+The wheel is 1.21 m across the rims, as measured off the deck plan in the museum's conservation plan, and stands where that plan has it, close before the mizzen under the edge of the poop.
 
 Her timbers hang together (`blender/libs/structure.py`; sizes in `src/config.js`). The keelson lies on the floor timbers and all three masts stand in
-steps upon it. The beams of every deck lie on one line (`BEAMS_AT`), clear of the hatchways and the masts, so that the pillars stand one over another from the keelson
-up; where something stands amidships there is a pair of them, in the wardroom and the cabins against the partitions. Beside a hatchway or a mast carlings run from beam to beam, and carry the half-beams;
+steps upon it. The beams of the orlop and the three gun decks lie on one line (`BEAMS_AT`), after the museum's framing plans, and each hatchway (`HATCHES`, deck by deck) fills the space between two. So the pillars stand one over another from the keelson
+up; beside a hatchway or a capstan there is a pair of them, in the wardroom and the cabins against the partitions. The quarterdeck, the forecastle and the poop have a lighter beam more in every space. Beside a hatchway or a mast carlings run from beam to beam;
+by the mainmast, the main hatch and the foremast forked half-beams curve out to the side;
 lighter carlings and ledges fill the bays. Each beam rests on a clamp along her side, with a hanging knee below and a lodging knee behind it. No hanging knee stands in a gunport:
 it goes on whichever face of its beam is clear, or is cast to one side. The skid beams under the boats stand on pillars of their own. Breast hooks bind the bow, crutches the stern, and riders
 cross the keelson and run up to the lower deck. `node tools/frames.mjs` follows every timber to its bearings. The ballast is iron pigs under shingle between two boardings; the filling room and the magazine stand on a platform of their own.
@@ -262,16 +263,18 @@ model's own rigging. The shapes of the head, galleries, davits and rudder irons 
 by eye, not from a survey; the galleries are about a metre and a half longer than hers, to keep the doors and closets where they are. The wheel's place, its size, the length of the poop
 and the captain's bulkhead abaft the mizzen are measured off the plan of the ship as she is now, and the wheel's shape is that of the one she carries today: the wheel of 1805 was shot to pieces.
 The tiller's length, the head of the rudder in the wardroom and the want of a bulkhead before the gunroom follow the same plan; how far the rudder went over (27 degrees here), the sweep's shape, the canvas coat
-and the relieving tackles used once the wheel is shot away are general practice. Her mizzen here stands about a metre too far aft by the same plan. Striking the colours at sunset is assumed from later custom; no 1805 rule was found.
+and the relieving tackles used once the wheel is shot away are general practice. Her mizzen stands 0.35 m before the place Steel's rule gives, and still about 0.4 m abaft where the plan has it, to keep it midway between two beams. Striking the colours at sunset is assumed from later custom; no 1805 rule was found.
 The crew's day follows the usual routine of the service in these years, simplified; how the men were told off to it here is made up.
 Timbers and lanterns follow Falconer's *Universal Dictionary of the Marine* (1769) for what there was and where. Peter Goodwin's thesis on her building (St Andrews, 1998) gives her keelson, 19 inches
 square, and Steel's rule for the orlop of a ship of her rate: twenty beams, from 25 ft before the after perpendicular to 10 ft abaft the fore one. She has those, and three more abaft them, added at some time. It also shows
-knees cast to one side. The other decks follow the orlop. The museum's framing plans of the ship as she is now (conservation plan, figure 9) show about as many beams on the three gun decks (28, 29 and 31, against 29, 29 and 30 here), but in other places and
-none cut by a hatchway, and many more, lighter ones on the quarterdeck, forecastle and poop: that is not followed here. No table of beam sizes was found: the side's 60 cm
+knees cast to one side. The other decks follow the orlop. The beams, the hatchways and their ladders, the capstans, the ends of the quarterdeck and the forecastle, and the skylight on the poop follow the museum's plans of the ship as she is now
+(conservation plan, figures 9, 11 and 12), much of it timber of 1814 to 1816 and of the last century: that she was so in 1805 is assumed. The plans have 28, 29 and 31 beams on the gun decks, 29 on each here; 49 on the quarterdeck, waist and forecastle, 46 here;
+18 on the poop, 11 here; most lie within a hand or two of theirs, some of the upper ones up to 0.8 m off, to stand over a pillar. Left out: openings the plans do not name, the gratings beside the mainmast, and a companionway before the foremast, where our bowsprit comes in.
+The breadth of the beams is measured off the same plans. No depth of them was found, nor any other size: the side's 60 cm
 is the figure commonly given, and how it, the decks and the beams grow lighter upward is judged. The beams and pillars were tried in a calculation of all six decks together, under guns, boats, men and stores:
-the worst stress in a beam is about 13 MPa if the knees hold its ends rigid and 19 if they do not hold them at all, against about 11.5 taken as safe for ever and 30 as the strength of ordinary oak. Those limits, the boats' weights and the stores' are
+the worst stress in a beam is about 13 MPa if the knees hold its ends rigid and 20 if they do not hold them at all, against about 11.5 taken as safe for ever and 30 as the strength of ordinary oak. Those limits, the boats' weights and the stores' are
 assumed, and racking as she rolls was not tried. Falconer puts the mizzen's step "usually" on the lower deck; here it is on the keelson, as the plan in the
-museum's conservation plan suggests, which is assumed for 1805. The hold is 6.7 m deep against 6.55 recorded. The ballast is about 240 cubic metres; one account gives 257 tons of iron, the shingle is not recorded. She has 145 pillars
+museum's conservation plan suggests, which is assumed for 1805. The hold is 6.7 m deep against 6.55 recorded. The ballast is about 240 cubic metres; one account gives 257 tons of iron, the shingle is not recorded. She has 231 pillars
 against the museum's 173. The slanting riders between her gun decks, 35 a side on a plan of about 1787, are not modelled, nor are the transoms of the stern.
 Nelson's signal is flown in its twelve hoists with the numeral flags of 1803-1810 as W. G. Perrin gives them (*British Flags*, 1922, plate XIII);
 the mast and the diagonal of the telegraph flag are uncertain (`src/signal.js`).

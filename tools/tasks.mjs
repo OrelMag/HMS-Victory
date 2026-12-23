@@ -47,7 +47,7 @@ const parts = {
     await p.close();
   },
   async bell() {
-    const p = await open('sl=qd&sx=17.4&sz=0.6&zoom=4');
+    const p = await open('sl=qd&sx=15.2&sz=0.6&zoom=4');
     check(await offers(p, 'Strike the bell'), 'the bell is offered on the forecastle');
     await act(p); await p.waitForTimeout(250);
     check((await note(p)).startsWith('One bell') && await p.waitForFunction(() => Math.abs(window.__victory.ship.fittings.bell.rotation.x) > 0.01, null, { timeout: 1000 }).then(() => true, () => false), 'one bell, and it swings');
