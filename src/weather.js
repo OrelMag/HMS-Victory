@@ -67,7 +67,7 @@ export class Weather {
     let moved = false;
     for (const k of KEYS) {
       const d = want[k] - w[k], most = (k === 'far' ? 3800 : 1) * step;
-      if (Math.abs(d) < 1e-4) continue;
+      if (Math.abs(d) < 1e-4) { w[k] = want[k]; continue; }
       w[k] += Math.sign(d) * Math.min(Math.abs(d), Math.max(most, k === 'far' ? Math.abs(d) * step * 3 : 0));
       moved = true;
     }
