@@ -165,12 +165,12 @@ a.box(.12, .14, 1.1, x, y1 - .07, 0, 'ochre')
 # --- edges round the open waist, breast rails, skid beams
 a = A('waist', FREE, ao=False, **ip)
 for x, s in ((QD_FWD, 1), (FC_AFT, -1)):
-    w = inner(x, deckY('qd', x)); y = deckY('qd', x); a.box(.12, .34, 2 * w, x + s * .05, y - .1, 0, 'ochre', c=.015); a.box(.16, .06, 2 * w, x + s * .06, y + .1, 0, 'cream', c=.012); [a.lathe([(.09, 0), (.07, .1), (.08, 1.0), (.06, 1.5), (.1, 1.65)], 10, x + s * .02, deckY('upper', x) + .08, z, 'ochre') for z in (-4.6, -1.3, 1.3, 4.6)]
+    w = inner(x, deckY('qd', x)); y = deckY('qd', x); a.box(.12, .34, 2 * w, x + s * .05, y - .1, 0, 'ochre', c=.015); a.box(.16, .06, 2 * w, x + s * .06, y + .1, 0, 'cream', c=.012); [a.lathe([(0, 0), (.09, 0), (.07, .1), (.08, 1.0), (.06, 1.5), (.1, 1.65), (0, 1.65)], 10, x + s * .02, deckY('upper', x) + .08, z, 'ochre') for z in (-4.6, -1.3, 1.3, 4.6)]
 for s in (1, -1):
     for k in range(20): xa, xb = lerp(QD_FWD, FC_AFT, k / 20), lerp(QD_FWD, FC_AFT, (k + 1) / 20); za, zb = (halfBreadth(q, deckY('qd', q) + .4) - BULWARK - gw for q in (xa, xb)); a.beam((xa, deckY('qd', xa) - .12, s * za), (xb, deckY('qd', xb) - .12, s * zb), .12, .3, 'ochre', c=.012)
 def rail(p0, p1, h, step=.24):
     p0, p1 = V(*p0), V(*p1); L = (p1 - p0).length; n = max(1, round(L / step)); a.beam(p0 + V(0, h, 0), p1 + V(0, h, 0), .15, .07, 'mahog', c=.018); a.beam(p0 + V(0, .06, 0), p1 + V(0, .06, 0), .1, .06, 'oak', c=.012)
-    for i in range(n + 1): p = p0.lerp(p1, i / n); post = i in (0, n); (a.box(.09, h, .09, p.x, p.y + h / 2, p.z, 'mahog', c=.015) if post else a.lathe([(.022, .08), (.03, .14), (.016, .24), (.034, .42), (.018, h - .3), (.026, h - .14), (.02, h - .03)], 6, p.x, p.y, p.z, 'cream', smooth=60))
+    for i in range(n + 1): p = p0.lerp(p1, i / n); post = i in (0, n); (a.box(.09, h, .09, p.x, p.y + h / 2, p.z, 'mahog', c=.015) if post else a.lathe([(0, .08), (.022, .08), (.03, .14), (.016, .24), (.034, .42), (.018, h - .3), (.026, h - .14), (.02, h - .03), (0, h - .03)], 6, p.x, p.y, p.z, 'cream', smooth=60))
 def across(x, dk, inset, gap, h=1.0):
     y = deckY(dk, x) + .1; w = halfBreadth(x, y) - BULWARK - .1 - inset; q = [-w, -gap - .45, -gap + .45, gap - .45, gap + .45, w]; [rail((x, y, q[i]), (x, y, q[i + 1]), h) for i in (0, 2, 4)]
 across(QD_FWD - .1, 'qd', gw, 2.6); across(FC_AFT + .1, 'qd', gw, 2.6)

@@ -75,7 +75,6 @@ diffuseColor.rgb = c;`,
     pars: PAINTED,
     body: `
 vec2 m = vec2(vMapUv.x * ${f(TEX_X1 - TEX_X0)}, vMapUv.y * ${f(TEX_H1 - TEX_H0)}); vec3 c = diffuseColor.rgb;
-m.y += abs(vDet.z) * smoothstep(-2.5, -4.5, vDet.y); // round the bilge the strakes lie flatter: measure them along the girth
 painted(c, m, 0.24, 0.85); gRough += 0.15; diffuseColor.rgb = c;`,
   },
   stern: {
