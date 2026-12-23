@@ -243,7 +243,8 @@ export class Crew {
   step(m, dt, seen) {
     m.was = m.moving; m.moving = false; m.t += dt; m.k = Math.min(1, m.k + dt * 1.6);
     if (m.climb) {
-      const q = m.climb.c.move(dt * (m.go ? 1.3 : 0.95), false, this.jointsOf(m), m.ry); m.ry = q.yaw; m.x = q.x; m.y = q.y; m.z = q.z;
+      const C = m.climb, near = this.men.some((q) => q !== m && q.climb?.i === C.i && (q.climb.c.b - C.c.b) * (C.c.up ? 1 : -1) > 0 && Math.abs(q.climb.c.b - C.c.b) < 5.5); // (he does not tread on the man ahead)
+      const q = m.climb.c.move(near ? 0 : dt * (m.go ? 1.3 : 0.95), false, this.jointsOf(m), m.ry); m.ry = q.yaw; m.x = q.x; m.y = q.y; m.z = q.z;
       if (m.climb.c.done) { const e = m.climb.c.end; m.level = m.climb.to; m.x = e.x; m.z = e.z; m.y = e.y; m.climb = null; if (m.go) { m.go.i++; m.go.j = 0; } this.freeze(m); m.k = 0.3; }
       return;
     }

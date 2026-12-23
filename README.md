@@ -16,8 +16,11 @@ built with Three.js. Opens as a static page, no install needed.
   pale yellow bands, black port lids, no red paint
 - 104 guns: 30 x 32-pdr, 28 x 24-pdr, 30 x 12-pdr, 12 x 12-pdr on the quarterdeck, and on the
   forecastle 2 x 12-pdr and 2 x 68-pdr carronades
-- Boats (launch, barge, pinnace, quarter cutters), seven anchors, Nelson's Vice-Admiral of the White
-  flag at the fore, white ensign
+- Six boats, by their recorded lengths: launch (34 ft), barge (32), pinnace (28), two cutters (25) on the quarters, and an
+  18 ft cutter stowed inside the launch. Sizes are in `BOATS` in `src/config.js`. Sources differ on the set she had at
+  Trafalgar; breadths, depths, build, colours and where the smallest was stowed are assumed
+- The heads: six open seats over the water, three a side, and two roundhouses. A washing place on the forecastle (assumed; no showers)
+- Seven anchors, Nelson's Vice-Admiral of the White flag at the fore, white ensign
 - Four switchable poses with animated transitions:
   - **Full sail**: all plain sail set
   - **Trafalgar, 1805**: very light wind from astern, studding sails set, ports open and guns run out,
@@ -161,6 +164,8 @@ tap to walk, pinch to zoom and buttons to turn the view. The control panel colla
   between you and the room gives way, and sails before it turn ghostly (`src/reveal.js`; `?room=Wardroom`).
   Pick a room from the list, click a name, or walk in; the panel can go back to peeling whole decks
 - **Free camera** with deck peel, cutaway slider, X-ray hull, and clickable room labels
+- **Side section** (under View, or `?view=section`): the whole ship sawn down the middle, keel to rail, with the near sea taken away
+- **In the open** (in the room list): the heads, roundhouses, washing place and boats, each with its story (`PLACES` in `src/roomData.js`)
 
 ## Models
 Every object is modelled in Blender by the scripts in `blender/libs/` (467 models: hull,

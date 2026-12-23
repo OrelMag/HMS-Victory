@@ -15,13 +15,14 @@ export const reveal = {
   uRoomDeck: { value: new THREE.Vector2() }, // height of the deck at x = 0, and its slope
   uRoomSide: { value: new THREE.Vector2() }, // half-breadth inside the planking, the same way
   uRoomLit: { value: 0 },                    // how far it stands out: not at all on the open deck
+  uSeaCut: { value: 1e5 },                   // the sea is taken away to starboard of this (the side section)
   uRoomDither: { value: 0 },                 // no multisampling: ghosts are drawn as a fine screen
 };
 export const roomEye = { value: new THREE.Vector4(0, 1, 0, 0) }; // the eye in room space (w 1), or the way to it (w 0)
 export const roomSun = { value: new THREE.Vector4(0, 1, 0, 0) }; // for the shadows, the same toward the sun
 
 export const REVEAL_GLSL = `
-uniform float uRoomK, uRoomLit, uRoomDither; uniform vec3 uRoomLo, uRoomHi; uniform vec2 uRoomDeck, uRoomSide; uniform vec4 uRoomEye;
+uniform float uRoomK, uRoomLit, uRoomDither, uSeaCut; uniform vec3 uRoomLo, uRoomHi; uniform vec2 uRoomDeck, uRoomSide; uniform vec4 uRoomEye;
 vec3 roomSpace(vec3 p) { return vec3(p.x, p.y - uRoomDeck.x - uRoomDeck.y * p.x, p.z); }
 // Does the line of sight, carried on past q, enter the room? A low sill of the near walls is left.
 bool roomBehind(vec3 q, float grow) {

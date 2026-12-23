@@ -138,3 +138,23 @@ export const ROOMS = [
   { deck: 'hold', name: 'Grand magazine', x0: 18, x1: 22.1, z0: -3, z1: 3, walls: ['fore'],
     note: 'Forward, copper-lined, below the waterline. It held the ship\'s main stock of gunpowder; men wore felt slippers and nothing iron was allowed inside. The layout changed after 1805.', source: `${S.mckay}; ${S.wp}` },
 ];
+
+// Things in the open air that have a story of their own: a label and a note, but nothing to cut away. at: where the
+// label hangs over the deck; eye, look: a good place to see it from.
+export const PLACES = [
+  { deck: 'upper', name: "The heads: the crew's toilets", at: [29.6, 1.35, 1.6], eye: [30.6, 12.4, 5.0], look: [29.6, 6.3, 0.9],
+    note: "Six open seats for some 800 men, three on each side over the water. Being at the ship's head gave toilets the name sailors still use. They had no privacy and lay open to wind and spray. Officers had closets in the quarter galleries aft.",
+    source: "J. Stockwin, \"Spending a penny at sea\" (about half a dozen seats for some 800 men); the exact number and places of Victory's seats are assumed" },
+  { deck: 'upper', name: 'Roundhouse (for the sick)', at: [27.4, 2.5, 3.35], eye: [33.2, 10.4, 7.4], look: [27.2, 7.1, 3.3],
+    note: 'One of two enclosed toilets, at the corners of the bulkhead. They were built for petty officers; from 1801 one was kept for the men in the sick berth. It is shown here on the starboard side, next to the sick berth.',
+    source: 'J. Stockwin, "Spending a penny at sea", on ships of the line; which of the two was kept for the sick is assumed from where the sick berth lies' },
+  { deck: 'upper', name: 'Roundhouse (petty officers)', at: [27.4, 2.5, -3.35], eye: [33.2, 10.4, -7.4], look: [27.2, 7.1, -3.3],
+    note: 'The larboard one of the two enclosed toilets at the corners of the bulkhead, for the use of petty officers. It gave them some privacy, which the open seats did not.',
+    source: 'J. Stockwin, "Spending a penny at sea"; the side is assumed' },
+  { deck: 'qd', name: 'Washing place', at: [23.05, 1.3, 3.0], eye: [25.4, 10.6, 0.9], look: [23.0, 8.1, 3.1],
+    note: 'There were no showers and no bathroom. Men washed on deck, out of tubs and buckets of sea water; fresh water was for drinking and cooking. Soap barely lathers in salt water.',
+    source: 'general practice of the period; the place and the things shown are assumed' },
+  { deck: 'qd', name: "The ship's boats", at: [8.8, 2.3, 0], eye: [17.5, 16.5, 9.5], look: [8.6, 8.4, 0],
+    note: 'Victory carried six boats: a launch of 34 ft, a barge of 32, a pinnace of 28, two cutters of 25 on the quarters, and one of 18, shown stowed inside the launch. They were working boats, for stores, anchors, landing parties and officers. They were never meant as lifeboats, and could never have held all of her 821 men.',
+    source: "the set and lengths: nelsonsnavy.co.uk, \"Ships and Tactics\". Not all agree: the Caldercraft plans count four boats at Trafalgar, and a drawing in the papers of William Rivers, her gunner, shows a different set. Breadths, depths, build, colours and the place of the smallest are assumed" },
+];
