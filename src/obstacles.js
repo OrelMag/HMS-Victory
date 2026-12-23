@@ -1,7 +1,7 @@
 // Everything fixed that stands on a deck, as flat shapes: used both by the layout (nothing may be
 // put where something already stands) and by the sailor's walk map.
 import {
-  ELM_PUMP, WHEEL_ROPES, HATCHES, GALLERY, HOLD_FLOOR, MASTS, PILLARS, PILLAR_R, CHIMNEY, FLUE, FC_AFT, POOP_FWD, portList, halfBreadth, deckY,
+  ELM_PUMP, WHEEL_ROPES, holesIn, SKYLIGHT, POOP_LIGHT, CAPSTANS, GALLERY, HOLD_FLOOR, MASTS, PILLARS, PILLAR_R, CHIMNEY, FLUE, FC_AFT, POOP_FWD, portList, halfBreadth, deckY,
 } from './config.js';
 import { flights } from './climb.js';
 import { mastSpec } from './rigspec.js';
@@ -9,7 +9,7 @@ import { roomWallSegments, skin, DOOR } from './walls.js';
 
 export const LEVEL_ORDER = ['hold', 'orlop', 'lower', 'middle', 'upper', 'qd', 'poop'];
 export const SCREEN_X = POOP_FWD - 4.6; // the captain's screen under the poop
-export const holesFor = (l) => (l === 'qd' || l === 'poop' || l === 'hold' ? [] : l === 'orlop' ? HATCHES.filter((h) => h.x > -14 && h.x < 15) : HATCHES);
+export const holesFor = holesIn;
 
 const box = (cx, cz, hx, hz, rot = 0, tag = '') => ({ cx, cz, hx, hz, c: Math.cos(rot), s: Math.sin(rot), tag });
 
@@ -45,16 +45,17 @@ export function obstacles() {
     out.upper.fixed.push(box((CHIMNEY.x + FLUE.x) / 2, (CHIMNEY.z + FLUE.z) / 2, Math.hypot(dx, dz) / 2 + 0.2, 0.22, Math.atan2(dz, dx), 'flue'));
   }
   const cap = { middle: [0.92, 0.7], lower: [0.79, 0.61] };
-  for (const [l, [a, b]] of Object.entries(cap)) out[l].fixed.push(box(-6.4, 0, a * 0.93, a * 0.93, 0, 'capstan'), box(3.7, 0, b * 0.93, b * 0.93, 0, 'capstan'));
+  for (const [l, [a, b]] of Object.entries(cap)) CAPSTANS.forEach(([, x], i) => out[l].fixed.push(box(x, 0, [a, b][i] * 0.93, [a, b][i] * 0.93, 0, 'capstan')));
   out.middle.fixed.push(box(-28.4, 0, 0.55, 0.56, 0, "rudder's head"));
   // The tiller ropes, on their way down from the wheel, and the elm-tree pump with its pipe (blender/libs/gear.py).
   for (const l of ['upper', 'middle']) out[l].fixed.push(box(WHEEL_ROPES.x, 0, 0.08, WHEEL_ROPES.z + 0.06, 0, 'tiller ropes'));
   for (const [l, r] of [['lower', 0.25], ['orlop', 0.18], ['hold', 0.16]]) out[l].fixed.push(box(ELM_PUMP.x, ELM_PUMP.z, r, r, 0, 'elm-tree pump'));
   // Quarterdeck and forecastle fittings.
   const Q = out.qd.fixed;
-  Q.push(box(POOP_FWD - 1, 0, 0.67, 0.82, 0, 'wheel'), box(POOP_FWD + 0.6, 0, 0.32, 0.68, 0, 'binnacle'), box(-8.8, 0, 1.35, 1.05, 0, 'skylight'),
-    box(FC_AFT + 0.8, 0, 0.55, 0.55, 0, 'belfry'), box(CHIMNEY.x, CHIMNEY.z, 0.36, 0.36, 0, 'chimney'), box(MASTS.main.x, 0, 1.12, 1.12, 0, 'fife rail'), box(MASTS.fore.x, 0, 1.12, 1.12, 0, 'fife rail'));
+  Q.push(box(POOP_FWD - 1, 0, 0.67, 0.82, 0, 'wheel'), box(POOP_FWD + 0.6, 0, 0.32, 0.68, 0, 'binnacle'), box(SKYLIGHT.x, 0, SKYLIGHT.w / 2 + 0.25, SKYLIGHT.d / 2 + 0.25, 0, 'skylight'),
+    box(FC_AFT + 0.8, 0, 0.55, 0.55, 0, 'belfry'), box(CHIMNEY.x, CHIMNEY.z, 0.36, 0.36, 0, 'chimney'), box(MASTS.main.x, 0, 1.02, 1.12, 0, 'fife rail'), box(MASTS.fore.x, 0, 1.12, 1.12, 0, 'fife rail'));
   Q.push(box(25.35, 0, 1.4, 0.52, 0, 'bowsprit'));
+  out.poop.fixed.push(box(POOP_LIGHT.x, 0, POOP_LIGHT.w / 2 + 0.25, POOP_LIGHT.d / 2 + 0.25, 0, 'poop skylight'));
   out.upper.fixed.push(box(23.62, 0, 0.24, 0.5, 0, 'bowsprit step'));
   // The doors of the quarter galleries: their two leaves stand open into the cabin.
   for (const l of GALLERY.decks) for (const s of [1, -1]) {

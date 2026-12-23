@@ -53,13 +53,13 @@ for h in (-2.4, -3.8, -5.0): a.cyl(.145, .05, EX, h, EZ, 'iron', seg=8)
 
 # --- the messenger: an endless rope from the main capstan forward along both sides of the lower deck and round two rollers abaft the
 # foremast. The cable is too thick to go round a capstan, so it is nipped to this and comes in with it, a boy walking with each nipper.
-R = .05; CX = -6.4; CR = .62 * .9
+R = .05; CX = dict(C['CAPSTANS'])['main']; CR = .62 * .9
 a = Asset('messenger', FREE, **ip); BX = 22.02; ends = {}
 for s in (1, -1):
     near = 1.9 if s > 0 else 2.1  # close along the cable on the side that is riding
     way = [(-3.0, 2.44), (-2.0, 2.61), (-.2, 2.61), (2, 2.5), (6, 2.5), (10, 2.5), (13.2, 2.5), (14.6, 2.3), (15.8, near), (17.6, near), (19.4, near), (20.3, 2.1), (21.2, 2.12)]
     h = lambda x, z, up=0: fl('lower', x, z) + R + .006 + up
-    pts = [(CX - CR * .8, h(CX, CR, .47), s * CR * .6), (CX - CR * .42, h(CX, CR, .47), s * CR * .91), (CX, h(CX, CR, .46), s * CR), (CX + .5, h(CX, CR, .43), s * (CR + .05)), (-4.7, h(-4.7, 1.5, .16), s * 1.45), (-3.8, h(-3.8, 2.1, .03), s * 2.12)] + [(x, h(x, z), s * z) for x, z in way] + [(BX - .1, h(BX, 2.1, .22), s * 2.12), (BX + .1, h(BX, 2.0, .25), s * 2.03)]
+    pts = [(CX - CR * .8, h(CX, CR, .47), s * CR * .6), (CX - CR * .42, h(CX, CR, .47), s * CR * .91), (CX, h(CX, CR, .46), s * CR), (CX + .5, h(CX, CR, .43), s * (CR + .05)), (CX + 1.6, h(CX + 1.6, 1.5, .16), s * 1.2), (CX + 2.7, h(CX + 2.7, 2.1, .03), s * 2.0), (-7, h(-7, 2.4), s * 2.4)] + [(x, h(x, z), s * z) for x, z in way] + [(BX - .1, h(BX, 2.1, .22), s * 2.12), (BX + .1, h(BX, 2.0, .25), s * 2.03)]
     ends[s] = pts
 a.tube(ends[1] + [(BX + .165, h(BX, 1.8, .25), 1.85), (BX + .165, h(BX, 0, .22), 0), (BX + .165, h(BX, 1.8, .25), -1.85)] + ends[-1][::-1], R, 'rope', 9, res=3)
 for s in (1, -1):  # the rollers, on their pins
