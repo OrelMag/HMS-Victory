@@ -149,7 +149,7 @@ export class Fittings {
       const fast = [end.clone().addScaledVector(across, 0.24), eye, end.clone().addScaledVector(across, -0.24), end.clone().addScaledVector(across, -0.2).add(V(0, 0.24, 0)), end.clone().addScaledVector(along, -1.5).add(V(0, 0.23, 0))];
       const shank = crown.clone().addScaledVector(yAxis, 0.7), bolt = (o) => V(24.35 + o, railTop(24.35) - 0.3, side * (halfBreadth(24.35 + o, railTop(24.35) - 0.3) + 0.02)), parts = [[bolt(0), shank.clone().addScaledVector(xAxis, 0.17)], [bolt(0.2), shank.clone().addScaledVector(xAxis, -0.17)], [shank.clone().addScaledVector(xAxis, 0.17), shank.clone().addScaledVector(xAxis, -0.17)]];
       const held = new THREE.Mesh(merge([...fast.slice(1).map((p, i) => cylBetween(fast[i], p, 0.035, 0.035, 7)), ...parts.map(([p, q]) => cylBetween(p, q, 0.035, 0.035, 7))]), M.rope);
-      held.castShadow = true; held.name = 'cathead_stopper'; G.add(held);
+      held.castShadow = true; held.name = 'rope_stopper'; G.add(held);
       this.knots.push([fast[0], 'cathead stopper'], [eye, 'cathead stopper'], [fast[4], 'cathead stopper'], [bolt(0), 'shank painter'], [shank, 'shank painter']);
       this.anchors.push({ obj: a, side, home: a.position.clone(), held });
     }
@@ -166,7 +166,7 @@ export class Fittings {
       for (const q of [x - 0.9 * s, ring + 0.5 * s]) for (const o of [-0.05, 0.05]) falls.push(cylBetween(V(q + o, y, side * z), V(q + o, railTop(q) - 0.15, side * (halfBreadth(q, railTop(q)) + 0.02)), 0.022, 0.022, 5), cylBetween(V(q + o, y, side * z), V(q + o, y - 1.0, side * (halfBreadth(q, y - 1.0) + 0.06)), 0.022, 0.022, 5)), o > 0 && this.knots.push([V(q, y, side * z), 'anchor lashing'], [V(q, railTop(q) - 0.15, side * (halfBreadth(q, railTop(q)) + 0.02)), 'anchor lashing'], [V(q, y - 1.0, side * (halfBreadth(q, y - 1.0) + 0.06)), 'anchor lashing']);
     }
     const fm = new THREE.Mesh(merge(falls), M.rope);
-    fm.castShadow = true; fm.name = 'lashings';
+    fm.castShadow = true; fm.name = 'rope_lashings';
     G.add(fm);
 
     // Anchor cable (shown when the bower is let go).

@@ -57,7 +57,7 @@ const look = ([pose, dir, str, boat = false]) => {
   const im = new M4(), box = new (ship.rig.group.children[0].children[0].geometry.boundingBox?.constructor ?? Object)();
   ship.body.traverse((o) => {
     // (Not a block, which hangs by a rope itself; nor what gives way or is not always there: hammocks, canvas, people, coils of rope.)
-    if (!o.isMesh || skip.has(o) || o === G.blocks.mesh || o === ship.hoist.blocks.mesh || o === ship.guns.lidBlocks.mesh || o.name === 'cathead_stopper' || o.name === 'lashings' || (!shown(o) && !/^gun_/.test(o.name)) /* (not drawn while the ports are shut) */ || /flag|smoke|glass|hammocks|nettings|^[mw]_|coil|gull|dolphin|_furl/.test(`${o.name} ${o.geometry.name}`)) return;
+    if (!o.isMesh || skip.has(o) || o === G.blocks.mesh || o === ship.hoist.blocks.mesh || o === ship.guns.lidBlocks.mesh || /^rope_(stopper|lashings)$/.test(o.name) || (!shown(o) && !/^gun_/.test(o.name)) /* (not drawn while the ports are shut) */ || /flag|smoke|glass|hammocks|nettings|^[mw]_|coil|gull|dolphin|_furl/.test(`${o.name} ${o.geometry.name}`)) return;
     const g = o.geometry, pos = g.attributes.position; if (!pos) return;
     if (!g.boundingBox || nameOf.has(o)) g.computeBoundingBox();
     const base = new M4().multiplyMatrices(inv, o.matrixWorld), n = o.isInstancedMesh ? o.count : 1, idx = g.index?.array, N = idx ? idx.length : pos.count, closed = !nameOf.has(o);
