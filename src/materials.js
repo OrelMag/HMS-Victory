@@ -1,8 +1,8 @@
 // Shared materials.
 import * as THREE from 'three';
-import { detailed } from './models.js';
+import { detailed } from './planks.js';
 import { REEFS } from './sailing.js';
-import { COLORS, deckTexture, woodTexture, sailTexture, hammockTexture, reefSailTexture, sailNormalTexture } from './textures.js';
+import { COLORS } from './textures.js';
 
 let cache = null;
 
@@ -26,10 +26,7 @@ export function mats() {
   if (cache) return cache;
   const std = (color, roughness = 0.7, metalness = 0, extra = {}) =>
     new THREE.MeshStandardMaterial({ color, roughness, metalness, ...extra });
-  const deckMap = deckTexture();
-  const wood = woodTexture('#b08a58');
-  const darkWood = woodTexture('#5a4630');
-  const sailN = sailNormalTexture();
+  const sailcloth = (o) => detailed(translucent(std('#ebe2cb', 0.92, 0, { side: THREE.DoubleSide })), 'sail', o);
   cache = {
     black: std(COLORS.black, 0.6),
     ochre: std(COLORS.ochre, 0.6),
@@ -40,17 +37,13 @@ export function mats() {
     iron: std('#26282a', 0.55, 0.6),
     brass: std('#b58d3e', 0.3, 0.9),
     copper: std(COLORS.copper, 0.45, 0.8),
-    deckMap,
-    mast: std('#ffffff', 0.7, 0, { map: wood }),
     spar: std('#24211d', 0.78),
-    darkWood: std('#ffffff', 0.75, 0, { map: darkWood }),
     rope: detailed(std('#4a3b2b', 0.9), 'rope'),
     ropeLight: detailed(std('#a48c68', 0.9), 'rope'),
-    canvas: detailed(translucent(std('#f4efe4', 0.92, 0, { map: sailTexture(), normalMap: sailN, normalScale: new THREE.Vector2(0.5, 0.5), side: THREE.DoubleSide })), 'sail'),
-    canvasReef: detailed(translucent(std('#f4efe4', 0.92, 0, { map: reefSailTexture(REEFS.main), normalMap: sailN, normalScale: new THREE.Vector2(0.5, 0.5), side: THREE.DoubleSide })), 'sail'),
-    canvasReefMizzen: detailed(translucent(std('#f4efe4', 0.92, 0, { map: reefSailTexture(REEFS.mizzen), normalMap: sailN, normalScale: new THREE.Vector2(0.5, 0.5), side: THREE.DoubleSide })), 'sail'),
+    canvas: sailcloth(),
+    canvasReef: sailcloth({ reefs: REEFS.main, hoist: 17 }),
+    canvasReefMizzen: sailcloth({ reefs: REEFS.mizzen, hoist: 12 }),
     furl: std('#c4b99c', 0.95),
-    hammock: std('#ffffff', 0.95, 0, { map: hammockTexture() }),
     glass: std('#2b3a48', 0.15, 0.4, { emissive: '#000000' }),
     lantern: std('#ffd27a', 0.3, 0, { emissive: '#ffb347', emissiveIntensity: 0.0 }),
     white: std('#eeeeee', 0.6),

@@ -91,7 +91,7 @@ export function worn(mat, map) {
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vTop; uniform sampler2D uWear; vec3 gWear;')
       .replace('#include <roughnessmap_fragment>', `{ // broken up by the grain, so that dirt sits in the low places and wear on the high
   gWear = vTop > 0.0 ? texture2D(uWear, vec2((vDet.x + ${(-X0).toFixed(1)}) / ${LX.toFixed(1)}, (vDet.z + ${(-Z0).toFixed(1)}) / ${LZ.toFixed(1)})).rgb : vec3(0.0);
-  float rag = texture2D(uDetail, vDet.xz * 0.55).a, dirt = clamp(gWear.r * (0.55 + 1.1 * (1.0 - rag)) + (0.5 - gFine) * gWear.r * 0.5, 0.0, 0.9);
+  float rag = clamp(mottle(vDet.xz * 0.45) * 0.6 + mottle(vDet.xz * 1.9 + 0.3) * 0.4, 0.0, 1.0), dirt = clamp(gWear.r * (0.55 + 1.1 * (1.0 - rag)) + (0.5 - gFine) * gWear.r * 0.5, 0.0, 0.9);
   vec3 pale = dot(diffuseColor.rgb, vec3(0.35, 0.45, 0.2)) * vec3(1.42, 1.26, 1.0);
   diffuseColor.rgb = mix(diffuseColor.rgb, pale, clamp(gWear.g * (0.35 + rag) * 0.6, 0.0, 0.6));
   diffuseColor.rgb *= mix(vec3(1.0), vec3(0.3, 0.26, 0.22), dirt);

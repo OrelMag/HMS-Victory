@@ -44,193 +44,38 @@ export const COLORS = {
 };
 
 // ---------- Hull side ----------
-// Height field (grey, 128 = flat) -> tangent-space normal map.
-function heightToNormal(hc, strength = 2.5) {
-  const W = hc.width, H = hc.height;
-  const src = hc.getContext('2d').getImageData(0, 0, W, H).data;
-  const out = canvas(W, H), og = out.getContext('2d'), img = og.createImageData(W, H);
-  const h = (x, y) => src[((Math.min(H - 1, Math.max(0, y)) * W) + Math.min(W - 1, Math.max(0, x))) * 4] / 255;
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const dx = (h(x + 1, y) - h(x - 1, y)) * strength, dy = (h(x, y + 1) - h(x, y - 1)) * strength;
-    const l = Math.hypot(dx, dy, 1);
-    const i = (y * W + x) * 4;
-    img.data[i] = (-dx / l * 0.5 + 0.5) * 255;
-    img.data[i + 1] = (dy / l * 0.5 + 0.5) * 255;
-    img.data[i + 2] = (1 / l * 0.5 + 0.5) * 255;
-    img.data[i + 3] = 255;
-  }
-  og.putImageData(img, 0, 0);
-  return out;
-}
-
-export function hullTextures() {
-  const W = 4096, H = 1024;
-  const c = canvas(W, H), g = c.getContext('2d');
-  const hc = canvas(W / 2, H / 2), hg = hc.getContext('2d'); // height field for the normal map
-  const mr = canvas(1024, 256), m = mr.getContext('2d');
-  const sx = W / (TEX_X1 - TEX_X0), sy = H / (TEX_H1 - TEX_H0);
-  const px = (x) => (x - TEX_X0) * sx;
-  const py = (hs) => (TEX_H1 - hs) * sy; // hs = height above the sheer line
-  const rand = rng(7);
-
-  g.fillStyle = COLORS.black;
-  g.fillRect(0, 0, W, H);
-  hg.fillStyle = 'rgb(128,128,128)';
-  hg.fillRect(0, 0, W / 2, H / 2);
-
-  // Ochre port bands (the "Nelson chequer").
-  g.fillStyle = COLORS.ochre;
-  for (const [a, b] of BANDS) g.fillRect(0, py(b), W, py(a) - py(b));
-  // Narrow ochre moulding below the rail.
-  g.fillRect(0, py(DECK.qd + 1.02), W, 0.09 * sy);
-
-  // Plank seams and butts (grooves in the height field), trenails at the frames, grain.
-  for (let hs = TEX_H0; hs < TEX_H1; hs += 0.22) {
-    const butts = [];
-    let x = TEX_X0 - rand() * 6;
-    while (x < TEX_X1) { butts.push(x); x += 5.5 + rand() * 2; }
-    g.fillStyle = 'rgba(0,0,0,0.28)';
-    g.fillRect(0, py(hs), W, 1.2);
-    g.fillStyle = 'rgba(0,0,0,0.22)';
-    for (const b of butts) g.fillRect(px(b), py(hs + 0.22), 1.2, 0.22 * sy);
-    hg.fillStyle = 'rgb(70,70,70)';
-    hg.fillRect(0, py(hs) / 2 - 0.5, W / 2, 1.6);
-    for (const b of butts) hg.fillRect(px(b) / 2 - 0.5, py(hs + 0.22) / 2, 1.4, 0.22 * sy / 2);
-    hg.fillStyle = 'rgba(100,100,100,0.8)';
-    for (let f = TEX_X0; f < TEX_X1; f += 0.75) {
-      hg.fillRect(px(f) / 2, py(hs + 0.08) / 2, 1.2, 1.2);
-      hg.fillRect(px(f) / 2, py(hs + 0.16) / 2, 1.2, 1.2);
+// What the weather and the scuppers have left on her side: half grey is clean, darker is stained,
+// lighter is bleached or salt. Laid over the paint by the shader in planks.js.
+export function hullStains() {
+  const W = 4096, H = 1024, c = canvas(W, H), g = c.getContext('2d'), rand = rng(7);
+  const sx = W / (TEX_X1 - TEX_X0), sy = H / (TEX_H1 - TEX_H0), px = (x) => (x - TEX_X0) * sx, py = (hs) => (TEX_H1 - hs) * sy;
+  g.fillStyle = 'rgb(128,128,128)'; g.fillRect(0, 0, W, H);
+  // A run of dirty water: a tapering, wandering thread that spreads and fades as it goes down.
+  const run = (x, y, w, len, col, a) => {
+    const n = 14, lean = (rand() - 0.5) * 0.25; let at = x;
+    for (let i = 0; i < n; i++) {
+      const f = i / n, y0 = y + len * f, h = len / n + 0.6, spread = w * (0.55 + 0.7 * f);
+      at += (rand() - 0.5) * w * 0.22 + lean * w * 0.2;
+      const q = g.createLinearGradient(at - spread, 0, at + spread, 0), al = a * (1 - f) ** 1.3;
+      q.addColorStop(0, `rgba(${col},0)`); q.addColorStop(0.35 + rand() * 0.3, `rgba(${col},${al})`); q.addColorStop(1, `rgba(${col},0)`);
+      g.fillStyle = q; g.fillRect(at - spread, y0, spread * 2, h);
     }
-  }
-  for (let i = 0; i < 9000; i++) {
-    const v = 110 + rand() * 40;
-    hg.fillStyle = `rgba(${v | 0},${v | 0},${v | 0},0.35)`;
-    hg.fillRect(rand() * W / 2, rand() * H / 2, 4 + rand() * 30, 1);
-  }
-  // Weathering speckle.
-  for (let i = 0; i < 26000; i++) {
-    const a = rand() * 0.07;
-    g.fillStyle = rand() < 0.5 ? `rgba(0,0,0,${a})` : `rgba(255,240,210,${a * 0.6})`;
-    g.fillRect(rand() * W, rand() * H, 1 + rand() * 5, 1 + rand() * 2);
-  }
-
-  // Gunport openings (dark interior, reveal) with water streaks running down from the sills.
+  };
+  const DIRT = '46,34,22', RUST = '92,44,18', SALT = '176,176,168';
   for (const p of portList()) {
-    const t = p.tier;
-    const hs = p.y - sheer(p.x);
-    const x0 = px(p.x - t.w / 2), y0 = py(hs + t.h / 2);
-    const w = t.w * sx, h = t.h * sy;
-    for (let k = 0; k < 5; k++) {
-      const sxp = x0 + rand() * w, len = (0.4 + rand() * 1.2) * sy;
-      const grd = g.createLinearGradient(0, y0 + h, 0, y0 + h + len);
-      grd.addColorStop(0, `rgba(20,14,8,${0.12 + rand() * 0.12})`);
-      grd.addColorStop(1, 'rgba(20,14,8,0)');
-      g.fillStyle = grd;
-      g.fillRect(sxp, y0 + h, 2 + rand() * 5, len);
-    }
-    g.fillStyle = COLORS.red;
-    g.fillRect(x0, y0, w, h);
-    const ins = 0.09;
-    g.fillStyle = '#0c0705';
-    g.fillRect(x0 + ins * sx, y0 + ins * sy, w - 2 * ins * sx, h - 2 * ins * sy);
-    hg.fillStyle = 'rgb(40,40,40)';
-    hg.fillRect((x0 + ins * sx) / 2, (y0 + ins * sy) / 2, (w - 2 * ins * sx) / 2, (h - 2 * ins * sy) / 2);
+    const t = p.tier, x0 = px(p.x - t.w / 2), w = t.w * sx, foot = py(p.y - sheer(p.x) - t.h / 2);
+    for (let k = 0; k < 9; k++) run(x0 + rand() * w, foot, 2 + rand() * 7, (0.25 + rand() * rand() * 1.9) * sy, DIRT, 0.25 + rand() * 0.4);
+    for (const f of [0.22, 0.78]) if (rand() < 0.75) run(x0 + w * f, foot - t.h * sy, 2 + rand() * 3, (0.9 + rand() * 1.1) * sy, RUST, 0.3 + rand() * 0.35); // the hinges weep
   }
-  // Lead scuppers just above each deck, with rust-brown runs below them.
-  for (const d of ['lower', 'middle', 'upper']) {
-    for (let x = -24; x < 24; x += 4.6) {
-      const hs = DECK[d] - 0.05;
-      const cx = px(x + (d === 'middle' ? 1.5 : 0)), cy = py(hs);
-      const grd = g.createLinearGradient(0, cy, 0, cy + 1.1 * sy);
-      grd.addColorStop(0, 'rgba(70,45,25,0.35)');
-      grd.addColorStop(1, 'rgba(70,45,25,0)');
-      g.fillStyle = grd;
-      g.fillRect(cx - 4, cy, 8, 1.1 * sy);
-      g.fillStyle = '#3e4042';
-      g.fillRect(cx - 5, cy - 4, 10, 8);
-      g.fillStyle = '#0a0806';
-      g.beginPath(); g.ellipse(cx, cy, 2.6, 2.2, 0, 0, Math.PI * 2); g.fill();
-      hg.fillStyle = 'rgb(150,150,150)';
-      hg.fillRect(cx / 2 - 3.5, cy / 2 - 3, 7, 6);
-      hg.fillStyle = 'rgb(30,30,30)';
-      hg.fillRect(cx / 2 - 1.5, cy / 2 - 1.5, 3, 3);
-    }
+  for (const d of ['lower', 'middle', 'upper']) for (let x = -24; x < 24; x += 4.6) {
+    const cx = px(x + (d === 'middle' ? 1.5 : 0)), cy = py(DECK[d] - 0.05);
+    for (let k = 0; k < 4; k++) run(cx + (rand() - 0.5) * 8, cy, 4 + rand() * 7, (0.8 + rand() * 1.4) * sy, k ? DIRT : RUST, 0.4 + rand() * 0.25);
+    g.fillStyle = 'rgb(150,152,154)'; g.beginPath(); g.ellipse(cx, cy, 6.5, 4.4, 0, 0, 7); g.fill(); // lead
+    g.fillStyle = 'rgb(6,5,4)'; g.beginPath(); g.ellipse(cx, cy, 4, 2.8, 0, 0, 7); g.fill();
   }
-
-  // Grime and weed just above the copper, following the waterline.
-  for (let i = 0; i < 256; i++) {
-    const xa = TEX_X0 + (i / 256) * (TEX_X1 - TEX_X0), xb = TEX_X0 + ((i + 1) / 256) * (TEX_X1 - TEX_X0);
-    const top = py(COPPER_TOP + 0.45 - sheer(xa)), bot = py(COPPER_TOP - sheer(xa));
-    const grd = g.createLinearGradient(0, top, 0, bot);
-    grd.addColorStop(0, 'rgba(45,55,35,0)');
-    grd.addColorStop(1, 'rgba(45,55,35,0.55)');
-    g.fillStyle = grd;
-    g.fillRect(px(xa), top, px(xb) - px(xa) + 1, bot - top);
-  }
-
-  // Copper sheathing below the (straight) waterline.
-  const copperPath = (ctx) => {
-    ctx.beginPath();
-    ctx.moveTo(0, H);
-    for (let i = 0; i <= 256; i++) {
-      const x = TEX_X0 + (i / 256) * (TEX_X1 - TEX_X0);
-      ctx.lineTo(px(x), py(COPPER_TOP - sheer(x)));
-    }
-    ctx.lineTo(W, H);
-    ctx.closePath();
-  };
-  g.save();
-  copperPath(g);
-  g.clip();
-  hg.save();
-  hg.scale(0.5, 0.5);
-  copperPath(hg);
-  hg.clip();
-  g.fillStyle = COLORS.copper;
-  g.fillRect(0, 0, W, H);
-  hg.fillStyle = 'rgb(128,128,128)';
-  hg.fillRect(0, 0, W, H);
-  const pw = 1.22, ph = 0.36;
-  for (let row = 0, hs = TEX_H0; hs < 3; hs += ph, row++) {
-    for (let x = TEX_X0 - (row % 2) * pw * 0.5; x < TEX_X1; x += pw) {
-      const v = rand();
-      const r = 150 + v * 40, gr = 82 + v * 30 + rand() * 25, b = 48 + v * 22;
-      g.fillStyle = `rgb(${r | 0},${gr | 0},${b | 0})`;
-      g.fillRect(px(x) + 1, py(hs + ph) + 1, pw * sx - 2, ph * sy - 2);
-      if (rand() < 0.35) {
-        g.fillStyle = `rgba(70,140,110,${0.15 + rand() * 0.25})`;
-        g.fillRect(px(x) + 1, py(hs + ph) + 1, pw * sx - 2, ph * sy - 2);
-      }
-      // Overlapping plate edges and nail rows in the height field.
-      hg.fillStyle = 'rgb(165,165,165)';
-      hg.fillRect(px(x), py(hs + ph), 3, ph * sy);
-      hg.fillRect(px(x), py(hs + ph), pw * sx, 3);
-      hg.fillStyle = 'rgb(105,105,105)';
-      for (let k = 0; k < 12; k++) hg.fillRect(px(x) + 6 + k * (pw * sx - 12) / 11, py(hs + ph) + 6, 2, 2);
-    }
-  }
-  g.restore();
-  hg.restore();
-
-  // Metal/roughness map (G = roughness, B = metalness).
-  m.fillStyle = 'rgb(0,165,0)';
-  m.fillRect(0, 0, 1024, 256);
-  m.beginPath();
-  m.moveTo(0, 256);
-  for (let i = 0; i <= 128; i++) {
-    const x = TEX_X0 + (i / 128) * (TEX_X1 - TEX_X0);
-    m.lineTo(((x - TEX_X0) / (TEX_X1 - TEX_X0)) * 1024, ((TEX_H1 - (COPPER_TOP - sheer(x))) / (TEX_H1 - TEX_H0)) * 256);
-  }
-  m.lineTo(1024, 256);
-  m.closePath();
-  m.fillStyle = 'rgb(0,105,190)';
-  m.fill();
-
-  return {
-    map: toTexture(c, { aniso: 16 }),
-    metalRough: toTexture(mr, { srgb: false }),
-    normal: toTexture(heightToNormal(hc), { srgb: false, aniso: 16 }),
-  };
+  // Rain runs from the rail, and salt dries on the lower strakes.
+  for (let i = 0; i < 700; i++) run(rand() * W, py(8.4 - rand() * 8), 1.5 + rand() * 6, (0.3 + rand() * 1.4) * sy, rand() < 0.65 ? DIRT : SALT, 0.05 + rand() * 0.16);
+  return toTexture(c, { srgb: false, aniso: 16 });
 }
 
 // ---------- Inside face of the hull planking ----------
@@ -242,19 +87,10 @@ export function interiorHullTexture() {
   const sx = W / (TEX_X1 - TEX_X0), sy = H / (TEX_H1 - TEX_H0);
   const px = (x) => (x - TEX_X0) * sx;
   const py = (hs) => (TEX_H1 - hs) * sy;
-  const rand = rng(13);
   const band = (a, b, col) => { g.fillStyle = col; g.fillRect(0, py(b), W, py(a) - py(b)); };
   band(TEX_H0, DECK.orlop, '#7a6549');
   band(DECK.orlop, DECK.lower, '#d8d0bd');
   band(DECK.lower, TEX_H1, '#c9a965');
-  for (let hs = TEX_H0; hs < TEX_H1; hs += 0.24) {
-    g.fillStyle = 'rgba(0,0,0,0.18)';
-    g.fillRect(0, py(hs), W, 1.2);
-  }
-  for (let i = 0; i < 20000; i++) {
-    g.fillStyle = `rgba(0,0,0,${rand() * 0.06})`;
-    g.fillRect(rand() * W, rand() * H, 1 + rand() * 6, 1 + rand() * 2);
-  }
   // Clamps and waterways: heavier dark strakes along each deck.
   for (const d of ['orlop', 'lower', 'middle', 'upper', 'qd']) {
     g.fillStyle = 'rgba(60,40,20,0.55)';
@@ -271,53 +107,6 @@ export function interiorHullTexture() {
     g.fillRect(x0 + 0.08 * sx, y0 + 0.08 * sy, (t.w - 0.16) * sx, (t.h - 0.16) * sy);
   }
   return toTexture(c, { aniso: 16 });
-}
-
-// Shingle ballast in the hold.
-export function ballastTexture() {
-  const S = 256, c = canvas(S, S), g = c.getContext('2d');
-  const rand = rng(29);
-  g.fillStyle = '#6d6a62';
-  g.fillRect(0, 0, S, S);
-  for (let i = 0; i < 2200; i++) {
-    const v = 70 + rand() * 90;
-    g.fillStyle = `rgb(${v | 0},${(v * 0.97) | 0},${(v * 0.9) | 0})`;
-    g.beginPath();
-    g.ellipse(rand() * S, rand() * S, 1 + rand() * 4, 1 + rand() * 3, rand() * 3, 0, Math.PI * 2);
-    g.fill();
-  }
-  return toTexture(c, { repeat: true });
-}
-
-// ---------- Deck planking (tiles every 8 m) ----------
-export function deckTexture() {
-  // 8 m square: planks 28 cm wide, payed seams, butts on the beams and plugged fastenings.
-  const S = 2048, U = S / 8, c = canvas(S, S), sheet = c.getContext('2d');
-  const rand = rng(3), rows = 28, plank = S / rows;
-  for (let row = 0; row < rows; row++) {
-    // Each strake is laid from end to end on its own strip, then set down shifted and wrapped round,
-    // so that no seam shows where the texture repeats.
-    const strip = canvas(S, Math.ceil(plank)), g = strip.getContext('2d'), y = 0, shift = Math.floor(rand() * S);
-    let x = 0;
-    while (x < S) {
-      const len = x ? S - x : U * (3 + rand() * 2), v = rand();
-      g.fillStyle = `rgb(${(160 + v * 32) | 0},${(138 + v * 27) | 0},${(100 + v * 22) | 0})`;
-      g.fillRect(x, y, len, plank);
-      for (let k = 0; k < 26; k++) { g.fillStyle = `rgba(${rand() < 0.3 ? '225,200,160' : '80,52,26'},${rand() * 0.09})`; g.fillRect(x + rand() * len * 0.4, y + rand() * plank, len * (0.3 + rand() * 0.7), 1 + rand() * 1.5); }
-      if (rand() < 0.35) { // a knot, with the grain parting round it
-        const kx = x + rand() * len, ky = y + plank * (0.25 + rand() * 0.5);
-        for (let q = 4; q; q--) { g.strokeStyle = `rgba(80,48,22,${0.07 + 0.05 * (4 - q)})`; g.lineWidth = 1.2; g.beginPath(); g.ellipse(kx, ky, 5 * q, 2.4 * q, 0, 0, 7); g.stroke(); }
-        g.fillStyle = 'rgba(70,40,20,0.5)'; g.beginPath(); g.ellipse(kx, ky, 4, 2.6, 0, 0, 7); g.fill();
-      }
-      for (const [dx, dy] of [[10, 0.28], [10, 0.7], [-10, 0.28], [-10, 0.7]]) { g.fillStyle = 'rgba(62,40,20,0.6)'; g.beginPath(); g.arc(x + (dx > 0 ? dx : len + dx), y + plank * dy, 3.4, 0, 7); g.fill(); g.fillStyle = 'rgba(190,160,115,0.55)'; g.beginPath(); g.arc(x + (dx > 0 ? dx : len + dx), y + plank * dy, 2.3, 0, 7); g.fill(); }
-      g.fillStyle = 'rgba(32,20,9,0.85)'; g.fillRect(x - 1, y, 2.2, plank);
-      x += len;
-    }
-    for (const q of [shift, shift - S]) sheet.drawImage(strip, q, row * plank);
-    sheet.fillStyle = 'rgba(80,60,35,0.25)'; sheet.fillRect(0, row * plank - 2.5, S, 6);
-    sheet.fillStyle = 'rgba(20,15,9,0.92)'; sheet.fillRect(0, row * plank - 1, S, 2.6);
-  }
-  return toTexture(c, { repeat: true, aniso: 16 });
 }
 
 // ---------- Stern face ----------
@@ -419,101 +208,6 @@ export function sternTexture(widthAt, named = true) {
   return tex;
 }
 
-// Quarter-gallery / poop-front window strip (tileable horizontally).
-export function windowStripTexture() {
-  const c = canvas(512, 256), g = c.getContext('2d');
-  g.fillStyle = COLORS.ochre;
-  g.fillRect(0, 0, 512, 256);
-  for (let i = 0; i < 4; i++) {
-    const x = 16 + i * 128;
-    g.fillStyle = '#e7dcc0';
-    g.fillRect(x, 40, 96, 176);
-    for (let cc = 0; cc < 2; cc++) for (let rr = 0; rr < 3; rr++) {
-      g.fillStyle = '#26323e';
-      g.fillRect(x + 6 + cc * 45, 46 + rr * 57, 39, 51);
-    }
-  }
-  return toTexture(c, { repeat: true });
-}
-
-// ---------- Sailcloth (tiles every 2 m across, 4 m down) ----------
-export function sailTexture() {
-  const W = 256, H = 512, c = canvas(W, H), g = c.getContext('2d');
-  const rand = rng(11);
-  g.fillStyle = COLORS.canvas;
-  g.fillRect(0, 0, W, H);
-  for (let i = 0; i < 4000; i++) {
-    g.fillStyle = `rgba(120,100,70,${rand() * 0.05})`;
-    g.fillRect(rand() * W, rand() * H, 1 + rand() * 3, 1);
-  }
-  // Weathering: faint water stains, mildew speckle and the odd patch of newer cloth.
-  for (let i = 0; i < 14; i++) {
-    const x = rand() * W, y = rand() * H, r = 20 + rand() * 60;
-    const grd = g.createRadialGradient(x, y, 0, x, y, r);
-    grd.addColorStop(0, `rgba(120,105,75,${0.04 + rand() * 0.06})`);
-    grd.addColorStop(1, 'rgba(120,105,75,0)');
-    g.fillStyle = grd;
-    g.fillRect(x - r, y - r, 2 * r, 2 * r);
-  }
-  for (let i = 0; i < 900; i++) {
-    g.fillStyle = `rgba(70,75,60,${rand() * 0.1})`;
-    g.fillRect(rand() * W, rand() * H, 1 + rand() * 2, 1 + rand() * 2);
-  }
-  for (let k = 0; k < 3; k++) { g.fillStyle = `rgba(${rand() < 0.5 ? '120,100,65' : '255,250,235'},${0.03 + rand() * 0.05})`; g.fillRect(k / 3 * W, 0, W / 3, H); } // no two bolts bleach alike
-  // Cloth seams every ~0.6 m.
-  for (let k = 0; k < 3; k++) {
-    const x = (k / 3) * W;
-    g.fillStyle = 'rgba(110,90,60,0.35)';
-    g.fillRect(x, 0, 3, H);
-    g.fillStyle = 'rgba(255,255,255,0.25)';
-    g.fillRect(x + 3, 0, 2, H);
-  }
-  return toTexture(c, { repeat: true });
-}
-
-// Cloth relief: doubled seams, slight puckering and weave, tiling with the sail texture.
-export function sailNormalTexture() {
-  const W = 256, H = 512, c = canvas(W, H), g = c.getContext('2d');
-  const rand = rng(12);
-  g.fillStyle = 'rgb(128,128,128)';
-  g.fillRect(0, 0, W, H);
-  for (let i = 0; i < 420; i++) { // puckers drawn in along the seams
-    const v = 112 + rand() * 32, k = (rand() * 3) | 0, L = 8 + rand() * 16;
-    g.fillStyle = `rgba(${v | 0},${v | 0},${v | 0},0.45)`;
-    g.fillRect(k / 3 * W + (rand() < 0.5 ? 6 : W / 3 - L - 2), rand() * H, L, 3 + rand() * 5);
-  }
-  for (let k = 0; k < 3; k++) {
-    const x = (k / 3) * W;
-    g.fillStyle = 'rgb(185,185,185)';
-    g.fillRect(x, 0, 5, H);
-    g.fillStyle = 'rgb(90,90,90)';
-    g.fillRect(x + 5, 0, 1.5, H);
-    g.fillRect(x - 1.5, 0, 1.5, H);
-  }
-  return toTexture(heightToNormal(c, 3), { srgb: false, repeat: true });
-}
-
-// Topsail cloth with three reef bands near the head (u tiles every 2 m, v spans the sail).
-// A topsail with its reef bands (fractions of the hoist from the head down).
-export function reefSailTexture(bands) {
-  const W = 256, H = 1024, c = canvas(W, H), g = c.getContext('2d');
-  g.drawImage(sailTexture().image, 0, 0, W, 512);
-  g.drawImage(sailTexture().image, 0, 512, W, 512);
-  for (const f of bands) {
-    const y = f * H;
-    g.fillStyle = 'rgba(150,130,95,0.55)';
-    g.fillRect(0, y - 7, W, 14);
-    g.fillStyle = 'rgba(110,90,60,0.6)';
-    g.fillRect(0, y - 8, W, 2);
-    g.fillRect(0, y + 6, W, 2);
-    for (let x = 10; x < W; x += 21) {
-      g.fillStyle = 'rgba(70,55,35,0.85)';
-      g.fillRect(x, y - 3, 3, 22);
-    }
-  }
-  return toTexture(c, { repeat: true });
-}
-
 // ---------- Flags ----------
 function drawUnion(g, x, y, w, h) {
   g.fillStyle = '#1f2f6b';
@@ -559,25 +253,6 @@ export function flagTexture(kind) {
     if (kind === 'ensign') drawUnion(g, 0, 0, W / 2 - 20, H / 2 - 20);
   }
   return toTexture(c);
-}
-
-// ---------- Hammock cloths ----------
-export function hammockTexture() {
-  const c = canvas(256, 64), g = c.getContext('2d');
-  g.fillStyle = '#d9cfb4';
-  g.fillRect(0, 0, 256, 64);
-  const rand = rng(5);
-  for (let i = 0; i < 40; i++) {
-    g.fillStyle = `rgba(150,130,95,${0.2 + rand() * 0.3})`;
-    g.fillRect(i * 6.4, 0, 4 + rand() * 2, 64);
-  }
-  g.strokeStyle = 'rgba(40,30,20,0.6)';
-  g.lineWidth = 1.5;
-  for (let x = -64; x < 256; x += 12) {
-    g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 64, 64); g.stroke();
-    g.beginPath(); g.moveTo(x + 64, 0); g.lineTo(x, 64); g.stroke();
-  }
-  return toTexture(c, { repeat: true });
 }
 
 // ---------- Soft round sprite for smoke and flashes ----------
@@ -627,19 +302,6 @@ export function waterNormalTexture() {
   }
   g.putImageData(img, 0, 0);
   return toTexture(c, { srgb: false, repeat: true });
-}
-
-// Simple wood grain for spars.
-export function woodTexture(base = '#9a7448') {
-  const c = canvas(64, 512), g = c.getContext('2d');
-  const rand = rng(31);
-  g.fillStyle = base;
-  g.fillRect(0, 0, 64, 512);
-  for (let i = 0; i < 90; i++) {
-    g.fillStyle = `rgba(60,35,15,${rand() * 0.18})`;
-    g.fillRect(rand() * 64, 0, 1 + rand() * 2, 512);
-  }
-  return toTexture(c, { repeat: true });
 }
 
 // ---------- Carved and painted work ----------

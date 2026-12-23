@@ -97,12 +97,21 @@ daily life). Each library is
 also saved as a `.blend` file in `blender/`, to open and look at. People wear garments cut as one
 skin over the body and creased at the joints; casks and tubs are built stave by stave; the cabin's
 paintings and Turkey carpet are painted into their meshes. Shapes, ambient occlusion and
-colours are baked in; the grain of wood, cloth, rope and metal is drawn by one shader.
+colours are baked in; the grain of wood, cloth, rope and metal is drawn by the page (see Textures).
 Everything is our own work; no third-party models or textures are used. Nelson's leather armchair
 and sideboard follow pieces shown by Royal Museums Greenwich.
 
 Still made by the page, because they move or change shape: sails, ropes, flags, sea, smoke, and
-the painted textures for planking and the stern.
+the surfaces of the planking, copper, decks and stern.
+
+### Textures
+Nothing is loaded from image files. At start-up the graphics card draws a small library of tiling
+surfaces (`src/detail.js`): oak with its rings and pores, brushed paint, woven cloth, laid rope, worked
+metal, mottling and shingle, each with relief, tone and wear. `src/planks.js` works out the large
+surfaces in metres, so they stay sharp close up and never repeat: strakes, butts and trenails, the
+coppering plate by plate with its nails and verdigris, deck planks with knots and pitched seams, and
+sails sewn from two-foot bolts with their reef bands. Stains on her side and the wear of the decks are
+painted maps laid over that.
 
 - `npm run blend -- cabin mess` rebuilds the named libraries (needs Blender 5.2; add `--preview`
   for contact sheets, `--fresh` when many models are new, with `HELPERS=9` for the people)
@@ -139,6 +148,7 @@ Tools (need Microsoft Edge, or set `SHOT_CHANNEL=chrome`):
 - `node tools/sailing.mjs`: checks speed, bracing, heel and sail carried for every wind (`--table` prints them).
 - `node tools/phone.mjs`: phone emulation test of touch controls and quality switching.
 - `node tools/fps.mjs`: frame time at 1080p for a few views.
+- `node tools/cold.mjs`: load time for a first visitor, before the driver has any shader ready. Run it after changing a shader.
 - `node tools/clash.mjs`: checks that no rope or spar passes through a sail, every sail is sheeted home, and no sail through
   another, and that no yard is braced through the shrouds or stays, in every pose, across wind directions and strengths, and through every pose change.
 
