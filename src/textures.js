@@ -198,6 +198,21 @@ export function flagTexture(kind) {
   return toTexture(c);
 }
 
+// ---------- The numeral flags of the Signal Book ----------
+// As they stood from November 1803 to 1810: Perrin, British Flags (1922), plate XIII, last column. The hoist is at the left.
+export function signalTexture(kind) {
+  const W = 256, H = 192, c = canvas(W, H), g = c.getContext('2d'), R = '#b8232c', B = '#1f3f7d', Y = '#e8c02e', K = '#1c1b1d', L = '#f2efe6';
+  const box = (col, x, y, w, h) => { g.fillStyle = col; g.fillRect(x * W, y * H, w * W, h * H); }, rows = (...cs) => cs.forEach((q, i) => box(q, 0, i / cs.length, 1, 1 / cs.length)), cols = (...cs) => cs.forEach((q, i) => box(q, i / cs.length, 0, 1 / cs.length, 1));
+  const half = (upper, lower) => { box(upper, 0, 0, 1, 1); g.fillStyle = lower; g.beginPath(); g.moveTo(0, H); g.lineTo(W, 0); g.lineTo(W, H); g.fill(); }; // from the lower corner at the hoist
+  ({
+    0: () => half(L, B), 1: () => { box(L, 0, 0, 1, 1); box(B, 0.42, 0, 0.16, 1); box(B, 0, 0.4, 1, 0.2); }, 2: () => { box(B, 0, 0, 1, 1); box(L, 0.27, 0.3, 0.46, 0.4); },
+    3: () => { box(B, 0, 0, 1, 1); g.strokeStyle = Y; g.lineWidth = 26; for (const [a, b] of [[0, H], [H, 0]]) { g.beginPath(); g.moveTo(0, a); g.lineTo(W, b); g.stroke(); } },
+    4: () => { box(L, 0, 0, 1, 1); box(R, 0, 0, 0.5, 0.5); box(R, 0.5, 0.5, 0.5, 0.5); }, 5: () => rows(Y, R, Y), 6: () => rows(B, L, R), 7: () => cols(B, L, B), 8: () => rows(L), 9: () => cols(Y, B),
+    s: () => { box(Y, 0, 0, 1, 1); box(K, 0, 0, 1, 0.2); box(K, 0, 0.8, 1, 0.2); }, telegraph: () => half(R, L),
+  })[kind]();
+  return toTexture(c);
+}
+
 // ---------- Soft round sprite for smoke and flashes ----------
 export function puffTexture() {
   const S = 128, c = canvas(S, S), g = c.getContext('2d');

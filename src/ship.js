@@ -17,6 +17,7 @@ import { Guns } from './guns.js';
 import { Fittings } from './fittings.js';
 import { Flag } from './flags.js';
 import { Hoist } from './hoist.js';
+import { Signal } from './signal.js';
 import { Damage } from './damage.js';
 import { Effects, Wake } from './effects.js';
 import { sail, sailPlan, SAIL_KEYS, KNOT } from './sailing.js';
@@ -170,6 +171,7 @@ export class Ship {
 
     this.damage = new Damage(this);
     this.hoist = new Hoist(this);
+    this.signal = new Signal(this);
     this.wet = false; // it rains (main.js says so)
     this.effects = new Effects(scene);
     this.wake = new Wake(scene, sea.uniforms);
@@ -425,6 +427,7 @@ export class Ship {
     if (S.gaffEnsign > 0.5) ens.place(peak, flagDir);
     else ens.place(this.fittings.ensignStaff, flagDir);
     this.flags.admiral.place(P(rig.masts.fore, 'poleHead').add(new THREE.Vector3(0, 0.1, 0)), flagDir);
+    this.signal.update(dt, P(rig.masts.mizzen, 'poleHead'), flagDir);
     const onStay = (name, f) => {
       const [a, b] = this.rigging.stayLines[name];
       return a.clone().lerp(b, f).add(new THREE.Vector3(0, -0.3, 0));

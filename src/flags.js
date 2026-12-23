@@ -5,10 +5,10 @@ import { flagTexture } from './textures.js';
 const shared = { uTime: { value: 0 }, uWind: { value: 1 } };
 
 export class Flag {
-  constructor(kind, w, h, parent, taper = 0) {
+  constructor(kind, w, h, parent, taper = 0, map = flagTexture(kind)) {
     const geo = new THREE.PlaneGeometry(w, h, 24, 6);
     geo.translate(w / 2, -h / 2, 0);
-    const mat = new THREE.MeshStandardMaterial({ map: flagTexture(kind), side: THREE.DoubleSide, roughness: 0.85 });
+    const mat = new THREE.MeshStandardMaterial({ map, side: THREE.DoubleSide, roughness: 0.85 });
     mat.onBeforeCompile = (sh) => {
       sh.uniforms.uTime = shared.uTime;
       sh.uniforms.uWind = shared.uWind;

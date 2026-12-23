@@ -237,7 +237,9 @@ swell, wind and course at Trafalgar the ships' logs. How far the yards brace is 
 model's own rigging. The shapes of the head, galleries, davits and rudder irons were read off photographs of the ship (Wikimedia Commons),
 by eye, not from a survey; the galleries are about a metre and a half longer than hers, to keep the doors and closets where they are. Striking the colours at sunset is assumed from later custom; no 1805 rule was found.
 The crew's day follows the usual routine of the service in these years, simplified; how the men were told off to it here is made up.
-Not modelled: Popham's signal flags (sources disagree on their colours); entry ports on the middle deck (the National Museum of the Royal Navy
+Nelson's signal is flown in its twelve hoists with the numeral flags of 1803-1810 as W. G. Perrin gives them (*British Flags*, 1922, plate XIII);
+the mast and the diagonal of the telegraph flag are uncertain (`src/signal.js`).
+Not modelled: entry ports on the middle deck (the National Museum of the Royal Navy
 marks hers as not there at Trafalgar); stern chase ports (nothing was found on how they were in 1805).
 
 ## Running it

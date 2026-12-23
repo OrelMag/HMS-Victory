@@ -293,7 +293,7 @@ function start() {
         setWeather(was.weather, true);
         ship.stock.setWhole(null);
         fleet.set(null);
-        ship.damage.set();
+        ship.damage.set(); ship.signal.show(false);
         ship.readyGuns();
         ship.setPose(was.pose, true);
         ui?.setPose(was.pose);
@@ -313,7 +313,7 @@ function start() {
     },
     state(s, instant) {
       fleet.set(s.fleet ?? null);
-      ship.damage.set(s.hurt);
+      ship.damage.set(s.hurt); ship.signal.show(!!s.signal);
       const turned = ship.pose !== s.pose;
       if (turned || (instant && ship.tween)) ship.setPose(s.pose, instant);
       ship.readyGuns();
