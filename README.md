@@ -52,6 +52,8 @@ built with Three.js. Opens as a static page, no install needed.
 ### Rigging
 - Standing rigging: shrouds and ratlines, futtock, topmast and topgallant shrouds, backstays,
   stays, bobstays, bowsprit shrouds and martingale; chainplates between the gunports.
+- Steering and ground tackle: tiller ropes from the wheel down through two decks to the tiller (their route is assumed), and, at anchor, the
+  messenger from the main capstan to the bow and back, nipped to the cable. An elm-tree pump brings up sea water to wash the decks.
 - Running rigging: lifts, braces, ties, halyards, course sheets and tacks, headsail sheets,
   buntlines, leechlines, clewlines, spanker brails, boom lifts, gaff vangs; footropes and stirrups,
   studding-sail booms, reef bands on the topsails.
@@ -168,7 +170,7 @@ tap to walk, pinch to zoom and buttons to turn the view. The control panel colla
 - **In the open** (in the room list): the heads, roundhouses, washing place and boats, each with its story (`PLACES` in `src/roomData.js`)
 
 ## Models
-Every object is modelled in Blender by the scripts in `blender/libs/` (467 models: hull,
+Every object is modelled in Blender by the scripts in `blender/libs/` (474 models: hull,
 decks, rig, guns, stores, furniture, trades, people, animals, chess sets, and the small touches of
 daily life). Each library is
 also saved as a `.blend` file in `blender/`, to open and look at. People wear garments cut as one
@@ -230,7 +232,8 @@ swell, wind and course at Trafalgar the ships' logs. How far the yards brace is 
 model's own rigging. The shapes of the head, galleries, davits and rudder irons were read off photographs of the ship (Wikimedia Commons),
 by eye, not from a survey; the galleries are about a metre and a half longer than hers, to keep the doors and closets where they are. Striking the colours at sunset is assumed from later custom; no 1805 rule was found.
 The crew's day follows the usual routine of the service in these years, simplified; how the men were told off to it here is made up.
-Not modelled: Popham's signal flags (sources disagree on their colours).
+Not modelled: Popham's signal flags (sources disagree on their colours); entry ports on the middle deck (the National Museum of the Royal Navy
+marks hers as not there at Trafalgar); stern chase ports (nothing was found on how they were in 1805).
 
 ## Running it
 Open `index.html` in a browser (the built bundle is in `dist/`). To rebuild after changing

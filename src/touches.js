@@ -33,8 +33,9 @@ export function touches(S) {
   };
 
   // ================= All the gun decks =================
+  // (Right aft on the lower deck the tiller ropes run under the beams where cleats would be.)
   // Hammock cleats along the beams, wads netted overhead, and powder horns and crows by the guns.
-  const beams = (x0, l, step, from, to) => { for (let x = x0, k = 0; x < to; x += 1.25, k++) if (x > from && k % step === 0) both((s) => S.hang('hammock_battens', l, x + 0.15, s * Math.min(3.1, inside(x, deckY(l, x) + 1.5) - 1.6), H, small)); };
+  const beams = (x0, l, step, from, to) => { for (let x = x0, k = 0; x < to; x += 1.25, k++) if (x > from && k % step === 0 && !(l === 'lower' && x > -20.4 && x < -17.4)) both((s) => S.hang('hammock_battens', l, x + 0.15, s * Math.min(3.1, inside(x, deckY(l, x) + 1.5) - 1.6), H, small)); };
   beams(-26.4, 'lower', 1, -21, 21.5); beams(-26.6, 'middle', 2, -13, 15);
   for (const [l, a, b] of [['lower', -21, 21], ['middle', -14, 21], ['upper', -13, 21]]) {
     portList().filter((p) => p.tier.name === l && p.x > a && p.x < b).forEach((p, i) => both((s) => {
@@ -48,7 +49,7 @@ export function touches(S) {
   }
   // What men leave about them.
   for (const [l, x, z, n] of [
-    ['lower', -18.9, 1.9, 'kit_heap'], ['lower', -15.8, 2.2, 'shoes'], ['lower', -8.4, 2.6, 'kit_heap'], ['lower', -4.0, -3.0, 'shoes'], ['lower', 5.4, 2.6, 'kit_heap'], ['lower', 8.6, 2.6, 'shoes'], ['lower', 9.4, -2.3, 'kit_heap'], ['lower', 12.0, -2.4, 'shoes'], ['lower', 14.7, 2.4, 'kit_heap'], ['lower', 17.0, 2.6, 'shoes'], ['lower', 19.0, -2.5, 'kit_heap'],
+    ['lower', -18.9, 1.9, 'kit_heap'], ['lower', -15.8, 2.2, 'shoes'], ['lower', -8.4, 2.6, 'kit_heap'], ['lower', -4.0, -3.0, 'shoes'], ['lower', 5.4, 2.6, 'kit_heap'], ['lower', 8.6, 2.6, 'shoes'], ['lower', 8.2, -3.3, 'kit_heap'], ['lower', 12.0, -2.4, 'shoes'], ['lower', 14.7, 2.4, 'kit_heap'], ['lower', 17.0, 2.6, 'shoes'], ['lower', 19.0, -2.5, 'kit_heap'],
     ['middle', -11.4, 2.3, 'kit_heap'], ['middle', -9.4, -2.6, 'shoes'], ['middle', 4.6, 2.7, 'kit_heap'], ['middle', 11.4, 2.7, 'shoes'], ['middle', 14.0, -2.5, 'kit_heap'], ['upper', -11.6, 2.5, 'kit_heap'], ['upper', -9.6, -2.7, 'shoes'], ['upper', 18.7, -3.3, 'kit_heap'],
   ]) put(n, l, x, z, any(), small);
 
@@ -57,8 +58,8 @@ export function touches(S) {
   S.push('cables_in', 'lower', new THREE.Matrix4(), 'riding'); S.push('hawse_plugs', 'lower', new THREE.Matrix4(), 'passage'); S.push('hawse_holes', 'lower', new THREE.Matrix4(), 'all');
   for (const [x, z] of [[25.1, 0.1], [24.2, 0.7], [25.8, -0.6], [23.4, -0.2]]) lay('straw_litter', 'lower', x, z);
   put('dice_game', 'lower', -5.3, 3.0, 0.3, small); man('m_sit_deck', 'lower', -5.9, 3.5, 0.6); man('m_sit_deck', 'lower', -4.5, 3.4, 2.7);
-  put('oakum_pile', 'lower', 0.6, 2.5, 1, small); man('m_sit_deck', 'lower', 1.4, 2.7, 2.8); put('mess_kids', 'lower', 10.3, 4.4, 0.2); put('broom', 'lower', -2.45, 0.56, 0, small);
-  put('laundry', 'lower', 6.3, -2.6, 0.4, { nudge: 1.2 }); lay('peelings', 'lower', -9.8, -3.2); lay('rope_ends', 'lower', 18.0, -2.9); put('grape_shot', 'lower', 7.9, 1.8, 0); put('bar_shot', 'lower', -10.0, 2.4, 0.2, small);
+  put('oakum_pile', 'lower', -12.6, 2.6, 1, small); man('m_sit_deck', 'lower', -11.8, 3.0, 2.8); put('mess_kids', 'lower', 10.3, 4.4, 0.2); put('broom', 'lower', -2.45, 0.56, 0, small);
+  put('laundry', 'lower', -11.6, -2.9, 0.4, { nudge: 1.2 }); lay('peelings', 'lower', -9.8, -3.2); lay('rope_ends', 'lower', 18.0, -2.9); put('grape_shot', 'lower', 7.9, 1.8, 0); put('bar_shot', 'lower', -10.0, 2.4, 0.2, small);
   put('rat_trap', 'lower', 21.7, -3.4, 0.6, small); put('sea_boots', 'lower', -24.3, 0.9, 2, small); S.fix('chart_rack', 'lower', -23.7, 4.6, 1.2, -H);
 
   // ================= Middle gun deck =================
@@ -79,7 +80,7 @@ export function touches(S) {
   sternCurtains('upper', 'day');
   { const t = near('table_round', 'upper', -25.6, 4.3); if (t) S.on(t, 'decanter_tray', -0.12, 0.755, -0.28, 0.5); }
   put('charts_floor', 'upper', -25.3, -3.2, 0.5, { ...small, small: true }); S.fix('chart_wall', 'upper', -23.69, -3.6, 1.3, -H); S.fix('chart_rack', 'upper', -23.5, -4.2, 1.35, H); { const c = near('armchair', 'upper', -25.0, 3.8); if (c) S.on(c, 'parrot', 0, 0.955, -0.33, -H, { state: 'day', minor: false }); } // on the back of a chair
-  put('sea_boots', 'upper', -17.2, 6.2, 1, small); put('shaving_stand', 'upper', -17.9, 5.4, 2, { nudge: 0.9 }); S.fix('sword_rack', 'upper', -18.5, 5.0, 1.35, H); lay('letters', 'upper', -15.4, -2.2, 0.4); put('charts_floor', 'upper', -15.2, -1.0, 1.0, { ...small, nudge: 1.2 });
+  put('sea_boots', 'upper', -17.2, 6.2, 1, small); put('shaving_stand', 'upper', -17.9, 5.4, 2, { nudge: 0.9 }); S.fix('sword_rack', 'upper', -18.5, 5.0, 1.35, H); lay('letters', 'upper', -15.4, -2.2, 0.4); put('charts_floor', 'upper', -15.3, -0.5, 0, { ...small, s: 0.7 });
   // The waist: the carpenter's, cooper's and butcher's mess, and the cow that keeps the officers in milk.
   lay('sawdust', 'upper', 1.6, -3.0, 0.2); lay('sawdust', 'upper', 2.5, -3.1, 1.4); lay('shavings', 'upper', 0.9, -3.5); lay('oak_chips', 'upper', 11.6, 3.3); lay('shavings', 'upper', 12.4, 2.7); put('hewn_spar', 'upper', -7.9, -2.5, 0.05); man('m_hammer', 'upper', -7.7, -1.8, H); lay('oak_chips', 'upper', -8.4, -2.4); lay('oak_chips', 'upper', -7.3, -2.6);
   put('cow', 'upper', 16.0, 0.1, H, { solid: true, state: 'day', nudge: 0.5 }); put('milking', 'upper', 15.2, 0.3, 2.0, { nudge: 0.6 }); for (const [x, z] of [[14.6, 2.1], [14.8, -2.2], [15.7, -2.5], [16.0, 0.9], [15.9, -0.6], [16.4, -2.9]]) lay('straw_litter', 'upper', x, z);
