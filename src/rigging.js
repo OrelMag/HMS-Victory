@@ -26,8 +26,9 @@ export class Ropes {
   }
   begin() { this.n = 0; this.segs = []; this.tag = ''; }
   add(a, b, r) {
-    if (this.n >= this.capacity) return;
-    this.segs.push([a.clone(), b.clone(), this.tag, r]);
+    if (this.n >= this.capacity || this.gone?.(a, b, this.tag)) return;
+    const seg = [a.clone(), b.clone(), this.tag, r]; seg.at = this.n;
+    this.segs.push(seg);
     const d = this._d.subVectors(b, a);
     const len = d.length();
     if (len < 1e-4) return;
@@ -52,6 +53,13 @@ export class Ropes {
     this.mesh.count = this.n;
     this.mesh.instanceMatrix.needsUpdate = true;
   }
+  // Leave out the ropes that are shot away (null: all are there), without laying them again.
+  without(gone) {
+    this.whole ??= this.mesh.instanceMatrix.array.slice(0, this.n * 16);
+    this.mesh.instanceMatrix.array.set(this.whole);
+    if (gone) for (const s of this.segs) if (gone(s[0], s[1], s[2])) this.mesh.instanceMatrix.array.fill(0, s.at * 16, s.at * 16 + 16);
+    this.mesh.instanceMatrix.needsUpdate = true;
+  }
 }
 
 // Wooden blocks placed along ropes (instanced), oriented along the rope.
@@ -68,7 +76,7 @@ export class Blocks {
   begin() { this.n = 0; }
   // Block at a, `t` metres along the rope towards b.
   add(a, b, t = 0.35, scale = 1) {
-    if (this.n >= this.capacity) return;
+    if (this.n >= this.capacity || this.gone?.(a, b, '')) return;
     const d = new THREE.Vector3().subVectors(b, a);
     const L = d.length();
     if (L < 1e-3) return;
@@ -287,6 +295,13 @@ export class Rigging {
   }
 
   // Running rigging follows the yards; call after yards move.
+  // gone(a, b, tag): which lines are shot away (see damage.js).
+  setGone(gone) {
+    if (!gone && !this.gone) return;
+    this.gone = this.running.gone = this.sailLines.gone = this.blocks.gone = gone;
+    this.standing.without(gone);
+  }
+
   updateRunning(sails, state, W) {
     const R = this.running;
     const rig = this.rig;
@@ -392,7 +407,7 @@ export class Rigging {
     R.addSag(peak, xform(V(rig.boom.L - 0.4, 0.15, 0), rig.boom.group, this.space), 0.02, 0.02, 3);
     R.addSag(peak, V(-28.5, railTop(-28.5) + 0.2, -W.lee * (halfBreadth(-28.5, railTop(-28.5)) - 0.1)), 0.02, 0.02, 3);
     R.tag = 'peak halyard';
-    R.add(peak, this.P(Mz, 'topmastShroudHead'), 0.03);
+    R.add(peak, this.P(Mz, this.gone ? 'lowerHead' : 'topmastShroudHead'), 0.03);
     // Spritsail yard lifts.
     const sy = rig.spritYard;
     R.tag = 'spritsail yard rigging';

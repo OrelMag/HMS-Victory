@@ -101,7 +101,9 @@ under fire, through the line, aboard the Redoutable, Nelson's fall, the cockpit,
 the evening. It works like the tour (`?battle=4` opens at the fourth scene; the scenes are in `src/battle.js`).
 Times and words follow Dr Beatty, Victory's surgeon, where he gives them; other accounts put the breaking of the line
 up to forty minutes later, and the captions say so. The other ships (`src/fleet.js`) are plain models with simplified
-liveries, and their places in the line approximate. Not shown: Victory's own damage (she lost her mizzen topmast and wheel).
+liveries, and their places in the line approximate. Victory's own damage
+grows as the day goes on (`src/damage.js`): shot holes in her side and sails, the wheel shot to pieces, and the mizzen topmast gone, hanging
+alongside at first. Where each hole lies is invented; all is whole again when the story ends.
 
 ### Time of day
 Day, dusk or night. By night the moon lights the sails, stars come out, the stern and quarter
