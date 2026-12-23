@@ -26,16 +26,25 @@ def rack(a):  # mess shelf on the ship's side: plates, mugs, bread barge
     a.box(1.1, .02, .17, 0, 0, 0, 'pine'); a.box(1.1, .02, .17, 0, .26, 0, 'pine'); [a.box(.02, .4, .17, x, .13, 0, 'pine') for x in (-.55, .55)]; [a.box(1.1, .02, .012, 0, y, .08, 'pine') for y in (.05, .31)]
     [a.cyl(.1, .012, -.42 + i * .035, .115, -.01, 'pewter' if i % 2 else 'scrub', axis='x', seg=10) for i in range(9)]; [a.use(mug, .08 + i * .12, .01, 0) for i in range(4)]; a.use(jug, -.4, .27, 0, h=.15, r=.055); a.use(biscuits, -.15, .27, 0); [a.use(mug, .1 + i * .12, .27, 0, mat='elm') for i in range(3)]
 a = A('mess_shelf', FREE, clear=True); rack(a)
+def bagged(a, x, y, z, r, h, m):  # a drawstring bag, its neck gathered
+    o = a.r.random() * 9; n = 20; a.loft([[(x + r * k * (1 + .1 * noise.noise(Vector((math.cos(t) * 1.5 + o, v * 5, math.sin(t) * 1.5))) + g * math.cos(t * 9)) * math.cos(t), y + h * v, z + r * k * (1 + g * math.cos(t * 9)) * math.sin(t) * .92) for t in np.linspace(0, TAU, n, endpoint=False)] for k, v, g in ((.45, 0, 0), (.85, .03, 0), (1.02, .16, 0), (1.05, .35, 0), (.96, .55, .015), (.74, .72, .05), (.42, .83, .12), (.33, .87, .14), (.5, .95, .14), (.56, 1.0, .16), (.42, .985, .14))], m, tone=1); a.torus(r * .36, .005, x, y + h * .865, z, 'rope', 12, 5)
 a = A('ditty_bags', FREE, clear=True); a.box(1.2, .06, .03, 0, 0, -.02, 'dark')
-for i in range(5): x = -.48 + i * .24; m = ('canvas', 'canvasd', 'linen', 'burlap', 'canvas')[i]; a.lathe([(0, -.42), (.075, -.4), (.09, -.3), (.075, -.16), (.03, -.1), (.045, -.06), (0, -.06)], 10, x, 0, .07, m, smooth=60); a.rod((x, 0, .0), (x, -.1, .07), .006, seg=3, mat='rope')
+for i in range(5): x = -.48 + i * .24; m = ('canvas', 'canvasd', 'linen', 'burlap', 'canvas')[i]; bagged(a, x, -.42, .07, .085, .36, m); a.tube([(x, .01, .03), (x + .012, -.05, .06), (x, -.1, .07)], .005, 'rope', 5, res=3); a.rod((x, .0, -.02), (x, .014, .05), .008, mat='oak', seg=6)
 a = A('shirt_line', HANG, clear=True); a.tube([(-1.6, 0, 0), (-.8, -.07, 0), (0, -.1, 0), (.8, -.07, 0), (1.6, 0, 0)], .007, 'rope', 4, res=3)
-def shirt(a, x, y, m): 
-    a.extrude([(-.17, -.55), (.17, -.55), (.16, -.12), (.3, -.42), (.38, -.38), (.24, 0), (-.24, 0), (-.38, -.38), (-.3, -.42), (-.16, -.12)], .03, x, y, 0, m, c=.012)
-def trous(a, x, y, m): a.extrude([(-.19, 0), (.19, 0), (.21, -.75), (.05, -.75), (0, -.22), (-.05, -.75), (-.21, -.75)], .03, x, y, 0, m, c=.012)
+def hung(a, poly, x, y, m, key):
+    """Washing on the line: cut from one shape, sagging between its pegs and blown a little."""
+    def wave(vs, ns): return np.array([.004 * noise.noise(Vector((p[0] * 14, p[1] * 5, key))) for p in vs])
+    wave.key = ('hung', key); f = lambda t: t.extrude(poly, .026, mat=m, c=.005)
+    with a.at(x, y, 0):
+        n0 = len(a.P); a.garment(f, m, .0125, .2, 2, wave, tone=1)
+        for k in range(n0, len(a.P)): q = a.P[k]; d = y - q[1]; a.P[k] = (q[0], q[1], q[2] + .05 * min(1, max(0, d) * 2) * math.sin(q[0] * 15 + key + d * 3) + .06 * max(0, d) ** 1.5)
+        for q in (-.17, .17): a.box(.014, .05, .018, q, .0, 0, 'pine', c=.003)
+def shirt(a, x, y, m): hung(a, [(-.19, -.6), (0, -.615), (.19, -.6), (.175, -.3), (.17, -.14), (.3, -.44), (.385, -.4), (.29, -.12), (.23, -.01), (.08, .0), (.05, -.035), (-.05, -.035), (-.08, 0), (-.23, -.01), (-.29, -.12), (-.385, -.4), (-.3, -.44), (-.17, -.14), (-.175, -.3)], x, y, m, x * 7)
+def trous(a, x, y, m): hung(a, [(-.19, 0), (.19, 0), (.215, -.35), (.225, -.78), (.055, -.78), (.02, -.3), (0, -.24), (-.02, -.3), (-.055, -.78), (-.225, -.78), (-.215, -.35)], x, y, m, x * 7)
 shirt(a, -1.05, -.06, 'linen'); trous(a, -.35, -.09, 'duck'); shirt(a, .35, -.09, 'bluec'); shirt(a, 1.05, -.06, 'kerch')
 a = A('mess_kid', **C); tub(a, .2, .22, 'pease')
 a = A('grog_tub', **S); tub(a, .42, .62, 'wine'); a.torus(.42, .012, 0, .62, 0, 'brass', 16, 4); [a.box(.09, .06, .004, .35 * math.cos(t), .42, .4 * math.sin(t), 'gold', c=0) for t in ()]; a.box(.8, .04, .1, 0, .64, 0, 'oak'); [a.use(mug, -.22 + i * .17, .66, 0, mat='copper') for i in range(3)]
-a = A('steep_tub', **S); tub(a, .5, .55, 'water'); [a.blob(.1, .2 * math.cos(t), .43, .2 * math.sin(t), 'meat', (1.2, .5, .9), sub=1) for t in (0, 1.6, 3.4, 4.8)]; a.cyl(.51, .03, 0, .3, 0, 'iron', seg=16, caps=False)
+a = A('steep_tub', **S); tub(a, .5, .55, 'water'); [a.blob(.1, .2 * math.cos(t), .43, .2 * math.sin(t), 'meat', (1.2, .5, .9), .2) for t in (0, 1.6, 3.4, 4.8)]; hoop_(a, .5 * .925, .24, .5 * .935, .275, seg=14)
 a = A('wash_tub', **S); tub(a, .36, .36, 'water'); a.blob(.2, .05, .3, 0, 'linen', (1, .4, .9), .3, 3); a.box(.3, .5, .025, -.12, .42, .1, 'pine', rx=.3, rz=.2)
 a = A('bucket'); bucket(a)
 a = A('bucket_water'); bucket(a, fill='water')
@@ -47,7 +56,7 @@ a = A('lantern_brass', HANG); a.rod((0, .1, 0), (0, -.05, 0), .005, mat='brass',
 a = A('lantern_deck'); a.use(lantern, 0, .345, 0)
 a = A('holystones'); [a.box(.22, .1, .14, x, .05, z, 'stone', c=.02, ry=r) for x, z, r in ((0, 0, .1), (.28, .05, .5), (.1, .2, 1.2))]; a.use(bucket, -.28, 0, .06, fill='straw')
 a = A('mop_bucket'); bucket(a, fill='water'); a.rod((.02, .1, 0), (.28, 1.35, .05), .013, mat='pine'); [a.tube([(.02, .15, 0), (.08 * math.cos(t), .1, .08 * math.sin(t)), (.1 * math.cos(t), .03, .1 * math.sin(t))], .012, 'linen', 4) for t in np.arange(0, 6, .8)]
-a = A('broom', FREE); a.rod((0, .2, 0), (0, 1.35, 0), .012, mat='pine'); a.lathe([(.09, 0), (.06, .16), (.02, .24)], 10, mat='straw')
+a = A('broom', FREE); a.rod((0, .2, 0), (0, 1.35, 0), .012, mat='pine'); a.lathe([(.085, 0), (.075, .08), (.05, .17), (.018, .25)], 14, mat='hay', smooth=70); [a.rod((.055 * math.cos(t), .1, .055 * math.sin(t)), (.095 * math.cos(t + .1), a.r.uniform(-.012, .01), .095 * math.sin(t + .1)), .0045, .003, 'hay', 4) for t in np.arange(0, 6.2, .3)]; [a.torus(R, .005, 0, y, 0, 'rope', 12, 5) for R, y in ((.032, .22), (.052, .165))]
 # the galley
 a = A('stove', aod=1.2, **S)  # the Brodie: iron firehearth on brick, coppers, ovens, open range forward, spits, condenser
 a.box(3.0, .1, 2.5, 0, .05, 0, 'brick', c=.01); [a.box(.36, .012, .22, -1.3 + (i % 8) * .37, .105, -1.12 + (i // 8) * .235, 'brick', c=.003, tone=.8 + .4 * a.r.random()) for i in range(80)]

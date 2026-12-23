@@ -2,6 +2,7 @@
 stern, quarter galleries. Meshes named *_tex take the page's painted textures (uv 0..1)."""
 from lib.kit import *
 from lib.ship import *
+from lib.figure import headskin, complexion, facex
 SKIN = C['SKIN']; ip = dict(inplace=True); A = Asset
 ports = portList(); XL, XR = -22.7, 23.2
 # --- a grid whose lines run along every port edge
@@ -117,8 +118,8 @@ for s in (1, -1):
     pts = [(fx - 1.15, fy - 1.15, .22), (fx - 1.85, fy - 1.85, .25), (fx - 2.55, fy - 2.45, .24), (fx - 3.2, fy - 2.9, .2)]
     for k, (x, y, r) in enumerate(pts): volute(a, (x, y, s * .33), (-1 if k % 2 else 1, 0, 0), (0, 1, 0), r, 1.5, .038, .3); [a.use(leaf, x + .12 * math.cos(q), y + .12 * math.sin(q), s * .33, rz=q - pi / 2, L=.26, w=.12, ry=0 if s > 0 else pi) for q in (.8, 2.4, 4.4)]
     a.tube([(x + .15, y + .25, s * .33) for x, y, r in pts], .03, 'gold', 5, res=6); rl = []
-    for r in range(3): dy = -r * .55; q = spline([(26, yU + 2.2 + dy, s * (halfBreadth(26, yU + 2.2 + dy) + .05)), (27.4, yU + 1.92 + dy * .95, s * (halfBreadth(27.4, yU + 1.92 + dy) + .1)), (28.4, yU + 1.75 + dy * .9, s * (halfBreadth(28.4, yU + 1.75 + dy) + .16)), (30.6, yU + 1.55 + dy * .75, s * 1.25), (fx - .55, fy - .35 + dy * .55, s * .32)], 8); rl.append(q); a.tube(q, .1 if r == 0 else .075, 'ochre', 7); a.tube([p + V(0, .1 if r == 0 else .075, 0) for p in q], .03, 'gold', 5); volute(a, (fx - .62, fy - .42 - r * .3, s * .36), (-1, 0, 0), (0, .95, .3 * s), .16, 1.3, .05)
-    for q in (11, 14, 17, 20, 23, 26, 29): a.rod(rl[0][q] + V(0, .04, 0), rl[2][q] - V(0, .5, 0), .065, .055, 'slate', 6)
+    for r in range(3): dy = -r * .55; q = spline([(26, yU + 2.2 + dy, s * (halfBreadth(26, yU + 2.2 + dy) - .09)), (27.4, yU + 1.92 + dy * .95, s * (halfBreadth(27.4, yU + 1.92 + dy) + .1)), (28.4, yU + 1.75 + dy * .9, s * (halfBreadth(28.4, yU + 1.75 + dy) + .16)), (30.6, yU + 1.55 + dy * .75, s * 1.25), (fx - .55, fy - .35 + dy * .55, s * .32)], 8); rl.append(q); a.tube(q, .1 if r == 0 else .075, 'ochre', 10); a.tube([p + V(0, .1 if r == 0 else .075, 0) for p in q], .03, 'gold', 5); volute(a, (fx - .62, fy - .42 - r * .3, s * .36), (-1, 0, 0), (0, .95, .3 * s), .16, 1.3, .05)
+    for q in (11, 14, 17, 20, 23, 26, 29): (lambda t, m, b: a.tube([t + V(0, .03, 0), m, b, V(b.x, b.y - .3, s * max(.26, min(abs(b.z), halfBreadth(min(b.x, xBow(b.y - .3) - .01), b.y - .3) + .03)))], [.06, .062, .06, .045], 'slate', 8, res=3, flat=.75, up=(0, 0, 1)))(rl[0][q], rl[1][q], rl[2][q])
     # seats of ease, and the catheads with their sheaves and carved faces
     a.box(.55, .5, .5, 29.3, yU + .75, s * 1.35, 'cream', c=.02); a.cyl(.13, .02, 29.3, yU + 1.01, s * 1.35, 'ink', seg=12)
     x, y = 25.6, deckY('qd', 25.6) + .55; z = halfBreadth(x, y) - .4; p, q = V(x - .6, y, s * (z - .6)), V(x + 1.4, y + .25, s * (z + 1.9)); a.beam(p, q, .42, .42, 'slate', c=.03); d = (q - p).normalized(); a.beam(q - d * .5, q - d * .06, .48, .48, 'iron', c=.02)
@@ -138,24 +139,40 @@ def shieldtex(name, m, w, top, waist, bot, d, uvf):
 shieldtex('fig_shield_tex', F @ T(.25, .9, 0, s=S), .58, .73, -.1, -.92, .16, lambda x, y: ((-x + .66) / 1.32 if False else (x + .66) / 1.32, (y + 1.0) / 1.8))
 a = A('figurehead', FREE, aod=.6, **ip)
 def cherub(t, s):
-    t.ball(.19, 0, .1, 0, 'skin', 12, 8, s=(.9, 1.2, 1)); t.ball(.175, .03, -.12, 0, 'skin', 12, 8, s=(1, .88, 1.05)); t.ball(.165, .04, .5, .02 * s, 'skin', 12, 9); t.ball(.07, .06, .33, .01 * s, 'skin', 8, 6); t.ball(.028, .2, .48, .03 * s, 'skin', 7, 5); [t.ball(.05, .14, .45, .02 * s + q * .06, 'skin', 7, 5) for q in (1, -1)]
-    t.tube([(.02, .27, -.14 * s), (.12, .3, -.28 * s), (.18, .47, -.42 * s)], [.07, .055, .045], 'skin', 8, res=2); t.tube([(.02, .25, .14 * s), (.12, .08, .25 * s), (.24, -.02, .2 * s)], [.07, .055, .045], 'skin', 8, res=2)
-    t.tube([(.03, -.2, -.09 * s), (.18, -.42, -.12 * s), (.05, -.66, -.14 * s), (.12, -.7, -.15 * s)], [.105, .08, .055, .04], 'skin', 8, res=2); t.tube([(.03, -.2, .09 * s), (.26, -.32, .13 * s), (.18, -.56, .16 * s), (.26, -.6, .17 * s)], [.105, .08, .055, .04], 'skin', 8, res=2)
+    B = lambda r, x, y, z, k=(1, 1, 1): t.ball(r, x, y, z, 'skin', 14, 10, s=k)
+    B(.17, .0, .09, 0, (.86, 1.25, .98)); B(.15, .035, .02, 0, (1, .9, 1)); B(.165, .0, -.12, 0, (.98, .85, 1.12)); [B(.105, -.055, -.15, q * .075, (1, 1, .9)) for q in (1, -1)]; [B(.06, .085, .2, q * .06, (.7, .8, 1)) for q in (1, -1)]; t.tube([(.0, .24, 0), (.02, .33, 0), (.03, .4, 0)], [.1, .07, .066], 'skin', 12, res=3)
+    t.tube([(.0, .27, -.08 * s), (.03, .27, -.17 * s), (.13, .31, -.28 * s), (.19, .46, -.41 * s)], [.07, .068, .054, .036], 'skin', 11, res=4); B(.044, .2, .5, -.44 * s, (.8, 1.2, .9)); t.tube([(.0, .26, .08 * s), (.03, .22, .17 * s), (.13, .07, .24 * s), (.25, .0, .19 * s)], [.07, .068, .054, .036], 'skin', 11, res=4); B(.044, .28, -.01, .175 * s, (1.2, .9, .9))
+    for q, P in ((-1, [(.02, -.17, -.085 * s), (.15, -.32, -.11 * s), (.13, -.45, -.125 * s), (.06, -.58, -.135 * s), (.05, -.67, -.14 * s)]), (1, [(.02, -.17, .085 * s), (.22, -.25, .12 * s), (.26, -.37, .14 * s), (.18, -.5, .155 * s), (.17, -.58, .16 * s)])): t.tube(P, [.105, .092, .066, .064, .04], 'skin', 12, res=4); f = V(*P[-1]); B(.045, f.x + .045, f.y - .035, f.z, (1.6, .7, .95))
+CH = dict(nose=.62, jaw=.96, cheek=1.7, brow=.4)
+def cherubhead(a, s):
+    """A child's round head with gilded curls."""
+    P, f = headskin('cherub', CH); sq = lambda p: V((p[0] + .008) * 1.52, (p[1] - .12) * 1.22 + .12 * 1.1, p[2] * 1.56); a.part([tuple(sq(p)) for p in P], f, 'skin', smooth=85, tone=1.12, colf=lambda p: tuple(c * (1.03, .98, .95)[k] for k, c in enumerate(complexion(V(p.x / 1.52 - .008, (p.y - .132) / 1.22 + .12, p.z / 1.56)))))
+    for q in (1, -1): e = sq((facex(.1135, q * .031, CH) - .0062, .1135, q * .031)); a.ball(.0205, *e, 'eye', 9, 7); a.ball(.0105, e.x + .0145, e.y, e.z + q * .0012, 'iris', 8, 5, s=(.6, 1, 1)); a.ball(.0225, e.x - .001, e.y + .0005, e.z, 'skin', 9, 5, s=(1, 1, 1.12), bot=.5, tone=1.0, rz=.4)
+    for k in range(64):  # curls
+        u = 1 - 1.25 * (k + .5) / 64; t = k * 2.39996; c = math.sqrt(1 - u * u); d = V(c * math.cos(t) * .150 - .012, u * .142 + .168, c * math.sin(t) * .142)
+        if d.x > .075 and d.y < .225: continue
+        n = (d - V(0, .15, 0)).normalized(); u_ = n.orthogonal().normalized(); w_ = n.cross(u_); o = k * 1.7; a.tube([d + (u_ * math.cos(q + o) + w_ * math.sin(q + o)) * (.024 * (1 - q / 11)) + n * (.004 + q * .0021) for q in np.linspace(0, 8.4, 13)], [.007, .0105, .011, .011, .0105, .01, .009, .008, .004], 'gold', 6, up=n)
 with a.mat(F):
     with a.at(.25, .9, 0, s=S): a.extrude(shield(a, .6, .75, -.1, -.95, .16), .16, .08, 0, 0, 'gold', ry=pi / 2, c=.03); 
     with a.at(.15, .95, 0, s=S):
         a.torus(.82, .075, 0, 0, 0, 'bluec', 34, 8, axis='x', s=(1, 1.18, 1)); a.torus(.9, .03, .01, 0, 0, 'gold', 34, 5, axis='x', s=(1, 1.17, 1)); a.box(.06, .16, .2, .06, -.96, .18, 'gold', c=.02)
-        for k in range(18): t = k / 18 * TAU; a.use(leaf, -.02, math.sin(t) * 1.02, math.cos(t) * .9, rx=pi / 2 - t if False else -(t - pi / 2), ry=0, L=.34, w=.17) if False else a.mat(T(-.02, math.sin(t) * 1.02, math.cos(t) * .88) @ Matrix.Rotation(pi / 2 - t, 4, 'X') @ rot(0, pi / 2, 0)).__enter__() and (leaf(a, .36, .18), a.stack.pop())
+        for k in range(18):
+            t = k / 18 * TAU
+            if abs(math.cos(t)) > .8: continue  # the cherubs stand here
+            a.use(leaf, -.02, math.sin(t) * 1.02, math.cos(t) * .9, rx=pi / 2 - t if False else -(t - pi / 2), ry=0, L=.34, w=.17) if False else a.mat(T(-.02, math.sin(t) * 1.02, math.cos(t) * .88) @ Matrix.Rotation(pi / 2 - t, 4, 'X') @ rot(0, pi / 2, 0)).__enter__() and (leaf(a, .36, .18), a.stack.pop())
     with a.at(.2, 2.15, 0, s=S):
         a.lathe([(.35, -.15), (.4, -.12), (.38, -.04), (.42, .02), (.4, .06), (.43, .12)], 18, mat='gold', smooth=50); [a.torus(.36, .04, 0, .12, 0, 'gold', 14, 6, axis='z', arc=pi, ry=q) for q in (0, pi / 2)]; a.ball(.33, 0, .1, 0, 'red', 12, 6, bot=.5); a.ball(.1, 0, .54, 0, 'gold', 9, 7); a.box(.05, .22, .05, 0, .73, 0, 'gold', c=.01); a.box(.05, .05, .16, 0, .75, 0, 'gold', c=.01)
         [a.ball(.04, .42 * math.cos(t), .0, .42 * math.sin(t), 'linen' if i % 2 else 'scarlet', 6, 5) for i, t in enumerate(np.arange(0, 6.2, .52))]; [a.use(leaf, .4 * math.cos(t), .1, .4 * math.sin(t), ry=-t + pi / 2, L=.18, w=.12, curl=.1) for t in np.arange(0, 6.2, .785)]
     for s in (1, -1):
         with a.at(0, 1.05, s * 1.55, s=S * 1.1):
-            a.fuse(lambda t: cherub(t, s), 'skin', .022, .45, 3, tone=1.08)
-            for k in range(15): t = k * 2.4; q = (k / 15) ** .5; a.torus(.035, .018, .04 - .16 * q * abs(math.cos(t)) - .02, .665 - .16 * q * q - .02, .02 * s + .15 * q * math.sin(t), 'gold', 8, 5, rx=t, ry=k)
-            for L in range(3):
-                for k in range(5 - (L == 2)): q = .25 + k * .24 + L * .1; ln = .62 - L * .15 - k * .03; b = V(-.17 - L * .025, .3 - L * .02 + k * .015, s * (.1 + L * .02)); d = V(-.22, math.cos(q), s * math.sin(q)).normalized(); a.tube([b, b + d * ln * .4, b + d * ln * .8, b + d * ln + V(-.02, -.03, 0)], [.03, .06, .05, .012], 'gold', 6, res=2, flat=.3, up=(1, 0, 0))
-            a.tube([(.12 + .1 * math.sin(q * 6), -.05 - q * .6, s * (.2 + .22 * q + .06 * math.cos(q * 7))) for q in np.linspace(0, 1, 11)] , [.03, .07, .08, .075, .09, .07, .08, .09, .08, .07, .03], 'bluec' if s > 0 else 'red', 7, flat=.35); [a.ball(.012, .185, .52, .02 * s + e * .055, 'ink', 5, 4) for e in (1, -1)]
+            a.fuse(lambda t: cherub(t, s), 'skin', .0165, .3, 3, tone=1.08)
+            with a.at(.03, .37, 0, ry=s * -.35, rz=-.06): cherubhead(a, s)
+            bone = spline([(-.05, .22, s * .05), (-.13, .33, s * .11), (-.2, .5, s * .2), (-.21, .6, s * .33), (-.19, .6, s * .46)], 5); a.tube(bone, [.045, .055, .05, .042, .025], 'gold', 9)  # the wing springs from the shoulder blade
+            for L in range(3):  # three rows of feathers, longest outside
+                for k in range(13 - 2 * L):
+                    b = bone[min(len(bone) - 1, 3 + round(k * 1.35))]; q = .95 - .115 * k - .1 * L; ln = (.5 + .16 * math.sin(k * .28)) * (1 - .3 * L); d = V(-.16 + .02 * L, -math.sin(q) * .9 - .1, s * math.cos(q) * .75 + s * .1).normalized(); o = V(-.012 + .02 * L, 0, 0)
+                    a.tube([b + o, b + o + d * ln * .35, b + o + d * ln * .75, b + o + d * ln + V(-.015, -.012, 0)], [.022, .042, .04, .01], 'gold', 7, res=2, flat=.26, up=(1, 0, 0), tone=.9 + .08 * L)
+            a.tube([(.12 + .1 * math.sin(q * 6), -.05 - q * .6, s * (.2 + .22 * q + .06 * math.cos(q * 7))) for q in np.linspace(0, 1, 11)] , [.03, .07, .08, .075, .09, .07, .08, .09, .08, .07, .03], 'bluec' if s > 0 else 'red', 7, flat=.35)
     volute(a, (.05, -.25, 0), (1, 0, 0), (0, 1, 0), .5, 1.7, .11, .3); [a.use(leaf, .1, -.35, s * .16, rz=-.5, ry=s * .8, L=.9, w=.3) for s in (1, -1)]
 # --- the stern
 rows = [G[j][0] for j in range(NJ) if G[j][0][2] > .01 or (j + 1 < NJ and G[j + 1][0][2] > .01)]; H0, H1 = -2.4, 13.6; sW = lambda h: bSec(h) * wEnd(h)
@@ -197,7 +214,13 @@ with a.mat(K):
         a.fuse(lambda t: beast(t, s, uni), 'gold', .028, .5, 2); volute(a, (.0, .52, s * 1.32), (0, 0, s), (0, 1, 0), .16, 1.3, .028)
         if uni: a.rod((-.03, 1.42, .66), (-.05, 1.72, .5), .022, .003, 'gold', 6)
         else: a.lathe([(.08, 1.41), (.1, 1.5), (0, 1.47)], 8, -.02, 0, s * .75, 'gold')
-        for k in range(3): z = s * (1.75 + k * 1.05); dx = sX(z, hc + .5) - sX(0, hc + .5); volute(a, (dx - .03, .6, z), (0, 0, s), (0, 1, 0), .32 - k * .05, 1.6, .05, .35); [a.use(leaf, dx - .03, .55, z + s * q, rx=s * (-1.2 + q), ry=-pi / 2, L=.36, w=.17) for q in (.1, .35)]; a.tube([(dx - .02, .25, z - s * .45), (dx - .05, .12, z), (dx + .03, .25, z + s * .5)], [.04, .075, .04], 'gold', 6, res=4)
+        at = lambda z, y, o=.03: V(sX(z, hc + y) - sX(0, hc + .5) - o, y, z)
+        def laid(p, v, L, w, tip=.3): v = Vector(v).normalized(); n = V(-1, 0, 0); m = Matrix((v.cross(n), v, n)).transposed().to_4x4(); m.translation = p; a.mat(m).__enter__(); leaf(a, L, w, curl=tip); a.stack.pop()
+        for k in range(3):  # swags of oak leaf caught up on roses, with a scroll above each
+            z0, z1 = s * (1.52 + k * 1.08), s * (2.6 + k * 1.08); zm = (z0 + z1) / 2; q = [at(lerp(z0, z1, t), .68 - .42 * (1 - (2 * t - 1) ** 2)) for t in np.linspace(0, 1, 15)]; a.tube(q, [.02, .035, .045, .055, .06, .065, .07, .07, .07, .065, .06, .055, .045, .035, .02], 'gold', 8)
+            for i in range(1, 14): t = (q[i + 1] - q[i - 1]).normalized() * (1 if i < 7 else -1); [laid(q[i] - V(.03, 0, 0), t + V(0, e * .9, 0) * (1 if i != 7 else .3), .2, .1) for e in (1, -1)]
+            [a.ball(.032, *(q[i] - V(.06, 0, 0)), 'gold', 8, 6) for i in (3, 5, 7, 9, 11)]; volute(a, at(zm - s * .16, .78), (0, 0, s), (0, 1, 0), .17, 1.5, .034, .2); volute(a, at(zm + s * .16, .78), (0, 0, -s), (0, 1, 0), .17, 1.5, .034, .2); laid(at(zm, .7), (0, 1, 0), .34, .17)
+            for z in ((z0, z1) if k == 2 else (z0,)): p = at(z, .7, .05); [laid(p, (0, math.sin(t), math.cos(t)), .12, .1, .5) for t in np.arange(0, 6.2, TAU / 6)]; a.ball(.04, *(p - V(.03, 0, 0)), 'gold', 10, 7); [laid(at(z + e * .05, .62), (0, -1, e * .25), .36, .09, .15) for e in (1, -1)]
 # --- quarter galleries
 x0, x1 = -27.3, -22.4; hq = sheer(-25); hB, hT = DECK['middle'] + hq + .15, DECK['qd'] + hq - .1; hD, hM = hB - 2.6, hT + .9; dp = .85
 def env(h):
@@ -219,4 +242,8 @@ for s in (1, -1):
     for q in np.linspace(.1, .9, 12): p = surf(q, DECK['upper'] + hq + .08, .06); a.lathe([(.04, 0), (.045, .09), (.024, .16), (.036, .2)], 6, p[0], DECK['upper'] + hq + .05, s * p[1], 'gold')
     for k in range(5): 
         q = .2 + .15 * k; pts = [(lambda p: (p[0], h, s * p[1]))(surf(.5 + (q - .5) * (h - hD) / (hB - hD), h, .02)) for h in np.linspace(hD + .4, hB - .4, 6)]; a.tube(pts, [.02, .035, .045, .045, .04, .02], 'gold', 5)
+    for q in np.linspace(.06, .94, 9): a.tube([(lambda p: (p[0], h, s * p[1]))(surf(q, h, .012)) for h in np.linspace(hT + .02, hM - .02, 8)], [.034, .03, .027, .024, .022, .02, .018, .014], 'gold', 6)
+    for q in np.linspace(.09, .91, 17):  # a cresting of leaves along the eaves
+        p, p2 = surf(q, hT + .08, .05), surf(q + .01, hT + .08, .05); u = V(p2[0] - p[0], 0, s * (p2[1] - p[1])).normalized(); n = u.cross(V(0, 1, 0)) * -s; n = n if n.z * s > 0 else -n; m = Matrix((V(0, 1, 0).cross(n), V(0, 1, 0), n)).transposed().to_4x4(); m.translation = V(p[0], hT + .05, s * p[1]); a.mat(m).__enter__(); leaf(a, .23, .16, curl=.35); a.stack.pop()
+    for i in range(6): q = (20 + 98 * i - 10) / 512 if i else .025; q = min(q, .975); p = surf(q, hB - .05, .05); a.tube([(p[0], hB + .02, s * p[1]), (p[0], hB - .16, s * (p[1] + .03)), (p[0], hB - .3, s * (p[1] - .05)), (p[0], hB - .42, s * (surf(q, hB - .42)[1] + .01))], [.05, .062, .045, .02], 'gold', 8, res=3)
     xm = (x0 + x1) / 2; a.lathe([(0, -.9), (.06, -.8), (.04, -.62), (.12, -.5), (.08, -.32), (.16, -.2), (.18, 0), (0, .02)], 12, xm, hD + .25, s * (halfBreadth(xm, hD + .25) + .08), 'gold', smooth=60); a.lathe([(.2, 0), (.22, .06), (.1, .2), (.14, .32), (.05, .5), (.08, .6), (0, .75)], 12, xm, hM - .05, s * (halfBreadth(xm, hM) + .12), 'gold', smooth=60)

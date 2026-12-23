@@ -31,6 +31,17 @@ def newell(vs):
     for i in range(len(vs)): n += np.cross(vs[i], vs[(i + 1) % len(vs)])
     l = np.linalg.norm(n); return n / l if l > 1e-12 else n
 
+def rounded(prof, smooth):
+    """A turned profile with its long swellings eased into curves; corners sharper than smooth stay corners."""
+    P = [Vector(p) for p in prof]; n = len(P); d = [(P[i + 1] - P[i]) for i in range(n - 1)]; L = [q.length for q in d]
+    if min(L) < 1e-7: return prof
+    d = [q / l for q, l in zip(d, L)]; turn = [999] + [math.degrees(math.acos(max(-1, min(1, d[i - 1].dot(d[i]))))) for i in range(1, n - 1)] + [999]; tan = [d[0]] + [(d[i - 1] * L[i] + d[i] * L[i - 1]).normalized() if turn[i] < smooth else None for i in range(1, n - 1)] + [d[-1]]; out = []
+    for i in range(n - 1):
+        out.append(tuple(P[i])); a, b = turn[i] < smooth, turn[i + 1] < smooth
+        if L[i] < .016 or not ((a and turn[i] > 8) or (b and turn[i + 1] > 8)): continue
+        t0, t1 = (tan[i] if a else d[i]) * L[i], (tan[i + 1] if b else d[i]) * L[i]
+        for t in (1 / 3, 2 / 3): q = P[i] * (2 * t ** 3 - 3 * t * t + 1) + t0 * (t ** 3 - 2 * t * t + t) + P[i + 1] * (3 * t * t - 2 * t ** 3) + t1 * (t ** 3 - t * t); out.append((max(0, q.x), q.y))
+    return out + [tuple(P[-1])]
 class Asset:
     """kind: how it stands (ground / hang / free) for the bake. solid: blocks the sailor.
     clear: struck down when clearing for action."""
@@ -143,6 +154,7 @@ class Asset:
         return self
     def lathe(self, prof, seg=12, x=0, y=0, z=0, mat='oak', axis='y', arc=2 * pi, smooth=40, rx=0, ry=0, rz=0, poly=False, **k):
         """Turned work: prof is [(radius, height)...] from the bottom up. poly: a true polygon, with flat faces."""
+        if smooth >= 50 and len(prof) > 3 and not poly and not self.meta.get('inplace'): prof = rounded(prof, smooth)
         if arc > 6 and not poly: seg = segs(seg, max(p[0] for p in prof))
         m = T(x, y, z, rx, ry, rz) @ {'y': Matrix.Identity(4), 'x': rot(0, 0, -pi / 2), 'z': rot(pi / 2, 0, 0)}[axis]
         return self._split_profile(prof, seg, arc, smooth, mat, m, k, poly)
@@ -300,8 +312,9 @@ class Asset:
         fs = [[j * nu + i, j * nu + i + 1, (j + 1) * nu + i + 1, (j + 1) * nu + i] for j in range(nv - 1) for i in range(nu - 1)]
         if flip: fs = [f[::-1] for f in fs]
         return self.part(vs, fs, mat, uv=[uv(i, j) for j in range(nv) for i in range(nu)] if uv else None, smooth=smooth, **k)
-    def blob(self, r, x=0, y=0, z=0, mat='canvas', s=(1, 1, 1), amp=.12, freq=2.2, flat=None, sub=2, rx=0, ry=0, rz=0, seed=None, **k):
+    def blob(self, r, x=0, y=0, z=0, mat='canvas', s=(1, 1, 1), amp=.12, freq=2.2, flat=None, sub=None, rx=0, ry=0, rz=0, seed=None, **k):
         """A lumpy sculpted mass (sacks, bundles, loaves, meat). flat: cut level (settled on the deck)."""
+        sub = sub or (3 if r * max(s) > .19 else 2)
         bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=sub, radius=1); sd = Vector((self.r.random() * 50,) * 3) if seed is None else Vector((seed,) * 3)
         vs = []
         for v in bm.verts:

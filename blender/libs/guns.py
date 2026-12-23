@@ -26,18 +26,21 @@ def barrel(t):
 
 def tampion(t):
     """The stopper in the muzzle, taken out before the gun is fired (same axes as the barrel)."""
-    L, b = t['len'], t['bore']; a = Asset(f'tampion_{t["name"]}', FREE, ao=False); a.cyl(b * .5, .08, 0, 0, L - .045, 'red', axis='z', seg=12); a.torus(.03, .008, 0, 0, L, 'rope', 8, 4, axis='z')
+    L, b = t['len'], t['bore']; a = Asset(f'tampion_{t["name"]}', FREE, ao=False); a.lathe([(0, 0), (b * .47, 0), (b * .5, .06), (b * .5, .078), (b * .47, .086), (b * .2, .09), (0, .09)], 14, 0, 0, L - .088, 'red', 'z', smooth=40); a.tube([(0, .026 * math.cos(t), .012 + .026 * math.sin(t)) for t in np.linspace(-.6, pi + .6, 11)] if False else [(.028 * math.cos(t), -.004 - .028 * abs(math.sin(t)) - .01, L + .006 + .012 * math.sin(t)) for t in np.linspace(0, pi, 9)], .006, 'rope', 6)
 
 def carriage(t):
     n, L, b = t['name'], t['len'], t['bore']; a = Asset(f'carriage_{n}', GROUND)
     ax = t['cy'] - .04; R = b * 1.62
     if t.get('carronade'):
-        a.box(b * 3, .14, L * 1.45, 0, .36, L * .78, 'ochre', c=.015); a.box(b * 2.5, .1, L * .8, 0, .48, L * .55, 'oak', c=.015)
-        for z in (.2, L * 1.3): a.box(b * 3.6, .12, .16, 0, .24, z, 'dark')
+        W = b * 3; Z = L * .78; zl = L * .55; D = L * 1.45
+        for s in (1, -1): a.box(W * .3, .14, D, s * W * .35, .36, Z, 'ochre', c=.012); a.box(W * .06, .03, D * .96, s * W * .22, .442, Z, 'ironw', c=.004)  # the slide: two cheeks with a slot between, iron-shod
+        [a.box(W * .42, .12, .12, 0, .36, z, 'ochre') for z in (.09, L * 1.4)]; [a.box(b * 3.6, .12, .16, 0, .24, z, 'dark', c=.012) for z in (.2, L * 1.3)]
+        a.box(b * 2.5, .1, L * .8, 0, .505, zl, 'ochre', c=.015, tone=.94); a.box(b * 2.1, .03, L * .5, 0, .57, zl, 'oak', c=.01); a.cyl(.03, .3, 0, .4, zl, 'iron', seg=8); a.cyl(.055, .02, 0, .275, zl, 'iron', seg=8)
         for s in (1, -1):
-            a.cyl(.13, .07, s * b * 1.9, .13, .2, 'iron', axis='x', seg=14, c=.012); a.box(.05, ax - .42, .2, s * b * .55, (ax + .46) / 2, L * .55, 'iron')
-            a.torus(.05, .012, s * b * 1.6, .38, .6, 'ironw', 10, 4, axis='x')
-        a.cyl(.05, .4, 0, .2, L * 1.4, 'iron', seg=10); a.cyl(.018, .45, 0, ax - .1, .1, 'ironw', seg=6); a.cyl(.018, .3, 0, ax + .02, .1, 'ironw', axis='x', seg=6)
+            a.cyl(.13, .07, s * b * 1.9, .13, .2, 'iron', axis='x', seg=16, c=.012); a.cyl(.035, .11, s * b * 1.9, .13, .2, 'ironw', axis='x', seg=9, c=.006); a.box(.03, .16, .1, s * b * 1.62, .2, .2, 'iron')
+            a.extrude([(-.13, .5), (.13, .5), (.075, .66), (.06, ax + .02), (0, ax + .055), (-.06, ax + .02), (-.075, .66)], .05, s * b * .62, 0, zl, 'iron', ry=-pi / 2, c=.008); a.cyl(.03, .02, s * (b * .62 + .032), ax - .01, zl, 'ironw', axis='x', seg=8)
+            a.torus(.05, .011, s * (W / 2 + .008), .36, .5, 'ironw', 12, 5, axis='x'); a.torus(.05, .011, s * (W / 2 + .008), .36, L * 1.2, 'ironw', 12, 5, axis='x'); [a.ball(.016, s * W / 2, .36, z, 'iron', 7, 5, s=(.6, 1, 1)) for z in (.12, .3, L * .7, L)]
+        a.cyl(.05, .4, 0, .2, L * 1.4, 'iron', seg=12); a.cyl(.085, .02, 0, .43, L * 1.4, 'ironw', seg=12); a.cyl(.018, .45, 0, ax - .1, .1, 'ironw', seg=9); [a.torus(.0185, .003, 0, ax - .3 + k * .018, .1, 'ironw', 8, 4) for k in range(12)]; a.cyl(.014, .28, 0, ax + .1, .1, 'ironw', axis='x', seg=8); a.cyl(.014, .28, 0, ax + .1, .1, 'ironw', axis='z', seg=8); [a.ball(.02, x, ax + .1, .1 + z, 'ironw', 8, 5) for x, z in ((.14, 0), (-.14, 0), (0, .14), (0, -.14))]
         return
     l = L * .56; zt = L * .3; rh, rf = .19 * (.7 + b * 2), .22 * (.7 + b * 2); w = R * 2.18; th = b * .85
     ybot = rf * .75; top = ax + .02

@@ -724,12 +724,12 @@ export function galleryTexture() {
       }
     }
   }
-  cx.strokeStyle = COLORS.gold;
-  cx.lineWidth = 4;
-  for (let k = 0; k < 6; k++) {
-    cx.beginPath();
-    cx.arc(256, V(hDrop + 0.6) - k * 20, 40 + k * 18, 0, Math.PI, true);
-    cx.stroke();
+  // The roof is laid in courses of shaped shingles; the carving on the drop is modelled (gallery_carving).
+  cx.strokeStyle = 'rgba(70, 48, 18, 0.55)';
+  cx.lineWidth = 1.6;
+  const course = 9;
+  for (let y = V(hTop + 0.08), r = 0; y > 0; y -= course, r++) {
+    for (let x = (r % 2) * 8 - 8; x < 520; x += 16) { cx.beginPath(); cx.arc(x, y - course, 8, 0, Math.PI); cx.stroke(); }
   }
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;

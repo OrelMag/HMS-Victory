@@ -78,9 +78,9 @@ def facex(y, z, F):
 FY = (-.012, -.004, .004, .012, .02, .028, .035, .0405, .0445, .048, .0515, .0545, .0572, .0602, .0635, .068, .073, .077, .0805, .084, .088, .0925, .098, .104, .1095, .1145, .1195, .125, .1305, .136, .143, .153, .167, .184, .202, .219, .233, .242)
 FU = (0, .075, .15, .23, .31, .39, .47, .56, .66, .77, .88, .96)
 _heads = {}
-def headskin(n):
+def headskin(n, F=None):
     if n in _heads: return _heads[n]
-    F = FACES[n]; col = [(u, 1) for u in FU[:0:-1]]; col = [(-u, 1) for u in FU[:0:-1]] + [(u, 1) for u in FU] + [(u, -1) for u in (1.0, .9, .65, .35, 0, -.35, -.65, -.9, -1.0)]
+    F = F or FACES[n]; col = [(u, 1) for u in FU[:0:-1]]; col = [(-u, 1) for u in FU[:0:-1]] + [(u, 1) for u in FU] + [(u, -1) for u in (1.0, .9, .65, .35, 0, -.35, -.65, -.9, -1.0)]
     P = []; m = len(col)
     for y in FY:
         for u, s in col: w = WD(y) * (1 + (F['jaw'] - 1) * bump(y - .02, .03)); z = w * u; P.append((facex(y, z, F) if s > 0 else CX - (XB(y) + CX) * max(0, 1 - abs(u) ** 2.3) ** (1 / 2.3), y, z))

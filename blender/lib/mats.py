@@ -30,7 +30,7 @@ MATS = {
     # bodies and food
     'skin': ('#c8936f', .6, 0, NOISE), 'hair': ('#3a2718', .62, 0, WOOD), 'hairf': ('#8a8478', .66, 0, WOOD), 'fur': ('#ffffff', .95, 0, NOISE),
     'bread': ('#b88a4c', .9, 0, NOISE), 'biscuit': ('#d0b27a', .9, 0, NOISE), 'meat': ('#8a3a30', .55, 0, NOISE), 'fat': ('#e0cdb0', .5, 0, NOISE), 'cheese': ('#d8a840', .6, 0, NOISE),
-    'fruit': ('#d8702a', .5, 0, NOISE), 'lemon': ('#dcc03c', .5, 0, NOISE), 'apple': ('#9a3a24', .4, 0, NOISE), 'cabbage': ('#7d9a56', .7, 0, NOISE), 'onion': ('#c08a4c', .45, 0, NOISE), 'potato': ('#a4814e', .9, 0, NOISE), 'pease': ('#8f9448', .8, 0, NOISE), 'straw': ('#c8ac5c', .95, 0, ROPE), 'flour': ('#ece6d6', .97, 0, NOISE),
+    'fruit': ('#d8702a', .5, 0, NOISE), 'lemon': ('#dcc03c', .5, 0, NOISE), 'apple': ('#9a3a24', .4, 0, NOISE), 'cabbage': ('#7d9a56', .7, 0, NOISE), 'onion': ('#c08a4c', .45, 0, NOISE), 'potato': ('#a4814e', .9, 0, NOISE), 'pease': ('#8f9448', .8, 0, NOISE), 'straw': ('#c8ac5c', .95, 0, ROPE), 'hay': ('#c8ac5c', .95, 0, WOOD), 'rug': ('#ffffff', .97, 0, CLOTH), 'oils': ('#ffffff', .45, 0, CLOTH), 'flour': ('#ece6d6', .97, 0, NOISE),
     'blood': ('#5a1210', .35, 0, NONE), 'water': ('#3c5a60', .06, .1, NONE), 'soil': ('#4a3a28', .98, 0, NOISE), 'coal': ('#1a1a1c', .7, .1, NOISE),
     # light
     'flame': ('#ffd27a', .5, 0, NONE, GLOW), 'horn': ('#ffd890', .5, 0, NONE, GLOW), 'ember': ('#ff6a22', .8, 0, NONE, GLOW),
