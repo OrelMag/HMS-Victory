@@ -4,7 +4,7 @@ import { Environment, LanternLights } from './environment.js';
 import { Sea } from './sea.js';
 import { Ship, POSES } from './ship.js';
 import { UI } from './ui.js';
-import { findClashes } from './clash.js';
+import { findClashes, yardClearance } from './clash.js';
 import { Cutaway, LEVELS } from './cutaway.js';
 import { Rooms } from './rooms.js';
 import { DECK_NAMES, ROOMS } from './roomData.js';
@@ -242,7 +242,7 @@ function start() {
   frame();
   const loading = document.getElementById('loading');
   if (loading) { loading.classList.add('done'); setTimeout(() => loading.remove(), 700); }
-  window.__victory = { ship, camera, controls, scene, setView, cut, iso, setMode, ROOMS, post, clashes: () => findClashes(ship) };
+  window.__victory = { ship, camera, controls, scene, setView, cut, iso, setMode, ROOMS, post, clashes: () => findClashes(ship), clearance: () => yardClearance(ship) };
 }
 requestAnimationFrame(() => setTimeout(() => loadModels().then(start).catch((e) => {
   console.error(e);

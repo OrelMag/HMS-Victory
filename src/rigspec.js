@@ -7,10 +7,11 @@ export const MAIN = {
   topmastHeel: 29.6, topmastHead: 50.4, crossY: 47.0, crossW: 4.6, rTop: [0.33, 0.22],
   tgHeel: 46.4, tgHead: 58.4, poleHead: 63.4, rTg: [0.19, 0.08],
   yards: [
-    { name: 'course', ySet: 29.2, yLow: 29.2, r: 0.33, head: 'lowerHead' },
-    { name: 'topsail', ySet: 46.2, yLow: 35.0, r: 0.25, head: 'topmastHead' },
-    { name: 'topgallant', ySet: 57.5, yLow: 50.9, r: 0.16, head: 'tgHead' },
-    { name: 'royal', ySet: 62.5, yLow: 58.9, r: 0.11, head: 'poleHead' },
+    // Slung clear below the futtock staves, and the upper yards below the stays they hoist under.
+    { name: 'course', ySet: 27.5, yLow: 27.5, r: 0.33, head: 'lowerHead' },
+    { name: 'topsail', ySet: 45.4, yLow: 35.0, r: 0.25, head: 'topmastHead' },
+    { name: 'topgallant', ySet: 57.1, yLow: 52.2, r: 0.16, head: 'tgHead' },
+    { name: 'royal', ySet: 62.2, yLow: 58.9, r: 0.11, head: 'poleHead' },
   ],
 };
 

@@ -16,16 +16,14 @@ import { Guns } from './guns.js';
 import { Fittings } from './fittings.js';
 import { Flag } from './flags.js';
 import { Effects, Wake } from './effects.js';
+import { sail, sailPlan, SAIL_KEYS } from './sailing.js';
 
-const SAIL_KEYS = ['course', 'topsail', 'topgallant', 'royal', 'sprit',
-  'foreTopmastStaysail', 'jib', 'flyingJib', 'mainTopmastStaysail', 'mizzenStaysail', 'spanker',
-  'stunTop', 'stunTg', 'stunLower'];
 const NO_STUNS = { stunTop: 0, stunTg: 0, stunLower: 0 };
 
 const allSails = (v) => Object.fromEntries(SAIL_KEYS.map((k) => [k, v]));
 
-// Poses set which sails are set, ports, guns and anchor. Heel, speed, bracing and the
-// rest follow from the wind (see windEffects).
+// Poses set which sails are wanted, ports, guns and anchor. What she can carry of it, reefs, heel,
+// speed, bracing and the rest follow from the wind (see sailing.js).
 export const POSES = {
   sail: {
     set: { ...allSails(1), sprit: 0, ...NO_STUNS },
@@ -38,7 +36,7 @@ export const POSES = {
     set: { ...allSails(1), sprit: 0 },
     hoist: { topsail: 1, topgallant: 1, royal: 1 },
     ports: 1, runOut: 1, anchor: 0, gaffEnsign: 1, jack: 0, unionStays: 1, cleared: 1,
-    wind: { dir: -160, str: 0.15 },
+    wind: { dir: -160, str: 0.22 },
   },
   action: {
     set: { ...allSails(0), topsail: 1, foreTopmastStaysail: 1, jib: 1, spanker: 1 },
@@ -52,40 +50,7 @@ export const POSES = {
   },
 };
 
-// Share of the total driving canvas each sail contributes.
-const AREA = {
-  course: 0.3, topsail: 0.32, topgallant: 0.13, royal: 0.05, sprit: 0,
-  foreTopmastStaysail: 0.04, jib: 0.04, flyingJib: 0.03, mainTopmastStaysail: 0.02, mizzenStaysail: 0.02, spanker: 0.05,
-  stunTop: 0.06, stunTg: 0.03, stunLower: 0.05,
-};
-const clamp01 = (v) => Math.min(1, Math.max(0, v));
 const wrapDeg = (a) => ((a + 540) % 360) - 180;
-
-// Everything the wind drives. dir: degrees the wind comes FROM, relative to the bow
-// (0 ahead, +90 starboard beam, -90 port beam, 180 astern). str: 0 calm .. 1 near gale.
-export function windEffects(S, dir, str) {
-  const rel = THREE.MathUtils.degToRad(wrapDeg(dir * (1 - S.anchor))); // at anchor she swings head to wind
-  const abs = Math.abs(rel);
-  const sign = rel < 0 ? -1 : 1;
-  const lee = rel <= 0 ? 1 : -1; // +1 = starboard is leeward
-  let area = 0;
-  for (const [k, a] of Object.entries(AREA)) area += a * (S[`set.${k}`] ?? 0);
-  const drive = clamp01((abs - THREE.MathUtils.degToRad(48)) / THREE.MathUtils.degToRad(30));
-  const free = 1 - S.anchor;
-  const speed = 6.0 * str * Math.pow(area, 0.8) * drive * (0.75 + 0.25 * Math.sin(abs)) * free;
-  const trueSpeed = 2 + 12 * str;
-  const toward = new THREE.Vector3(-Math.cos(rel), 0, -Math.sin(rel)).multiplyScalar(trueSpeed);
-  const apparent = toward.clone().add(new THREE.Vector3(-speed, 0, 0));
-  return {
-    rel, lee, area, drive, speed, toward, apparent,
-    brace: sign * 0.5 * clamp01((Math.PI - abs) / THREE.MathUtils.degToRad(110)) * free,
-    heel: -sign * str * 0.12 * area * Math.abs(Math.sin(rel)) * drive,
-    boomSwing: -sign * (0.06 + 0.5 * clamp01((abs - 0.8) / 2.35)) * free,
-    belly: (0.3 + 0.7 * str) * Math.max(drive, 0.06),
-    luff: (1 - drive) * (0.2 + str),
-    waveScale: (0.35 + 0.9 * str) * (1 - 0.35 * S.anchor),
-  };
-}
 
 // Flatten a pose into key -> number.
 function flat(p) {
@@ -103,13 +68,13 @@ const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 // Timing window (fraction of the transition) for each key, by direction.
 function windowFor(key, from, to) {
   const up = to > from;
+  if (key.startsWith('set.stun')) return up ? [0.75, 1.0] : [0.0, 0.3];
   if (key.startsWith('set.')) return up ? [0.35, 0.9] : [0.0, 0.55];
   if (key.startsWith('hoist.')) return up ? [0.05, 0.45] : [0.45, 0.9];
   if (key === 'ports') return up ? [0.1, 0.45] : [0.5, 0.85];
   if (key === 'runOut') return up ? [0.45, 0.95] : [0.05, 0.45];
   if (key === 'anchor') return up ? [0.55, 0.95] : [0.0, 0.4];
   if (key === 'gaffEnsign' || key === 'jack' || key === 'unionStays') return [0.5, 0.52];
-  if (key.startsWith('set.stun')) return up ? [0.75, 1.0] : [0.0, 0.3];
   if (key === 'cleared') return up ? [0.05, 0.25] : [0.7, 0.9];
   return [0, 1];
 }
@@ -161,16 +126,16 @@ export class Ship {
       if (!c) continue;
       s.space = this.rig.group;
       s.colliders = {
-        course: [...c.lower, ...c.futtock, ...c.backstay],
+        course: [...c.lower, ...c.lowerHead, ...c.futtock, ...c.backstay],
         topsail: [...c.topmast, ...c.backstay],
         topgallant: [...c.tg, ...c.backstay],
         royal: [...c.backstay],
       }[s.kind] || [];
       // ...and are held back by the stays in front of them.
       const ahead = {
-        fore: { course: ['fore stay', 'fore preventer stay'], topsail: ['fore topmast stay', 'jib stay'], topgallant: ['fore topgallant stay'], royal: ['fore royal stay'] },
-        main: { course: ['main stay', 'main preventer stay'], topsail: ['main topmast stay'], topgallant: ['main topgallant stay'], royal: ['main royal stay'] },
-        mizzen: { topsail: ['mizzen topmast stay'], topgallant: ['mizzen topgallant stay'] },
+        fore: { course: ['fore stay', 'fore preventer stay'], topsail: ['fore topmast stay', 'jib stay'], topgallant: ['fore topgallant stay', 'fore topmast stay', 'jib stay'], royal: ['fore royal stay', 'fore topgallant stay'] },
+        main: { course: ['main stay', 'main preventer stay'], topsail: ['main topmast stay'], topgallant: ['main topgallant stay', 'main topmast stay'], royal: ['main royal stay', 'main topgallant stay'] },
+        mizzen: { topsail: ['mizzen topmast stay'], topgallant: ['mizzen topgallant stay', 'mizzen topmast stay'], royal: ['mizzen topgallant stay'] },
       }[s.mastName]?.[s.kind] || [];
       s.stays = ahead.map((n) => this.rigging.stayLines[n]).filter(Boolean);
     }
@@ -197,12 +162,15 @@ export class Ship {
     this.time = 0;
     this.windTarget = { dir: -135, str: 0.6 };
     this.windNow = { ...this.windTarget };
+    // What the wind lets her carry, eased as hands take in or make sail (1 = carried).
+    this.carry = { ...sailPlan(this.windTarget.dir, this.windTarget.str) };
+    this.snap = true;
   }
 
   setWind(dir, str, instant = false) {
     if (dir != null) this.windTarget.dir = dir;
     if (str != null) this.windTarget.str = str;
-    if (instant) this.windNow = { ...this.windTarget };
+    if (instant) { this.windNow = { ...this.windTarget }; this.snap = true; }
     this.dirty = true;
   }
 
@@ -247,7 +215,31 @@ export class Ship {
       if (tw.k >= 1) { this.tween = null; this.layoutVersion++; }
       this.dirty = true;
     }
-    const S = this.cur;
+    // Sail is shortened or made for the wind that is coming, a few seconds to each sail or reef.
+    const plan = sailPlan(this.windTarget.dir * (1 - this.cur.anchor), this.windTarget.str);
+    // In the seaman's order: reefs are shaken out before topgallants are set, and those before the
+    // royals; and the light sails come in before a reef is taken.
+    const C = this.carry;
+    if (!this.snap) {
+      if (C.reefs > 1.01) plan.topgallant = 0;
+      if (C.reefs > 0.01 || C.topgallant < 1) plan.royal = 0;
+      if (C.royal > 0) { plan.reefs = Math.min(plan.reefs, C.reefs); plan.topgallant = Math.max(plan.topgallant, C.topgallant); }
+      if (C.topgallant > 0) plan.reefs = Math.min(plan.reefs, Math.max(1, C.reefs));
+    }
+    for (const [key, want] of Object.entries(plan)) {
+      const have = this.carry[key], step = this.snap ? Infinity : dt / 5;
+      if (have === want) continue;
+      this.carry[key] = have + Math.max(-step, Math.min(step, want - have));
+      this.dirty = true;
+    }
+    this.snap = false;
+    const S = this.state = { ...this.cur, reefs: this.carry.reefs };
+    for (const key of SAIL_KEYS) {
+      const c = this.carry[key], up = `hoist.${key}`;
+      // The upper yards are hoisted first and then the sail sheeted home; the other way about to take it in.
+      if (up in S && key !== 'topsail') { S[up] *= ease(Math.min(1, c / 0.55)); S[`set.${key}`] *= ease(Math.max(0, (c - 0.55) / 0.45)); }
+      else S[`set.${key}`] *= ease(c);
+    }
 
     // Ease the wind toward the target so yards swing round smoothly.
     const wn = this.windNow, wt = this.windTarget;
@@ -258,7 +250,9 @@ export class Ship {
       wn.str += ds * k;
       this.dirty = true;
     }
-    const W = windEffects(S, wn.dir, wn.str);
+    const W = sail(S, wn.dir, wn.str);
+    W.toward = new THREE.Vector3(W.toward[0], 0, W.toward[1]);
+    W.apparent = new THREE.Vector3(W.apparent[0], 0, W.apparent[1]);
     this.W = W;
     this.sea.setCaps(wn.str);
 
@@ -279,14 +273,14 @@ export class Ship {
     if (this.dirty) {
       this.rig.applyYards({
         hoist: { topsail: S['hoist.topsail'], topgallant: S['hoist.topgallant'], royal: S['hoist.royal'] },
-        brace: W.brace, boomSwing: W.boomSwing,
+        reefs: S.reefs, brace: W.brace, boomSwing: W.boomSwing,
       });
     }
     this.root.updateMatrixWorld(true);
     this.sea.uniforms.uShipInv.value.copy(this.body.matrixWorld).invert();
 
     // Sails animate every frame (they ripple, and shiver when the wind is too far forward).
-    for (const s of this.sails.square) s.update(S[`set.${s.kind}`], W.belly, t, W.luff);
+    for (const s of this.sails.square) s.update(S[`set.${s.kind}`], W.belly, t, W.luff, S.reefs);
     for (const s of this.sails.stay) s.update(S[`set.${s.kind}`], W.belly, t, W.lee);
     this.sails.spanker.update(S['set.spanker'], W.belly, t, W.lee);
     for (const s of this.sails.stun) s.update(S[`set.${s.kind}`], W.belly, t);

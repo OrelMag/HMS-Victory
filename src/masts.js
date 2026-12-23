@@ -4,6 +4,9 @@ import * as THREE from 'three';
 import { MASTS, deckY } from './config.js';
 import { mastSpec, BOWSPRIT, GAFF_L, BOOM_L } from './rigspec.js';
 import { single } from './models.js';
+import { reefDepth, braceLimit } from './sailing.js';
+
+const SLACK = { course: 1.15, topsail: 0.68, topgallant: 0.45, royal: 0.2 }; // metres
 
 export class Rig {
   constructor() {
@@ -47,7 +50,7 @@ export class Rig {
       yg.position.set(y.off, y.ySet, 0);
       yg.add(single(`yard_${name}_${y.name}`));
       g.add(yg);
-      mast.yards[y.name] = { name: y.name, group: yg, L: y.L, r: y.r, ySet: y.ySet, yLow: y.yLow, mast, headKey: y.head, hoist: 1, brace: 0 };
+      mast.yards[y.name] = { name: y.name, group: yg, L: y.L, r: y.r, off: y.off, ySet: y.ySet, yLow: y.yLow, mast, headKey: y.head };
     }
     return mast;
   }
@@ -103,13 +106,27 @@ export class Rig {
     return list;
   }
 
-  // Place yards for the current hoist (0 lowered .. 1 hoisted) and brace angle.
+  // Place yards for the current hoist (0 lowered .. 1 hoisted), reefs in the topsails and brace angles.
   applyYards(state) {
     for (const m of Object.values(this.masts)) {
-      for (const y of Object.values(m.yards)) {
+      const Y = m.yards;
+      // A reefed topsail is set with its yard lower on the mast, by as much as is rolled up; the
+      // topgallant sheeted home to that yard comes down with it.
+      const drop = reefDepth(m.name, state.reefs) * (Y.topsail.ySet - Y.course.ySet);
+      for (const y of Object.values(Y)) {
         const hoist = y.name === 'course' ? 1 : state.hoist[y.name] ?? 1;
-        y.group.position.y = y.yLow + (y.ySet - y.yLow) * hoist;
-        y.group.rotation.y = state.brace * (y.name === 'course' ? 0.55 : 1) * (m.name === 'mizzen' ? 1.15 : 1);
+        const set = y.ySet - (y.name === 'course' ? 0 : drop);
+        y.group.position.y = y.yLow + Math.max(0, set - y.yLow) * hoist;
+        // Lowered, a yard lies where the shrouds are wider, and goes round less far.
+        const low = y.name === 'course' ? 0 : (y.ySet - y.group.position.y) / (y.ySet - y.yLow), most = braceLimit(y.name, 0) - 0.4 * Math.max(0, low - 0.15);
+        const want = state.brace[y.name] * (m.name !== 'mizzen' ? 1 : y.name === 'course' ? 0.8 : 0.95); // the mizzen backstays stand closer
+        const turn = Math.sign(want) * Math.min(most, Math.abs(want));
+        y.group.rotation.y = turn;
+        // To brace sharp up the truss (or parrel) is slacked off, and the yard stands clear of the shrouds.
+        const s = Math.min(1, Math.abs(turn) / braceLimit(y.name, 0));
+        y.group.position.x = y.off + SLACK[y.name] * s;
+        // Royal yards are only sent up when the royals are to be set.
+        if (y.name === 'royal') y.group.visible = hoist > 0.02;
       }
     }
     this.boom.group.rotation.y = state.boomSwing;

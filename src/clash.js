@@ -45,6 +45,33 @@ function sailTris(sail, toBody) {
   return { name: sail.name, tris, box, lines };
 }
 
+// How far each yard cuts into the shrouds, backstays and stays (m), worst first: spars are as thick
+// as they are drawn, tapering to the yardarms.
+export function yardClearance(ship) {
+  ship.root.updateMatrixWorld(true);
+  const toBody = new THREE.Matrix4().copy(ship.body.matrixWorld).invert(), out = [];
+  const d1 = new THREE.Vector3(), d2 = new THREE.Vector3(), r = new THREE.Vector3(), clamp = (v) => Math.min(1, Math.max(0, v));
+  for (const m of Object.values(ship.rig.masts)) for (const y of Object.values(m.yards)) {
+    if (!y.group.visible) continue;
+    const M = new THREE.Matrix4().multiplyMatrices(toBody, y.group.matrixWorld);
+    const a = new THREE.Vector3(0, 0, -y.L / 2).applyMatrix4(M), b = new THREE.Vector3(0, 0, y.L / 2).applyMatrix4(M);
+    d1.subVectors(b, a);
+    let worst = null;
+    for (const [p, q, tag, rr] of ship.rigging.standing.segs) {
+      if (Math.max(p.y, q.y) < Math.min(a.y, b.y) - 1 || Math.min(p.y, q.y) > Math.max(a.y, b.y) + 1) continue;
+      // Closest points of two segments.
+      d2.subVectors(q, p); r.subVectors(a, p);
+      const A = d1.dot(d1), e = d2.dot(d2), f = d2.dot(r), c = d1.dot(r), B = d1.dot(d2), den = A * e - B * B;
+      let s = den > 1e-9 ? clamp((B * f - c * e) / den) : 0, t = (B * s + f) / e;
+      if (t < 0) { t = 0; s = clamp(-c / A); } else if (t > 1) { t = 1; s = clamp((B - c) / A); }
+      const gap = a.clone().addScaledVector(d1, s).distanceTo(p.clone().addScaledVector(d2, t)) - y.r * (1 - 0.5 * Math.abs(2 * s - 1)) - rr;
+      if (!worst || gap < worst.gap) worst = { gap, yard: `${m.name} ${y.name}`, rope: tag };
+    }
+    if (worst) out.push(worst);
+  }
+  return out.sort((u, v) => u.gap - v.gap);
+}
+
 export function findClashes(ship) {
   ship.root.updateMatrixWorld(true);
   const toBody = new THREE.Matrix4().copy(ship.body.matrixWorld).invert();
@@ -73,6 +100,8 @@ export function findClashes(ship) {
   }
 
   const hits = new Map();
+  // A yard may bear against a rope, but not pass through it.
+  for (const c of yardClearance(ship)) if (c.gap < -0.12) hits.set(`${c.yard} yard  x  ${c.rope}`, 1);
   const segBox = new THREE.Box3();
   const note = (a, b) => {
     const k = `${a}  x  ${b}`;
