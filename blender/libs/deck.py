@@ -67,6 +67,15 @@ sl, ln = math.atan2(R, W / 2), math.hypot(R, W / 2)
 for s in (1, -1): [a.box(.045, .05, ln, -L / 2 + .05 + k * (L - .1) / 7, H + R / 2 + .035, s * W / 4, 'mahog', rx=s * sl) for k in range(8)]; [a.box(L - .1, .035, .035, 0, H + R * (1 - q) + .035, s * W / 2 * q, 'mahog') for q in (.33, .66)]; [a.rod((-L / 2 + .06, H + R * (1 - q) + .11, s * W / 2 * q), (L / 2 - .06, H + R * (1 - q) + .11, s * W / 2 * q), .009, mat='brass', seg=5) for q in (.2, .5, .8)]
 for x in (-L / 2 + .03, L / 2 - .03): a.extrude([(-W / 2, 0), (W / 2, 0), (0, R)], .06, x, H + .02, 0, 'mahog', ry=pi / 2)
 a.box(L, .07, .09, 0, H + R + .04, 0, 'mahog')
+a = A('shot_hole', FREE, ao=False)  # a round shot has gone in: a dark hole, its edge crushed and splintered (looking out along z)
+a.part([(.088 * (1 + .16 * math.sin(k * 2.3)) * math.cos(k * TAU / 18), .088 * (1 + .16 * math.sin(k * 2.3)) * math.sin(k * TAU / 18), .006) for k in range(18)], [list(range(18))], 'ink')
+for k in range(22):
+    t = k * TAU / 22 + a.r.uniform(-.1, .1); r0, r1 = a.r.uniform(.07, .09), a.r.uniform(.11, .2) * (1.35 if abs(math.cos(t)) > .7 else .85); w = a.r.uniform(.008, .02); u, v = V(math.cos(t), math.sin(t), 0), V(-math.sin(t), math.cos(t), 0); up = V(0, 0, a.r.uniform(.01, .05))
+    p = [u * r0 - v * w, u * r0 + v * w, u * r1 + up, u * r0 + V(0, 0, .016)]; a.part([tuple(q) for q in p], [[0, 2, 3], [2, 1, 3], [0, 1, 2], [1, 0, 3]], a.r.choice(('pine', 'pine', 'elm')), smooth=10)
+a = A('mast_stump', FREE)  # what is left of a topmast above the cap (its foot at the origin)
+mr = .2046; a.cyl(mr, .55, 0, .27, 0, 'ochre', seg=20)
+for k in range(26):
+    t, q = a.r.uniform(0, TAU), mr * math.sqrt(a.r.uniform(.05, .95)); w = a.r.uniform(.02, .05); h = a.r.uniform(.25, 1.5) * (1 - .4 * q / mr); x, z = q * math.cos(t), q * math.sin(t); a.loft([[(x + w * math.cos(e) * f + g * (1 - f) * .1, y, z + w * math.sin(e) * f) for e in (0, 1.6, 3.1, 4.7)] for f, y, g in ((1, .5, 0), (.8, .5 + h * .6, .3), (.12, .5 + h, math.cos(t)))], a.r.choice(('pine', 'pine', 'oak')), smooth=20)
 a = A('skylight_glass', FREE, ao=False)  # its two slopes, looked at from above
 for s in (1, -1): q = [(x, y, z) for y, z in ((H + .02, s * W / 2), (H + R + .02, 0)) for x in (-L / 2 + .05, L / 2 - .05)]; a.part(q, [[0, 1, 3, 2] if s > 0 else [1, 0, 2, 3]], 'winglass', uv=[(0, 0), (L, 0), (0, ln), (L, ln)], tone=1)
 a = A('belfry', solid=True)  # canopied, with Victory's bell

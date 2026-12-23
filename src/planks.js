@@ -114,9 +114,11 @@ gSlope = g.xy * (1.0 - pitch) * 1.1; gSlope.y -= sign(fract(m.y / uPlank) - 0.5)
   },
   // Sails: bolts of flax two feet wide, sewn edge over edge. (Their uv is 2 m by 4 m, or 1 to the hoist.)
   sail: {
-    pars: '',
+    pars: 'uniform float uShot;', // round shot has gone through her canvas: 0 none, 1 as after Trafalgar
     body: (o) => `
 vec2 m = vec2(vUvS.x * 2.0, vUvS.y * ${f(o.hoist || 4)}); const float W = 0.6667;
+if (uShot > 0.0) { vec2 id = floor(m / 1.7), q = (fract(m / 1.7) - 0.25 - 0.5 * vec2(hash1(id + 41.0), hash1(id + 43.0))) * 1.7; float a = atan(q.y, q.x);
+  if (hash1(id + 47.0) < 0.28 * uShot && length(q * vec2(1.0, 0.75)) < (0.07 + 0.17 * hash1(id + 53.0) * hash1(id + 59.0)) * (1.0 + 0.28 * sin(a * 3.0 + id.x * 5.0) + 0.16 * sin(a * 7.0 + id.y * 9.0))) discard; }
 float bolt = floor(m.x / W), fx = (m.x / W - bolt) * W, px = length(vec2(dFdx(m.x), dFdy(m.x))) + 1e-6, py = length(vec2(dFdx(m.y), dFdy(m.y))) + 1e-6, near = smoothstep(0.03, 0.006, px);
 vec4 g = fine(2, m); float slub = mottle(vec2(m.x * 6.0, m.y * 0.35)), tone = hash1(vec2(bolt, 5.0));
 float broad = mottle(m * vec2(0.071, 0.043) + 0.2), mid = mottle(m * vec2(0.23, 0.13) + 0.6), small = mottle(m * 0.83);
@@ -145,6 +147,8 @@ diffuseColor.rgb = c; gFine = g.z; gAt = m; gSlope = g.xy * 1.2; gRough = 0.75;`
 };
 KINDS.gallery = { pars: KINDS.stern.pars, body: KINDS.stern.body.replace('vec2(vDet.z, vDet.y)', 'vec2(vDet.x, vDet.y)').replace(/vDet\.y < 3\.6 \|\| vDet\.y > 11\.2 \? 0\.8 : 0\.12/, '0.12') };
 
+export const wounds = { uShot: { value: 0 } }; // see damage.js
+
 // Draws a material as one of these. Coordinates come from the mesh itself, in metres.
 export function detailed(mat, kind, o = {}) {
   if (kind === 'rope') return laid(mat);
@@ -152,6 +156,7 @@ export function detailed(mat, kind, o = {}) {
   mat.onBeforeCompile = (sh, r) => {
     prev?.call(mat, sh, r);
     sh.uniforms.uDetail = detail;
+    if (kind === 'sail') sh.uniforms.uShot = wounds.uShot;
     if (o.plank) sh.uniforms.uPlank = { value: o.plank };
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vDet; varying vec2 vUvS;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvDet = position; vUvS = uv;');

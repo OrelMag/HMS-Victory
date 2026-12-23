@@ -15,6 +15,7 @@ import { Rigging } from './rigging.js';
 import { Guns } from './guns.js';
 import { Fittings } from './fittings.js';
 import { Flag } from './flags.js';
+import { Damage } from './damage.js';
 import { Effects, Wake } from './effects.js';
 import { sail, sailPlan, SAIL_KEYS, KNOT } from './sailing.js';
 
@@ -159,6 +160,7 @@ export class Ship {
       unionMain: new Flag('union', 3.6, 1.8, this.body),
     };
 
+    this.damage = new Damage(this);
     this.effects = new Effects(scene);
     this.wake = new Wake(scene, sea.uniforms);
 
@@ -327,6 +329,7 @@ export class Ship {
         hoist: { topsail: S['hoist.topsail'], topgallant: S['hoist.topgallant'], royal: S['hoist.royal'] },
         reefs: S.reefs, brace: W.brace, boomSwing: W.boomSwing,
       });
+      this.damage.yards();
     }
     this.root.updateMatrixWorld(true);
     this.sea.uniforms.uShipInv.value.copy(this.body.matrixWorld).invert();

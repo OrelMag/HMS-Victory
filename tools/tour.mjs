@@ -122,9 +122,12 @@ const parts = {
 
   // The battle: every scene played for a few seconds, two halves side by side; then all put back.
   async battle() {
+    // Her wounds: what is broken, and how many ropes and yards the mizzen has.
+    const wounds = (p) => p.evaluate(() => { const { ship } = window.__victory, D = ship.damage, m = ship.rigging.standing.mesh.instanceMatrix.array; let ropes = 0; for (let i = 0; i < ship.rigging.standing.n; i++) if (m[i * 16 + 15]) ropes++;
+      return { holes: D.holes.visible ? D.holes.count : 0, wheel: !ship.fittings.wheel.visible, mizzen: !D.upper.visible && D.stump.visible, yards: ['topsail', 'topgallant'].filter((n) => ship.rig.masts.mizzen.yards[n].group.visible).length, ropes }; });
     const half = async (from, to) => {
       const p = await open('?quality=low&view=bow');
-      const was = await p.evaluate(() => window.__victory.ship.pose);
+      const was = await p.evaluate(() => window.__victory.ship.pose), sound = await wounds(p);
       await p.evaluate((i) => { const v = window.__victory; v.tour.start(i, { stops: v.BATTLE, cut: true }); }, from);
       for (let i = from; i < to; i++) {
         if (i > from) await p.click('#tour [data-k=next]');
@@ -135,7 +138,9 @@ const parts = {
         const s = await p.evaluate(() => { const v = window.__victory, s = v.tour.shown, box = document.getElementById('tour').getBoundingClientRect(); return { title: s.title, pose: v.ship.pose === s.pose, fleet: v.fleet.scene === s.fleet && v.fleet.group.visible, ships: v.fleet.ships.length, wants: !!(s.fire || s.shoot), fired: v.ship.effects.fired, fits: box.left >= 0 && box.right <= innerWidth && box.top > innerHeight * 0.35 && box.bottom <= innerHeight, still: v.tour.i }; });
         check(s.pose && s.fleet && s.fits && s.still === i && s.wants === s.fired > 0, `battle ${i + 1}, ${s.title}: ${s.ships} other ships, ${s.fired} guns${s.fits ? '' : ' (caption does not fit)'}`);
       }
+      { const w = await wounds(p); check(w.holes > 30 && w.wheel && w.mizzen && w.yards === 0 && w.ropes < sound.ropes - 20, `battle ${to}: ${w.holes} shot holes, the wheel and the mizzen topmast gone, ${sound.ropes - w.ropes} ropes with it`); }
       await p.keyboard.press('Escape'); await p.waitForTimeout(400);
+      check(JSON.stringify(await wounds(p)) === JSON.stringify(sound) && !sound.holes && sound.yards === 2, 'and all of it whole again afterwards');
       check(await p.evaluate((w) => { const v = window.__victory; return !v.fleet.group.visible && v.ship.pose === w; }, was), 'the other ships are gone afterwards');
       if (from === 0) {
         check(await p.evaluate(() => ![...document.querySelectorAll('#poses button')].some((b) => /close/i.test(b.textContent))), 'the pose of the story has no button');
