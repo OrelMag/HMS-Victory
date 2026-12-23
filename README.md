@@ -94,8 +94,10 @@ tap to walk, pinch to zoom and buttons to turn the view. The control panel colla
 Every object is modelled in Blender by the scripts in `blender/libs/` (467 models: hull,
 decks, rig, guns, stores, furniture, trades, people, animals, chess sets, and the small touches of
 daily life). Each library is
-also saved as a `.blend` file in `blender/`, to open and look at. Shapes, ambient occlusion and
-colours are baked into the mesh; the grain of wood, cloth, rope and metal is drawn by one shader.
+also saved as a `.blend` file in `blender/`, to open and look at. People wear garments cut as one
+skin over the body and creased at the joints; casks and tubs are built stave by stave; the cabin's
+paintings and Turkey carpet are painted into their meshes. Shapes, ambient occlusion and
+colours are baked in; the grain of wood, cloth, rope and metal is drawn by one shader.
 Everything is our own work; no third-party models or textures are used. Nelson's leather armchair
 and sideboard follow pieces shown by Royal Museums Greenwich.
 
@@ -103,9 +105,12 @@ Still made by the page, because they move or change shape: sails, ropes, flags, 
 the painted textures for planking and the stern.
 
 - `npm run blend -- cabin mess` rebuilds the named libraries (needs Blender 5.2; add `--preview`
-  for contact sheets, `--fresh` when many models are new)
+  for contact sheets, `--fresh` when many models are new, with `HELPERS=9` for the people)
 - `npm run assets` packs them into `dist/assets.js`, then `npm run build`
-- `index.html?models=^chess` opens the model room: any models by name, close up (`&turn=90` turns them)
+- `index.html?models=^chess` opens the model room: any models by name, close up (`&turn=90` turns them,
+  `&zoom=4&cy=.3` looks closer)
+- To try a few models without a full rebuild: `ONLY='^m_stand$' OUT=<folder> blender -b --python blender/build.py -- people`,
+  then `node tools/pack-assets.mjs <folder> <file.js>`. A pose that reaches for more than its arms allow prints `REACH`
 - `src/stock.js` says where everything stands, and `src/touches.js` lays the litter and belongings
   over it; `src/wear.js` draws the wear and dirt of each deck from what stands there. It refuses to put one thing inside another;
   `node tools/report.mjs` lists what was refused, `node tools/where.mjs <name>` where a model stands

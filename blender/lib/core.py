@@ -1,13 +1,23 @@
 """Modelling core: an Asset collects parts (chamfered boxes, turned work, lofts, cut-outs, sculpted
 blobs), becomes a Blender object, gets its ambient occlusion baked by Cycles, and is exported.
 Everything is authored in the page's axes (y up); Blender objects are turned to z up."""
-import bpy, bmesh, math, random, struct, json, os, hashlib
+import bpy, bmesh, math, random, struct, json, os, re, zlib, hashlib
 import numpy as np
 from mathutils import Matrix, Vector, noise
-from .mats import MATS, srgb, linear, TINT, GLOW
+from .mats import MATS, srgb, linear, TINT, GLOW, WOOD
 pi = math.pi
 ASSETS = []
 FINE = 1.6  # how much rounder turned work is made than the recipes ask
+def segs(seg, R):
+    """Sides for round work of radius R: at least FINE times what the recipe asks, and enough that the
+    flats stay under about 2 mm. Under 8 the recipe means it, unless the thing is thick enough to show."""
+    if seg < 8: return max(seg, 9) if seg > 4 and R > .03 else seg
+    return max(round(seg * FINE), min(30, math.ceil(pi / math.acos(1 - .0022 / R)) if R > .0022 else 0))
+ONLY = os.environ.get('ONLY')
+SHARD = tuple(map(int, os.environ['SHARD'].split('/'))) if os.environ.get('SHARD') else None
+def want(name):
+    """ONLY: a quick look at a few models. SHARD i/n: a helper process that fills the cache for every n-th model."""
+    return (not ONLY or re.search(ONLY, name) is not None) and (not SHARD or zlib.crc32(name.encode()) % SHARD[1] == SHARD[0])
 GROUND, HANG, FREE = 'ground', 'hang', 'free'
 
 def rot(rx=0, ry=0, rz=0): return Matrix.Rotation(rz, 4, 'Z') @ Matrix.Rotation(ry, 4, 'Y') @ Matrix.Rotation(rx, 4, 'X')
@@ -21,6 +31,17 @@ def newell(vs):
     for i in range(len(vs)): n += np.cross(vs[i], vs[(i + 1) % len(vs)])
     l = np.linalg.norm(n); return n / l if l > 1e-12 else n
 
+def rounded(prof, smooth):
+    """A turned profile with its long swellings eased into curves; corners sharper than smooth stay corners."""
+    P = [Vector(p) for p in prof]; n = len(P); d = [(P[i + 1] - P[i]) for i in range(n - 1)]; L = [q.length for q in d]
+    if min(L) < 1e-7: return prof
+    d = [q / l for q, l in zip(d, L)]; turn = [999] + [math.degrees(math.acos(max(-1, min(1, d[i - 1].dot(d[i]))))) for i in range(1, n - 1)] + [999]; tan = [d[0]] + [(d[i - 1] * L[i] + d[i] * L[i - 1]).normalized() if turn[i] < smooth else None for i in range(1, n - 1)] + [d[-1]]; out = []
+    for i in range(n - 1):
+        out.append(tuple(P[i])); a, b = turn[i] < smooth, turn[i + 1] < smooth
+        if L[i] < .016 or not ((a and turn[i] > 8) or (b and turn[i + 1] > 8)): continue
+        t0, t1 = (tan[i] if a else d[i]) * L[i], (tan[i + 1] if b else d[i]) * L[i]
+        for t in (1 / 3, 2 / 3): q = P[i] * (2 * t ** 3 - 3 * t * t + 1) + t0 * (t ** 3 - 2 * t * t + t) + P[i + 1] * (3 * t * t - 2 * t ** 3) + t1 * (t ** 3 - t * t); out.append((max(0, q.x), q.y))
+    return out + [tuple(P[-1])]
 class Asset:
     """kind: how it stands (ground / hang / free) for the bake. solid: blocks the sailor.
     clear: struck down when clearing for action."""
@@ -57,8 +78,9 @@ class Asset:
             sc = np.array([np.linalg.norm(A[:3, k]) for k in range(3)])
             ext = ext * sc; g = grain if grain is not None else int(np.argmax(ext)); off = (self.r.random() * 4, self.r.random() * 4)
             inv = np.linalg.inv(A[:3, :3])
-        t = tone if tone is not None else 1 + (self.r.random() - .5) * .16
+        q = self.r.random() - .5; t = tone if tone is not None else 1 + q * .16
         c4 = tuple(t * v for v in (col or (1, 1, 1)))
+        if tone is None and col is None and MATS[mat][3] == WOOD: w = ((q * 7.3) % 1 - .5) * .13; c4 = (t * (1 + w), t, t * (1 - w))  # no two timbers off the same tree
         for p, v0 in zip(W, vs): self.P.append(tuple(p)); self.Cv.append(tuple(t * v for v in colf(Vector(v0))) if colf else c4)
         for i, f in enumerate(faces):
             idx = list(f); ln = []; lu = []
@@ -130,12 +152,13 @@ class Asset:
         z.normalize(); y = z.cross(x); m = Matrix((x, y, z)).transposed().to_4x4(); m.translation = (a + b) / 2
         with self.mat(m): self.box(L, h, w, mat=mat, c=c, **k)
         return self
-    def lathe(self, prof, seg=12, x=0, y=0, z=0, mat='oak', axis='y', arc=2 * pi, smooth=40, rx=0, ry=0, rz=0, **k):
-        """Turned work: prof is [(radius, height)...] from the bottom up."""
-        if seg >= 8 and arc > 6: seg = round(seg * FINE)
+    def lathe(self, prof, seg=12, x=0, y=0, z=0, mat='oak', axis='y', arc=2 * pi, smooth=40, rx=0, ry=0, rz=0, poly=False, **k):
+        """Turned work: prof is [(radius, height)...] from the bottom up. poly: a true polygon, with flat faces."""
+        if smooth >= 50 and len(prof) > 3 and not poly and not self.meta.get('inplace'): prof = rounded(prof, smooth)
+        if arc > 6 and not poly: seg = segs(seg, max(p[0] for p in prof))
         m = T(x, y, z, rx, ry, rz) @ {'y': Matrix.Identity(4), 'x': rot(0, 0, -pi / 2), 'z': rot(pi / 2, 0, 0)}[axis]
-        return self._split_profile(prof, seg, arc, smooth, mat, m, k)
-    def _split_profile(self, prof, seg, arc, smooth, mat, m, k):
+        return self._split_profile(prof, seg, arc, smooth, mat, m, k, poly)
+    def _split_profile(self, prof, seg, arc, smooth, mat, m, k, poly=False):
         """Lathe surface with exact radial normals, split where the profile turns sharply."""
         n = seg + 1; vs, ns, uvs, fs = [], [], [], []; c = math.cos(math.radians(smooth)); o = self.r.random() * 3; rm = max(p[0] for p in prof)
         en = []
@@ -147,10 +170,18 @@ class Asset:
                 if o2 < 0 or o2 >= len(en) or en[e][0] * en[o2][0] + en[e][1] * en[o2][1] < c: return en[e]
                 a = (en[e][0] + en[o2][0], en[e][1] + en[o2][1]); l = math.hypot(*a) or 1; return (a[0] / l, a[1] / l)
             n0, n1 = nn(i, i - 1), nn(i, i + 1); s = math.dist(prof[i], prof[i + 1]); b = len(vs)
+            flat = abs(prof[i + 1][1] - prof[i][1]) < .3 * abs(prof[i + 1][0] - prof[i][0])  # a sawn face: the grain runs straight across it
+            if poly:
+                for q in range(seg):
+                    am = arc * (q + .5) / seg; b = len(vs)
+                    for (r, h), (nr, nh), u in ((prof[i], en[i], L), (prof[i + 1], en[i], L + s)):
+                        for a in (arc * q / seg, arc * (q + 1) / seg): x, z = r * math.cos(a), -r * math.sin(a); vs.append((x, h, z)); ns.append((nr * math.cos(am), nh, -nr * math.sin(am))); uvs.append((x + o, z + o) if flat else (u + o, a * rm + o))
+                    f = [b, b + 1, b + 3, b + 2]; fs.append([f[0], f[2], f[3]] if prof[i][0] < 1e-6 else f[:3] if prof[i + 1][0] < 1e-6 else f)
+                L += s; continue
             for (r, h), (nr, nh), u in ((prof[i], n0, L), (prof[i + 1], n1, L + s)):
                 for q in range(n):
                     a = arc * q / seg; ca, sa = math.cos(a), math.sin(a)
-                    vs.append((r * ca, h, -r * sa)); ns.append((nr * ca, nh, -nr * sa)); uvs.append((u + o, a * rm + o))
+                    vs.append((r * ca, h, -r * sa)); ns.append((nr * ca, nh, -nr * sa)); uvs.append((r * ca + o, -r * sa + o) if flat else (u + o, a * rm + o))
             for q in range(seg):
                 f = [b + q, b + q + 1, b + n + q + 1, b + n + q]
                 if prof[i][0] < 1e-6: f = [f[0], f[2], f[3]]
@@ -179,8 +210,7 @@ class Asset:
         with self.mat(T(x, y, z, rx, ry, rz, s)): self.lathe(p, seg, mat=mat, smooth=80, **k)
         return self
     def torus(self, R, r, x=0, y=0, z=0, mat='rope', seg=16, ring=5, axis='y', arc=2 * pi, rx=0, ry=0, rz=0, s=1, **k):
-        if R > .08 and seg >= 10: seg = round(seg * 1.4)
-        full = abs(arc - 2 * pi) < 1e-6; pts = [(R * math.cos(arc * i / seg), 0, -R * math.sin(arc * i / seg)) for i in range(seg + (0 if full else 1))]
+        full = abs(arc - 2 * pi) < 1e-6; seg = segs(seg, R) if full else round(seg * 1.4) if R > .08 and seg >= 10 else seg; pts = [(R * math.cos(arc * i / seg), 0, -R * math.sin(arc * i / seg)) for i in range(seg + (0 if full else 1))]
         m = T(x, y, z, rx, ry, rz, s) @ {'y': Matrix.Identity(4), 'x': rot(0, 0, pi / 2), 'z': rot(pi / 2, 0, 0)}[axis]
         with self.mat(m): self.tube(pts, r, mat=mat, seg=ring, closed=full, **k)
         return self
@@ -259,13 +289,32 @@ class Asset:
         if relax: s = ob.modifiers.new('s', 'SMOOTH'); s.iterations = relax; s.factor = .5
         d = ob.modifiers.new('d', 'DECIMATE'); d.ratio = ratio
         return self.mesh(ob, mat, m, smooth=70, **k)
+    def garment(self, fn, mat, voxel=.015, ratio=.2, relax=3, fold=None, **k):
+        """Cloth over a body: the parts drawn by fn become one skin, creased by fold(points, normals) -> depth.
+        Returns a tree for laying belts and buttons on it (in the asset's current space)."""
+        t = Asset('garment'); ASSETS.pop(); t.r = self.r; fn(t)
+        cp = os.path.join(CACHE, 'g' + hashlib.sha1(repr((1, voxel, ratio, relax, getattr(fold, 'key', None), np.round(np.array(t.P), 6).tobytes(), t.F)).encode()).hexdigest() + '.npz')
+        def ob_(vs, fs): me = bpy.data.meshes.new('g'); me.from_pydata(vs, [], fs); o = bpy.data.objects.new('g', me); bpy.context.scene.collection.objects.link(o); return o
+        def get(o):
+            ev = o.evaluated_get(bpy.context.evaluated_depsgraph_get()); me = ev.to_mesh(); vs = np.array([v.co for v in me.vertices]); ns = np.array([v.normal for v in me.vertices]); fs = [list(p.vertices) for p in me.polygons]; ev.to_mesh_clear(); bpy.data.objects.remove(o, do_unlink=True); return vs, ns, fs
+        if os.path.exists(cp): z = np.load(cp); vs, ns, fs = z['v'], z['n'], z['f'].tolist()
+        else:
+            o = ob_([tuple(p) for p in t.P], t.F); r = o.modifiers.new('r', 'REMESH'); r.mode = 'VOXEL'; r.voxel_size = voxel; s = o.modifiers.new('s', 'SMOOTH'); s.iterations = relax; s.factor = .5
+            vs, ns, fs = get(o)
+            if fold: vs = vs + ns * np.asarray(fold(vs, ns))[:, None]
+            o = ob_([tuple(p) for p in vs], fs); d = o.modifiers.new('d', 'DECIMATE'); d.ratio = ratio; tr = o.modifiers.new('t', 'TRIANGULATE'); vs, ns, fs = get(o)
+            os.makedirs(CACHE, exist_ok=True); tmp = f'{cp}.{os.getpid()}.npz'; np.savez(tmp, v=vs, n=ns, f=np.array(fs, np.int32)); os.replace(tmp, cp)
+        self.part([tuple(p) for p in vs], fs, mat, nrm=[tuple(n) for n in ns], **k)
+        from mathutils.bvhtree import BVHTree
+        return BVHTree.FromPolygons([Vector(p) for p in vs], fs)
     def grid(self, nu, nv, fn, mat='canvas', uv=None, flip=False, smooth=60, **k):
         vs = [tuple(fn(i, j)) for j in range(nv) for i in range(nu)]
         fs = [[j * nu + i, j * nu + i + 1, (j + 1) * nu + i + 1, (j + 1) * nu + i] for j in range(nv - 1) for i in range(nu - 1)]
         if flip: fs = [f[::-1] for f in fs]
         return self.part(vs, fs, mat, uv=[uv(i, j) for j in range(nv) for i in range(nu)] if uv else None, smooth=smooth, **k)
-    def blob(self, r, x=0, y=0, z=0, mat='canvas', s=(1, 1, 1), amp=.12, freq=2.2, flat=None, sub=2, rx=0, ry=0, rz=0, seed=None, **k):
+    def blob(self, r, x=0, y=0, z=0, mat='canvas', s=(1, 1, 1), amp=.12, freq=2.2, flat=None, sub=None, rx=0, ry=0, rz=0, seed=None, **k):
         """A lumpy sculpted mass (sacks, bundles, loaves, meat). flat: cut level (settled on the deck)."""
+        sub = sub or (3 if r * max(s) > .19 else 2)
         bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=sub, radius=1); sd = Vector((self.r.random() * 50,) * 3) if seed is None else Vector((seed,) * 3)
         vs = []
         for v in bm.verts:

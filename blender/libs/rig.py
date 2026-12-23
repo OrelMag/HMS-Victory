@@ -6,7 +6,7 @@ def spar(a, L, r, mat='slate', seg=10, oct_=True, end=.45):
     """Yard along z, thick in the slings."""
     p = [(r * (1 - (1 - end) * (i / 10) ** 1.6), i / 10 * L / 2) for i in range(11)]
     prof = [(q[0], -q[1]) for q in p[:0:-1]] + p; a.lathe([(0, -L / 2)] + prof + [(0, L / 2)], seg, mat=mat, axis='z')
-    if oct_: a.cyl(r * 1.07, L * .24, mat=mat, axis='z', seg=8)
+    if oct_: a.lathe([(r * .98, -L * .122), (r * 1.09, -L * .12), (r * 1.09, L * .12), (r * .98, L * .122)], 8, mat=mat, axis='z', poly=True, smooth=10)
 for name, m in RIG['masts'].items():
     h = m['h']; s = m['scale']; d0 = m['d0']; a = Asset(f'mast_{name}', FREE, ao=True, aod=1.2)
     y0 = -5.3 if name != 'mizzen' else -1.2
@@ -45,7 +45,7 @@ for name, m in RIG['masts'].items():
         q = np.linspace(-1, 1, 17); a.tube([(-.15, -r - .9 * (1 - t * t) - .15, t * L * .47) for t in q], .022, 'tar', 4)
         z = 2.2
         while z < L * .45: [a.rod((-.1, -r * .6, sd * z), (-.15, -r - .9 * (1 - (z / (L * .47)) ** 2) - .15, sd * z), .014, mat='tar', seg=3, caps=False) for sd in (1, -1)]; z += 2.4
-        [a.box(r * .5, r * .3, .22, 0, r * 1.05, sd * L * .485, 'slate') or a.box(r * .4, r * .4, .3, r * .5, -r * .8, sd * L * .1, 'slate') for sd in (1, -1)]
+        [(a.box(r * .5, r * .3, .22, 0, r * 1.05, sd * L * .485, 'slate'), a.box(r * .4, r * .4, .3, r * .5, -r * .8, sd * L * .1, 'slate')) for sd in (1, -1)]
         [a.torus(r * 1.12, .03, 0, 0, z, 'tar', 12, 4, axis='z') for z in (-.32, -.24, -.16, .16, .24, .32)]; [a.torus(r * .95, .018, 0, 0, sd * L * f, 'iron', 10, 4, axis='z') for sd in (1, -1) for f in (.2, .34)]
         [a.ball(.1, 0, -r - .14, sd * z, 'elm', 8, 5, s=(.8, 1.3, .6)) for sd in (1, -1) for z in (L * .12, L * .3)]
         if name != 'mizzen' and y['name'] in ('course', 'topsail'):

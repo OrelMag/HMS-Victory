@@ -6,14 +6,14 @@ SKIN = C['SKIN']
 A = Asset; S = dict(solid=True); C = dict(solid=True, clear=True); D = dict(clear=True)
 
 # ---------- small recipes ----------
-def shoe(a, L=.27): a.blob(L / 2, 0, .035, 0, 'bleather', (1, .3, .36), .04, flat=-.03); a.blob(.055, -.07, .07, 0, 'bleather', (1.1, .7, .8), .05, sub=1); a.cyl(.036, .012, -.07, .108, 0, 'ink', seg=10); a.box(.035, .02, .05, .03, .078, 0, 'brass', c=.004)
+def shoe(a, L=.27): lowshoe(a, L)
 def shoes(a): a.use(shoe, 0, 0, 0, ry=.1); a.use(shoe, .03, 0, .14, ry=-.25)
 def curl(a, R=.04, mat='pine'):  # a shaving off the plane
     n = 9; w = .035; o = a.r.random() * 6; rr = [R * (1 - .06 * i) for i in range(n)]; p = [(rr[i] * math.cos(o + i * .75), R + rr[i] * math.sin(o + i * .75)) for i in range(n)]
     for f in (False, True): a.grid(n, 2, lambda i, j: (p[i][0], p[i][1] + .002, (j - .5) * w + i * .004), mat, flip=f)
 def scatter(a, R, n, fn, sq=1.0):
     for i in range(n): q = math.sqrt(a.r.random()) * R; t = a.r.random() * TAU; a.use(fn, q * math.cos(t), 0, q * math.sin(t) * sq, ry=a.r.random() * TAU)
-def straws(a, R, n, sq=1.0, y=.012, mat='straw'):
+def straws(a, R, n, sq=1.0, y=.012, mat='hay'):
     for _ in range(n):
         q = math.sqrt(a.r.random()) * R; t = a.r.random() * TAU; u = a.r.random() * TAU; L = a.r.uniform(.07, .2); x, z = q * math.cos(t), q * math.sin(t) * sq
         a.rod((x, y * a.r.uniform(.4, 1.6), z), (x + L * math.cos(u), y * a.r.uniform(.4, 2.6), z + L * math.sin(u)), .0045, mat=mat, seg=3, caps=False, tone=a.r.uniform(.75, 1.25))
@@ -21,8 +21,7 @@ def dust(a, R, mat, n=26, sq=.8, h=.012, tone=None):  # fine stuff lying in ragg
     for i in range(n): q = R * math.sqrt(a.r.random()); t = i * 2.4; k = 1.25 - q / R; a.blob(R * .24 * k * a.r.uniform(.6, 1.2), q * math.cos(t), 0, q * math.sin(t) * sq, mat, (1, h / (R * .24), a.r.uniform(.5, 1)), .5, 2.6, sub=1, ry=t, tone=(tone or 1) * a.r.uniform(.9, 1.1))
 def flag(a, w, h, cols, wave=.03): # laid or hung cloth in vertical stripes, both faces
     k = len(cols)
-    for i, c in enumerate(cols):
-        for f in (False, True): a.grid(5, 7, lambda p, q: (-w / 2 + w * (i + p / 4) / k, -h * q / 6, wave * math.sin((i + p / 4) / k * 9 + q * .4) * (.3 + q / 6)), c, flip=f)
+    for i, c in enumerate(cols): sheet(a, 7, 9, lambda p, q: (-w / 2 + w * (i + p / 6) / k, -h * q / 8, wave * (math.sin((i + p / 6) / k * 9 + q * .3) + .4 * math.sin((i + p / 6) / k * 23 + q)) * (.3 + q / 8)), c, .004, smooth=70)
 
 # ---------- scatter on the planking ----------
 a = A('shavings'); dust(a, .6, 'biscuit', 22, .8, .008); scatter(a, .75, 60, curl, .8); [a.box(a.r.uniform(.05, .14), .018, .03, a.r.uniform(-.5, .5), .014, a.r.uniform(-.4, .4), 'pine', ry=a.r.random() * 3) for _ in range(7)]
@@ -37,7 +36,7 @@ a = A('rope_ends'); [a.tube([(a.r.uniform(-.4, .4), .013, a.r.uniform(-.3, .3)) 
 # ---------- belongings ----------
 a = A('shoes', **D); shoes(a)
 a = A('kit_heap', **D)  # a ditty bag, hat, shoes and a rolled blanket left by a mess
-a.lathe([(0, 0), (.11, .01), (.13, .14), (.09, .28), (.035, .34), (.055, .39), (0, .39)], 12, 0, 0, 0, 'canvas', smooth=60); a.torus(.04, .008, 0, .34, 0, 'rope', 10, 5); a.use(bundle, .08, 0, -.27, ry=.15, L=.62, r=.09, mat='wool', ties=2); a.use(hat, .3, 0, .02); a.use(shoes, -.28, 0, .02, ry=1.2)
+a.use(sack, 0, 0, 0, h=.4, r=.125, mat='canvas'); a.use(bundle, .08, 0, -.27, ry=.15, L=.62, r=.09, mat='wool', ties=2); a.use(hat, .3, 0, .02); a.use(shoes, -.28, 0, .02, ry=1.2)
 a = A('dice_game', **D)  # crown and anchor on a scrap of canvas
 a.box(.62, .006, .46, 0, .004, 0, 'canvasd', c=0, ry=.1); [a.box(.17, .002, .19, (i % 3 - 1) * .19, .009, (i // 3 - .5) * .21, ('red', 'navy', 'linen')[(i + i // 3) % 3], c=0, ry=.1) for i in range(6)]; [a.box(.022, .022, .022, x, .02, z, 'ivory', c=.004, ry=r) for x, z, r in ((.05, .02, .3), (-.06, .06, 1), (.02, -.09, 2))]
 [a.cyl(.014, .004, a.r.uniform(-.25, .25), .012 + i * .0004, a.r.uniform(-.18, .18), 'copper', seg=8) for i in range(12)]; a.use(mug, -.38, 0, .16); a.use(mug, .4, 0, -.12, mat='elm', ry=2); a.lathe([(.035, 0), (.045, .09), (.04, .09), (.03, .01)], 10, .37, 0, .14, 'leather')
@@ -50,7 +49,7 @@ for x, m, r in ((-.34, 'onion', .042), (.0, 'cabbage', .085), (.34, 'potato', .0
     a.rod((x, 0, 0), (x, -.16, 0), .005, mat='rope', seg=4); a.torus(.03, .008, x, -.16, 0, 'rope', 8, 4); n = 4 if r > .06 else 18
     for i in range(n): t = i * 2.4; l = i / n; q = (.105 - .05 * abs(l - .4)) * (.9 if n > 4 else .6); a.ball(r, x + q * math.cos(t), -.26 - .2 * l, q * math.sin(t), m, 8, 5)
     for k in range(9): t = k * TAU / 9; a.tube([(x + .025 * math.cos(t), -.16, .025 * math.sin(t)), (x + .15 * math.cos(t + .3), -.27, .15 * math.sin(t + .3)), (x + .14 * math.cos(t + .6), -.42, .14 * math.sin(t + .6)), (x, -.55, 0)], .0045, 'rope', 3, res=3)
-a = A('ham_net', HANG, **D); a.rod((0, 0, 0), (0, -.14, 0), .006, mat='rope', seg=4); a.lathe([(0, -.5), (.07, -.47), (.11, -.36), (.08, -.24), (.03, -.15), (.045, -.12), (0, -.12)], 12, mat='canvas', smooth=60); a.torus(.034, .008, 0, -.155, 0, 'rope', 10, 4)
+a = A('ham_net', HANG, **D); a.rod((0, 0, 0), (0, -.14, 0), .006, mat='rope', seg=4); a.use(sack, 0, -.5, 0, h=.385, r=.105, mat='canvas')
 
 # ---------- about the guns ----------
 a = A('hammock_battens', HANG)  # cleats along a beam, each man's place marked, a few lashings left hanging
@@ -74,7 +73,7 @@ for i, (x, z) in enumerate(((0, 0), (.34, .05), (.68, -.02), (.16, .32), (.52, .
 a.use(tub, -.18, .17, .17, R=.145, H=.17, handles=False)
 
 # ---------- the galley ----------
-a = A('slush_tub', **S); tub(a, .27, .4, 'tallow'); a.rod((.05, .28, .02), (.26, .72, .1), .012, mat='iron'); a.blob(.05, .24, .4, -.12, 'tallow', (1, .4, 1), .2, sub=1); a.use(jug, .38, 0, .1, r=.07, h=.17)
+a = A('slush_tub', **S); tub(a, .27, .4, 'tallow'); a.rod((.05, .28, .02), (.26, .72, .1), .012, mat='iron'); a.blob(.05, .24, .4, -.12, 'tallow', (1, .4, 1), .2); a.use(jug, .38, 0, .1, r=.07, h=.17)
 a = A('ladle_rail', HANG); a.rod((-.6, -.05, 0), (.6, -.05, 0), .009, mat='iron', seg=6); [a.rod((s * .58, 0, 0), (s * .58, -.05, 0), .006, mat='iron', seg=4) for s in (1, -1)]
 for i in range(7):
     x = -.5 + i * .165; L = .3 + .06 * (i % 3); a.rod((x, -.05, 0), (x, -.05 - L, 0), .006, mat=('iron', 'copper')[i % 2], seg=5)
@@ -85,8 +84,9 @@ a = A('peelings', **D); [a.tube([(.4 * math.sqrt(a.r.random()) * math.cos(i * 2.
 
 # ---------- cabins ----------
 def drape(a, x0, x1, y0, y1, mat, n=15, k=9.0, pull=0):
+    n = n * 2 - 1
     def at(i, j): u, v = i / (n - 1), j / 7; return x0 + (x1 - x0) * u * (1 - pull * math.sin(v * pi * .72)), y1 + (y0 - y1) * v, .035 * math.sin(u * k * 3.1) * (.5 + .5 * v) + .04
-    for f in (False, True): a.grid(n, 8, at, mat, flip=f)
+    sheet(a, n, 8, at, mat, .006, smooth=70)
 a = A('curtains', FREE)  # one stern window's worth: a brass rod, valance and a pair tied back
 a.cyl(.012, 1.34, 0, 0, .05, 'brass', axis='x', seg=8); drape(a, -.66, .66, -.24, .01, 'scarlet', 31, 7); a.tube([(-.66, -.245, .06), (.66, -.245, .06)], .012, 'gold', 5)
 for s in (1, -1): drape(a, s * .66, s * .3, -1.42, -.02, 'scarlet', 13, 5, .5); a.torus(.07, .011, s * .585, -1.0, .05, 'gold', 12, 5, s=(1, 1, .7))
@@ -102,7 +102,7 @@ a = A('chart_rack', FREE, **D); [a.box(.03, .5, .16, x, 0, .02, 'mahog') for x i
 a = A('shaving_stand', **D); a.lathe([(.16, 0), (.15, .02), (.025, .05), (.02, .5), (.035, .6), (.02, .72), (.14, .78), (.15, .8), (0, .8)], 14, mat='mahog', smooth=40); a.use(bowl, 0, .8, 0, r=.12, h=.07); a.box(.02, .012, .13, .1, .81, -.08, 'ivory', c=.003); a.box(.24, .3, .015, 0, 1.06, -.11, 'mahog', rx=-.15); a.box(.2, .26, .006, 0, 1.06, -.1, 'mirror', c=0, rx=-.15); a.rod((0, .8, -.12), (0, .95, -.12), .01, mat='brass')
 a = A('sea_boots', **D)
 for z, r in ((0, .1), (.17, -.15)):
-    with a.at(0, 0, z, ry=r): shoe(a, .3); a.lathe([(.05, .05), (.055, .2), (.07, .4), (.078, .43), (.07, .43), (.05, .2)], 12, -.07, 0, 0, 'bleather', smooth=60)
+    with a.at(0, 0, z, ry=r): shoe(a, .3); a.lathe([(.043, .05), (.05, .1), (.052, .19), (.066, .31), (.071, .4), (.075, .43), (.07, .433), (.064, .38), (.045, .2)], 16, -.085, 0, 0, 'bleather', smooth=70); [a.tube([(-.085, .4, s * .07), (-.085, .455, s * .074), (-.085, .4, s * .078)], .006, 'leather', 5, flat=.5, res=3) for s in (1, -1)]
 
 # ---------- weather decks ----------
 a = A('watch_stand', **S)  # beside the binnacle: half-hour glass, traverse board and the slate log
@@ -113,7 +113,7 @@ for y in (.62, 1.75): a.torus(.545, .02, 0, y, 0, 'iron', 26, 5)
 for k in range(14): t = k * TAU / 14 + .2; a.use(pike, .585 * math.cos(t), .02, .585 * math.sin(t), ry=-t, L=2.15)
 a = A('deck_buckets'); [a.use(bucket, x, 0, z, ry=r, R=.13, H=.27, mat=m, fill=f) for x, z, r, m, f in ((0, 0, .3, 'oak', 'water'), (.32, .06, 1.7, 'canvas', None), (.62, -.04, 2.6, 'oak', None))]; a.use(coil, .3, 0, .34, R=.15, r=.011, turns=5, layers=1)
 a = A('anchor_buoy', **S)  # painted cask buoy with its rope becketed on
-a.lathe([(0, 0), (.1, .03), (.25, .4), (.29, .62), (.25, .84), (.1, 1.15), (0, 1.18)], 14, 0, .28, -.55, 'red', 'z', rx=0, smooth=50); [a.torus(r, .02, 0, .28, z - .55, 'tar', 16, 5, axis='z') for r, z in ((.255, .4), (.3, .62), (.255, .84))]; [a.tube([(.29 * math.cos(t) * k, .28 + .29 * math.sin(t) * k, z - .55) for k, z in ((.4, .05), (.88, .4), (1.02, .62), (.88, .84), (.4, 1.14))], .014, 'rope', 4, res=3) for t in np.arange(.5, 6.5, 1.57)]; a.use(coil, .5, 0, .1, R=.24, r=.02, turns=3, layers=3)
+a.mat(T(0, .28, -.55, rx=pi / 2)).__enter__(); staves(a, [(.085, .0), (.16, .16), (.225, .33), (.27, .5), (.285, .62), (.27, .74), (.225, .88), (.16, 1.02), (.085, 1.18)], 16, 'red'); boards(a, .085, 1.178, 2, 'red', 1); boards(a, .085, .002, 2, 'red', -1); a.stack.pop(); [a.torus(r, .02, 0, .28, z - .55, 'tar', 16, 5, axis='z') for r, z in ((.255, .4), (.3, .62), (.255, .84))]; [a.tube([(.29 * math.cos(t) * k, .28 + .29 * math.sin(t) * k, z - .55) for k, z in ((.4, .05), (.88, .4), (1.02, .62), (.88, .84), (.4, 1.14))], .014, 'rope', 4, res=3) for t in np.arange(.5, 6.5, 1.57)]; a.use(coil, .5, 0, .1, R=.24, r=.02, turns=3, layers=3)
 a = A('fish_tub', **C)  # the forecastle's catch, and the hand line that took it
 tub(a, .3, .28, 'water')
 def fish(a, L=.34): a.tube([(-L / 2, 0, 0), (-L * .25, .01, 0), (L * .1, .012, 0), (L * .32, .004, 0), (L * .42, 0, 0)], [.008, .045, .05, .022, .012], 'pewter', 9, res=3, flat=.62); a.extrude([(0, 0), (.08, .06), (.06, 0), (.08, -.06)], .006, L * .42, 0, 0, 'lead', c=.001); a.ball(.007, -L * .36, .012, .026, 'ink', 6, 4)
@@ -125,7 +125,7 @@ with a.at(.5, .035, -.1, rx=-pi / 2, rz=.5): flag(a, .8, .6, ('ochre', 'blue'), 
 a.use(book, -.72, 0, .1, ry=.3, open_=True, mat='lead'); [a.use(blanket, -.65 + i * .01, i * .06, -.35, w=.32, d=.24, h=.05, mat=m) for i, m in enumerate(('blue', 'linen', 'red'))]
 a = A('spare_oars', **D); [a.rod((-1.9 + .1 * i, .035 + .06 * (i // 3), (i % 3 - 1) * .1), (1.5 + .1 * i, .035 + .06 * (i // 3), (i % 3 - 1) * .1), .026, mat='pine', seg=8) for i in range(5)]; [a.box(.75, .02, .13, 1.75 + .1 * i, .035 + .06 * (i // 3), (i % 3 - 1) * .11, 'pine', c=.006) for i in range(5)]; [a.torus(.17, .012, x, .07, 0, 'rope', 12, 5, axis='x', s=(1, .5, 1)) for x in (-1, .8)]
 a = A('hewn_spar', **C)  # a topmast fid and spar under the adze
-a.lathe([(.11, -1.35), (.13, 0), (.105, 1.35)], 8, 0, .36, 0, 'pine', 'x', smooth=10); [a.extrude([(-.22, 0), (.22, 0), (.18, .25), (.08, .2), (-.08, .2), (-.18, .25)], .14, x, 0, 0, 'oak', ry=pi / 2) for x in (-.9, .9)]; a.rod((.3, .02, .42), (.95, .06, .5), .016, mat='elm'); a.tube([(.3, .02, .42), (.28, .1, .42), (.22, .17, .42)], [.02, .022, .01], 'steel', 6, flat=.4); a.box(.3, .1, .09, -.4, .05, .4, 'oak', ry=.3)
+a.lathe([(0, -1.35), (.11, -1.35), (.13, 0), (.105, 1.35), (0, 1.35)], 8, 0, .36, 0, 'pine', 'x', smooth=10, poly=True); [a.extrude([(-.22, 0), (.22, 0), (.18, .25), (.08, .2), (-.08, .2), (-.18, .25)], .14, x, 0, 0, 'oak', ry=pi / 2) for x in (-.9, .9)]; a.rod((.3, .02, .42), (.95, .06, .5), .016, mat='elm'); a.tube([(.3, .02, .42), (.28, .1, .42), (.22, .17, .42)], [.02, .022, .01], 'steel', 6, flat=.4); a.box(.3, .1, .09, -.4, .05, .4, 'oak', ry=.3)
 a = A('milking', **C); a.cyl(.15, .035, 0, .27, 0, 'elm', seg=12, c=.008); [a.rod((.09 * math.cos(t), .26, .09 * math.sin(t)), (.14 * math.cos(t), 0, .14 * math.sin(t)), .015, mat='elm') for t in (0, 2.1, 4.2)]; a.use(bucket, .4, 0, .08, R=.14, H=.24, fill='flour')
 
 # ---------- orlop ----------
@@ -161,8 +161,8 @@ a = A('dunnage', **S); [a.rod((-.45 + a.r.uniform(-.05, .05), .06 + .1 * (i // 5
 a = A('shooks', **S)  # casks knocked down to save room: bundled staves, spare heads
 for k in range(2):
     with a.at(k * .42, 0, 0): [a.box(.09, .92, .022, .13 * math.cos(t), .46, .13 * math.sin(t), 'oak', ry=pi / 2 - t, c=.004) for t in np.linspace(0, TAU, 9)[:-1]]; [a.torus(.155, .011, 0, y, 0, 'rope', 14, 4) for y in (.2, .72)]
-[a.cyl(.27, .025, -.42 - .03 * i, .28, 0, 'oak', axis='x', seg=16, c=.004, rz=.16) for i in range(4)]
-a = A('shingle', aod=.35); [a.blob(a.r.uniform(.035, .095), .95 * math.sqrt(a.r.random()) * math.cos(i * 2.4), .012, .8 * math.sqrt(a.r.random()) * math.sin(i * 2.4), 'stone', (1.2, .6, .9), .12, sub=1, ry=i, tone=a.r.uniform(.5, 1.15)) for i in range(75)]
+[(a.mat(T(-.42 - .03 * i, .28, 0, rz=.16 - pi / 2)).__enter__(), a.cyl(.27, .02, seg=16, c=.003), boards(a, .262, .0115, 4, 'oak', 1), boards(a, .262, -.0115, 4, 'oak', -1), a.stack.pop()) for i in range(4)]
+a = A('shingle', aod=.35); [a.blob(a.r.uniform(.035, .095), .95 * math.sqrt(a.r.random()) * math.cos(i * 2.4), .012, .8 * math.sqrt(a.r.random()) * math.sin(i * 2.4), 'stone', (1.2, .6, .9), .16, sub=2, ry=i, tone=a.r.uniform(.5, 1.15)) for i in range(75)]
 a = A('cask_tackle', HANG)  # a tackle down the main hatch with a cask in its can hooks
 a.use(block, 0, -.36, 0, s=1, size=.28, sheaves=2); [a.rod((x, -.34, z), (x * .8, -1.85, z), .013, mat='rope', seg=5) for x in (-.05, .05) for z in (-.03, .03)]; a.use(block, 0, -2.1, 0, size=.24); a.torus(.05, .013, 0, -2.13, 0, 'iron', 10, 5, axis='z')
 [a.tube([(0, -2.17, 0), (s * .3, -2.5, 0), (s * .53, -2.68, 0), (s * .5, -2.72, 0)], .014, 'iron', 5) for s in (1, -1)]; a.use(cask, 0, -3.2, 0, L=1.0, R=.36); a.tube([(.05, -.3, .05), (.12, -1.2, .1), (.1, -2.4, .42), (.2, -3.3, .5)], .012, 'rope', 5, res=5)
