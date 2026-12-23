@@ -343,6 +343,7 @@ function start() {
   if (params.has('cut')) cut.setCut(+params.get('cut'));
   if (params.has('room')) { const r = ROOMS.find((q) => q.name.toLowerCase().startsWith(params.get('room').toLowerCase())), p = PLACES.find((q) => q.name.toLowerCase().startsWith(params.get('room').toLowerCase())); if (r) openRoom(r, true); else if (p) showPlace(p, true); }
   if (params.has('xray')) cut.setXray(true);
+  if (params.has('helm')) { ship.helm = +params.get('helm'); ship.steering.update(99, ship.helm); }
   if (params.get('boat') === 'out') ship.hoist.set(true, true);
   if (params.has('fire')) setTimeout(() => ship.fireBroadside(params.get('fire') === 'port' ? -1 : 1), 300);
   if (params.get('mode') === 'sailor') {

@@ -1,7 +1,7 @@
 // What is where: every room and deck, stocked. Models come from blender/libs; the Stage refuses
 // clashes, so positions here are intentions and small things may shift a hand's breadth.
 import * as THREE from 'three';
-import { HATCHES, HOLD_FLOOR, MAST_BITTS, WHEEL_ROPES, MASTS, FC_AFT, POOP_FWD, QD_FWD, portList, deckY, halfBreadth, xStern, xBow } from './config.js';
+import { HATCHES, HOLD_FLOOR, MAST_BITTS, WHEEL_ROPES, MASTS, FC_AFT, POOP_FWD, QD_FWD, STERN, STEER, portList, deckY, halfBreadth, sternX, xStern, xBow, tillerAt } from './config.js';
 import { beamUnder, inside, onDeck } from './stage.js';
 import { SCREEN_X } from './obstacles.js';
 
@@ -25,7 +25,12 @@ export function stock(S) {
   const both = (f) => { f(1); f(-1); };
 
   // The tiller ropes under the beams, right aft on the lower deck: a tall man keeps his head clear of them.
-  both((s) => { for (let i = 0; i < 8; i++) { const a = i / 8, x = WHEEL_ROPES.x - 6.45 * (a + 1 / 16), z = WHEEL_ROPES.z + 4.4 * (a + 1 / 16), y = beamUnder('lower', x, z); S.hung.push({ cx: x, cz: s * z, hx: 0.42, hz: 0.3, c: 1, s: 0, y0: y - 0.07, y1: y, level: 'lower', state: 'all', name: 'tiller ropes' }); } });
+  {
+    const E = tillerAt(STEER.rope, -STEER.block);
+    both((s) => { for (let i = 0; i < 8; i++) { const a = (i + 0.5) / 8, x = WHEEL_ROPES.x + (E.x - WHEEL_ROPES.x) * a, z = WHEEL_ROPES.z + (E.z - WHEEL_ROPES.z) * a, y = beamUnder('lower', x, z); S.hung.push({ cx: x, cz: s * z, hx: 0.42, hz: 0.3, c: 1, s: 0, y0: y - 0.07, y1: y, level: 'lower', state: 'all', name: 'tiller ropes' }); } });
+    // The tiller goes from side to side under the beams, and its sweep before it: nobody stands or sits where it may come.
+    for (let r = 0.8; r < 7.2; r += 0.4) for (let a = -STEER.end; a <= STEER.end; a += 0.4 / r) { const p = tillerAt(r, a), q = tillerAt(r, 0.5); S.hung.push({ cx: p.x, cz: p.z, hx: 0.22, hz: 0.22, c: 1, s: 0, y0: q.y - 0.17, y1: p.y + 0.2, level: 'lower', state: 'all', name: 'tiller' }); }
+  }
   for (const [l, x, r] of MAST_BITTS) S.put('mast_bitts', l, x, 0, r, { nudge: 0 });
   // The carpenter's walk: a passage along both sides of the orlop, so that he can get at shot holes near the water. Nothing is stowed in it.
   both((s) => { for (let x = -16; x < 17; x += 1) { const w = (q) => inside(q, deckY('orlop', q) + 0.3) - 0.42; S.strip('orlop', x, s * w(x), x + 1, s * w(x + 1), 0.36, 'all', "the carpenter's walk"); } });
@@ -96,7 +101,7 @@ export function stock(S) {
   // Gunroom.
   { const t = S.put('table_bare', 'lower', -26.0, -0.9, H); at(t, 'm_mid_sit', 0, 0, 0.78, H); at(t, 'm_mid_sit', -0.45, 0, -0.78, -H); for (const [x, z] of [[0, 0.72], [-0.45, -0.72], [0.45, -0.72], [0.5, 0.72]]) S.on(t, 'stool', x, 0, z, 0, { minor: false }); }
   for (const [n, x, z, r] of [['musket_rack', -26.9, 3.4, 0], ['cutlass_rack', -26.9, -2.4, 0], ['officer_trunk', -24.4, 3.6, H], ['chest_blue', -24.4, -3.6, H], ['arms_chest', -26.7, 4.6, 0], ['pike_rack', -27.0, 1.4, 0]]) S.put(n, 'lower', x, z, r, n === 'pike_rack' ? { s: 0.7 } : {});
-  S.hang('cot', 'lower', -24.57, -4.3, 0, { snap: false }); S.fix('pistol_board', 'lower', -23.68, -1.9, 0.94, -H); S.fix('coat_pegs', 'lower', -23.7, 3.48, 1.54, -H); S.put('cartridge_box', 'lower', -24.2, -1.5);
+  S.hang('cot', 'lower', -24.57, -4.3, 0, { snap: false }); { const on = (n, z, h) => S.fix(n, 'lower', sternX(z, deckY('lower', -28) + h) + STERN + 0.06, z, h, H); on('pistol_board', -1.9, 0.94); } S.side('coat_pegs', 'lower', -25.4, 1, 1.3); S.put('cartridge_box', 'lower', -24.2, -1.5);
   man('m_officer', 'lower', -25, 2.4, 2.2);
 
   // ================= Middle gun deck =================
@@ -120,7 +125,7 @@ export function stock(S) {
   const wt = S.put('table_wardroom', 'middle', -23.6, 0, 0, { nudge: 0.3 });
   for (let i = 0; i < 6; i++) both((s) => { S.on(wt, i % 2 ? 'chair' : 'chair_red', -2.15 + i * 0.86, 0, s * 0.86, s > 0 ? PI : 0, { minor: false }); if ((i * 3 + (s > 0 ? 1 : 0)) % 4 === 0) at(wt, pick(['m_officer_sit', 'm_officer_write']), -2.15 + i * 0.86, 0, s * 0.8, s > 0 ? H : -H); });
   S.put('sideboard', 'middle', -17.3, -2.45, 0, { nudge: 0.3 }); S.put('bookcase', 'middle', -17.5, 2.55, PI, { nudge: 0.3 }); S.put('wine_cooler', 'middle', -21.2, 2.35); S.put('floorcloth', 'middle', -23, 0, 0); S.put('floorcloth', 'middle', -26, 0, 0);
-  S.put('locker_seat', 'middle', -27.7, 0, H, { nudge: 0.4 });
+  both((s) => S.put('locker_seat', 'middle', -27.7, s * 1.6, H, { nudge: 0.4 })); // (either side of the rudder's head)
   S.fix('painting_sea', 'middle', -24.3, -2.86, 1.35, 0); S.fix('painting_lady', 'middle', -21.6, -2.86, 1.35, 0); S.fix('barometer', 'middle', -23.3, 2.86, 1.35, PI); S.fix('sword_rack', 'middle', -24.6, 2.86, 1.5, PI);
   man('m_officer', 'middle', -19.9, -1.6, 0.4); S.put('dog', 'middle', -21.2, -1.9, 0.8, { state: 'day' });
   // Officers' cabins: cot, trunk, washstand, desk, coats.

@@ -139,6 +139,7 @@ const ALLOW = [
   [/^anchor$/, /^anchor_linings$/, 0.05, 'its bill bears on them'],
   [/^wheel/, /^wheel/, 0.05, 'its axle in the posts'],
   [/^(wheel_ropes|elm_pump)/, /^(deck_|hull|ballast$)/, 9, 'goes down through the decks'],
+  [/^(wheel_ropes_lower|tiller_sweep)$/, /^(frame|deck)_middle$/, 0.2, 'bolted to the deck above'],
   [/^wheel_ropes_lower$/, /^tiller$/, 0.2, 'one rope'],
   [/^m_walk/, /^messenger$/, 0.12, 'steps over it'],
   [/^messenger$/, /^(capstan|cables_in)/, 0.1, 'round the capstan, and nipped to the cable'],
@@ -199,6 +200,7 @@ const collect = ([state, seed]) => {
   { let q = seed; ship.crew.r = () => ((q = (q * 48271) % 2147483647) / 2147483647); ship.clockSet = true; } // the same men on the same spots every time (--seed=2 for others)
   window.__victory.setHour({ night: 23, morning: 9.5, dogs: 18.5, wash: 6.5 }[state] ?? 12.25);
   ship.setPose({ day: 'anchor', night: 'anchor', morning: 'sail', dogs: 'anchor', wash: 'anchor', sea: 'sail', out: 'action', recoil: 'action' }[state], true); if (/out|recoil/.test(state)) ship.setWind(-160, 0.22, true); ship.update(12, 0.01); ship.update(12.02, 0.01); // (a calm, so that the lowest ports open too)
+  { const a = { morning: 1, sea: -1, dogs: -1, recoil: 1 }[state] ?? 0; ship.helm = a; ship.steering.update(99, a); } // the helm hard over, one way and the other
   if (state === 'recoil') { for (const p of ship.guns.ports) p.recoil = 1; ship.guns.apply(1, 1, 1); }
   if (state === 'recoil' || state === 'night') for (let i = 0; i < 60; i++) doors.update(0.1, [], true);
   for (const L of [ship.interior.userData.levels, ship.stock.levels, ship.fittings.levels, window.__victory.rooms.levels]) for (const g of Object.values(L)) g.visible = true;

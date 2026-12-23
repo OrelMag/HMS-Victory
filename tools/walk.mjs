@@ -40,7 +40,7 @@ const out = await p.evaluate(() => {
       const open = Math.abs(d.turn); low = Math.min(low, open); run(3, []);
       if (open < 0.9 || d.turn !== 0) bad.push(`${d.level} ${d.mid.x.toFixed(1)},${d.mid.z.toFixed(1)} ${w > 0 ? '+' : '-'} opens ${(open * 57.3).toFixed(0)} deg`);
     }
-    log.push(`${bad.length || doors.list.length !== 40 ? 'FAIL' : 'PASS'}  ${doors.list.length} doors open for him both ways (the least ${(low * 57.3).toFixed(0)} deg) and shut again${bad.length ? ': ' + bad.join('; ') : ''}`); }
+    log.push(`${bad.length || doors.list.length !== 39 ? 'FAIL' : 'PASS'}  ${doors.list.length} doors open for him both ways (the least ${(low * 57.3).toFixed(0)} deg) and shut again${bad.length ? ': ' + bad.join('; ') : ''}`); }
   // 8. Down the long ladder into the hold, and back up.
   at('orlop', 1.8, 2.4); walk(0, -1, 6); report('orlop -> hold', 'hold');
   walk(0, -1, 0.8); walk(0, 1, 8); report('hold -> orlop', 'orlop');

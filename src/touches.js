@@ -36,8 +36,8 @@ export function touches(S) {
   // (Right aft on the lower deck the tiller ropes run under the beams where cleats would be.)
   // Hammock cleats along the beams, wads netted overhead, and powder horns and crows by the guns.
   const beams = (l, from, to) => { for (const { x } of BEAMS_AT[ABOVE[l]]) if (x > from && x < to && !(l === 'lower' && x > -20.7 && x < -17.4)) both((s) => S.hang('hammock_battens', l, x + BEAM_SIDE[ABOVE[l]] / 2 + 0.02, s * Math.min(3.1, inside(x, deckY(l, x) + 1.5) - 1.6), H, small)); };
-  beams('lower', -21, 21.5); beams('middle', -13, 15);
-  for (const [l, a, b] of [['lower', -21, 21], ['middle', -14, 21], ['upper', -13, 21]]) {
+  beams('lower', -20, 21.5); beams('middle', -13, 15);
+  for (const [l, a, b] of [['lower', -20, 21], ['middle', -14, 21], ['upper', -13, 21]]) {
     portList().filter((p) => p.tier.name === l && p.x > a && p.x < b).forEach((p, i) => both((s) => {
       const k = i * 2 + (s > 0 ? 1 : 0);
       if (k % 3 === 0) S.side('gun_horns', l, p.x + p.tier.w / 2 + 0.27, s, 1.3, 0.05, { s: 0.55 });
@@ -60,7 +60,7 @@ export function touches(S) {
   put('dice_game', 'lower', -5.3, 3.0, 0.3, small); man('m_sit_deck', 'lower', -5.9, 3.5, 0.6); man('m_sit_deck', 'lower', -4.5, 3.4, 2.7);
   put('oakum_pile', 'lower', -12.6, 2.6, 1, small); man('m_sit_deck', 'lower', -11.8, 3.0, 2.8); put('mess_kids', 'lower', 10.3, 4.4, 0.2); put('broom', 'lower', -2.45, 0.74, 0, small);
   put('laundry', 'lower', -11.6, -2.9, 0.4, { nudge: 1.2 }); lay('peelings', 'lower', -9.8, -3.2); lay('rope_ends', 'lower', 18.0, -2.9); put('grape_shot', 'lower', 7.9, 1.8, 0); put('bar_shot', 'lower', -10.0, 2.4, 0.2, small);
-  put('rat_trap', 'lower', 21.7, -3.4, 0.6, small); put('sea_boots', 'lower', -24.3, 0.9, 2, small); S.fix('chart_rack', 'lower', -23.7, 4.6, 1.2, -H);
+  put('rat_trap', 'lower', 21.7, -3.4, 0.6, small); put('sea_boots', 'lower', -24.3, 0.9, 2, small); S.side('chart_rack', 'lower', -26.7, 1, 1.1);
 
   // ================= Middle gun deck =================
   // The galley: tomorrow's coal and yesterday's ash, slush, peelings, kids waiting to be filled.
@@ -73,7 +73,7 @@ export function touches(S) {
     for (const [z0, z1] of w.panes) { const z = (z0 + z1) / 2, x = sternX(z, w.lo) + STERN + 0.06; S.fix('curtains', level, x, z, w.hi + 0.05 - floor(level, x, z), H, { s: 0.9, state: tier }); }
   };
   sternCurtains('middle', 'day');
-  S.fix('chart_wall', 'middle', -15.88, -1.9, 1.3, -H); S.fix('chart_rack', 'middle', -21.5, 2.8, 1.35, PI); put('sea_boots', 'middle', -23.4, 5.4, 1, small); put('sea_boots', 'middle', -20.3, -5.6, 2, small); put('shaving_stand', 'middle', -21.5, 6.1, 0, { nudge: 0.9 }); put('shaving_stand', 'middle', -22.6, -5.6, 0, { nudge: 0.9 }); put('charts_floor', 'middle', -27.0, -1.6, 0.2, small);
+  S.fix('chart_wall', 'middle', -15.88, -1.9, 1.3, -H); S.fix('chart_rack', 'middle', -21.5, 2.8, 1.35, PI); put('sea_boots', 'middle', -23.4, 5.4, 1, small); put('sea_boots', 'middle', -20.3, -5.6, 2, small); put('shaving_stand', 'middle', -21.5, 6.1, 0, { nudge: 0.9 }); put('shaving_stand', 'middle', -22.6, -5.6, 0, { nudge: 0.9 }); put('charts_floor', 'middle', -25.9, -2.1, 0.2, small);
   S.fix('coat_marine', 'middle', -16.4, -2.98, 1.55, PI, { state: 'day' });
 
   // ================= Upper gun deck =================

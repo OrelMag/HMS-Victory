@@ -234,6 +234,19 @@ export const COPPER_TOP = 0.45; // absolute height of the copper sheathing
 export const BEAMS = { orlop: [-26.2, 26.8], lower: [-26.5, 27.3], middle: [-26.8, 27.4], upper: [-27, 26.7], qd: [-27.5, 26.7], poop: [-28.2, POOP_FWD] };
 // Where the tiller ropes come down from the wheel (+-z), and the elm-tree pump stands on the lower deck, its pipe going on down.
 export const WHEEL_ROPES = { x: POOP_FWD - 1.0, z: 0.27 }, ELM_PUMP = { x: -4.15, z: -0.9 };
+// Her steering gear (after the plan and section in the museum's conservation plan). The rudder turns about the line of its pintles, which
+// rakes with the sternpost: `at` is where that line meets the tiller, `axis` its direction. The tiller, R long from there and falling `drop`
+// to its fore end with the deck above, runs on the sweep, an arc of timber (its radii, half its depth, and how far it goes to either side).
+// max: hard over, as far as the pillars allow. barrel: the wheel's, to the middle of the rope; block: where the ropes leave the sweep.
+const POST = (yy) => lerp(-25.75, -27.65, (yy - KEEL) / (WING - KEEL)) - 0.097;
+export const STEER = { at: [POST(3.33), 3.33], axis: [-0.20654, 0.97844], R: 6.95, drop: 0.2, max: 0.48, sweep: [7.03, 7.2], deep: 0.09, end: 0.512, block: 0.535, rope: 6.99, barrel: 0.252 };
+// A point of the tiller: r along it from the rudder's axis, up over its middle line, w to starboard of it, when it lies a radians to larboard.
+export function tillerAt(r, a, up = 0, w = 0) {
+  const { at: [x0, y0], axis: [ax, ay], R, drop } = STEER, L = Math.hypot(R, drop), dx = R / L * r + drop / L * up, dy = -drop / L * r + R / L * up;
+  const k = dx * ax + dy * ay, c = Math.cos(a), s = Math.sin(a), px = dx - k * ax, py = dy - k * ay; // (turned about the axis)
+  const q = dx * ay - dy * ax; // how far it stands off the axis, square to it
+  return { x: x0 + k * ax + px * c + ay * w * s, y: y0 + k * ay + py * c - ax * w * s, z: -q * s + w * c };
+}
 // The scuppers that drain the gun decks through her side: x along each deck (their lead is in blender/libs/gear.py, their stains in textures.js).
 export const SCUPPERS = Object.fromEntries(['lower', 'middle', 'upper'].map((d) => [d, Array.from({ length: 11 }, (_, i) => -24 + i * 4.6 + (d === 'middle' ? 1.5 : 0)).filter((x) => x < 23 && !(d === 'upper' && x < -23))]));
 // The boomkins, one each side of the head, that the fore tacks are hauled down to: heel and outer end (z: mirrored to larboard).

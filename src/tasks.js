@@ -61,7 +61,7 @@ export class Tasks {
       p.served = false;
     }
     this.gun = null; this.mode = null; this.offer = null;
-    this.ship.helm = 0;
+    this.ship.helm = null;
     this.sailor.pose = null;
     this.noteFor = 0;
     this.el.style.display = 'none';
@@ -113,11 +113,11 @@ export class Tasks {
     const { ship, sailor: s } = this;
     if (ship.cur.anchor > 0.5) { this.leave(); return false; }
     s.x = HELM.x; s.z = HELM.z; s.heading = 0; s.pose = 'helm';
-    ship.helm += (steer - ship.helm) * Math.min(1, dt * 2.5);
+    ship.helm = steer; const over = ship.steering.over;
     // She answers the rudder by the way she has on. Turning to starboard brings a starboard wind ahead.
     const way = THREE.MathUtils.clamp((ship.W?.speed ?? 0) / 3.5, 0.3, 1);
-    if (Math.abs(ship.helm) > 0.01) {
-      const dir = ((ship.windTarget.dir - ship.helm * TURN * way * dt + 540) % 360) - 180;
+    if (Math.abs(over) > 0.01) {
+      const dir = ((ship.windTarget.dir - over * TURN * way * dt + 540) % 360) - 180;
       this.onWind(dir, ship.windTarget.str);
     }
     const r = ship.report(), side = ship.windTarget.dir < 0 ? 'port' : 'starboard';

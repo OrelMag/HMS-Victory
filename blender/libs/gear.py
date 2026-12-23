@@ -15,21 +15,22 @@ def block(a, p, d, up=(0, 1, 0), s=1):
         a.cyl(.07 * s, .05 * s, 0, 0, 0, 'brass', axis='z', seg=14); a.cyl(.014 * s, .13 * s, 0, 0, 0, 'iron', axis='z', seg=8)
 
 # --- the tiller ropes: from the barrel of the wheel straight down through two decks, then under the beams of the middle deck out to
-# the sides, where the ropes already on the tiller (structure.py) meet them. The way they were led in her is assumed.
+# the ends of the sweep, where they turn in to the tiller (that last part moves: src/steering.js). The way they were led in her is assumed.
 WX, WZ, TR = C['WHEEL_ROPES']['x'], C['WHEEL_ROPES']['z'], .02  # (under the wheel; see its model in deck.py)
 for name, lo, hi in (('upper', 'upper', 'qd'), ('middle', 'middle', 'upper')):
     a = Asset(f'wheel_ropes_{name}', FREE, **ip)
     for s in (1, -1):
         a.rod((WX, fl(lo, WX) - .02, s * WZ), (WX, fl(hi, WX) + .03, s * WZ), TR, mat='rope', seg=8)
         a.lathe([(.03, 0), (.065, 0), (.06, .03), (.03, .035)], 12, WX, fl(lo, WX) - .004, s * WZ, 'lead')  # a lead collar where each goes through the deck
-a = Asset('wheel_ropes_lower', FREE, **ip); TX, TZ, TY = -20.8, 4.6, deckY('middle', -24) - .5
+a = Asset('wheel_ropes_lower', FREE, **ip); SG = C['STEER']
 def under(x, z): return fl('middle', x, z) - FOOT['middle'] - .04
 for s in (1, -1):
-    y0 = under(WX, WZ); way = [(lerp(WX - .12, TX + .55, t), lerp(WZ + .08, TZ - .3, t)) for t in np.linspace(0, 1, 11)]
-    a.tube([(WX, fl('middle', WX) + .03, s * WZ), (WX, y0 + .16, s * WZ), (WX - .03, y0 + .03, s * (WZ + .02))] + [(x, under(x, z), s * z) for x, z in way] + [(TX + .12, TY - .02, s * (TZ - .04)), (TX, TY, s * TZ)], TR, 'rope', 7, res=2)
+    y0 = under(WX, WZ); T_, U_ = (tillerAt(SG['rope'] + o, -s * SG['block']) for o in (0, .14)); TX, TZ = U_.x, abs(U_.z)  # where they leave the sweep, and come off the sheave there
+    way = [(lerp(WX - .12, TX + .7, t), lerp(WZ + .08, TZ - .55, t)) for t in np.linspace(0, 1, 11)]; bow = [tillerAt(SG['rope'] + .07 - .07 * math.cos(q), -s * (SG['block'] + .075 * math.sin(q) / 7)) for q in np.linspace(0, pi, 7)]
+    a.tube([(WX, fl('middle', WX) + .03, s * WZ), (WX, y0 + .16, s * WZ), (WX - .03, y0 + .03, s * (WZ + .02))] + [(x, min(under(x, z), lerp(under(x, z), U_.y, max(0, 1 - (x - TX) / 1.6))), s * z) for x, z in way] + bow[::-1], TR, 'rope', 7, res=2)
     d = Vector((way[1][0] - way[0][0], 0, s * (way[1][1] - way[0][1])))
     block(a, (WX - .05, y0 + .06, s * (WZ + .02)), d); a.rod((WX - .05, y0 + .14, s * (WZ + .02)), (WX - .05, fl('middle', WX) - .08, s * (WZ + .02)), .014, mat='iron', seg=8)
-    block(a, (TX, TY, s * (TZ + .02)), (.3, 0, -s)); a.rod((TX, TY, s * (TZ + .12)), (TX - .02, TY + .02, s * (TZ + .42)), .02, mat='rope', seg=7); a.torus(.05, .014, TX - .02, TY + .02, s * (TZ + .46), 'iron', 12, 6)
+    m = (T_ + U_) / 2; e = tillerAt(7.06, -s * (SG['block'] + .02)) - tillerAt(7.06, -s * SG['block']); block(a, m, e, up=(-e.z, 0, e.x)); a.rod((m.x, m.y - .07, m.z), (m.x, fl('middle', m.x, m.z) - .085, m.z), .018, mat='iron', seg=8)  # the sheave lies flat, on a bolt from the deck above
 
 # --- the elm-tree pump, by the after pumps: a bored trunk from the lower deck to the ship's bottom, that lifts clean sea water to wash
 # the decks (the chain pumps clear the well). One is on her lower deck today; where it drew from is general practice.

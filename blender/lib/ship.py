@@ -1,5 +1,6 @@
 """The ship's lines: a port of src/config.js, checked against samples dumped by tools/dump-config.mjs.
 Coordinates are the page's: x to the bow, y up, z to starboard, metres, waterline at y = 0."""
+from mathutils import Vector
 import json, math, os
 C = json.load(open(os.path.join(os.path.dirname(__file__), '..', 'config.json')))
 KEEL, BM, ZB, ZTOP, TUMBLE, WING = (C[k] for k in ('KEEL', 'BM', 'ZB', 'ZTOP', 'TUMBLE', 'WING'))
@@ -73,6 +74,10 @@ def side_x(z, y):
     for _ in range(40): m = (lo + hi) / 2; lo, hi = (m, hi) if halfBreadth(m, y) > z else (lo, m)
     return lo
 HAWSE_Y = deckY('lower', 27.5) + .95 + .05
+def tillerAt(r, a, up=0, w=0):
+    """tillerAt() of src/config.js."""
+    S = C['STEER']; (x0, y0), (ax, ay), R, drop = S['at'], S['axis'], S['R'], S['drop']; L = math.hypot(R, drop); dx, dy = R / L * r + drop / L * up, -drop / L * r + R / L * up
+    k = dx * ax + dy * ay; c, s = math.cos(a), math.sin(a); return Vector((x0 + k * ax + (dx - k * ax) * c + ay * w * s, y0 + k * ay + (dy - k * ay) * c - ax * w * s, -(dx * ay - dy * ax) * s + w * c))
 def texU(x): return (x - C['TEX_X0']) / (C['TEX_X1'] - C['TEX_X0'])
 def texV(x, h): return (h - sheer(x) - C['TEX_H0']) / (C['TEX_H1'] - C['TEX_H0'])
 def portList():

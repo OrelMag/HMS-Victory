@@ -37,9 +37,11 @@ const parts = {
     await shot(p, 'wheel');
     const z = await st();
     await p.keyboard.up('KeyD');
+    const over = await p.evaluate(() => { const S = window.__victory.ship.steering, [R, , T] = S.turning, e = (m, v) => { m.updateMatrixWorld(true); return window.__victory.ship.body.worldToLocal(m.children[0].localToWorld(m.position.clone().fromArray(v))); }; return { a: S.angle, blade: e(R, [-28.6, -3, 0]).z, tiller: e(T, [-21.2, 3.13, 0]).z, wheel: S.wheel.rotation.x }; });
+    check(over.a > 0.1 && over.blade > 0.1 && over.tiller < -0.6 && Math.abs(over.wheel * 0.252 - over.a * 6.95) < 0.01, `the wheel has turned ${(over.wheel / 6.283).toFixed(1)} times, the tiller is ${(-over.tiller).toFixed(1)} m to larboard and the rudder ${(over.a * 57.3).toFixed(0)} degrees to starboard`);
     check(z.dir < a.dir - 2 && z.x === a.x && Math.abs(z.spin) > 1 && Math.abs(z.slider - z.dir) <= 5, `turning to starboard brings the starboard wind ahead (${a.dir.toFixed(0)} to ${z.dir.toFixed(0)} degrees)`);
     await act(p); await p.waitForTimeout(300);
-    check(await offers(p, 'Take the wheel') && await p.evaluate(() => window.__victory.ship.helm === 0), 'let go again');
+    check(await offers(p, 'Take the wheel') && await p.evaluate(() => window.__victory.ship.helm === null), 'let go again');
     await p.evaluate(() => window.__victory.ship.setPose('anchor', true)); await p.waitForTimeout(300);
     check(await offers(p, 'At anchor'), 'no steering at anchor');
     await p.close();

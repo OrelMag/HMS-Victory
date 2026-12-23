@@ -10,6 +10,7 @@ hw = lambda x, y: max(0, halfBreadth(x, y + .25) - .1)
 inner = lambda x, y: max(.05, halfBreadth(x, y) - skin(x, y))
 cam = lambda x, z, y, w: y + .1 * (1 - min(1, (z / max(.5, w)) ** 2))
 def holes(n): return [h for h in HATCHES if n != 'orlop' or -14 < h['x'] < 15]
+XM = xStern(DECK['middle']) + .25; PXH = C['STEER']['at'][0] - .22 * .95  # where the middle deck begins, and the rudder's axis there
 # --- decks: a grid whose lines run along the hatch edges, so the hatchways are clean openings
 DTHS = C['DECK_THICK']  # four inches at most
 def deck(name, x0, x1, hs, zfn=None, bulw=0):
@@ -37,7 +38,8 @@ def deck(name, x0, x1, hs, zfn=None, bulw=0):
             fs.append(q)
     a.solid(vs, fs, [(v[0], v[1] - DTH, v[2]) for v in vs], 'plain', uv=uv, smooth=80, tone=1)
     return a
-deck('orlop', xStern(DECK['orlop']) + .35, xBow(DECK['orlop']) - .5, holes('orlop')); deck('lower', xStern(DECK['lower']) + .25, xBow(DECK['lower']) - .35, HATCHES); deck('middle', xStern(DECK['middle']) + .25, xBow(DECK['middle']) - .35, HATCHES); deck('upper', xStern(DECK['upper']) + .6, round(BEAK['x'] - .12, 4), HATCHES)
+deck('orlop', xStern(DECK['orlop']) + .35, xBow(DECK['orlop']) - .5, holes('orlop')); deck('lower', xStern(DECK['lower']) + .25, xBow(DECK['lower']) - .35, HATCHES); deck('middle', XM, xBow(DECK['middle']) - .35, HATCHES + [{'x': XM + .02, 'w': .04, 'd': .96}])  # (open right aft for the head of the rudder)
+deck('upper', xStern(DECK['upper']) + .6, round(BEAK['x'] - .12, 4), HATCHES)
 a = A('deck_qd', FREE, ao=False, **ip); gw = C['GANGWAY']
 deck((a, 'qd'), xStern(DECK['qd']) + .4, QD_FWD, [C['SKYLIGHT']], None, BULWARK - .04); deck((a, 'qd'), FC_AFT, round(BEAK['x'] - .12, 4), [], lambda w: (-w, w), BULWARK - .04); deck((a, 'qd'), QD_FWD, FC_AFT, [], lambda w: (w - gw, w), BULWARK - .04); deck((a, 'qd'), QD_FWD, FC_AFT, [], lambda w: (-w, -w + gw), BULWARK - .04)
 a = A('deck_poop', FREE, ao=False, **ip); deck((a, 'poop'), xStern(DECK['poop']) + .4, POOP_FWD, [], lambda w: (-w, w), BULWARK - .04)
@@ -85,7 +87,7 @@ def framing(lo, y_of, hs, spans, name):
         if name == 'qd' and QD_FWD - .5 < xm < FC_AFT + .3: zi = max(zi, w - gw + .25)
         if w < 1.6: continue
         for z in (2.3, 4.6) if w > 5.4 else (2.3,) if w > 3.2 else ():
-            if z < zi + .1 or (name == 'middle' and z > 4 and -23.6 < xm < -20): continue  # (there the tiller ropes go by)
+            if z < zi + .1: continue
             for s in (1, -1): a.beam((xa, under(xa, z) - .075, s * z), (xb, under(xb, z) - .075, s * z), .18, .16, 'cream', c=.015)
         if name == 'lower' and abs(xm - C['ELM_PUMP']['x']) < .4: xm = C['ELM_PUMP']['x'] - .5  # clear of the pump
         if xb - xa > 1.45:
@@ -307,5 +309,19 @@ for i in range(n):
     x0, x1 = (Q0 + (Q1 - Q0) * (i + q) / n for q in (.01, .99)); z = max(.1, min(liner(x, HOLD - .05) for x in (x0, x1)) + .02); a.box(x1 - x0, .05, 2 * z, (x0 + x1) / 2, HOLD - .025, 0, 'pine', c=.004, grain=2 if False else None, tone=.85 + .3 * a.r.random())
 for z in (.62, -.62, 1.4, -1.4, 0):
     e = max((x for x in np.linspace(Q0, Q1, 40) if liner(x, HOLD - .17) > abs(z) + .06), default=Q0); e > Q0 + 1 and a.beam((Q0, HOLD - .11, z), (e, HOLD - .11, z), .12, .12, 'oak', c=.01)
-# --- tiller under the beams of the middle deck
-a = A('tiller', FREE, **ip); y = deckY('middle', -24) - .5; a.beam((-27.6, y, 0), (-19.8, y + .05, 0), .3, .3, 'oak', c=.05); [a.box(.05, .34, .34, x, y + .01, 0, 'iron') for x in (-27.2, -26.6, -22)]; [a.tube([(-19.9, y + .05, s * .15), (-20.4, y, s * 2.4), (-20.8, y, s * 4.6)], .03, 'rope', 5, res=3) for s in (1, -1)]; a.box(.4, .1, 9.4, -20.6, y - .22, 0, 'oak', c=.02)
+# --- the tiller under the beams of the middle deck, and the sweep on which its fore end travels (src/steering.js turns the tiller)
+SG = C['STEER']; a = A('tiller', FREE, **ip); R = SG['R']
+def tbar(r0, r1, w0, w1, h0, h1, mat, c=0): a.loft([[tillerAt(r, 0, u * h, v * w) for u, v in ((-1, -1), (-1, 1), (1, 1), (1, -1))] for r, w, h in ((r0, w0, h0), (r1, w1, h1))], mat, smooth=20)
+tbar(-.62, .1, .11, .12, .11, .12, 'oak'); tbar(.1, .6, .12, .17, .12, .15, 'oak'); tbar(.6, R, .17, .105, .15, .1, 'oak')
+for r in (.75, 1.5, 4.0, R - .14): k = (r - .6) / (R - .6); w = lerp(.17, .105, k) + .008; h = lerp(.15, .1, k) + .008; tbar(r - .03, r + .03, w, w, h, h, 'iron')
+a.tube([tillerAt(R - .1, 0, .1), tillerAt(R + .01, 0, .125), tillerAt(R + .12, 0, .125), tillerAt(R + .165, 0, .1)], .021, 'iron', 8, res=3); a.ball(.03, *tillerAt(R + .165, 0, .1), 'iron', 8, 6)  # the gooseneck, that rides on the sweep
+for s in (1, -1): a.torus(.045, .013, *tillerAt(R - .12, 0, 0, s * .14), 'iron', 12, 6)
+a = A('tiller_sweep', FREE, **ip); T_ = np.linspace(-SG['end'], SG['end'], 41); r0, r1 = SG['sweep']; d = SG['deep']
+a.loft([[tillerAt(r, t, u) for r, u in ((r0, -d), (r1, -d), (r1, d), (r0, d))] for t in T_], 'oak', smooth=20)
+a.loft([[tillerAt(r, t, u) for r, u in ((r0 + .03, d - .015), (r1 - .03, d - .015), (r1 - .03, d + .012), (r0 + .03, d + .012))] for t in T_], 'iron', smooth=20)  # shod with iron, greased
+def over(x, z): return cam(x, z, deckY('middle', x), hw(x, deckY('middle', x))) - DTHS['middle']
+for t in np.linspace(-SG['end'] + .03, SG['end'] - .03, 7):  # hung from the deck above by iron straps on its fore side
+    p = tillerAt(r1 + .012, t, -d); q = tillerAt(r1 + .012, t, d); a.tube([p, q, V(q.x + .02, over(q.x + .02, q.z) + .01, q.z)], .018, 'iron', 8, res=2); m = tillerAt((r0 + r1) / 2, t, -d - .008); a.beam(tillerAt(r0 + .01, t, -d - .008), tillerAt(r1 + .025, t, -d - .008), .05, .014, 'iron')
+a = A('rudder_head', FREE, **ip); y = deckY('middle', -28.3) + .03; x0, x1 = PXH - .94, PXH + .13  # a panelled case over it in the wardroom
+for s in (1, -1): a.box(x1 - x0, .78, .03, (x0 + x1) / 2, y + .39, s * .5, 'cream', c=.004); a.box(x1 - x0 - .3, .5, .012, (x0 + x1) / 2 + .05, y + .39, s * .52, 'white', c=.004)
+a.box(.03, .78, 1.03, x1, y + .39, 0, 'cream', c=.004); [a.box(.012, .5, .4, x1 + .02, y + .39, s * .24, 'white', c=.004) for s in (1, -1)]; a.box(x1 - x0 + .05, .035, 1.1, (x0 + x1) / 2 + .02, y + .797, 0, 'mahog', c=.01)

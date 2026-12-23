@@ -9,8 +9,8 @@ import { single } from './models.js';
 const PARTS = {
   hold: ['ballast', 'hold_frame', 'hold_platform', 'ladders_hold', 'pillars_hold', 'elm_pump_hold'],
   orlop: ['deck_orlop', 'frame_orlop', 'ladders_orlop', 'pillars_orlop', 'elm_pump_orlop'],
-  lower: ['deck_lower', 'frame_lower', 'ladders_lower', 'pillars_lower', 'tiller', 'wheel_ropes_lower', 'elm_pump'],
-  middle: ['deck_middle', 'frame_middle', 'ladders_middle', 'pillars_middle', 'stove_flue', 'wheel_ropes_middle'],
+  lower: ['deck_lower', 'frame_lower', 'ladders_lower', 'pillars_lower', 'tiller', 'tiller_sweep', 'wheel_ropes_lower', 'elm_pump'],
+  middle: ['deck_middle', 'frame_middle', 'ladders_middle', 'pillars_middle', 'stove_flue', 'rudder_head', 'wheel_ropes_middle'],
   upper: ['deck_upper', 'frame_upper', 'ladders_upper', 'pillars_upper', 'wheel_ropes_upper'],
   qd: ['deck_qd', 'frame_qd', 'ladders_qd', 'pillars_qd', 'waist', 'screen_qd'],
   poop: ['deck_poop', 'frame_poop', 'poop_rail'],

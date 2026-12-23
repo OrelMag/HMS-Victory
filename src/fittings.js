@@ -183,10 +183,7 @@ export class Fittings {
     this.ringing = this.strokes.at(-1) + 2.5;
   }
 
-  // helm: -1 hard to port .. 1 hard to starboard.
-  update(dt, helm) {
-    this.turned = (this.turned ?? 0) + (helm * 5 - (this.turned ?? 0)) * Math.min(1, dt * 4);
-    this.wheel.rotation.x = this.turned;
+  update(dt) {
     if (this.ringing > 0) {
       for (const s of this.strokes) if (this.rung <= s && this.rung + dt > s) this.onStroke?.();
       this.ringing -= dt; this.rung += dt;
