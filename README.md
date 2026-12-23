@@ -211,9 +211,11 @@ recoiled, and says what may touch and why. Things stand square to the sloping, c
 The wheel is drawn at 83% of the size first modelled, to turn under the low poop; no survey of its size was found.
 
 Her timbers hang together (`blender/libs/structure.py`; sizes in `src/config.js`). The keelson lies on the floor timbers and all three masts stand in
-steps upon it. Where a mast goes through a deck, the beams stop at carlings either side of it, with chocks before and abaft and partners round it on the planks. The beams
-rest on clamps along her side, with a hanging knee each; breast hooks bind the bow, crutches the stern, riders stiffen the hold, and pillars on the keelson
-carry the orlop. The ballast is iron pigs under shingle between two boardings; the filling room and the magazine stand on a platform of their own.
+steps upon it. The beams of every deck lie on one line (`BEAMS_AT`), clear of the hatchways and the masts, so that the pillars stand one over another from the keelson
+up; where something stands amidships there is a pair of them, in the wardroom and the cabins against the partitions. Beside a hatchway or a mast carlings run from beam to beam, and carry the half-beams;
+lighter carlings and ledges fill the bays. Each beam rests on a clamp along her side, with a hanging knee below and a lodging knee behind it. No hanging knee stands in a gunport:
+it goes on whichever face of its beam is clear, or is cast to one side. The skid beams under the boats stand on pillars of their own. Breast hooks bind the bow, crutches the stern, and riders
+cross the keelson and run up to the lower deck. `node tools/frames.mjs` follows every timber to its bearings. The ballast is iron pigs under shingle between two boardings; the filling room and the magazine stand on a platform of their own.
 Her frames are not modelled one by one: planking, frames and lining are one solid side.
 
 Lanterns hang along the decks, in the cabins and by the carpenter's walks, a few in the hold, and none in the magazines, which a light-room serves. In action more are hung between the guns.
@@ -256,10 +258,14 @@ swell, wind and course at Trafalgar the ships' logs. How far the yards brace is 
 model's own rigging. The shapes of the head, galleries, davits and rudder irons were read off photographs of the ship (Wikimedia Commons),
 by eye, not from a survey; the galleries are about a metre and a half longer than hers, to keep the doors and closets where they are. Striking the colours at sunset is assumed from later custom; no 1805 rule was found.
 The crew's day follows the usual routine of the service in these years, simplified; how the men were told off to it here is made up.
-Timbers and lanterns follow Falconer's *Universal Dictionary of the Marine* (1769) for what there was and where. No table of timber sizes for a ship of her rate was found: the side's 60 cm
-is the figure commonly given, and how it, the decks and the beams grow lighter upward is judged. Falconer puts the mizzen's step "usually" on the lower deck; here it is on the keelson, as the plan in the
-museum's conservation plan suggests, which is assumed for 1805. The hold is 6.7 m deep against 6.55 recorded. The ballast is about 240 cubic metres; one account gives 257 tons of iron, the shingle is not recorded. Riders stop under the orlop
-(Falconer takes them to the lower deck), and she has fewer pillars than the museum's 173.
+Timbers and lanterns follow Falconer's *Universal Dictionary of the Marine* (1769) for what there was and where. Peter Goodwin's thesis on her building (St Andrews, 1998) gives her keelson, 19 inches
+square, and Steel's rule for the orlop of a ship of her rate: twenty beams, from 25 ft before the after perpendicular to 10 ft abaft the fore one. She has those, and three more abaft them, added at some time. It also shows
+knees cast to one side. No number of beams was found for the other decks, which follow the orlop, and no table of beam sizes: the side's 60 cm
+is the figure commonly given, and how it, the decks and the beams grow lighter upward is judged. The beams and pillars were tried in a calculation of all six decks together, under guns, boats, men and stores:
+the worst stress in a beam is about 12 MPa if the knees hold its ends rigid and 20 if they do not hold them at all, against about 11.5 taken as safe for ever and 30 as the strength of ordinary oak. Those limits, the boats' weights and the stores' are
+assumed, and racking as she rolls was not tried. Falconer puts the mizzen's step "usually" on the lower deck; here it is on the keelson, as the plan in the
+museum's conservation plan suggests, which is assumed for 1805. The hold is 6.7 m deep against 6.55 recorded. The ballast is about 240 cubic metres; one account gives 257 tons of iron, the shingle is not recorded. She has 147 pillars
+against the museum's 173. The slanting riders between her gun decks, 35 a side on a plan of about 1787, are not modelled, nor are the transoms of the stern.
 Nelson's signal is flown in its twelve hoists with the numeral flags of 1803-1810 as W. G. Perrin gives them (*British Flags*, 1922, plate XIII);
 the mast and the diagonal of the telegraph flag are uncertain (`src/signal.js`).
 Not modelled: entry ports on the middle deck (the National Museum of the Royal Navy
@@ -286,6 +292,7 @@ Tools (need Microsoft Edge, or set `SHOT_CHANNEL=chrome`):
 - `node tools/crew.mjs`: that every man has a berth, work, meals and a station of his own, can walk to each, and gets there when the clock runs.
 - `node tools/cuts.mjs`: finds things that a cut would show hollow.
 - `node tools/sealife.mjs`: the dolphins keep clear of the hull, gulls sit on the water as drawn, and all of them keep away when they should (`--shots`).
+- `node tools/frames.mjs`: whether every beam, carling, knee, pillar and rider bears on something, and no knee stands in a gunport.
 - `node tools/proud.mjs`: whether any deck, beam, knee or bulkhead comes through the ship's side.
 - `node tools/fps.mjs`: frame time at 1080p for a few views.
 - `node tools/cold.mjs`: load time for a first visitor, before the driver has any shader ready. Run it after changing a shader.

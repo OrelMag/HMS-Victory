@@ -125,6 +125,8 @@ function depth(A, B) {
   return best ? { d: best, at } : null;
 }
 
+export { tree, inBody, nearest };
+
 // ---------- What may touch ----------
 export const LIMIT = 0.025; // m: chocks, camber and cloth give this much
 const SHIP = /^(deck_|frame_|pillars_|walls_|bulkheads|hull|stern|wales|quarterGalleries|ballast|hold_frame|hold_platform|waist|screen_qd|poop_rail|gallery|keel|rudder|mast_|figurehead|fig_)/;
@@ -154,7 +156,8 @@ const ALLOW = [
   [/^m_climb:/, /^(ladders_|waist)/, 0.07, 'his shin against the tread as he climbs'],
   [/^m_lanyard:m_lanyard/, /^gun_/, 0.105, 'made fast to the lock'],
   [/^m_spike:m_spike/, /^(carriage|gun)_/, 0.07, 'a lever under the carriage'],
-  [/^(m_)?hammock/, /^(m_)?hammock/, 0.05, 'canvas against canvas'],
+  [/^(m_)?hammock/, /^(m_)?hammock/, 0.05, 'canvas against canvas'], [/^(m_)?hammock/, /^hammock_battens$/, 0.06, 'hitched to its cleat'],
+  [/^carpet/, /^pillars_/, 0.3, 'cut round the pillar'],
   [/^(m_)?hammock/, /^mess_/, 0.06, 'canvas against the ropes of the table'],
   [/^m_marine_fire/, /^hull_trim/, 0.05, 'rests his musket on the rail'],
   [/^m_(sit|officer|scrub|swab)/, /^deck_/, 0.035, 'feet on the deck, which slopes'],

@@ -173,13 +173,13 @@ export const HATCHES = [
 // Her six boats, by length L, breadth B and depth D in metres (34, 32, 28, 25, 25 and 18 ft long). The lengths are recorded; breadths and
 // depths are judged from the usual proportions of such boats. x, z: where they stand on the skid beams; y: gunwale over the beams.
 export const BOAT_KEEL = 0.07; // how far a boat's keel stands below her planking
-export const SKIDS = [3.6, 7.0, 10.4, 13.8], SKID_TOP = 0.34;
+export const SKIDS = [3.95, 7.95, 12.2, 14.75], SKID_TOP = 0.34; // each over a beam of the decks below, on pillars
 export const BOATS = {
-  launch: { L: 10.36, B: 3.0, D: 1.15, x: 8.8, z: 0 },
-  barge: { L: 9.75, B: 2.15, D: 0.92, x: 8.5, z: 2.83 },
-  pinnace: { L: 8.53, B: 2.05, D: 0.88, x: 8.8, z: -2.8 },
+  launch: { L: 10.36, B: 3.0, D: 1.15, x: 9.4, z: 0 },
+  barge: { L: 9.75, B: 2.15, D: 0.92, x: 9.3, z: 2.83 },
+  pinnace: { L: 8.53, B: 2.05, D: 0.88, x: 9.4, z: -2.8 },
   cutter: { L: 7.62, B: 2.05, D: 0.8 },
-  jolly: { L: 5.49, B: 1.75, D: 0.68, x: 8.8, z: 0 }, // the 18 ft cutter, stowed inside the launch
+  jolly: { L: 5.49, B: 1.75, D: 0.68, x: 9.4, z: 0 }, // the 18 ft cutter, stowed inside the launch
 };
 
 // The light that the skylight on the quarterdeck lets down to the deck below.
@@ -240,17 +240,15 @@ export const SCUPPERS = Object.fromEntries(['lower', 'middle', 'upper'].map((d) 
 export const BOOMKIN = { heel: [27.3, 7.64, 1.75], end: [30.0, 9.0, 4.7] };
 // The topsail-sheet bitts at the main and the fore mast: deck, x, and which way they face.
 export const MAST_BITTS = [['qd', -2.45 + 1.8, 0], ['qd', 22.75 - 1.9, Math.PI], ['upper', -2.45 + 1.05, 0], ['upper', 22.75 - 1.1, Math.PI]];
-export const BEAM_STEP = 1.25;
 export const BEAM_FOOT = { orlop: 0.415, lower: 0.46, middle: 0.42, upper: 0.38, qd: 0.32, poop: 0.25 };
 // How broad they are, and how thick the planks upon them: heaviest under the 32-pounders, lighter the higher they lie. No table of
-// timbers for a ship of her rate was found, so these are judged.
-export const BEAM_SIDE = { orlop: 0.3, lower: 0.34, middle: 0.3, upper: 0.27, qd: 0.22, poop: 0.18 };
+// her beams' sizes was found, so these are judged, and tried against the load of her guns, boats and stores in a calculation (see the README).
+export const BEAM_SIDE = { orlop: 0.4, lower: 0.46, middle: 0.42, upper: 0.38, qd: 0.3, poop: 0.26 };
 export const DECK_THICK = { orlop: 0.075, lower: 0.1, middle: 0.09, upper: 0.08, qd: 0.075, poop: 0.065 };
 // The clamp, a thick strake along the side that carries the ends of the beams: its depth, and how far it stands out from the lining.
 export const CLAMP = { deep: 0.3, proud: 0.07 };
-export const beamNear = (deck, x) => { const [a, b] = BEAMS[deck], n = Math.ceil((b - a - 0.4) / BEAM_STEP) - 1; return a + 0.4 + BEAM_STEP * Math.max(0, Math.min(n, Math.round((x - a - 0.4) / BEAM_STEP))); };
 // The galley's chimney on the forecastle; its flue comes up from the stove between the beams.
-export const CHIMNEY = { x: 19.775, z: 1.6 }, FLUE = { x: 20.275, z: 0 };
+export const CHIMNEY = { x: 19.1, z: 1.6 }, FLUE = { x: 20.275, z: 0 };
 
 // Masts: x position, heights above waterline, rake (radians, aft).
 // Positions follow Steel's (1794) rule from the stem: fore 1/9, main 5/9, mizzen 17/20 of the gundeck.
@@ -267,21 +265,62 @@ export const YARDS = {
   fore: { course: 27.15, topsail: 19.66, topgallant: 13.11, royal: 9.75 },
   mizzen: { course: 19.66, topsail: 14.94, topgallant: 9.98, royal: 7.32 },
 };
-// Pillars amidships, each under a beam of the deck above. (None right aft on the lower deck, where the tiller sweeps.)
-export const PILLARS = Object.fromEntries([['orlop', 'lower'], ['lower', 'middle'], ['middle', 'upper']].map(([lo, hi]) => {
-  const at = [];
-  for (let q = -20; q < 20; q += 2.5) {
-    const x = beamNear(hi, q) + (lo === 'middle' && q === -15 ? BEAM_STEP : 0); // (that one clear of the wardroom door)
-    if (HATCHES.some((h) => Math.abs(x - h.x) < h.w / 2 + 0.3) || (lo === 'orlop' && (x < -14 || x > 15)) || (lo === 'lower' && x < -19) || Object.values(MASTS).some((m) => Math.abs(x - m.x) < 0.75) || [-6.4, 3.7].some((c) => lo !== 'orlop' && Math.abs(x - c) < 1.1)) continue;
-    at.push(x);
-  }
-  return [lo, at];
+// Where the beams lie: one line of them for every deck, so that a pillar stands over a pillar all the way down to the keelson. They lie
+// clear of the hatchways and the masts. Of these the orlop has the twenty that Steel gives a ship of her rate, the aftermost 25 ft before
+// the after perpendicular and the foremost 10 ft abaft the fore one (quoted by Goodwin), and three more abaft them under the bread room,
+// which were added to her at some time. For the other decks no number was found: they follow the orlop.
+const LINE = [-26.9, -25.4, -23.6, -22.1, -20.35, -17.9, -15.8, -13.45, -10.35, -7.1, -5.2, -3.5, -1.45, 0.25, 3.95, 7.95, 12.2, 14.75, 16.85, 19.6, 21.6, 23.8, 25.3, 26.6];
+// Beams cut by a hatchway: in two halves, let into the carlings that run along its sides from beam to beam.
+const HALVES = [-11.9, -8.7, 2.1, 5.95, 10.1, 18.2];
+export const holesIn = (deck) => (deck === 'qd' ? [SKYLIGHT] : deck === 'poop' || deck === 'hold' ? [] : HATCHES.filter((h) => deck !== 'orlop' || (h.x > -14 && h.x < 15)));
+// Each deck's beams: x, and z0, how far from the middle line the timber begins (0: it goes right across).
+export const BEAMS_AT = Object.fromEntries(Object.entries(BEAMS).map(([deck, [a, b]]) => [deck, [...LINE, ...HALVES].sort((p, q) => p - q).filter((x) => x > a && x < b && (deck !== 'orlop' || (x > -25.41 && x < 25.5))).map((x) => {
+  const h = holesIn(deck).find((q) => Math.abs(x - q.x) < q.w / 2 + 0.05);
+  if (deck === 'qd' && x > QD_FWD && x < FC_AFT) return { x, z0: halfBreadth(x, deckY('qd', x) + 0.4) - 0.32 - GANGWAY - 0.06 }; // under the gangways
+  return { x, z0: h ? h.d / 2 + 0.18 : 0 };
+})]));
+export const beamNear = (deck, x) => BEAMS_AT[deck].reduce((p, q) => (Math.abs(q.x - x) < Math.abs(p.x - x) ? q : p)).x;
+// The bays between beams next to one another that are fit to sling a hammock in, from beam to beam.
+export const baysOf = (deck) => BEAMS_AT[deck].slice(1).map((q, i) => ({ x: (q.x + BEAMS_AT[deck][i].x) / 2, w: q.x - BEAMS_AT[deck][i].x }));
+// The hanging knee at each end of a beam stands on whichever face of it leaves the gunport below clear; where neither does, it is cast to
+// one side, its foot beside the port. x: at the beam; foot: below. None over the door of a quarter gallery.
+export const KNEE = { thick: 0.16, deep: { orlop: 0.5, lower: 0.78, middle: 0.78, upper: 0.78, qd: 0.5, poop: 0.5 } };
+export const KNEES = Object.fromEntries(Object.entries(BEAMS_AT).map(([deck, list]) => {
+  const below = { middle: 'lower', upper: 'middle', qd: 'upper', poop: 'qd' }[deck], gd = GALLERY.door;
+  const ports = below ? portList().filter((p) => p.tier.deck === below) : [], doors = deck === 'upper' || deck === 'qd';
+  const clear = (x) => !ports.some((p) => Math.abs(x - p.x) < p.tier.w / 2 + KNEE.thick / 2 + 0.06) && !(doors && Math.abs(x - gd.x) < gd.w / 2 + 0.12);
+  const off = BEAM_SIDE[deck] / 2 + KNEE.thick / 2 - 0.04;
+  return [deck, list.map(({ x }) => {
+    for (const s of [1, -1]) if (clear(x + s * off)) return { x: x + s * off, foot: x + s * off };
+    for (let d = 0.05; d < 0.75; d += 0.05) for (const s of [1, -1]) if (clear(x + s * (off + d))) return { x: x + s * off, foot: x + s * (off + d) };
+    return null;
+  })];
 }));
-// In the hold they stand on the keelson, clear of the masts, the ladder, the well and the bulkheads.
-PILLARS.hold = [];
-for (let q = -18.5; q < 22; q += 2.5) {
-  const x = beamNear('orlop', q);
-  if (HATCHES.some((h) => h.x > -14 && h.x < 15 && Math.abs(x - h.x) < h.w / 2 + 0.3) || (x > -5.4 && x < 0.9) || [[22.75, 1.1], [-18.85, 0.9], [15, 0.8], [18, 0.8], [22.1, 0.5]].some(([c, r]) => Math.abs(x - c) < r)) continue;
-  if (!PILLARS.hold.includes(x)) PILLARS.hold.push(x);
-}
+// Pillars: one under every beam, on the middle line, or a pair of them where something stands there. [x, z] on each deck, r: their half
+// thickness. In the hold they stand on the keelson.
+export const PILLAR_R = { hold: 0.13, orlop: 0.12, lower: 0.11, middle: 0.1, upper: 0.09, qd: 0.075 };
+export const PILLARS = (() => {
+  const out = {}, over = { hold: 'orlop', orlop: 'lower', lower: 'middle', middle: 'upper', upper: 'qd', qd: 'poop' };
+  // (in the wardroom and the cabins they stand in the partitions) [from, to, how far out the pair stands; 0: none at all, for want of room]
+  const MOVED = {
+    hold: [[-26, -24.5, 0], [-1.7, -1.2, 0], [18, 18.4, 0], [24, 27, 0]],
+    orlop: [[-26, -25, 0], [-16.2, -15.4, 1.35], [19, 20, 0.6], [21.3, 22, 1.68]],
+    lower: [[-28, -26, 0], [-26, -25, 1.9], [-24, -23, 2.75], [-22.5, -21.5, 4.1], [-21, -20, 0], [-18, -17.8, 1.5], [-7.3, -7, 1.25], [3, 4.6, 1.1], [21.3, 22, 0], [25, 27, 0]], // (right aft, outside the sweep of the tiller)
+    middle: [[-28, -26, 0], [-20.5, -20.2, 2.48], [-26, -15.7, 2.9], [-7.3, -7, 1.35], [3, 4.6, 1.2], [19, 22, 2.05]],
+    upper: [[-28, -26, 0], [-26, -13, 1.75], [-1.5, -1.4, 1.2], [19, 20, 0.9], [21.3, 22, 1.2], [23, 24.5, 0.78]],
+    qd: [[-28, -26, 0], [-16, -15.5, 0], [-26, -13, 1.75]],
+  };
+  for (const [lo, hi] of Object.entries(over)) {
+    out[lo] = [];
+    for (const { x, z0 } of BEAMS_AT[hi]) {
+      if (z0 || (lo !== 'hold' && !BEAMS_AT[lo].some((q) => q.x === x && !q.z0))) continue; // (nor where no whole beam lies below to stand on)
+      const m = MOVED[lo].find(([a, b]) => x > a && x < b);
+      if (!m) out[lo].push([x, 0]); else if (m[2]) out[lo].push([x, m[2]], [x, -m[2]]);
+    }
+  }
+  for (const x of SKIDS) out.upper.push([x, 0]); // under the skid beams, across the open waist
+  return out;
+})();
+// The hold riders, great timbers across the keelson and up her sides inside, to just below the lower deck: each in the bay between two beams.
+export const RIDERS = [-16.85, -14.6, -11.2, -9.5, -6.15, -4.7, 1.1, 4.95, 9.0, 11.1, 13.5, 15.8, 18.9];
 export const TRIM = -0.0068; // drawing 0.38 m more aft than forward
