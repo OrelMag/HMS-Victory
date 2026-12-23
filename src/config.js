@@ -268,7 +268,7 @@ export const YARDS = {
 // Where the beams lie: one line of them for every deck, so that a pillar stands over a pillar all the way down to the keelson. They lie
 // clear of the hatchways and the masts. Of these the orlop has the twenty that Steel gives a ship of her rate, the aftermost 25 ft before
 // the after perpendicular and the foremost 10 ft abaft the fore one (quoted by Goodwin), and three more abaft them under the bread room,
-// which were added to her at some time. For the other decks no number was found: they follow the orlop.
+// which were added to her at some time. The other decks follow the orlop, not the museum's framing plans (see the README).
 const LINE = [-26.9, -25.4, -23.6, -22.1, -20.35, -17.45, -15.8, -13.45, -10.35, -7.1, -5.2, -3.5, -1.45, 0.25, 3.95, 7.95, 12.2, 14.75, 16.85, 19.6, 21.6, 23.8, 25.3, 26.6];
 // Beams cut by a hatchway: in two halves, let into the carlings that run along its sides from beam to beam.
 const HALVES = [-11.9, -8.7, 2.1, 5.95, 10.1, 18.2];

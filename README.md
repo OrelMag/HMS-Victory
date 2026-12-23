@@ -262,7 +262,8 @@ Her mizzen here stands about a metre too far aft by the same plan. Striking the 
 The crew's day follows the usual routine of the service in these years, simplified; how the men were told off to it here is made up.
 Timbers and lanterns follow Falconer's *Universal Dictionary of the Marine* (1769) for what there was and where. Peter Goodwin's thesis on her building (St Andrews, 1998) gives her keelson, 19 inches
 square, and Steel's rule for the orlop of a ship of her rate: twenty beams, from 25 ft before the after perpendicular to 10 ft abaft the fore one. She has those, and three more abaft them, added at some time. It also shows
-knees cast to one side. No number of beams was found for the other decks, which follow the orlop, and no table of beam sizes: the side's 60 cm
+knees cast to one side. The other decks follow the orlop. The museum's framing plans of the ship as she is now (conservation plan, figure 9) show about as many beams on the three gun decks (28, 29 and 31, against 29, 29 and 30 here), but in other places and
+none cut by a hatchway, and many more, lighter ones on the quarterdeck, forecastle and poop: that is not followed here. No table of beam sizes was found: the side's 60 cm
 is the figure commonly given, and how it, the decks and the beams grow lighter upward is judged. The beams and pillars were tried in a calculation of all six decks together, under guns, boats, men and stores:
 the worst stress in a beam is about 13 MPa if the knees hold its ends rigid and 19 if they do not hold them at all, against about 11.5 taken as safe for ever and 30 as the strength of ordinary oak. Those limits, the boats' weights and the stores' are
 assumed, and racking as she rolls was not tried. Falconer puts the mizzen's step "usually" on the lower deck; here it is on the keelson, as the plan in the
