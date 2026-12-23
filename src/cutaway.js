@@ -54,9 +54,30 @@ const SAWN = `
   for (int i = 0; i < 3; i++) { float e = (q.x - 2.0) / 28.0; ty += (q.y - uCutY - 0.85 * e * e) / (d.y - 0.0607 * e * d.x); q = vCutPos - ty * d; }
   if (d.z * uCutSide >= 0.0 || tz < 0.0 || tz > 1.0) tz = 9.0;
   if (d.y >= 0.0 || ty < 0.0 || ty > 1.0) ty = 9.0;
-  if (min(ty, tz) > 1.0) discard;
-  level = ty < tz; sawnBack = min(ty, tz); sawnAt = vCutPos - min(ty, tz) * d; sawnTo = level ? vec3(0.0, 1.0, 0.0) : vec3(0.0, 0.0, uCutSide);
+  level = ty < tz; sawnBack = min(ty, tz); sawnTo = level ? vec3(0.0, 1.0, 0.0) : vec3(0.0, 0.0, uCutSide);
+  if (uRoomK > 0.01) { // or to where it came into the opened room: through its top, its near side or an end
+    vec3 r = roomSpace(vCutPos), e = (uRoomEye.w > 0.5 ? r - uRoomEye.xyz : uRoomEye.xyz * -200.0) + 1e-5, a = (uRoomLo - r) / e, b = (uRoomHi - r) / e, n = min(a, b), f = max(a, b);
+    float s = e.z > 0.0 ? -1.0 : 1.0, slope = e.z * s - uRoomSide.y * e.x, near = slope < 0.0 ? (uRoomSide.x + uRoomSide.y * r.x - r.z * s) / slope : -9.0;
+    float t = max(max(n.x, near), max(n.y, n.z));
+    if (t < 0.0 && t > -1.0 && t < min(f.x, min(f.y, f.z)) && -t < sawnBack && roomBehind(r + (t - 0.002) * e, 0.0)) {
+      sawnBack = -t; level = t == n.y; sawnTo = level ? vec3(0.0, 1.0, 0.0) : t == n.x ? vec3(-sign(e.x), 0.0, 0.0) : vec3(0.0, 0.0, s);
+    }
+  }
+  if (sawnBack > 1.0) discard;
+  sawnAt = vCutPos - sawnBack * d;
 }`;
+
+// Many models are bodies within bodies (a mast in its hoops, a bolt in its timber), and what lies inside must not show
+// before the sawn face. So the face is drawn at its true depth, but only where the cut really passes through the model:
+// where more of its far sides than of its near sides are left along the line of sight. That is counted in the stencil.
+function counted(far, hang) {
+  const op = far ? THREE.IncrementWrapStencilOp : THREE.DecrementWrapStencilOp;
+  const mat = new THREE.MeshBasicMaterial({ side: far ? THREE.BackSide : THREE.FrontSide, colorWrite: false, depthWrite: false, depthTest: false, stencilWrite: true, stencilFunc: THREE.AlwaysStencilFunc, stencilFail: op, stencilZFail: op, stencilZPass: op });
+  if (hang) mat.onBeforeCompile = (sh) => swayed(sh);
+  mat.customProgramCacheKey = () => `counted${hang ? '-hang' : ''}`;
+  return mat;
+}
+function swayed(sh) { sh.uniforms.uSway = life.uSway; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform vec2 uSway;').replace('#include <begin_vertex>', `#include <begin_vertex>\n${SWAY}`); }
 
 export class Cutaway {
   constructor(ship, sun, rooms) {
@@ -109,21 +130,28 @@ export class Cutaway {
 
   // A sawn face for everything built of solid timber: drawn only while she is cut.
   section() {
-    const mats = {}, S = this.ship, masts = Object.values(S.rig.masts).map((m) => m.group.children[0]), hull = S.body.getObjectByName('hull');
+    const mats = {}, S = this.ship, hull = S.body.getObjectByName('hull');
     this.side = new THREE.DataTexture(new Float32Array(SIDE_N * 4), SIDE_N, 1, THREE.RGBAFormat, THREE.FloatType);
     const within = (o, root) => { for (let p = o; p; p = p.parent) if (p === root) return true; return false; };
-    const add = (o, kind) => {
-      const shell = !!o.userData.shell, hang = !!o.material.userData?.hang, key = `${shell}|${kind}|${hang}`, mat = mats[key] ??= sawn(kind, this.side, hang);
+    let order = 3; // timber is all one colour and is counted together; everything else by itself
+    const layer = (o, mat, at, capped) => {
       const m = o.isInstancedMesh ? new THREE.InstancedMesh(o.geometry, mat, 0) : new THREE.Mesh(o.geometry, mat);
       if (o.isInstancedMesh) { m.instanceMatrix = o.instanceMatrix; m.count = o.count; m.frustumCulled = o.frustumCulled; m.boundingSphere = o.boundingSphere; }
-      m.name = `${o.name}-section`; m.userData = { shell, section: true }; m.visible = false; m.receiveShadow = false;
+      m.name = `${o.name}-section`; m.userData = { shell: !!o.userData.shell, section: true, capped, far: within(o, S.rig.group) || /^boat/.test(o.name) }; m.visible = false; m.receiveShadow = false; m.renderOrder = at;
       this.sections.push(m); o.add(m);
+    };
+    const add = (o, kind) => {
+      const hang = !!o.material.userData?.hang, capped = !!o.geometry.userData.closed && kind !== 'wall', key = `${!!o.userData.shell}|${hang}`, at = !capped ? 0 : kind === 'timber' ? 1 : (order += 2);
+      if (capped) for (const far of [true, false]) layer(o, mats[`${far}|${key}`] ??= counted(far, hang), at, true);
+      layer(o, mats[`${kind}|${capped}|${key}`] ??= sawn(kind, this.side, hang, capped), at + (capped ? 1 : 0), capped);
     };
     const all = []; S.body.traverse((o) => { if (o.isMesh) all.push(o); });
     for (const o of all) {
-      if (masts.includes(o)) add(o, 'timber'); // (cut with the hull: they share its material)
-      else if (within(o, S.rig.group)) continue;
-      else if (within(o, hull) || within(o, S.interior)) { if (!/glass$/.test(o.name)) add(o, o.name === 'ballast' ? 'stone' : /^(planking|innerPlanking|bulwark|hull_ports|stern)$/.test(o.name) ? 'wall' : /^(hull_(keel|head|hammocks|nettings)|figurehead|\w+_(carving|lining|room)|stove_flue)$/.test(o.name) ? 'prop' : 'timber'); } else if (o.geometry.userData.closed || /_moving(_part)?$/.test(o.name)) add(o, 'prop'); // furniture and guns
+      if (within(o, S.rig.group)) { // masts and spars are cut with the hull (they share its material); ropes and sails are not
+        if (o.name === 'channels') o.geometry.userData.closed = true;
+        if (o.geometry.userData.closed) add(o, /^(mast|yard|gaff|boom|bowsprit|channels)/.test(o.name) ? 'timber' : 'prop');
+      }
+      else if (within(o, hull) || within(o, S.interior)) { if (!/glass$/.test(o.name)) add(o, o.name === 'ballast' ? 'stone' : /^(planking|innerPlanking|bulwark|hull_ports|stern)$/.test(o.name) ? 'wall' : /^(hull_(keel|head|hammocks|nettings)|figurehead|\w+_(carving|lining|room)|stove_flue)$/.test(o.name) ? 'prop' : 'timber'); } else if (o.geometry.userData.closed || /_moving(_part)?$/.test(o.name)) add(o, /capstan(?!_bars)|bitts/.test(o.name) ? 'timber' : 'prop'); // furniture and guns
     }
   }
 
@@ -213,6 +241,36 @@ if (uRoomK > 0.01) {
     this.box = box;
   }
 
+  // Where a thing stands, or each of its copies: boxes in the ship's frame, kept until the copies are moved.
+  reach(o, into) {
+    const n = o.isInstancedMesh ? o.count : 1, key = o.isInstancedMesh ? `${n}|${o.instanceMatrix.version}` : '';
+    if (o.userData.reach?.key === key) return o.userData.reach.boxes;
+    if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+    o.updateWorldMatrix(true, false);
+    const base = into.clone().multiply(o.matrixWorld), m = new THREE.Matrix4();
+    const boxes = Array.from({ length: n }, (_, i) => { if (o.isInstancedMesh) { o.getMatrixAt(i, m); m.premultiply(base); } else m.copy(base); return o.geometry.boundingBox.clone().applyMatrix4(m); });
+    o.userData.reach = { key, boxes };
+    return boxes;
+  }
+
+  // The sawn faces are drawn only for what the cut can reach (with room to spare for what moves).
+  showSections() {
+    const { uCutY: { value: cy }, uCutZ: { value: cz }, uCutSide: { value: side } } = this.uniforms, R = reveal, room = R.uRoomK.value > 0 && !this.ship.cutOpen, into = this.ship.body.matrixWorld.clone().invert();
+    const lo = R.uRoomLo.value.clone(), hi = R.uRoomHi.value.clone(); if (room && this.box) { lo.min(this.box.lo); hi.max(this.box.hi); }
+    for (const m of this.sections) {
+      m.visible = !this.xray && (this.ship.cutOpen || (room && m.userData.capped));
+      if (!m.visible) continue;
+      if (m.userData.far) { m.visible = !room || /^(mast|bowsprit)/.test(m.name); continue; } // (yards swing and boats are hoisted out; neither stands in a room)
+      m.visible = this.reach(m.parent, into).some((b) => {
+        if (!room) return (b.max.y > cy - 0.3 && b.min.y < cy + 1.5) || (b.max.z > cz * side - 1.5 && b.min.z < cz * side + 1.5);
+        // In an opened room: what crosses its top or its sides, not what stands within it or on another deck.
+        const xc = Math.min(Math.max((b.min.x + b.max.x) / 2, lo.x), hi.x), y = R.uRoomDeck.value.x + R.uRoomDeck.value.y * xc, top = y + hi.y;
+        if (b.max.x < lo.x - 1.5 || b.min.x > hi.x + 1.5 || b.max.z < lo.z - 1.5 || b.min.z > hi.z + 1.5 || b.max.y < y - 0.3 || b.min.y > top + 0.3) return false;
+        return b.max.y > top - 0.3 || b.min.x < lo.x + 1.5 || b.max.x > hi.x - 1.5 || b.min.z < lo.z + 1.5 || b.max.z > hi.z - 1.5;
+      });
+    }
+  }
+
   // Ease the opening toward the room wanted, seen from where the camera stands now.
   look(camera, sunDir, dt) {
     const R = reveal, b = this.box, e = 1 - Math.exp(-dt * 7), was = R.uRoomK.value;
@@ -223,6 +281,9 @@ if (uRoomK > 0.01) {
       R.uRoomLit.value += (b.lit - R.uRoomLit.value) * k;
     }
     R.uRoomK.value = b ? Math.min(1, was + (1.001 - was) * e) : was < 0.02 ? 0 : was * (1 - e);
+    // (the sailor's opening is a new box every frame: look again only when it has moved, or has shut)
+    const at = !R.uRoomK.value ? '' : b ? `${b.level}|${[b.lo.x, b.hi.x, b.lo.z, b.hi.z].map(Math.round)}` : 'closing';
+    if (at !== (this.roomShown ?? '')) { this.roomShown = at; this.showSections(); }
     if (!R.uRoomK.value) return;
     const inv = this.uniforms.uShipInv.value, d = R.uRoomDeck.value, v = new THREE.Vector3();
     camera.updateMatrixWorld();
@@ -289,7 +350,7 @@ if (uRoomK > 0.01) {
     this.ship.cutOpen = this.level !== 'all' || this.cutZ < 50;
     for (const a of this.ship.fittings.stowed) a.visible = !['middle', 'lower', 'orlop', 'hold'].includes(this.level);
     this.ship.chimneyShown = ['all', 'poop'].includes(this.level) && this.cutZ > 50;
-    for (const m of this.sections) m.visible = this.ship.cutOpen && !this.xray;
+    this.showSections();
     if (this.shellCutY.value < 100) { // where the ship's side lies at the height of the cut
       const d = this.side.image.data, y = (x) => this.shellCutY.value + sheer(x);
       for (let i = 0; i < SIDE_N; i++) { const x = -31 + 62 * i / (SIDE_N - 1), z = halfBreadth(x, y(x)), s = (halfBreadth(x + 0.05, y(x)) - halfBreadth(x - 0.05, y(x))) * 10; d[i * 4] = z; d[i * 4 + 1] = z - skin(x, y(x)) * Math.hypot(1, s); }
@@ -330,17 +391,18 @@ if (uRoomK > 0.01) {
 // End grain and saw marks. The frames of the side stand shoulder to shoulder, each a tree of its own.
 // kind: wall (the ship's side), timber, stone (the ballast) or prop (furniture and guns, in their own colours).
 const SIDE_N = 512;
-function sawn(kind, side, hang = false) {
+function sawn(kind, side, hang = false, capped = false) {
   const mat = new THREE.MeshStandardMaterial({ side: THREE.BackSide, roughness: 0.85, vertexColors: kind === 'prop' });
-  const wall = kind === 'wall', deep = wall || kind === 'stone', stone = kind === 'stone', prop = kind === 'prop';
+  if (capped) Object.assign(mat, { stencilWrite: true, stencilFunc: THREE.NotEqualStencilFunc, stencilRef: 0, stencilFail: THREE.ZeroStencilOp, stencilZFail: THREE.ZeroStencilOp, stencilZPass: THREE.ZeroStencilOp });
+  const wall = kind === 'wall', deep = wall || capped || kind === 'stone', stone = kind === 'stone', prop = kind === 'prop';
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uDetail = detail; sh.uniforms.uSide = { value: side };
-    if (hang) { sh.uniforms.uSway = life.uSway; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform vec2 uSway;').replace('#include <begin_vertex>', `#include <begin_vertex>\n${SWAY}`); }
+    if (hang) swayed(sh);
     if (deep) sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nflat varying vec2 vLens;').replace('#include <project_vertex>', '#include <project_vertex>\nvLens = vec2(projectionMatrix[2][2], projectionMatrix[3][2]);');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>\nuniform mat4 uShipInv; uniform sampler2D uSide; vec3 sawnAt, sawnTo; bool level; float sawnBack;${deep ? ' flat varying vec2 vLens;\nvoid atCut() { float z = isOrthographic ? -vViewPosition.z + 200.0 * sawnBack : -vViewPosition.z * (1.0 - sawnBack); gl_FragDepth = clamp((isOrthographic ? vLens.x * z + vLens.y : -(vLens.x * z + vLens.y) / z) * 0.5 + 0.5, 0.0, 1.0); }' : ''}\n${DETAIL_GLSL}`)
       .replace('#include <map_fragment>', `${SAWN}
-${wall ? `gl_FragDepth = gl_FragCoord.z;
+${capped ? `${prop ? 'sawnBack += (1.0 - sawnBack) * 2e-4; ' : ''}atCut(); // (what stands on a timber, a hair before it where both are cut)` : wall ? `gl_FragDepth = gl_FragCoord.z;
 if (level) { // mouldings and racks let into the side must not show through its sawn top: give that its true depth
   float i = (sawnAt.x + 31.0) / 62.0 * ${(SIDE_N - 1).toFixed(1)}; vec2 w = mix(texelFetch(uSide, ivec2(int(i), 0), 0).xy, texelFetch(uSide, ivec2(int(i) + 1, 0), 0).xy, fract(i));
   if (i > 0.0 && i < ${(SIDE_N - 1).toFixed(1)} && abs(sawnAt.z) < w.x && abs(sawnAt.z) > w.y) atCut();
@@ -350,6 +412,6 @@ if (level) { // mouldings and racks let into the side must not show through its 
   diffuseColor.rgb = ${stone ? '(!level && sawnAt.y < -6.32 ? vec3(0.17, 0.115, 0.085) * (0.6 + 0.5 * hash1(floor(vec2(sawnAt.x / 0.9 + 0.5 * floor(sawnAt.y / 0.15), sawnAt.y / 0.15)))) * step(0.03, fract(sawnAt.y / 0.15)) * step(0.012, fract(sawnAt.x / 0.9 + 0.5 * floor(sawnAt.y / 0.15))) : vec3(0.20, 0.19, 0.17) * (0.35 + 1.3 * g.z))' /* pigs of iron, with shingle over them */ : prop ? 'vec3(0.75 + 0.5 * g.z) * (1.0 - 0.10 * saw * near)' : 'vec3(0.47, 0.30, 0.145) * (0.80 + 0.34 * tone) * (0.62 + 0.76 * g.z) * (1.0 - 0.10 * saw * near)'}; }`)
       .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize((viewMatrix * vec4(transpose(mat3(uShipInv)) * sawnTo, 0.0)).xyz);');
   };
-  mat.customProgramCacheKey = () => `sawn-${kind}${hang ? '-hang' : ''}`;
+  mat.customProgramCacheKey = () => `sawn-${kind}${hang ? '-hang' : ''}${capped ? '-capped' : ''}`;
   return mat;
 }

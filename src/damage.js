@@ -7,19 +7,17 @@ import { sideBasis } from './guns.js';
 import { HUB } from './fittings.js';
 import { Ropes } from './rigging.js';
 import { mats } from './materials.js';
+import { parted } from './geom.js';
 import { wounds } from './planks.js';
 import { rng } from './textures.js';
 
 const HOLES = 90, LOST = ['topsail', 'topgallant', 'royal'];
 
-// The triangles of g whose centre passes the test, as a geometry that shares its points.
+// The triangles of g whose centre passes the test, as a closed body of their own.
 function some(g, test) {
   const P = g.attributes.position, I = g.index.array, idx = [];
   for (let t = 0; t < I.length; t += 3) if (test(...[0, 1, 2].map((k) => (P.getComponent(I[t], k) + P.getComponent(I[t + 1], k) + P.getComponent(I[t + 2], k)) / 3))) idx.push(I[t], I[t + 1], I[t + 2]);
-  const q = new THREE.BufferGeometry();
-  for (const [n, a] of Object.entries(g.attributes)) q.setAttribute(n, a);
-  q.userData.closed = g.userData.closed; q.setIndex(idx); q.boundingSphere = g.boundingSphere; q.boundingBox = g.boundingBox;
-  return q;
+  return parted(g, idx);
 }
 const like = (m, g) => { const q = new THREE.Mesh(g, m.material); q.name = `${m.name}_part`; q.castShadow = q.receiveShadow = true; return q; };
 

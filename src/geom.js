@@ -88,6 +88,27 @@ export function balustrade(a, b, height, step = 0.28, railW = 0.14) {
   return mergeGeometries(parts.map((g) => g.index ? g.toNonIndexed() : g));
 }
 
+// Some of the triangles of a closed body (idx), as a geometry that shares its points, shut again where it was parted.
+export function parted(g, idx) {
+  const P = g.attributes.position, at = new Map(), w = new Map(), E = new Map(), next = new Map();
+  for (const i of idx) if (!w.has(i)) { const k = [P.getX(i), P.getY(i), P.getZ(i)].map((v) => Math.round(v * 5000)).join(); if (!at.has(k)) at.set(k, i); w.set(i, at.get(k)); }
+  const count = (a, b, n) => { const k = `${a},${b}`; E.set(k, (E.get(k) || 0) + n); };
+  for (let t = 0; t < idx.length; t += 3) for (let k = 0; k < 3; k++) { const a = w.get(idx[t + k]), b = w.get(idx[t + (k + 1) % 3]); if (a !== b) { count(a, b, 1); count(b, a, -1); } }
+  for (const [k, n] of E) for (let i = 0; i < n; i++) { const [a, b] = k.split(',').map(Number); if (!next.has(a)) next.set(a, []); next.get(a).push(b); }
+  const shut = [];
+  for (const a of next.keys()) while (next.get(a).length) { // round each open edge, and a fan across it
+    const path = [a];
+    for (let v; (v = next.get(path[path.length - 1])?.pop()) !== undefined;) {
+      const i = path.indexOf(v); if (i < 0) { path.push(v); continue; }
+      const loop = path.splice(i + 1); for (let j = 0; j + 1 < loop.length; j++) shut.push(v, loop[j + 1], loop[j]);
+    }
+  }
+  const q = new THREE.BufferGeometry();
+  for (const [n, a] of Object.entries(g.attributes)) q.setAttribute(n, a);
+  q.setIndex([...idx, ...shut]); q.boundingSphere = g.boundingSphere; q.boundingBox = g.boundingBox; q.userData.closed = g.userData.closed;
+  return q;
+}
+
 export function merge(list) {
   const norm = list.map((g) => (g.index ? g.toNonIndexed() : g));
   for (const g of norm) {

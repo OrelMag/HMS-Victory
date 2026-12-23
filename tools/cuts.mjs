@@ -4,7 +4,7 @@ import { chromium } from 'playwright-core';
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-const FINE = [[/glass$/, 'clear panes'], [/^water-wall$/, 'the sea behind the side section, not part of the ship'], [/^(m_|w_|hammock_(low_)?empty|gull_|rat$|cat|pig|hen(_white)?$|dog$|goat|sheep|parrot|cow)/, 'people and animals: whole or not at all'], [/^rope( block|_stopper|_lashings)?$/, 'ropes, a hand thick at most'], [/^(shot_hole|flag)/, 'a mark on the side, or a flag']];
+const FINE = [[/glass$/, 'clear panes'], [/^water-wall$/, 'the sea behind the side section, not part of the ship'], [/^(m_|w_|hammock_(low_)?empty|gull_|rat$|cat|pig|hen(_white)?$|dog$|goat|sheep|parrot|cow)/, 'people and animals: whole or not at all'], [/^rope( block|_stopper|_lashings)?$/, 'ropes, a hand thick at most'], [/^(sail|cleats|chainplates|eyebolts|stunsail_yard)$/, 'canvas, small iron, and the light spars and ropes that are never cut'], [/^(shot_hole|flag)/, 'a mark on the side, or a flag']];
 const b = await chromium.launch({ channel: process.env.SHOT_CHANNEL || 'msedge', headless: true, args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
 const url = pathToFileURL(resolve('index.html')).href, open = async (q, w = 200, h = 120) => { const p = await b.newPage({ viewport: { width: w, height: h } }); p.on('pageerror', (e) => { console.log('pageerror:', e.message); process.exitCode = 1; }); await p.goto(`${url}?shot=1&ui=0&t=12&${q}`); await p.waitForFunction(() => window.__ready === true, null, { timeout: 120000 }); return p; };
 const check = async () => {
@@ -13,9 +13,10 @@ const check = async () => {
     const { ship } = window.__victory, rig = ship.rig.group, out = {};
     ship.body.traverse((o) => {
       if (!o.isMesh || o.userData.section) return;
-      for (let q = o; q; q = q.parent) if (q === rig || q.isScene) { if (q === rig) return; break; }
+      let aloft = false; for (let q = o; q; q = q.parent) if (q === rig) aloft = true;
       if (Object.values(ship.flags).some((f) => f.mesh === o)) return;
-      if (!o.children.some((c) => c.userData.section)) { const n = o.name || o.geometry.name || 'rope'; out[n] = (out[n] || 0) + 1; }
+      if (!o.children.some((c) => c.userData.section)) { const n = o.name || o.geometry.name || (aloft && o.material.side === 2 ? 'sail' : 'rope'); out[n] = (out[n] || 0) + 1; }
+      else if (o.geometry.userData.closed && !o.children.some((c) => c.userData.capped)) out[`${o.name} (its inside would show)`] = 1;
     });
     return out;
   });
