@@ -144,6 +144,7 @@ const ALLOW = [
   [/^shingle$/, /^hold_frame/, 0.15, 'ballast against the keelson'],
   [/^ring_bolt$/, SHIP, 0.06, 'bolted through the timber'],
   [/^m_wounded/, /^pallet$/, 0.1, 'lies on it'], [/^m_operated/, /^surgeon_table$/, 0.08, 'lies on it'],
+  [/^m_climb:/, /^ladders_/, 0.07, 'his shin against the tread as he climbs'],
   [/^m_lanyard:m_lanyard/, /^gun_/, 0.1, 'made fast to the lock'],
   [/^m_spike:m_spike/, /^(carriage|gun)_/, 0.07, 'a lever under the carriage'],
   [/^(m_)?hammock/, /^(m_)?hammock/, 0.05, 'canvas against canvas'],
@@ -201,7 +202,7 @@ const collect = ([state]) => {
     w.multiplyMatrices(inv, o.matrixWorld);
     if (SKINS.test(name)) { const n = body.pos.length / 3, P = g.attributes.position; for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(w); body.pos.push(v.x, v.y, v.z); } for (const i of g.index.array) body.idx.push(n + i); return; } // together they are one closed body
     // A part of a man, or what he holds, goes by what he is doing: "m_sit_eat:w_sailor_farm".
-    const who = o.userData.who, called = (i) => { const q = crew.men[who[i]], h = q.hold?.berth ? null : q.hold?.name ?? q.load?.name; return /^(m_|hammock)/.test(name) && name !== h ? name : `${h ?? 'm_walk'}:${name}`; };
+    const who = o.userData.who, called = (i) => { const q = crew.men[who[i]], h = q.hold?.berth ? null : q.climb ? 'm_climb' : q.hold?.name ?? q.load?.name; return /^(m_|hammock)/.test(name) && name !== h ? name : `${h ?? 'm_walk'}:${name}`; };
     const known = g.name === name && !/^(planking|innerPlanking)$/.test(name); // else its triangles come with it
     const id = known ? name : `${name}#${g.id}`;
     if (!known && !own[id]) own[id] = { pos: Array.from(g.attributes.position.array.slice(0, g.attributes.position.count * 3)), idx: Array.from(g.index.array.slice(0, g.drawRange.count === Infinity ? undefined : g.drawRange.count)) };

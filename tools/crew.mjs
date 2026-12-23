@@ -38,11 +38,11 @@ const move = async (from, to, words) => { const p = await open(); say(await p.ev
   let last = c.men.map((m) => [m.x, m.y, m.z]), leaps = 0;
   for (; T < 420; T += 0.05) {
     c.update(0.05, { hour: to, cleared: false, shown, jump: false }); const l = c.men.filter((m) => m.climb).map((m) => m.climb.i); if (new Set(l).size < l.length) shared++; for (const m of c.men) if (m.climb && !on.has(m)) { climbs++; on.add(m); }
-    c.men.forEach((m, i) => { const q = last[i], d = Math.hypot(m.x - q[0], m.y - q[1], m.z - q[2]); if (d > 0.6) leaps++; q[0] = m.x; q[1] = m.y; q[2] = m.z; });
+    c.men.forEach((m, i) => { const q = last[i], d = Math.hypot(m.x - q[0], m.y - q[1], m.z - q[2]); if (d > 0.6 && !m.hold?.berth) leaps++; q[0] = m.x; q[1] = m.y; q[2] = m.z; });
     if (T > 30 && !c.calls.length && !c.men.some((m) => m.go)) break;
   }
   const late = c.men.filter((m) => m.go || m.task !== m.plan[c.slot]).length, off = c.men.filter((m) => { const q = m.task.post ?? m.task.seat ?? m.task.berth; return q && !q.aloft && !m.load && Math.hypot(m.x - q.x, m.z - q.z) > 0.02; }).length, moved = c.men.filter((m, i) => m.level !== was[i][2] || Math.hypot(m.x - was[i][0], m.z - was[i][1]) > 0.5).length;
-  return [[!late && !off && !shared && jumps <= c.men.length * 0.03, `${words}: ${moved} men change places in ${T.toFixed(0)} s, ${climbs} by the ladders, ${shared} times two on one; ${late} late, ${off} astray, ${jumps} had to be helped ${JSON.stringify(why)}, ${leaps} leaps`]];
+  return [[!late && !off && !shared && leaps <= jumps && jumps <= c.men.length * 0.03, `${words}: ${moved} men change places in ${T.toFixed(0)} s, ${climbs} by the ladders, ${shared} times two on one; ${late} late, ${off} astray, ${jumps} had to be helped ${JSON.stringify(why)}, ${leaps} leaps seen`]];
 }, [from, to, words])); await p.close(); };
 await Promise.all([roll(), ways(), move(5, 6.5, 'up hammocks'), move(11.5, 12.25, 'to dinner'), move(17, 18.5, 'the last dog watch'), move(19, 21, 'hammocks down')]);
 await b.close();

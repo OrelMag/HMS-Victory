@@ -186,7 +186,6 @@ export class Crew {
   // On his way to a new task: out from where he is, along the deck and the ladders, and in to his place.
   leave(m, plan, seen) {
     const p = plan.post ?? plan.seat ?? plan.berth, target = p ?? { level: plan.walk, x: null };
-    if (plan.post && p.aloft) return this.set(m, plan);
     if (!seen(m.level) && !seen(target.level)) return this.set(m, plan);
     if (target.x === null) { const was = { level: m.level, x: m.x, z: m.z, y: m.y, ry: m.ry, placed: m.placed }; m.level = plan.walk; this.place(m); target.x = m.x; target.z = m.z; const ok = m.placed; Object.assign(m, was); if (!ok) return this.set(m, plan); }
     const a = this.paths.near(m.level, m.x, m.z, 2.6), b = this.paths.near(target.level, target.x, target.z, 2.6), legs = a && b ? this.paths.route(m.level, a, target.level, b, (i) => this.men.reduce((n, q) => n + (q.go && q.go.legs.some((l, j) => j >= q.go.i && l.portal === i) ? 4 : 0), 0)) : null;

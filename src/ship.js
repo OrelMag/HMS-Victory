@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { buildHull } from './hull.js';
 import { buildInterior } from './interior.js';
-import { Stage } from './stage.js';
+import { Stage, floor } from './stage.js';
 import { stock } from './stock.js';
 import { touches } from './touches.js';
 import { WalkMap } from './sailor.js';
@@ -116,8 +116,9 @@ export class Ship {
     const aloft = menAloft(this.rig, this.rigging);
     this.topmen = aloft.parties; this.tops = aloft.standing;
     this.walkMap = new WalkMap();
-    // (the men aloft are of the crew too: they come down in their turn)
-    for (const m of this.tops) for (let i = 0; i < m.count; i++) this.stock.posts.push({ name: m.name === 'm_aloft1' ? m.name : 'm_aloft2', aloft: true, state: 'all', level: 'qd', x: 0, y: 0, z: 0, ry: 0 });
+    // (the men aloft are of the crew too: they go up and come down in their turn, at the foot of the shrouds)
+    let k = 0;
+    for (const m of this.tops) for (let i = 0; i < m.count; i++, k++) { const x = [-4.4, 19.4, -3.6][k % 3], z = (k % 2 ? -1 : 1) * 5.2; this.stock.posts.push({ name: m.name === 'm_aloft1' ? m.name : 'm_aloft2', aloft: true, state: 'all', level: 'qd', x, y: floor('qd', x, z), z, ry: z > 0 ? -Math.PI / 2 : Math.PI / 2 }); }
     this.crew = new Crew(this.body, this.walkMap, this.stock);
     this.hour = 12.25; // by the ship's clock
     this.gulls = new Gulls(this.root);

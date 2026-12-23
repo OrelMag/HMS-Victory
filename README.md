@@ -95,7 +95,7 @@ Doors open as he, the crew or your own eye between decks come up to them, swingi
 The crew use the same ladders, one man to a ladder, and none while you stand at it.
 
 ### The ship's company
-Every man aboard is on one roll of 432 (`src/crew.js`): 342 seamen, 43 marines, 23 boys, 7 officers, 6 midshipmen, 4 carpenters and coopers,
+Every man aboard is on one roll of 426 (`src/crew.js`): 342 seamen, 37 marines, 23 boys, 7 officers, 6 midshipmen, 4 carpenters and coopers,
 2 surgeons, 2 cooks, the purser, Hardy and Nelson. (Victory had 821 at Trafalgar; here every other gun has a crew.) Each has a hammock or a cot of
 his own, turns of duty by day and a station in action; the seamen, marines, boys, cooks and carpenters each have a mess table too. Click a man, with a deck
 open or on the open decks, to see who he is and how he spends his day.
