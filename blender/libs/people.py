@@ -94,7 +94,7 @@ def lying(name, y, bed, mat='wool', turned='linen', blood=False, kit='bare', kin
     with a.at(-.05, y, 0, rz=pi / 2): figure(a, kit, pelvis=(0, 0, 0), hands=((.13, .22, .1), (.02, -.05, -.235)), feet=((.02, -.83, .1), (.0, -.83, -.1)), head=(.35, .2), toes=((1, -.2, .2), (1, -.2, -.2)))
     lie = lambda x: np.interp(x, (-.2, .0, .15, .4, .55, .66, .76, .82, .875, .912), (.15, .165, .205, .205, .17, .18, .255, .265, .25, .12)); f = y - bed
     W = lambda x: np.interp(x, (.7, .875, .912), (.33, .322, .3))
-    def top(x, z): v = abs(z) / W(x); k = np.interp(x, (-.17, .12), (1, 0)); return f + .018 + (bed + lie(x)) * ((1 - k) * (1 - v ** np.interp(x, (.5, .85), (3, 2.2))) + k * max(1 - min(1, abs(z) / .215) ** 2.6, .42 * (1 - v ** 5))) - .03 * math.exp(-(z / .045) ** 2) * min(1, max(0, (x - .05) / .2))
+    def top(x, z): v = abs(z) / W(x); k = np.interp(x, (-.17, .12), (1, 0)); return f + .018 + (bed + lie(x)) * ((1 - k) * (1 - v ** np.interp(x, (.5, .85), (3, 2.2))) + k * max(1 - min(1, abs(z) / .215) ** 2.6, .75 * (1 - v ** 6))) - .03 * math.exp(-(z / .045) ** 2) * min(1, max(0, (x - .05) / .2))
     cover(a, -.17, .912, W, top, lambda x, z: f - .01, mat, 24, 19, fold=.13, foldmat=turned)
     if blood: a.torus(.105, .017, -.76, y + .06, 0, 'linen', 10, 5, axis='x'); a.ball(.04, -.72, y + .15, .03, 'blood', 7, 4, s=(1, .3, 1)); a.blob(.07, -.32, y + .13, .05, 'blood', (1.2, .15, 1), .3)
     return a
