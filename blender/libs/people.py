@@ -87,7 +87,7 @@ def sleeper(name, drop=0, full=True):
         a.tube([(-.42, -.335, 0), (-.36, -.345, 0), (-.28, -.36, 0), (-.1, -.37, 0)], [.05, .1, .125, .12], 'shirt', 14, flat=.8, up=(0, 1, 0)); a.tube([(-.31, -.35, -.13), (-.31, -.34, 0), (-.31, -.35, .13)], [.055, .075, .055], 'shirt', 12); a.ball(.056, -.31, -.35, -.13, 'shirt', 12, 8)
         headshape(a, T(-.43, -.315, 0) @ rot(0, 0, 1.3) @ rot(0, .35, 0), dict(KIT['bare'], hat='cap'), a.r)
         a.tube([(-.31, -.33, .14), (-.1, top(-.1, .15) + .035, .15), (.06, top(.06, .03) + .05, .03)], [.052, .046, .036], 'shirt', 9, res=3); a.ball(.036, .09, top(.09, 0) + .045, .01, 'skin', 9, 6, s=(1.3, .7, 1))
-sleeper('m_hammock'); sleeper('m_hammock_low', DROP); sleeper('hammock_low_empty', DROP, False)
+sleeper('m_hammock'); sleeper('m_hammock_low', DROP); sleeper('hammock_empty', 0, False); sleeper('hammock_low_empty', DROP, False)
 def lying(name, y, bed, mat='wool', turned='linen', blood=False, kit='bare', kind=GROUND, **m):
     """On his back, his head on the pillow at -x; bed: how far the mattress is below the middle of him."""
     a = Asset(name, kind, alive=False, **m)

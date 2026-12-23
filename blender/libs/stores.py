@@ -144,7 +144,6 @@ def hammock(a, body='canvas', full=True):
     a.loft([[(x, y + .012 * noise.noise(Vector((x * 5, z * 9, 1))) + .007 * math.sin(z * 60) * abs(x) ** 3, z) for x, y, z in r] for r in rings], body, tone=1)
     for s in (1, -1): [a.rod((s * .965, -.235, k * .008), (s * 1.2, -.02, k * .001), .0032, mat='rope', seg=3, caps=False) for k in range(-4, 5)]; a.torus(.03, .006, s * 1.2, -.02, 0, 'iron', 6, 3, axis='z')
 a = A('hammock', HANG, clear=True); hammock(a)
-a = A('hammock_empty', HANG, clear=True); hammock(a, full=False)
 a = A('hammock_roll', FREE, clear=True); bundle(a, .95, .13)
 a = A('hammock_rolls', **C); [a.use(bundle, 0, y, z, L=.95, r=.13) for y, z in ((0, -.28), (0, 0), (0, .28), (.23, -.14), (.23, .14), (.46, 0))]
 # manger board for the bow, wheelbarrow-like odds
