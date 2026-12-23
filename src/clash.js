@@ -117,7 +117,7 @@ export function findClashes(ship) {
 
   const hits = new Map();
   // A flag may lie against a sail, but not blow through it: tested along its fly.
-  for (const [k, f] of Object.entries(ship.flags)) {
+  for (const [k, f] of [...Object.entries(ship.flags), ...ship.signal.flags.map((f, i) => [`signal ${i + 1}`, f]), ['telegraph', ship.signal.telegraph]]) {
     if (!f.mesh.visible) continue;
     const { widthSegments: nu, heightSegments: nv } = f.geo.parameters, P = f.geo.attributes.position, at = (i, j) => V(0, 0, 0).fromBufferAttribute(P, j * (nu + 1) + i);
     for (let j = 0; j <= nv; j += 2) for (let i = 0; i < nu; i++) segs.push([at(i, j), at(i + 1, j), `flag: ${k}`]);

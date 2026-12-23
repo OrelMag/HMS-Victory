@@ -435,7 +435,7 @@ export class Ship {
       f.mesh.visible = !!line && (colours || k === 'admiral' || k.startsWith('union'));
       if (f.mesh.visible) f.place(line, k === 'admiral' ? along(rig.masts.fore.yards.royal, 'royal', -1) : k === 'unionFore' ? along(rig.masts.fore.yards.topgallant, 'topgallant', 1) : k === 'unionMain' ? along(rig.masts.main.yards.topsail, 'topsail', 1) : flagDir);
     }
-    this.signal.update(dt, P(rig.masts.mizzen, 'poleHead'), flagDir);
+    this.signal.update(dt, P(rig.masts.mizzen, 'poleHead'), flagDir, along(rig.masts.mizzen.yards.topgallant, 'topgallant', -1));
 
     // Spray at the bow when she is going fast or pitching into a sea.
     if (dt > 0 && W.speed > 0.5 && !this.cutOpen) {

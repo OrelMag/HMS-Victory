@@ -5,7 +5,7 @@ import { chromium } from 'playwright-core';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-const poses = process.argv.slice(2).length ? process.argv.slice(2) : ['sail', 'trafalgar', 'action', 'anchor'];
+const poses = process.argv.slice(2).length ? process.argv.slice(2) : ['sail', 'trafalgar', 'close', 'action', 'anchor'];
 const url = pathToFileURL(resolve('index.html')).href;
 const browser = await chromium.launch({
   channel: process.env.SHOT_CHANNEL || 'msedge', headless: true,
@@ -36,6 +36,15 @@ const check = ([poses, strengths, part]) => {
       for (const c of clashes()) out.hits.push(`${p} wind ${dir}/${str} t${t}  ${c}`);
     }
   }
+  // Nelson's signal: each of its hoists when it is right up, in the light winds from aft that she had.
+  for (const dir of part === 'signal' ? [-180, -170, -160, -150, -140, 160] : []) for (const str of [0.2, 0.22, 0.4]) {
+    ship.setPose('trafalgar', true); ship.setWind(dir, str, true); ship.signal.show(true); step(3);
+    for (let i = 0; i < 12; i++) {
+      ship.signal.t = (i + 0.5) * 2.9; ship.update(3.4 + i, 0.016); out.states++;
+      for (const c of clashes()) out.hits.push(`signal hoist ${i + 1} wind ${dir}/${str}  ${c}`);
+    }
+    ship.signal.show(false);
+  }
   // Transitions between every pair of poses.
   for (const dir of [{ port: -135, starboard: 90 }[part]].filter(Boolean)) {
     ship.setWind(dir, 0.7, true);
@@ -65,7 +74,7 @@ const check = ([poses, strengths, part]) => {
   }
   return out;
 };
-const jobs = [...poses.map((p) => [[p], 'steady']), [[], 'port'], [[], 'starboard'], [[], 'shift']];
+const jobs = [...poses.map((p) => [[p], 'steady']), [[], 'port'], [[], 'starboard'], [[], 'shift'], [[], 'signal']];
 const result = { states: 0, hits: [] };
 await Promise.all([0, 1, 2, 3].map(async () => {
   while (jobs.length) { const r = await run(...jobs.shift()); result.states += r.states; result.hits.push(...r.hits); }

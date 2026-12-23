@@ -273,7 +273,8 @@ block at the peak; sizes by the breadth of bunting (10 inches, with 18 of fly to
 between his figures for 1742 and for modern times. The unions are the size of the one Spartiate flew at Trafalgar (2.32 by 3.52 m). Nelson's order names only the fore topgallant stay;
 William James (*Naval History of Great Britain*) gives the second union, at the main topmast stay, while Beatty writes "the fore-topmast and top-gallant-stays". The staffs, a third of the mainmast and
 half that, follow a rule found only at second hand. Assumed: how the unions hang from their stays, that the ensign staff stands to starboard of the boom, and the sizes of the French ensign and of the British 74s'.
-The Spanish one is San Ildefonso's, at Greenwich. Not flown: signal No. 16, "Engage the enemy more closely", which James has at Victory's main topgallant masthead all through the action.
+The Spanish one has the size, colours and oval arms of San Ildefonso's, at Greenwich; the widths of its bands, and the size and place of the arms, are not taken from a measured source. Not flown: signal No. 16, "Engage the enemy more closely", which James has made fast at Victory's main topgallant masthead as she went into action; nor the two unions on the stays of
+the other British ships. With the wind aft and the royals set, Nelson's flag lies along the fore royal: the pole above that yard is too short for it to blow clear.
 Not modelled: entry ports on the middle deck (the National Museum of the Royal Navy
 marks hers as not there at Trafalgar); stern chase ports (nothing was found on how they were in 1805).
 
