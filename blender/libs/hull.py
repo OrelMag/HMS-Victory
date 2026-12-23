@@ -224,10 +224,10 @@ for d in (9.35, 10.75):
     for s in (1, -1): a.box(.62, .1, .03, x1 - .2, yk - .02, s * (kt(x1, yk) + .005), 'ink', c=.01)
 # eyebolts and plates where her head rigging is set up
 for y in (1.6, 3.4):
-    x = kf(y) - .3; a.torus(.09, .03, x, y, 0, 'iron', 16, 8, axis='z')
-    for s in (1, -1): a.box(.5, .2, .03, x - .2, y, s * (kt(x, y) + .01), 'iron', c=.01)
+    x = kf(y); a.torus(.085, .028, x + .05, y, 0, 'iron', 16, 8, axis='z')
+    for s in (1, -1): a.box(.62, .16, .03, x - .28, y, s * (kt(x, y) + .012), 'iron', c=.01); [a.ball(.026, x - q, y, s * (kt(x, y) + .028), 'iron', 8, 5) for q in (.12, .3, .48)]
 for s in (1, -1):
-    for x, y in ((27.9, 4.25), (28.35, 5.55)):
+    for x, y in ((26.3, 5.3), (25.5, 5.3), (26.6, deckY('qd', 26.6) - .6)):
         n = V(halfBreadth(x - .05, y) - halfBreadth(x + .05, y), 0, s * .1).normalized(); p = V(x, y, s * halfBreadth(x, y))
         with a.mat(Matrix.Translation(p) @ V(0, 1, 0).rotation_difference(n).to_matrix().to_4x4()): a.cyl(.12, .04, 0, .015, 0, 'iron', seg=16, c=.01); a.torus(.075, .022, 0, .09, 0, 'iron', 14, 7, axis='x')
     # the catheads with their sheaves and carved faces
@@ -377,7 +377,7 @@ with a.mat(K):
 # --- quarter galleries: one with the stern, whose mouldings and windows run on round the corner
 s0 = sheer(-28.5); TIER = [(q['lo'], q['hi']) for q in C['STERN_WINDOWS']]; dp, WL = GA['out'], GA['wall']
 hB, hT = DECK['middle'] + s0 - .12, TIER[2][1] + .2; hM, hD = hT + .5, hB - 1.7
-aft = lambda h: xStern(h) + .004  # the after face lies in the plane of the stern
+aft = lambda h: xStern(h) - .014  # the after face lies in the plane of the stern, a shade proud of it
 def fore(h): e = clamp01((h - hD) / (hB - hD)); return lerp(aft(h) + 1.5, GA['x1'] - GA['rake'] * (h - deckY('upper', GA['x1'])), math.sin(e * pi / 2) ** .8)
 def env(h): return math.sin((h - hD) / (hB - hD) * pi / 2) ** 1.25 if h < hB else (max(0, 1 - ((h - hT) / (hM - hT)) ** 2)) ** .7 if h > hT else 1
 def depth(x, h): f = fore(h); return dp * env(h) * math.sqrt(max(0, 1 - clamp01((x - f + GA['round']) / GA['round']) ** 2))
@@ -390,13 +390,13 @@ a = A('gallery_tex', FREE, ao=False, **ip)
 for s in (1, -1):
     P0, P1, UV_ = [], [], []; k = len(Ts) + 1
     for h in Hs:
-        xa = aft(h); hb = halfBreadth(xStern(h) + 1e-6, h); row = [(xa, hb - .02)] + [surf(u, h) for u in Ts]
+        xa = aft(h); hb = halfBreadth(xStern(h) + 1e-6, h); row = [(xa, hb - .09)] + [surf(u, h) for u in Ts]
         for i, (x, z) in enumerate(row): P0.append((x, h, s * z)); P1.append((max(x, xa + WL), h, s * max(halfBreadth(max(x, xa + WL), h) - .03, z - (WL if i else 0)))); UV_.append((0 if i == 0 else Ts[i - 1], (h - hD) / (hM - hD)))
     fs = [[j * k + i, j * k + i + 1, (j + 1) * k + i + 1, (j + 1) * k + i] for j in range(len(Hs) - 1) for i in range(k - 1) if not (i and within((Ts[i - 1] + Ts[i]) / 2, LIT) and within((Hs[j] + Hs[j + 1]) / 2, TIER))]
     a.solid(P0, [f[::-1] for f in fs] if s < 0 else fs, P1, 'plain', uv=UV_, smooth=40, tone=1)
-a = A('gallery_glass', FREE, ao=False, **ip)
 for s in (1, -1):
     for lo, hi in TIER:
+        a = A('gallery_glass', FREE, ao=False, **ip) if (s, lo) == (1, TIER[0][0]) else A('gallery_blind_glass', FREE, ao=False, **ip) if (s, lo) == (1, TIER[2][0]) else next(q for q in ASSETS if q.name == ('gallery_blind_glass' if lo == TIER[2][0] else 'gallery_glass'))
         for u0, u1 in LIT: a.grid(5, 2, lambda i, j: (lambda p, h: (p[0], h, s * p[1]))(surf(lerp(u0, u1, i / 4), (lo, hi)[j], -.035), (lo, hi)[j]), 'winglass', uv=lambda i, j: ((u1 - u0) * 5.2 * i / 4, (hi - lo) * j), flip=s < 0, tone=1)
 # the rooms within: floors and ceiling, the ship's side lined, the doors, a seat of ease aft and a washstand forward
 x0, x1 = GA['x0'], GA['x1']; lining = A('gallery_lining', FREE, ao=False, **ip); a = A('gallery_room', FREE, aod=.6, **ip); out = lambda x, h: halfBreadth(x, h) + depth(x, h) - WL / 2

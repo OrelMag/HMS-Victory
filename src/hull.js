@@ -40,6 +40,9 @@ export function buildHull() {
   add('gallery_room'); add('gallery_lining', { shadow: false });
   const gg = add('gallery_glass', { material: glass, shadow: false }, 'gallery_glass', true);
   gg.receiveShadow = false; gg.userData.noAO = true;
+  // Nobody sits behind the uppermost storey, so its panes stay dark.
+  const gb = add('gallery_blind_glass', { material: windowGlass(), shadow: false }, 'gallery_blind_glass', true);
+  gb.receiveShadow = false; gb.userData.noAO = true;
   const arms = std({ map: shieldTexture(), roughness: 0.45, metalness: 0.2 });
   add('fig_shield_tex', { material: arms });
   add('stern_shield_tex', { material: arms });

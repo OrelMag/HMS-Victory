@@ -146,8 +146,14 @@ export class Rigging {
         channels.push(beamBetween(V(x0, yc, side * (za + 0.5)), V(x1, yc, side * (zb + 0.5)), 1.2, 0.2));
         const shrouds = [], staves = [];
         const head = this.P(mast, 'shroudHead');
+        // The deadeyes are gathered between the upper-deck ports, so that no chainplate crosses one.
+        const up = TIERS[2], gap = (x) => Math.round((x - up.x0) / up.dx - 0.5), even = Array.from({ length: n }, (_, k) => x0 - 0.3 - k * (x0 - x1 - 0.6) / (n - 1));
+        const placed = even.map((x) => {
+          const g = gap(x), mates = even.filter((q) => gap(q) === g), gc = up.x0 + (g + 0.5) * up.dx, hi = Math.min(gc + 0.92, x0 - 0.3), lo = Math.max(gc - 0.92, x1 + 0.3);
+          return mates.length < 2 ? Math.max(lo, Math.min(hi, x)) : hi - mates.indexOf(x) * (hi - lo) / (mates.length - 1);
+        });
         for (let k = 0; k < n; k++) {
-          const x = x0 - 0.3 - k * (x0 - x1 - 0.6) / (n - 1);
+          const x = placed[k];
           const zo = halfBreadth(x, yc) + 1.05;
           const lower = V(x, yc + 0.2, side * zo);
           const upper = V(x, yc + 1.25, side * (zo - 0.03));
@@ -155,10 +161,7 @@ export class Rigging {
           R.tag = `${mast.name} lanyard`;
           R.add(lower, upper, 0.025); // lanyard
           // Snap the foot of each chainplate into the gap between upper-deck ports.
-          const up = TIERS[2];
-          const gi = Math.round((x - up.x0) / up.dx - 0.5);
-          const gc = up.x0 + (gi + 0.5) * up.dx;
-          const bx = gc + Math.max(-0.7, Math.min(0.7, x - gc));
+          const gc = up.x0 + (gap(x) + 0.5) * up.dx, bx = gc + Math.max(-0.85, Math.min(0.85, x - gc));
           const zh = halfBreadth(bx, yc - 2.6) + 0.12;
           chain.push([lower.clone().add(V(0, -0.15, 0)), V(bx, yc - 2.6, side * zh)]);
           const top = head.clone().add(V(0, 0, side * (mast.r.lower + 0.12)));
@@ -267,14 +270,15 @@ export class Rigging {
     R.tag = 'bowsprit rigging';
 
     // Bowsprit rigging: bobstays, shrouds, martingale.
-    const knee = (y) => V(y < 2 ? 30.5 : 31.55, y, 0); // the eyebolts in the knee (blender/libs/hull.py)
+    const KNEE = [30.94, 31.97];
+    const knee = (y) => V(y < 2 ? KNEE[0] : KNEE[1], y, 0); // the eyebolts in the fore edge of the knee (blender/libs/hull.py)
     R.tag = 'bobstay';
-    R.add(bs.P(10.5, -0.3), knee(1.6), 0.08);
-    R.add(bs.P(13.5, -0.3), knee(3.4), 0.08);
+    R.add(bs.P(21, -0.33), knee(1.6), 0.07);
+    R.add(bs.P(19.6, -0.35), knee(3.4), 0.07);
     for (const side of [1, -1]) {
       R.tag = 'bowsprit shroud';
-      R.add(bs.P(12, 0), V(27.9, 4.25, side * (halfBreadth(27.9, 4.25) + 0.06)), 0.06);
-      R.add(bs.P(16, 0), V(28.35, 5.55, side * (halfBreadth(28.35, 5.55) + 0.06)), 0.06);
+      R.add(bs.P(20.4, 0).add(V(0, 0, side * 0.36)), V(26.3, 5.3, side * (halfBreadth(26.3, 5.3) + 0.1)), 0.055); // (outside the head rails)
+      R.add(bs.P(19.0, 0).add(V(0, 0, side * 0.37)), V(25.5, 5.3, side * (halfBreadth(25.5, 5.3) + 0.1)), 0.055);
       R.tag = 'martingale back rope';
       R.add(bs.striker, V(26.6, deckY('qd', 26.6) - 0.6, side * halfBreadth(26.6, deckY('qd', 26.6) - 0.6)), 0.04);
     }

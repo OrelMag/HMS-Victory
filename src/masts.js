@@ -129,8 +129,7 @@ export class Rig {
         if (y.name === 'royal') y.group.visible = hoist > 0.02;
       }
     }
-    // (Never right amidships: it would lie on the middle lantern. At rest it is guyed to one quarter.)
-    this.boom.group.rotation.y = Math.abs(state.boomSwing) < 0.12 ? (state.boomSwing > 0 ? 0.12 : -0.12) : state.boomSwing;
+    this.boom.group.rotation.y = state.boomSwing;
     this.gaff.group.rotation.y = state.boomSwing * 1.2;
   }
 }

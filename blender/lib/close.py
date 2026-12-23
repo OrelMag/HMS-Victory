@@ -5,7 +5,7 @@ import numpy as np
 from collections import defaultdict
 THIN = .003  # m: what a sheet of paper or cloth is given
 # The skins of the hull close only together (tools/solid.mjs welds them); panes of glass stay panes.
-LEAVE = re.compile(r'^(hull_(outer_tex|inner_tex|bulwark|ports|stern_tex|stern_in_tex)|(stern|gallery|skylight)_glass|shot_hole)$')
+LEAVE = re.compile(r'^(hull_(outer_tex|inner_tex|bulwark|ports|stern_tex|stern_in_tex)|(stern|gallery|gallery_blind|skylight)_glass|shot_hole)$')
 
 def close(a):
     """Returns how many (caps, rims, sheets) were added. (Ends that nearly meet may leave a sliver: those are capped the second time.)"""
