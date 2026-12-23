@@ -30,16 +30,17 @@ export function layRunning(G, sails, state, W) {
   // A cleat on the inside of her bulwark.
   const rail = (x, s) => { const y = railTop(x) - 0.28, z = halfBreadth(x, y) - SKIN; C.put(V(x, y, s * z), V(0, 0, -s)); return V(x, y, s * (z - 0.06)); };
   // Down through the lubber's hole and abreast of the mast: to the pins of the rail round the fore and the mainmast, or to a cleat on the mizzen.
-  const hole = (m, s, n) => at(m, (m === Mz ? -0.85 : -0.95) - 0.15 * (n % 2), m.h.topY + 0.3, s * ((m === Mz ? 0.42 : 0.56) + 0.04 * n));
+  const hole = (m, s, n) => at(m, (m === Mz ? -0.85 : -0.95) - 0.15 * (n % 2), m.h.topY + 0.3, s * (m === Mz ? 0.5 + 0.025 * n : 0.56 + 0.04 * n));
   const belay = (m, s, n) => {
     if (m === Mz) {
-      const a = Math.PI - (0.8 + 0.21 * n), y = deckY('poop', m.x) + 1.35 + 0.22 * (n % 2), r = 0.445, c = at(m, r * Math.cos(a), y, s * r * Math.sin(a)), d = V(Math.cos(a), 0, s * Math.sin(a));
+      const a = Math.PI - (0.95 + 0.17 * n), y = deckY('poop', m.x) + 1.35 + 0.22 * (n % 2), r = 0.445, c = at(m, r * Math.cos(a), y, s * r * Math.sin(a)), d = V(Math.cos(a), 0, s * Math.sin(a));
       C.put(c, d); return c.addScaledVector(d, 0.06);
     }
     const y = deckY('qd', m.x) + 1.02, [x, z] = n < 3 ? [-0.98, 0.25 + 0.25 * n] : [[-0.75, -0.5, -0.25, 0.25, 0.5, 0.75][n - 3], 0.98];
     return V(m.x + x, y, s * z);
   };
-  const down = (m, s, n) => [hole(m, s, n), belay(m, s, n)];
+  const clear = (m, s, n) => (m === Mz ? [at(m, -0.45 + 0.09 * n, deckY('poop', m.x) + 2.02, s * 0.76)] : []); // outside the jaws of the spanker boom
+  const down = (m, s, n) => [hole(m, s, n), ...clear(m, s, n), belay(m, s, n)];
   const on = (stay, d, z = 0) => { const [a, b] = rig.stays[stay]; return a.clone().lerp(b, d / a.distanceTo(b)).add(V(0, 0, z)); };
   // A point on the foremost topmast shroud, this far below the crosstrees.
   const shroud = (m, s, drop) => { const q = G.colliders[m.name].topmast, half = q.length / 2, [a, b] = q[(s > 0 ? 0 : half) + half - 2], y = m.h.crossY - drop; return a.clone().lerp(b, (y - a.y) / (b.y - a.y)); };
@@ -70,7 +71,7 @@ export function layRunning(G, sails, state, W) {
         if (y.name === 'course') {
           // To the quarter-piece, and in over the gunwale abaft.
           const x = -27.6; lead(brace, 0.026, [outside(...EYES.mainBrace, s), arm, V(x, railTop(x) + 0.17, s * (halfBreadth(x, railTop(x)) - 0.12)), rail(x + 0.3, s)], [1, 2], big);
-        } else if (y.name === 'topsail') lead(brace, 0.024, [on('mizzen stay', 4.5, s * 0.12), arm, on('mizzen stay', 5, s * 0.2), at(Mz, 0, Mz.h.topY - 0.05, s * (Mz.r.lower + 0.27)), belay(Mz, s, 0)], [1, 2, 3], big);
+        } else if (y.name === 'topsail') lead(brace, 0.024, [on('mizzen stay', 4.5, s * 0.12), arm, on('mizzen stay', 5, s * 0.2), at(Mz, 0, Mz.h.topY - 0.05, s * (Mz.r.lower + 0.27)), ...clear(Mz, s, 0), belay(Mz, s, 0)], [1, 2, 3], big);
         else if (y.name === 'topgallant') lead(brace, 0.02, [on('mizzen topmast stay', 1.4, s * 0.08), arm, on('mizzen topmast stay', 1.8, s * 0.12), shroud(Mz, s, 0.6), ...down(Mz, s, 1)], [1, 2, 3], 0.7);
         else lead(brace, 0.016, [arm, at(Mz, Mz.dTg, Mz.h.poleHead - 0.05, s * 0.12), shroud(Mz, s, 0.8), ...down(Mz, s, 2)], [1], 0.6);
       } else if (y.name === 'course') {
@@ -103,7 +104,7 @@ export function layRunning(G, sails, state, W) {
         const top = at(m, dT - 0.05, h.crossY - 0.14, s * (rt + 0.2)), e = G.channelEnd[m.name], foot = m === Mz ? at(m, -rl - 0.2, h.topY + 0.02, s * (rl + 0.1)) : V(e.x + 0.22, e.y + 0.12, s * (halfBreadth(e.x + 0.22, e.y) + 0.95)), run = 1.6 + y.group.position.y - y.yLow, fly = top.clone().lerp(foot, run / top.distanceTo(foot));
         lead(`${n} tie`, 0.032, [Y(0, y.r, s * 0.3), top, fly], [1], big);
         for (const o of [-0.05, 0.05]) lead(purchase, 0.02, [fly.clone().add(V(o, 0, 0)), foot.clone().add(V(o, 0, 0))]);
-        if (m === Mz) lead(purchase, 0.02, [foot, belay(m, s, 8)]);
+        if (m === Mz) lead(purchase, 0.02, [foot, ...clear(m, s, 8), belay(m, s, 8)]);
         B.add(fly, foot, 0, big * 1.2); B.add(foot, fly, 0.15, big);
       } else if (s === (y.name === 'topgallant' ? -1 : 1)) {
         // Through a sheave in the mast: the topgallant tie to a block under the top and the bitts, the royal halyard into the top.
@@ -116,7 +117,7 @@ export function layRunning(G, sails, state, W) {
     const above = { course: 'topsail', topsail: 'topgallant' }[y.name];
     if (above) for (const s of S) {
       const low = y.name === 'course', q = Y(m === F && low ? -0.4 : low ? 0 : -0.2, -y.r - 0.12, s * (low ? 0.75 : 0.55)), i = m === F ? 1 : 0;
-      const foot = low && m !== Mz ? [V(MAST_BITTS[i][1], deckY('qd', MAST_BITTS[i][1]) + 0.45, s * 0.62)] : low ? [belay(m, s, 5)] : down(m, s, m === Mz ? 7 : 5);
+      const foot = low && m !== Mz ? [V(MAST_BITTS[i][1], deckY('qd', MAST_BITTS[i][1]) + 0.45, s * 0.62)] : low ? [...clear(m, s, 5), belay(m, s, 5)] : down(m, s, m === Mz ? 7 : 5);
       lead(`${m.name} ${above} sheet`, low ? 0.026 : 0.02, [Y(0, y.r * 0.55, s * y.L * 0.465), Y(0, -y.r - 0.05, s * y.L * 0.46), q, ...foot]);
     }
   }
