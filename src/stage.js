@@ -66,7 +66,7 @@ export class Stage {
     if (!this.batches.has(key)) this.batches.set(key, []);
     this.batches.get(key).push({ m, color: o.color });
     this.count++;
-    if (name.startsWith('lantern') && name !== 'lantern_deck') this.lanterns.push(new THREE.Vector3().setFromMatrixPosition(m));
+    if (name.startsWith('lantern') && name !== 'lantern_deck') this.lanterns.push(new THREE.Vector3(0, 0, name === 'lantern_side' ? 0.3 : 0).applyMatrix4(m)); // that one hangs on a bracket
     return { name, level, m, state, x: m.elements[12], y: m.elements[13], z: m.elements[14] };
   }
 
@@ -133,6 +133,7 @@ export class Stage {
         colors: list.some((i) => i.color) ? list.map((i) => i.color || grey) : null,
         shadow: !tiny && !name.startsWith('lantern') && name !== 'carpet' && name !== 'floorcloth',
       });
+      if (name === 'curtains') mesh.userData.noAO = true; // thin cloth close to glass makes the shading crawl
       if (state !== 'all') timed.push([mesh, state]);
       if (small === '1') minor.push(mesh);
       levels[level].add(mesh);

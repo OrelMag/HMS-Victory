@@ -28,6 +28,8 @@ export class Cutaway {
       uCutZ: { value: 1e5 },
       uCutSide: { value: 1 },
     };
+    // Light that finds its way below when you stand between decks with the ship whole: 1 = as outside.
+    this.uniforms.uBelow = { value: 1 };
     // The rig is never sliced lengthwise (cutaway drawings keep masts and sails whole).
     this.rigCutZ = { value: 1e5 };
     // The shell is never peeled below the waterline (there would be no water to hold back).
@@ -75,6 +77,7 @@ export class Cutaway {
       sh.uniforms.uCutY = shell ? this.shellCutY : people ? this.headCutY : U.uCutY;
       sh.uniforms.uCutZ = rig ? this.rigCutZ : U.uCutZ;
       sh.uniforms.uCutSide = U.uCutSide;
+      sh.uniforms.uBelow = U.uBelow;
       sh.vertexShader = sh.vertexShader
         .replace('#include <common>', '#include <common>\nuniform mat4 uShipInv;\nvarying vec3 vCutPos;')
         .replace('#include <project_vertex>', `#include <project_vertex>
@@ -84,10 +87,17 @@ cutP = instanceMatrix * cutP;
 #endif
 vCutPos = (uShipInv * modelMatrix * cutP).xyz;`);
       sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', '#include <common>\nuniform float uCutY, uCutZ, uCutSide;\nvarying vec3 vCutPos;')
+        .replace('#include <common>', '#include <common>\nuniform float uCutY, uCutZ, uCutSide, uBelow;\nvarying vec3 vCutPos;')
         .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
 { float cutSheer = 0.85 * pow((vCutPos.x - 2.0) / 28.0, 2.0);
-  if (vCutPos.y > uCutY + cutSheer || vCutPos.z * uCutSide > uCutZ) discard; }`);
+  if (vCutPos.y > uCutY + cutSheer || vCutPos.z * uCutSide > uCutZ) discard; }`)
+        // Sky light only: the sun's own beams through the ports and hatches stay as they are. Darkest
+        // on the orlop and in the hold; the waist lies open amidships.
+        .replace('#include <aomap_fragment>', `#include <aomap_fragment>
+{ float up = vCutPos.y - 0.85 * pow((vCutPos.x - 2.0) / 28.0, 2.0), waist = smoothstep(0.0, 2.5, vCutPos.x) * smoothstep(17.5, 15.0, vCutPos.x);
+  float deep = mix(0.3, 0.42, smoothstep(0.6, 1.2, up)), k = mix(deep, mix(0.55, 0.95, waist), smoothstep(4.7, 5.3, up));
+  k = mix(1.0, mix(k, 1.0, smoothstep(6.7, 7.2, up)), 1.0 - uBelow);
+  reflectedLight.indirectDiffuse *= k; reflectedLight.indirectSpecular *= k; }`);
     };
     mat.customProgramCacheKey = () => `${prevKey}|cut${rig ? 'R' : ''}${shell ? 'S' : ''}${people ? 'P' : ''}`;
     mat.needsUpdate = true;
@@ -135,6 +145,7 @@ vCutPos = (uShipInv * modelMatrix * cutP).xyz;`);
   }
 
   refresh() {
+    this.ship.chimneyShown = ['all', 'poop'].includes(this.level) && this.cutZ > 50;
     this.culled = null;
   }
 
@@ -153,6 +164,7 @@ vCutPos = (uShipInv * modelMatrix * cutP).xyz;`);
     this.uniforms.uShipInv.value.copy(this.ship.body.matrixWorld).invert();
     const p = this.ship.body.worldToLocal(camera.position.clone());
     const inboard = this.level === 'all' && p.x > -29 && p.x < 29 && p.y < Math.min(railTop(p.x), deckY('qd', p.x) + 1.4) && Math.abs(p.z) < halfBreadth(p.x, p.y);
+    this.inboard = inboard; this.eye = p;
     const key = `${this.level}|${this.cutZ < 50}|${this.xray}|${inboard}|${this.ship.cur.ports > 0.02}`;
     if (key === this.culled) return;
     this.culled = key;

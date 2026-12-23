@@ -47,7 +47,7 @@ function start() {
   const sea = new Sea(envMap);
   scene.add(sea.mesh);
 
-  const ship = new Ship(scene, sea);
+  const ship = new Ship(scene, sea, autoQuality === 'low');
   scene.add(ship.root);
 
   const info = document.getElementById('info');
@@ -223,7 +223,10 @@ function start() {
     }
     // Lanterns nearest what you are looking at light up after dark.
     const focus = iso.active ? iso.sailor.figure.position.clone() : ship.body.worldToLocal(controls.target.clone());
-    lanternLights.update(dt, focus, env.night, cut.uniforms.uCutY.value);
+    // Between decks with the ship whole the eye loses the sky, and the lanterns do the work.
+    const shut = cut.inboard && !cut.active && !cut.xray && !iso.active ? 1 : 0, B = cut.uniforms.uBelow;
+    B.value += (1 - shut - B.value) * (fixedT != null ? 1 : 1 - Math.exp(-dt * 3));
+    lanternLights.update(dt, shut ? cut.eye : focus, env.night, cut.uniforms.uCutY.value, 1 - B.value);
     let cam = camera;
     if (iso.active) { iso.update(fixedT != null ? 1 / 30 : dt); cam = iso.camera; } else controls.update();
     // Sun direction in view space, for light through the sails.

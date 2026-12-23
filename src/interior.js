@@ -2,6 +2,8 @@
 // decks that cannot be seen are not drawn.
 import * as THREE from 'three';
 import { mats } from './materials.js';
+import { detailed } from './models.js';
+import { wearMaps, worn } from './wear.js';
 import { ballastTexture } from './textures.js';
 import { single } from './models.js';
 
@@ -16,17 +18,21 @@ const PARTS = {
   poop: ['deck_poop', 'frame_poop', 'poop_rail'],
 };
 
-export function buildInterior() {
+export function buildInterior(stage, small) {
   const M = mats();
   const group = new THREE.Group();
   group.name = 'interior';
   group.userData.levels = {};
+  // Each deck has its own planking material, worn and dirtied by what goes on there.
+  const wear = wearMaps(stage, small ? 1024 : 2048);
+  group.userData.wear = wear;
+  const planks = (level) => worn(detailed(new THREE.MeshStandardMaterial({ map: M.deckMap, roughness: 0.85 }), 'deck'), wear[level]);
   const ballast = new THREE.MeshStandardMaterial({ map: ballastTexture(), roughness: 1 });
   for (const [level, parts] of Object.entries(PARTS)) {
     const g = new THREE.Group();
     g.name = `interior-${level}`;
     for (const p of parts) {
-      const plain = p.startsWith('deck_') ? M.deck : p === 'ballast' ? ballast : undefined;
+      const plain = p.startsWith('deck_') ? planks(level) : p === 'ballast' ? ballast : undefined;
       g.add(single(p, { material: plain, shadow: p !== 'ballast' }));
     }
     group.add(g);

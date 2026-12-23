@@ -34,7 +34,9 @@ export function buildHull() {
   const lit = (map, glow) => std({ map, roughness: 0.45, emissiveMap: glow, emissive: '#ffffff', emissiveIntensity: 0 });
   const sternMat = lit(sternMap, sternMap.userData.glow);
   add('hull_stern_tex', { material: sternMat }, 'stern', true);
-  add('hull_stern_in_tex', { material: std({ map: sternInsideTexture((h) => bSec(h) * wEnd(h)), roughness: 0.7, color: '#e6dcc4' }), shadow: false }, 'innerPlanking', true);
+  const within = sternInsideTexture((h) => bSec(h) * wEnd(h));
+  const panes = std({ map: within, roughness: 0.7, color: '#e6dcc4', emissiveMap: within.userData.day, emissive: '#ffffff', emissiveIntensity: 0 });
+  add('hull_stern_in_tex', { material: panes, shadow: false }, 'innerPlanking', true);
   const gal = galleryTexture();
   const galMat = lit(gal, gal.userData.glow);
   add('gallery_tex', { material: galMat }, 'quarterGalleries', true);
@@ -42,5 +44,6 @@ export function buildHull() {
   add('fig_shield_tex', { material: arms });
   add('stern_shield_tex', { material: arms });
   group.userData.glow = [sternMat, galMat];
+  group.userData.panes = panes; // daylight in the cabin windows
   return group;
 }

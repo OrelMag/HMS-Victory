@@ -4,10 +4,11 @@ import { buildHull } from './hull.js';
 import { buildInterior } from './interior.js';
 import { Stage } from './stage.js';
 import { stock } from './stock.js';
+import { touches } from './touches.js';
 import { WalkMap } from './sailor.js';
 import { Strollers, Gulls, menAloft } from './figures.js';
 import { surfaces, life } from './models.js';
-import { TRIM } from './config.js';
+import { TRIM, deckY } from './config.js';
 import { Rig } from './masts.js';
 import { buildSails, xform } from './sails.js';
 import { Rigging } from './rigging.js';
@@ -114,7 +115,7 @@ function windowFor(key, from, to) {
 }
 
 export class Ship {
-  constructor(scene, sea) {
+  constructor(scene, sea, small = false) {
     this.scene = scene;
     this.sea = sea;
     this.root = new THREE.Group();   // follows the waves
@@ -122,8 +123,6 @@ export class Ship {
     this.root.add(this.body);
     const hull = buildHull();
     this.body.add(hull);
-    this.interior = buildInterior();
-    this.body.add(this.interior);
     this.rig = new Rig();
     this.body.add(this.rig.group);
     this.root.updateMatrixWorld(true);
@@ -133,6 +132,9 @@ export class Ship {
     this.fittings = new Fittings(this.body, this.rig);
     const stage = new Stage();
     stock(stage);
+    touches(stage);
+    this.interior = buildInterior(stage, small);
+    this.body.add(this.interior);
     this.furnishing = stage.build();
     this.stock = this.furnishing.userData;
     this.body.add(this.furnishing);
@@ -142,7 +144,7 @@ export class Ship {
     this.gulls = new Gulls(this.root);
     this.night = 0;
     // After dark: what glows (material, day intensity, night intensity) and where the lanterns hang.
-    this.nightMaterials = [...surfaces().map((m) => [m, 1.1, 3.2]), ...hull.userData.glow.map((m) => [m, 0, 0.75])];
+    this.nightMaterials = [...surfaces().map((m) => [m, 1.1, 3.2]), ...hull.userData.glow.map((m) => [m, 0, 0.75]), [hull.userData.panes, 1.5, 0.03]];
     this.lanterns = this.stock.lanterns.map((p) => ({ p }));
     this.root.updateMatrixWorld(true);
     for (const glass of this.fittings.lanterns) {
@@ -363,6 +365,13 @@ export class Ship {
           this.effects.spray(p, out, new THREE.Vector3(0, 0, 0), amount);
         }
       }
+    }
+    // The galley smokes until she clears for action, when the fire is put out (and not when the
+    // chimney's deck has been peeled away).
+    this.puff = (this.puff ?? 0) - dt;
+    if (dt > 0 && this.puff <= 0 && !(S.cleared > 0.5) && this.chimneyShown !== false) {
+      this.puff = 0.16;
+      this.effects.chimney(this.body.localToWorld(new THREE.Vector3(19.78, deckY('qd', 20.3) + 2.12, 1.6)), W.apparent);
     }
     this.effects.update(dt, this.scene.userData.camera?.position);
     this.wake.update(this.distance, W.speed);

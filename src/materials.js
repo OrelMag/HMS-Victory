@@ -39,7 +39,7 @@ export function mats() {
     iron: std('#26282a', 0.55, 0.6),
     brass: std('#b58d3e', 0.3, 0.9),
     copper: std(COLORS.copper, 0.45, 0.8),
-    deck: detailed(std('#ffffff', 0.85, 0, { map: deckMap }), 'deck'),
+    deckMap,
     mast: std('#ffffff', 0.7, 0, { map: wood }),
     spar: std('#24211d', 0.78),
     darkWood: std('#ffffff', 0.75, 0, { map: darkWood }),

@@ -129,7 +129,8 @@ export class Fittings {
     this.cable = new THREE.Mesh(new THREE.BufferGeometry(), M.rope);
     this.cable.castShadow = true;
     G.add(this.cable);
-    this.hawse = V(26.9, deckY('middle', 26.9) + 0.9, halfBreadth(26.9, deckY('middle', 26.9) + 0.9) + 0.1);
+    // Out through the after hawse hole on the lower deck (modelled in blender/libs/hull.py).
+    this.hawse = V(28.58, 2.77, halfBreadth(28.58, 2.77) + 0.02);
   }
   // drop: 0 = catted, 1 = let go and holding.
   setAnchor(drop) {

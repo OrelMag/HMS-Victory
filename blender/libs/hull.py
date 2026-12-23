@@ -123,8 +123,8 @@ for s in (1, -1):
     a.box(.55, .5, .5, 29.3, yU + .75, s * 1.35, 'cream', c=.02); a.cyl(.13, .02, 29.3, yU + 1.01, s * 1.35, 'ink', seg=12)
     x, y = 25.6, deckY('qd', 25.6) + .55; z = halfBreadth(x, y) - .4; p, q = V(x - .6, y, s * (z - .6)), V(x + 1.4, y + .25, s * (z + 1.9)); a.beam(p, q, .42, .42, 'slate', c=.03); d = (q - p).normalized(); a.beam(q - d * .5, q - d * .06, .48, .48, 'iron', c=.02)
     with a.mat(Matrix.Translation(q + d * .02) @ V(0, 0, 1).rotation_difference(d).to_matrix().to_4x4()): a.ball(.17, 0, 0, 0, 'gold', 10, 6, s=(1, 1, .45)); [a.ball(.055, .19 * math.cos(t), .19 * math.sin(t), -.01, 'gold', 6, 4) for t in np.arange(0, 6.2, .7)]; [a.ball(.02, sx * .06, .05, .07, 'ink', 5, 4) for sx in (1, -1)]
-    for dx in (0, .75):
-        x = 26.9 + dx; y = deckY('middle', x) + .9; z = halfBreadth(x, y); n = V(halfBreadth(x - .2, y) - halfBreadth(x + .2, y), 0, s * .4).normalized()
+    for z in (2.3, 1.45):  # hawse holes, on the lower deck: the cables inside are in touches.py
+        x = side_x(z, HAWSE_Y); y = HAWSE_Y; n = V(halfBreadth(x - .05, y) - halfBreadth(x + .05, y), 0, s * .1).normalized()
         with a.mat(Matrix.Translation((x, y, s * z)) @ V(0, 1, 0).rotation_difference(n).to_matrix().to_4x4()): a.lathe([(.17, .08), (.26, .06), (.3, 0), (.3, -.05)], 14, mat='lead', smooth=60); a.cyl(.17, .02, 0, .045, 0, 'ink', seg=14)
 for i in range(12): x = lerp(28.9, 31.6, i / 11); w = lerp(2.15, .65, i / 11); a.box(.1, .06, 2 * w, x, yU + .5 + i / 11 * .5, 0, 'oak', c=.012)
 for z in np.arange(-1.8, 1.81, .3): xe = 28.9 + 2.7 * min(1, max(0, (2.15 - abs(z)) / 1.5)); a.beam((28.85, yU + .47, z), (xe, yU + .47 + (xe - 28.9) / 2.7 * .5, z), .07, .05, 'oak', c=.008)
