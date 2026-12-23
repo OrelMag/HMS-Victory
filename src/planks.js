@@ -160,8 +160,8 @@ export function detailed(mat, kind, o = {}) {
 varying vec3 vDet; varying vec2 vUvS; float gFine = 0.5, gRough = 0.8, gMetal = 0.0; vec2 gSlope = vec2(0.0), gAt = vec2(0.0);
 ${DETAIL_GLSL}${K.pars}`)
       .replace('#include <map_fragment>', `#include <map_fragment>\n{ ${typeof K.body === 'function' ? K.body(o) : K.body} }`)
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(gRough, 0.05, 1.0);')
-      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = gMetal;')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = clamp(gRough, 0.05, 1.0);' /* the token stays: worn() hooks on to it */)
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = gMetal;')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 normal = tilted(normal, -vViewPosition, gSlope, gAt, gl_FrontFacing ? 1.0 : -1.0);`);
   };

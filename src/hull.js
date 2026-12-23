@@ -18,10 +18,10 @@ export function buildHull() {
   const std = (o) => new THREE.MeshStandardMaterial(o);
 
   // Only stains come from a painted map: strakes, paint, copper and their wear are drawn by the shader.
-  const paint = () => detailed(std({ map: hullStains(), roughness: 1, metalness: 1 }), 'hull');
-  const outer = paint();
-  add('hull_outer_tex', { material: outer }, 'planking', true);
-  add('hull_wales_tex', { material: outer }, 'wales', true);
+  // A material each, for the X-ray view keeps and restores them mesh by mesh.
+  const stains = hullStains(), paint = () => detailed(std({ map: stains, roughness: 1, metalness: 1 }), 'hull');
+  add('hull_outer_tex', { material: paint() }, 'planking', true);
+  add('hull_wales_tex', { material: paint() }, 'wales', true);
   add('hull_inner_tex', { material: detailed(std({ map: interiorHullTexture(), roughness: 0.85 }), 'lining'), shadow: false }, 'innerPlanking', true);
   add('hull_bulwark', { shadow: false }, 'bulwark');
   add('hull_ports', { shadow: false });
