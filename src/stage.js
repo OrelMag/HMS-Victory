@@ -1,7 +1,7 @@
 // The layout engine: puts models about the ship, refuses anything that would stand in a gun, a
 // bulkhead, a hatchway, the ship's side or something else, and draws them as instances per deck.
 import * as THREE from 'three';
-import { BEAM_FOOT, BEAM_STEP, FC_AFT, POOP_FWD, QD_FWD, beamNear, deckY, halfBreadth, xBow, xStern, HOLD_FLOOR } from './config.js';
+import { BEAK, BEAM_FOOT, BEAM_STEP, FC_AFT, POOP_FWD, QD_FWD, beamNear, deckY, halfBreadth, xBow, xStern, HOLD_FLOOR } from './config.js';
 import { model, copies, surface } from './models.js';
 import { obstacles, overlap, LEVEL_ORDER } from './obstacles.js';
 import { SKIN } from './walls.js';
@@ -77,7 +77,7 @@ export class Stage {
     for (const sx of [1, -1]) for (const sz of [1, -1]) {
       const x = f.cx + f.c * f.hx * sx - f.s * f.hz * sz, z = f.cz + f.s * f.hx * sx + f.c * f.hz * sz;
       const y = level === 'hold' ? HOLD_FLOOR : deckY(level, x);
-      if (x > xBow(y + 0.5) - 0.6 || x < xStern(y + 0.5) + 0.5) return 'end of the ship';
+      if (x > (level === 'upper' || level === 'qd' ? BEAK.x - 0.2 : xBow(y + 0.5) - 0.6) || x < xStern(y + 0.5) + 0.5) return 'end of the ship';
       const w = Math.min(inside(x, y + 0.02) - 0.2, inside(x, y + 0.25) - 0.16, inside(x, y + Math.min(1.9, Math.max(0.3, f.y1 - f.y0))));
       if (Math.abs(z) > w + 0.05) return "ship's side";
     }

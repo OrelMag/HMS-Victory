@@ -9,6 +9,9 @@ built with Three.js. Opens as a static page, no install needed.
 
 ### Exterior
 - 104-gun first-rate hull with three gun decks, stern and quarter galleries
+- Bow and stern as she carries them at Portsmouth, where she was restored to her 1805 state: the flat beakhead bulkhead with its
+  roundhouses and the open head before it, the knee of the head carried down to the keel, three storeys of quarter galleries in one
+  with the stern, and a round tuck under the counter (`BEAK`, `GALLERY` and `wEnd` in `src/config.js`)
 - 1805 "Nelson chequer" livery as read from the dockyard accounts by Goodwin: slate-grey "black",
   pale yellow bands, black port lids, no red paint
 - 104 guns: 30 x 32-pdr, 28 x 24-pdr, 30 x 12-pdr, 12 x 12-pdr on the quarterdeck, and on the
@@ -161,7 +164,7 @@ the surfaces of the planking, copper, decks and stern.
 ### Solid timber
 Her 27 stern windows are openings through the stern, with sashes and clear glass (`src/glass.js`; the layout is `STERN_WINDOWS` in
 `src/config.js`): you see into the cabins from outside and the sea from within. The skylight on the quarterdeck is open to the deck
-below. The quarter galleries are rooms too: a door through the side on the middle and the upper deck leads to each (`GALLERY`).
+below. The quarter galleries are rooms too: a door through the side on the middle and the upper deck leads to each, and the storey above them is blind (`GALLERY`).
 
 The ship is built of closed bodies, not sheets: a side 36 cm thick from the ports to the rail and solid at the keel, a stern
 of 25 cm, four-inch decks on beams rounded up like them, boats with planking and lining, casks of whole staves with what is in them. A cut
@@ -199,11 +202,13 @@ painted maps laid over that.
 No survey of Victory's own spars survives that we could find, so the rig follows David Steel's
 *Elements and Practice of Rigging and Seamanship* (1794): his table for a 100-gun ship of 2,164 tons
 (Victory: 2,162) for mast and yard lengths, and his rules for mast positions, tops and the spanker.
-Hull figures follow Wikipedia's sources (Winfield, Lavery, Goodwin). Bowsprit steeve is 30 deg: no
-Victory figure was found; Steel gives "nearly thirty-six", Goodwin is cited as 25-30.
+Hull figures follow Wikipedia's sources (Winfield, Lavery, Goodwin). Bowsprit steeve is 33 deg: no
+Victory figure was found; Steel gives "nearly thirty-six", Goodwin is cited as 25-30, and at 30 the jib stay would foul the fore topsail
+yard. Its heel is stepped on the upper deck before the foremast; how it was stepped in her is assumed.
 Sail carried follows Beaufort's scale, speed the 8 to 9 knots she was known for (11 at most), and the
 swell, wind and course at Trafalgar the ships' logs. How far the yards brace is measured against this
-model's own rigging. Striking the colours at sunset is assumed from later custom; no 1805 rule was found.
+model's own rigging. The shapes of the head, galleries, davits and rudder irons were read off photographs of the ship (Wikimedia Commons),
+by eye, not from a survey; the galleries are about a metre and a half longer than hers, to keep the doors and closets where they are. Striking the colours at sunset is assumed from later custom; no 1805 rule was found.
 Not modelled: Popham's signal flags (sources disagree on their colours).
 
 ## Running it
@@ -225,6 +230,7 @@ Tools (need Microsoft Edge, or set `SHOT_CHANNEL=chrome`):
 - `node tools/through.mjs`: finds things that go through each other (about half a minute; the men who walk about only with `--walkers`).
 - `node tools/cuts.mjs`: finds things that a cut would show hollow.
 - `node tools/sealife.mjs`: the dolphins keep clear of the hull, gulls sit on the water as drawn, and all of them keep away when they should (`--shots`).
+- `node tools/proud.mjs`: whether any deck, beam, knee or bulkhead comes through the ship's side.
 - `node tools/fps.mjs`: frame time at 1080p for a few views.
 - `node tools/cold.mjs`: load time for a first visitor, before the driver has any shader ready. Run it after changing a shader.
 - `node tools/clash.mjs`: checks that no rope or spar passes through a sail, every sail is sheeted home, and no sail through

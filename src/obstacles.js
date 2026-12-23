@@ -50,7 +50,8 @@ export function obstacles() {
   const Q = out.qd.fixed;
   Q.push(box(POOP_FWD - 1, 0, 0.98, 0.8, 0, 'wheel'), box(POOP_FWD + 1, 0, 0.32, 0.68, 0, 'binnacle'), box(-8.8, 0, 1.35, 1.05, 0, 'skylight'),
     box(FC_AFT + 0.8, 0, 0.55, 0.55, 0, 'belfry'), box(CHIMNEY.x, CHIMNEY.z, 0.36, 0.36, 0, 'chimney'), box(MASTS.main.x, 0, 1.12, 1.12, 0, 'fife rail'), box(MASTS.fore.x, 0, 1.12, 1.12, 0, 'fife rail'));
-  for (const sx of [1, -1]) Q.push(box(21.2, 0, 1.6, 0.5, 0, 'bowsprit heel'));
+  Q.push(box(25.35, 0, 1.4, 0.52, 0, 'bowsprit'));
+  out.upper.fixed.push(box(23.62, 0, 0.24, 0.5, 0, 'bowsprit step'));
   // The doors of the quarter galleries: their two leaves stand open into the cabin.
   for (const l of GALLERY.decks) for (const s of [1, -1]) {
     const { x, w } = GALLERY.door, z = halfBreadth(x, deckY(l, x) + 0.9) - SKIN;

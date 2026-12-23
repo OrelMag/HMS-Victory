@@ -1,7 +1,7 @@
 // Standing and running rigging as instanced rope segments, plus channels and deadeyes.
 import * as THREE from 'three';
 import { mats } from './materials.js';
-import { deckY, railTop, halfBreadth, TIERS } from './config.js';
+import { deckY, railTop, halfBreadth, BEAK, TIERS, lerp } from './config.js';
 import { beamBetween, merge } from './geom.js';
 import { geo, surface } from './models.js';
 import { xform } from './sails.js';
@@ -241,14 +241,14 @@ export class Rigging {
     const bs = rig.bowsprit;
     const F = rig.masts.fore, Mn = rig.masts.main, Mz = rig.masts.mizzen;
     const stays = [
-      ['fore stay', this.P(F, 'stayLower'), bs.P(14.5, 0.4), 0.13],
-      ['fore preventer stay', this.P(F, 'stayLower').add(V(0, -0.3, 0)), bs.P(16.8, 0.4), 0.1],
-      ['fore topmast stay', this.P(F, 'topmastShroudHead').add(V(0.8, 0, 0)), bs.cap, 0.08],
-      ['jib stay', this.P(F, 'topmastShroudHead'), bs.jibEnd, 0.06],
+      ['fore stay', this.P(F, 'stayLower'), bs.P(16.2, 0.4), 0.13],
+      ['fore preventer stay', this.P(F, 'stayLower').add(V(0, -0.3, 0)), bs.P(18.4, 0.4), 0.1],
+      ['fore topmast stay', this.P(F, 'topmastShroudHead').add(V(1.0, 0, 0)), bs.cap, 0.08],
+      ['jib stay', this.P(F, 'topmastShroudHead').add(V(0.7, 0.1, 0)), bs.jibEnd, 0.06],
       ['fore topgallant stay', this.P(F, 'tgHead'), bs.flyEnd, 0.045],
       ['fore royal stay', this.P(F, 'poleHead'), bs.flyEnd, 0.03],
-      ['main stay', this.P(Mn, 'stayLower'), V(F.x + 2.2, deckY('qd', F.x + 2.2) + 0.6, 0), 0.14],
-      ['main preventer stay', this.P(Mn, 'stayLower').add(V(0, -0.3, 0)), V(F.x + 3.0, deckY('qd', F.x + 3.0) + 0.6, 0), 0.1],
+      ['main stay', this.P(Mn, 'stayLower'), V(F.x - 1.9, deckY('qd', F.x) + 2.55, 0), 0.14],
+      ['main preventer stay', this.P(Mn, 'stayLower').add(V(0, -0.3, 0)), V(F.x - 2.3, deckY('qd', F.x) + 1.95, 0), 0.1],
       ['main topmast stay', this.P(Mn, 'topmastShroudHead'), this.P(F, 'lowerHead'), 0.08],
       ['main topgallant stay', this.P(Mn, 'tgHead'), this.P(F, 'topmastShroudHead'), 0.045],
       ['main royal stay', this.P(Mn, 'poleHead'), this.P(F, 'tgHead'), 0.03],
@@ -258,19 +258,25 @@ export class Rigging {
     ];
     this.stayLines = {};
     for (const [tag, a, b, r] of stays) { R.tag = tag; R.add(a, b, r); this.stayLines[tag] = [a, b]; }
+    // The main stay and its preventer end in hearts abaft the foremast; their collars pass either side of it to the beakhead.
+    for (const [tag, r, dy] of [['main stay', 0.1, 0.75], ['main preventer stay', 0.075, 0.45]]) {
+      const heart = this.stayLines[tag][1]; deadeyes.push(heart.clone());
+      R.tag = 'stay collar';
+      for (const side of [1, -1]) { const by = V(F.x, lerp(heart.y, deckY('qd', BEAK.x) + dy, 0.4), side * (F.r.lower + 0.24)); R.add(heart, by, r); R.add(by, V(BEAK.x - 0.2, deckY('qd', BEAK.x) + dy, side * 0.98), r); }
+    }
     R.tag = 'bowsprit rigging';
 
     // Bowsprit rigging: bobstays, shrouds, martingale.
-    const knee = (y) => V(31.0 + (y - 2) * 0.35, y, 0);
+    const knee = (y) => V(y < 2 ? 30.5 : 31.55, y, 0); // the eyebolts in the knee (blender/libs/hull.py)
     R.tag = 'bobstay';
     R.add(bs.P(10.5, -0.3), knee(1.6), 0.08);
     R.add(bs.P(13.5, -0.3), knee(3.4), 0.08);
     for (const side of [1, -1]) {
       R.tag = 'bowsprit shroud';
-      R.add(bs.P(12, 0), V(28.3, 4.5, side * halfBreadth(28.3, 4.5)), 0.06);
-      R.add(bs.P(16, 0), V(28.5, 5.0, side * halfBreadth(28.5, 5.0)), 0.06);
+      R.add(bs.P(12, 0), V(27.9, 4.25, side * (halfBreadth(27.9, 4.25) + 0.06)), 0.06);
+      R.add(bs.P(16, 0), V(28.35, 5.55, side * (halfBreadth(28.35, 5.55) + 0.06)), 0.06);
       R.tag = 'martingale back rope';
-      R.add(bs.striker, V(27.5, deckY('qd', 27) - 0.6, side * halfBreadth(27.5, deckY('qd', 27) - 0.6)), 0.04);
+      R.add(bs.striker, V(26.6, deckY('qd', 26.6) - 0.6, side * halfBreadth(26.6, deckY('qd', 26.6) - 0.6)), 0.04);
     }
     R.tag = 'martingale stay';
     R.add(bs.jibEnd, bs.striker, 0.04);

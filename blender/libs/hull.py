@@ -6,7 +6,7 @@ from lib.figure import headskin, complexion, facex
 ip = dict(inplace=True); A = Asset
 ports = portList(); XL, XR = -25.2, 23.2; GA = C['GALLERY']; GD = GA['door']
 # --- a grid whose lines run along every port edge
-rowset = {round(DECK[t['deck']] + t['cy'] + s * t['h'] / 2, 4) for t in TIERS for s in (1, -1)} | {DECK['upper'], DECK['qd'], .6, .3} | {round(DECK[n] + GD[k], 4) for n in GA['decks'] for k in ('lo', 'hi')}
+rowset = {round(DECK[t['deck']] + t['cy'] + s * t['h'] / 2, 4) for t in TIERS for s in (1, -1)} | {DECK['upper'], DECK['qd'], .6, .3, BEAK_Y} | {round(DECK[n] + GD[k], 4) for n in GA['decks'] for k in ('lo', 'hi')}
 def fill(v, step):
     v = sorted(v); out = []
     for a_, b_ in zip(v, v[1:]): n = max(1, math.ceil((b_ - a_) / step - 1e-6)); out += [a_ + (b_ - a_) * i / n for i in range(n)]
@@ -20,12 +20,16 @@ def height(x, j):
     j -= NB
     if j < len(hsr): return hsr[j] + sheer(x)
     return lerp(HS_TOP + sheer(x), railTop(x), (j - len(hsr) + 1) / NT)
-NJ = NB + len(hsr) + NT; NI = len(xc) + 2 * NE
+NJ = NB + len(hsr) + NT; NI = len(xc) + 2 * NE; NB1 = 5; IB = NE + len(xc) + NB1 - 1; JB = NB + min(range(len(hsr)), key=lambda q: abs(hsr[q] - BEAK_Y))  # (IB, JB: the column and the row where the beakhead is cut out)
 def point(i, j):
     if NE <= i < NE + len(xc): x = xc[i - NE]; h = height(x, j); return x, h, halfBreadth(x, h)
-    s = (NE - i) / NE if i < NE else (i - NE - len(xc) + 1) / NE; s = math.sin(s * pi / 2); x = XL if i < NE else XR; x0 = x
-    for _ in range(7): h = height(x, j); x = lerp(x0, xStern(h) if i < NE else xBow(h), s)
-    return x, h, halfBreadth(min(max(x, xStern(h) + 1e-6), xBow(h)), h)
+    if i >= NE:  # the bow: columns up to the beakhead bulkhead stand upright, those before it gather to the stem
+        k = i - NE - len(xc) + 1; bx = lambda h: min(BEAK['x'], lerp(XR, xBow(h), .62)); x = BEAK['x']
+        for _ in range(9): h = height(x, j); x = lerp(XR, bx(h), k / NB1) if k <= NB1 else lerp(bx(h), xBow(h), math.sin((k - NB1) / (NE - NB1) * pi / 2))
+        return x, h, halfBreadthRaw(min(x, xBow(h)), h)
+    s = math.sin((NE - i) / NE * pi / 2); x = x0 = XL
+    for _ in range(7): h = height(x, j); x = lerp(x0, xStern(h), s)
+    return x, h, halfBreadthRaw(max(x, xStern(h) + 1e-6), h)
 G = [[point(i, j) for i in range(NI)] for j in range(NJ)]
 for r in G: r[-1] = (*r[-1][:2], 0.); r[0] = (*r[0][:2], r[0][2] if r[0][2] > .012 else 0.)  # both sides meet on the stem and the sternpost,
 G[0] = [(x, y, 0.) for x, y, z in G[0]]  # and along the keel
@@ -39,7 +43,7 @@ def weather(x, h): return h > (deckY('upper', x) if QD_FWD < x < FC_AFT else dec
 def shell(name, pts, keep, mat, flip, uv=True, smooth=50):
     a = A(name, FREE, ao=False, **ip); k = NI
     for s in (1, -1):
-        vs = [(p[0], p[1], p[2] * s) for r in pts for p in r]; fs = [[j * k + i, j * k + i + 1, (j + 1) * k + i + 1, (j + 1) * k + i] for j in range(NJ - 1) for i in range(NI - 1) if keep(i, j)]
+        vs = [(p[0], p[1], p[2] * s) for r in pts for p in r]; fs = [[j * k + i, j * k + i + 1, (j + 1) * k + i + 1, (j + 1) * k + i] for j in range(NJ - 1) for i in range(NI - 1) if keep(i, j) and not (i >= IB and j >= JB)]
         fs = [f for f in fs if len({vs[v] for v in f}) > 2]
         if (s < 0) != flip: fs = [f[::-1] for f in fs]
         a.part(vs, fs, mat, uv=[(texU(v[0]), texV(v[0], v[1])) for v in vs] if uv else None, smooth=smooth, tone=1)
@@ -51,6 +55,9 @@ FLOOR = KEEL + .55  # the floor timbers: solid from the keel up to here
 for i in range(NI):
     k = next(j for j in range(NJ) if G[j][i][1] >= FLOOR); x, y, z = IN[k][i]
     for j in range(k): IN[j][i] = (x, y, z * j / k)
+# the beakhead: its deck, and the bulkhead abaft it, 15 cm thick
+for i in range(IB, NI): IN[JB][i] = (IN[JB][i][0], IN[JB][i][1] - .12, IN[JB][i][2])
+for j in range(JB, NJ): IN[j][IB] = (BEAK['x'] - .15, IN[j][IB][1], IN[j][IB][2])
 mid = lambda i, j: ((G[j][i][0] + G[j][i + 1][0]) / 2, (G[j][i][1] + G[j + 1][i][1]) / 2)
 shell('hull_inner_tex', IN, lambda i, j: not PORT[j][i] and not weather(*mid(i, j)), 'plain', True)
 shell('hull_bulwark', IN, lambda i, j: not PORT[j][i] and weather(*mid(i, j)), 'ochre', True, uv=False)
@@ -67,7 +74,17 @@ for j in range(NJ - 1):
         c = sum((V(*p) for p in (G[j][i], G[j + 1][i + 1], IN[j][i], IN[j + 1][i + 1])), V(0, 0, 0)) / 4
         for di, dj, e in ((-1, 0, (i, j, i, j + 1)), (1, 0, (i + 1, j, i + 1, j + 1)), (0, -1, (i, j, i + 1, j)), (0, 1, (i, j + 1, i + 1, j + 1))):
             if not PORT[j + dj][i + di]: edge(*e, c, 'cream', .92)
-for i in range(NI - 1): p = IN[NJ - 1][i]; edge(i, NJ - 1, i + 1, NJ - 1, (p[0], p[1] + 5, p[2]), 'slate', 1)
+for i in range(IB): p = IN[NJ - 1][i]; edge(i, NJ - 1, i + 1, NJ - 1, (p[0], p[1] + 5, p[2]), 'slate', 1)
+def across(p, q, look, mat, n):
+    """A face right across the ship between the points p and q of her side, and their fellows on the other."""
+    (xa, ya, za), (xb, yb, zb) = p, q; Q = [[V(x, y, lerp(-z, z, k / n)) for k in range(n + 1)] for x, y, z in (p, q)]; fs = []
+    for k in range(n):
+        f = [Q[0][k], Q[0][k + 1], Q[1][k + 1], Q[1][k]]
+        if zb < 1e-6: f = [Q[0][k], Q[0][k + 1], Q[1][0]]
+        a.part(f, [list(range(len(f))) if Vector(newell(np.array(f))).dot(V(*look)) > 0 else list(range(len(f)))[::-1]], mat, tone=1)
+for i in range(IB, NI - 1): across(G[JB][i], G[JB][i + 1], (0, 1, 0), 'scrub', 1); across(IN[JB][i], IN[JB][i + 1], (0, -1, 0), 'cream', 1)
+for j in range(JB, NJ - 1): across(G[j][IB], G[j + 1][IB], (1, 0, 0), 'ochre', 1); across(IN[j][IB], IN[j + 1][IB], (-1, 0, 0), 'cream' if G[j][IB][1] < deckY('qd', BEAK['x']) else 'ochre', 1)
+across(G[NJ - 1][IB], IN[NJ - 1][IB], (0, 1, 0), 'slate', 1)
 # moulding round the inside of the ports
 for p in ports:
     t = p['tier']; w, h = t['w'] / 2, t['h'] / 2
@@ -82,12 +99,12 @@ def strip(a, hsA, hsB, th, ch=.02, x0=None, x1=None):
         def f(i, j): x = lerp(xa, xb, .5 - .5 * math.cos(pi * i / (n - 1)) if False else i / (n - 1)); hs, o = prof[j]; h = hs + sheer(x); b = halfBreadth(x, h); return x, h, s * (b + o * min(1, b / 1.5) if b > .05 else 0)
         for i in (0, n - 1): q = [f(i, j) for j in range(k - 1)]; a.part(q, [list(range(k - 1)) if (s > 0) != (i > 0) else list(range(k - 1))[::-1]], 'plain', uv=[(texU(p[0]), texV(p[0], p[1])) for p in q], tone=1)
         a.grid(n, k, f, 'plain', uv=lambda i, j: (lambda p: (texU(p[0]), texV(p[0], p[1])))(f(i, j)), flip=s < 0, smooth=25, tone=1)
-a = A('hull_wales_tex', FREE, ao=False, **ip); [strip(a, *q, x0=GA['x1'] - .2) for q in ((2.53, 3.22, .08), (4.54, 5.31, .07), (DECK['qd'] + 1.03, DECK['qd'] + 1.1, .04, .01))]; strip(a, .6, 1.1, .09)
+a = A('hull_wales_tex', FREE, ao=False, **ip); [strip(a, *q, x0=GA['x1'] - .2) for q in ((2.53, 3.22, .08), (4.54, 5.31, .07), )]; strip(a, DECK['qd'] + 1.03, DECK['qd'] + 1.1, .04, .01, x0=GA['x1'] - .2, x1=BEAK['x'] - .02); strip(a, .6, 1.1, .09)
 def between(hs):
     """The stretches of a moulding hs over the sheer, broken where a gunport lies in its way."""
-    cuts = sorted((p['x'] - p['tier']['w'] / 2 - .1, p['x'] + p['tier']['w'] / 2 + .1) for p in portList() if abs(p['y'] - sheer(p['x']) - hs) < p['tier']['h'] / 2 + .05); q = [GA['x1'] - .3] + [v for c in cuts for v in c] + [27.5]
+    cuts = sorted((p['x'] - p['tier']['w'] / 2 - .1, p['x'] + p['tier']['w'] / 2 + .1) for p in portList() if abs(p['y'] - sheer(p['x']) - hs) < p['tier']['h'] / 2 + .05); q = [GA['x1'] - .3] + [v for c in cuts for v in c] + [BEAK['x'] - .02]
     return [(u, v) for u, v in zip(q[::2], q[1::2]) if v - u > .05]
-a = A('hull_trim', FREE, ao=False, **ip); top = [G[NJ - 1][i] for i in range(NI) if G[NJ - 1][i][2] > .5]
+a = A('hull_trim', FREE, ao=False, **ip); top = [G[NJ - 1][i] for i in range(IB + 1) if G[NJ - 1][i][2] > .5]
 for s in (1, -1): a.loft([[(x, y - .02, s * (z + .06)), (x, y + .07, s * (z + .05)), (x, y + .07, s * (z - SKIN - .04)), (x, y - .02, s * (z - SKIN - .05))] for x, y, z in top], 'slate', smooth=30); [a.tube([(x, sheer(x) + hs, s * (halfBreadth(x, sheer(x) + hs) + .012)) for x in np.linspace(xa, xb, max(2, round((xb - xa) / .6)))], .035, 'ochre', 4) for hs in (8.12,) for xa, xb in between(hs)]
 ex = 2.0  # the way up her side: moulded steps from the water to the gangway, between fenders, with man-ropes from the rail
 for s in (1, -1):
@@ -111,7 +128,7 @@ for s in (1, -1):
             y1 = railTop(x1) + .06; z1 = halfBreadth(x1, y1) - SKIN / 2; [a.rod((x0, y + hh, s * (z + o)), (x1, y1 + hh, s * (z1 + o)), .009, mat='rope', seg=3, caps=False) for o in (.185, -.185)]
 # keel, stem, rudder with its irons
 a = A('hull_keel_tex', FREE, ao=False, **ip); P_ = 'plain'
-a.tube([(xBow(h) + .06, h, 0) for h in np.linspace(KEEL - .1, railTop(28.5) - .3, 34)], .26, P_, 12, tone=1)
+a.tube([(xBow(h) + .06, h, 0) for h in np.linspace(KEEL - .1, BEAK_Y + sheer(29.3) + .1, 34)], .26, P_, 12, tone=1)
 XK = np.linspace(xStern(KEEL) - .1, 24.9, 40)  # the keel, tapering to either end, with its false keel below
 kw = lambda x: .24 - .05 * max(0, abs(x) - 14) / 11
 a.loft([[(x, KEEL + .2, -kw(x)), (x, KEEL + .2, kw(x)), (x, KEEL - .32, kw(x)), (x, KEEL - .34, kw(x) - .02), (x, KEEL - .34, -kw(x) + .02), (x, KEEL - .32, -kw(x))][::-1] for x in XK], P_, smooth=20, tone=1); a.box(XK[-1] - XK[0] - .5, .11, .4, (XK[0] + XK[-1]) / 2, KEEL - .395, 0, P_, c=.015, tone=1)
@@ -122,7 +139,8 @@ a = A('hull_keel', FREE, **ip)
 for y in (-6.6, -5.0, -3.4, -1.9, -.5, .9):  # its irons: gudgeons strapped forward along her run, pintles let through the rudder
     x = xStern(y); w = {True: 1.3, False: .72}[y < .2]
     a.box(w, .15, .4, x - .1 - w / 2, y, 0, 'brass', c=.012, tone=.3); a.box(.4, .15, .44, x + .1, y - .16, 0, 'brass', c=.012, tone=.3); a.cyl(.075, .34, x - .08, y - .08, 0, 'brass', seg=12, tone=.35)
-    for s in (1, -1) if y < 0 else ():
+    for s in (1, -1):
+        if y > 0: break  # (there the wales are in the way)
         L = np.linspace(x + .08, x + 1.75, 9); up_ = lambda q: y - .16 + .16 * (q - x) / 1.75
         a.loft([[(q, up_(q) - .075, s * (max(.19, halfBreadth(q, up_(q) - .075)) - .02)), (q, up_(q) - .075, s * (max(.2, halfBreadth(q, up_(q) - .075)) + .022)), (q, up_(q) + .075, s * (max(.2, halfBreadth(q, up_(q) + .075)) + .022)), (q, up_(q) + .075, s * (max(.19, halfBreadth(q, up_(q) + .075)) - .02))][::s] for q in L], 'brass', smooth=30, tone=.3)
         for q in L[1::2]: a.ball(.022, q, up_(q), s * (max(.2, halfBreadth(q, up_(q))) + .024), 'brass', 8, 5, tone=.4)
@@ -130,30 +148,94 @@ for y in (-6.6, -5.0, -3.4, -1.9, -.5, .9):  # its irons: gudgeons strapped forw
             if q < w: a.ball(.022, x - .1 - q, y, s * .2, 'brass', 8, 5, tone=.4)
 [a.tube([(xStern(.6) - .72, .62, s * .19), (xStern(.8) - .3, .5, s * .7), (xStern(1.5) - .2, .95, s * 1.9), (xStern(2.2) + .02, 2.0, s * 3.2)], .028, 'iron', 6, res=5) for s in (1, -1)]  # the rudder chains
 [a.torus(.07, .02, xStern(.6) - .72, .62, s * .19, 'iron', 14, 7, axis='z') for s in (1, -1)]
-# --- the head
-fx, fy = 33.35, deckY('upper', 30) + 2.3; yU = deckY('upper', 27); a = A('hull_head', FREE, aod=1.0, **ip)
-poly = [(xBow(-2.2), -2.2)] + [(xBow(h) - .05, h) for h in np.linspace(-2.2, fy - .2, 10)] + [(fx - .4, fy + .1)]
+# --- the head: knee, cheeks, rails and gratings before the beakhead bulkhead
+fx, fy = 33.35, deckY('upper', 30) + 2.3; yU = BEAK_Y + sheer(29); BX = BEAK['x']
 def bez(p, q, r, n=8): return [((1 - t) ** 2 * p[0] + 2 * t * (1 - t) * q[0] + t * t * r[0], (1 - t) ** 2 * p[1] + 2 * t * (1 - t) * q[1] + t * t * r[1]) for t in np.linspace(0, 1, n + 1)[1:]]
-poly += bez(poly[-1], (fx + .2, fy - 1.6), (fx - 1.0, fy - 3.6)) + bez((fx - 1.0, fy - 3.6), (29.8, -.2), (xBow(-2.2) + .4, -2.2)); a.extrude(poly, .5, mat='slate', c=.05)
-tb = [(xBow(fy - 2.5) + .2, fy - 2.5)] + bez((xBow(fy - 2.5) + .2, fy - 2.5), (fx - 1.3, fy - 1.0), (fx - .6, fy - .3)) + [(fx - .9, fy - .9)] + bez((fx - .9, fy - .9), (fx - 2.2, fy - 2.3), (xBow(fy - 3.2) + .3, fy - 3.2)); a.extrude(tb, .62, mat='ochre', c=.02)
 def volute(a, c, u, v, R=.3, turns=1.6, r=.045, tail=0, mat='gold'):
     c, u, v = V(*c), V(*u), V(*v); n = 26; a.tube([c + u * (math.cos(q * turns * TAU) * R * (1 - .82 * q) - tail * (1 - q) ** 3) + v * (math.sin(q * turns * TAU) * R * (1 - .82 * q)) for q in np.linspace(0, 1, n)], [r * (1 - .55 * q) for q in np.linspace(0, 1, n)], mat, 6)
 def leaf(a, L=.4, w=.13, mat='gold', curl=.3): a.loft([[(-w * k * .5, y * L, curl * L * y * y), (-w * k * .2, y * L, curl * L * y * y + .03 * k), (0, y * L, curl * L * y * y + .012), (w * k * .2, y * L, curl * L * y * y + .03 * k), (w * k * .5, y * L, curl * L * y * y), (0, y * L, curl * L * y * y - .015)] for y, k in ((0, .5), (.25, 1), (.5, .95), (.75, .6), (1, .08))], mat)
+# the knee of the head: one deep timber from the keel to the figure's feet, thinner toward its fore edge
+FRONT = [(KEEL - .34, 24.95), (-6.6, 26.1), (-5, 27.35), (-3, 28.55), (-1, 29.5), (.6, 30.25), (2.2, 31.15), (3.8, 32.05), (5.2, 32.7), (6.6, 33.12), (7.6, 33.24), (fy + .06, 33.2)]
+kf = lambda h: float(np.interp(h, SPY, SPX)); _s = spline([V(x, h, 0) for h, x in FRONT], 6); SPY, SPX = [p.y for p in _s], [p.x for p in _s]
+TOP0 = yU + .02; kb = lambda h: xBow(max(h, KEEL)) - .12 if h < TOP0 else lerp(29.2, 32.75, (h - TOP0) / (fy + .06 - TOP0))  # its after edge: on the stem, then rising to the figure
+kt = lambda x, h: lerp(.25, .14, clamp01((x - 29.2) / 4))  # half its thickness
+a = next(q for q in ASSETS if q.name == 'hull_keel_tex'); rows = []
+for h in fill({FRONT[0][0], KEEL, TOP0, fy + .06}, .45):
+    b, f = kb(h), kf(h); m = lerp(b, f, .55); rows.append([(b, h, -kt(b, h)), (m, h, -kt(m, h) - .006), (f - .05, h, -kt(f, h)), (f, h, -kt(f, h) * .6), (f, h, kt(f, h) * .6), (f - .05, h, kt(f, h)), (m, h, kt(m, h) + .006), (b, h, kt(b, h))])
+a.loft(rows, 'plain', smooth=30, tone=1)
+a = A('hull_head', FREE, aod=1.0, **ip)
+def cheek(pts, off): return [V(p.x, p.y, max(kt(p.x, p.y) + off, halfBreadth(min(p.x, xBow(p.y) - .002), p.y) + off if p.x < xBow(p.y) else 0)) for p in spline([V(*p, 0) for p in pts], 7)]
+LOW = [(27.0, 3.62), (28.2, 3.66), (29.1, 3.76), (30.2, 4.1), (31.3, 4.85), (32.2, 5.95), (32.8, 7.0), (33.0, 7.75)]
+UPP = [(27.0, 4.74), (28.2, 4.78), (29.15, 4.86), (30.2, 5.15), (31.2, 5.85), (32.0, 6.75), (32.5, 7.6), (32.72, 8.15)]
+def strake(q, w, h, mat, bead=True):
+    """A moulded rail along q (its far side is the mirror image), w deep and h high, with a gilt bead."""
+    for s in (1, -1):
+        P = [V(p.x, p.y, p.z * s) for p in q]; a.loft([[(p.x, p.y - h / 2, p.z - s * w * .5), (p.x, p.y - h / 2, p.z + s * w * .35), (p.x, p.y - h * .18, p.z + s * w * .5), (p.x, p.y + h * .3, p.z + s * w * .5), (p.x, p.y + h / 2, p.z + s * w * .3), (p.x, p.y + h / 2, p.z - s * w * .5)][::s] for p in P], mat, smooth=40)
+        if bead: a.tube([p + V(0, h * .06, s * w * .5) for p in P], .022, 'gold', 6)
+for q in (LOW, UPP): strake(cheek(q, .06), .16, .2, 'ochre')
+lo_, up_ = cheek(LOW, .02), cheek(UPP, .02); n = len(lo_)
+for s in (1, -1):  # the trailboard between them, with its running vine
+    a.loft([[(lo_[i].x, lo_[i].y, s * (lo_[i].z - .03)), (lo_[i].x, lo_[i].y, s * (lo_[i].z + .015)), (up_[i].x, up_[i].y, s * (up_[i].z + .015)), (up_[i].x, up_[i].y, s * (up_[i].z - .03))][::s] for i in range(n) if min(lo_[i].x, up_[i].x) > 29.12], 'slate', smooth=40)
+    mid_ = [(lo_[i] + up_[i]) / 2 for i in range(n)]; I = [i for i in range(n) if mid_[i].x > 29.6]; vine = []
+    for j, i in enumerate(I): t = (mid_[min(i + 1, n - 1)] - mid_[i - 1]).normalized(); nn = V(-t.y, t.x, 0); g = (up_[i] - lo_[i]).length; vine.append(V(*(mid_[i] + nn * .17 * g * math.sin(j * .75)).to_tuple()[:2], s * (mid_[i].z + .04)))
+    a.tube(vine, .026, 'gold', 7, res=2)
+    for j, i in enumerate(I[1:-1:3]): t = (mid_[i + 1] - mid_[i - 1]).normalized(); g = (up_[i] - lo_[i]).length; volute(a, (mid_[i].x, mid_[i].y, s * (mid_[i].z + .045)), tuple(t * (1 if j % 2 else -1)), (-t.y, t.x, 0), .24 * g, 1.5, .03, .1); [a.use(leaf, mid_[i].x + .3 * g * math.cos(w), mid_[i].y + .3 * g * math.sin(w), s * (mid_[i].z + .04), rz=w - pi / 2, L=.24 * g, w=.12 * g, ry=0 if s > 0 else pi) for w in (.8, 2.6, 4.6)]
+hawse = [(28.0, 1.9)]
+# head rails, from the corners of the bulkhead down and out to the figure
+off_ = lambda p, o: V(p.x, p.y, max(p.z, halfBreadthRaw(min(p.x, xBow(p.y) - .002), p.y) + o if p.x < xBow(p.y) and p.y < BEAK_Y + sheer(p.x) + .15 else 0))
+ZB_ = halfBreadthRaw(BX, 8.8); R3 = [[(BX + .03, 9.02, ZB_ + .02), (27.9, 8.15, 3.5), (29.2, 7.5, 2.7), (30.6, 7.28, 1.85), (31.9, 7.65, 1.0), (32.7, 8.3, .46), (33.05, 8.95, .3)],
+    [(BX + .03, 7.75, ZB_ + .12), (27.9, 7.25, 3.45), (29.2, 6.85, 2.6), (30.6, 6.75, 1.68), (31.8, 7.15, .9), (32.55, 7.8, .42), (32.9, 8.4, .26)],
+    [(BX + .03, 6.75, ZB_ + .22), (27.9, 6.4, 3.4), (29.2, 6.14, 2.45), (30.6, 6.2, 1.5), (31.7, 6.65, .78), (32.4, 7.3, .38), (32.75, 7.9, .24)]]
+RL = [[off_(p, .1) for p in spline([V(*p) for p in q], 6)] for q in R3]
+strake(RL[0], .2, .24, 'ochre'); strake(RL[1], .14, .16, 'ochre'); strake(RL[2], .14, .16, 'ochre')
 for s in (1, -1):
-    pts = [(fx - 1.15, fy - 1.15, .22), (fx - 1.85, fy - 1.85, .25), (fx - 2.55, fy - 2.45, .24), (fx - 3.2, fy - 2.9, .2)]
-    for k, (x, y, r) in enumerate(pts): volute(a, (x, y, s * .33), (-1 if k % 2 else 1, 0, 0), (0, 1, 0), r, 1.5, .038, .3); [a.use(leaf, x + .12 * math.cos(q), y + .12 * math.sin(q), s * .33, rz=q - pi / 2, L=.26, w=.12, ry=0 if s > 0 else pi) for q in (.8, 2.4, 4.4)]
-    a.tube([(x + .15, y + .25, s * .33) for x, y, r in pts], .03, 'gold', 5, res=6); rl = []
-    for r in range(3): dy = -r * .55; q = spline([(26, yU + 2.2 + dy, s * (halfBreadth(26, yU + 2.2 + dy) - .09)), (27.4, yU + 1.92 + dy * .95, s * (halfBreadth(27.4, yU + 1.92 + dy) + .1)), (28.4, yU + 1.75 + dy * .9, s * (halfBreadth(28.4, yU + 1.75 + dy) + .16)), (30.6, yU + 1.55 + dy * .75, s * 1.25), (fx - .55, fy - .35 + dy * .55, s * .32)], 8); rl.append(q); a.tube(q, .1 if r == 0 else .075, 'ochre', 10); a.tube([p + V(0, .1 if r == 0 else .075, 0) for p in q], .03, 'gold', 5); volute(a, (fx - .62, fy - .42 - r * .3, s * .36), (-1, 0, 0), (0, .95, .3 * s), .16, 1.3, .05)
-    for q in (11, 14, 17, 20, 23, 26, 29): (lambda t, m, b: a.tube([t + V(0, .03, 0), m, b, V(b.x, b.y - .3, s * max(.26, min(abs(b.z), halfBreadth(min(b.x, xBow(b.y - .3) - .01), b.y - .3) + .03)))], [.06, .062, .06, .045], 'slate', 8, res=3, flat=.75, up=(0, 0, 1)))(rl[0][q], rl[1][q], rl[2][q])
-    # seats of ease, and the catheads with their sheaves and carved faces
-    a.box(.55, .5, .5, 29.3, yU + .75, s * 1.35, 'cream', c=.02); a.cyl(.13, .02, 29.3, yU + 1.01, s * 1.35, 'ink', seg=12)
+    volute(a, (33.0, 8.98, s * .33), (-1, 0, 0), (0, .95, .25 * s), .17, 1.4, .05)
+    for i in range(8, len(RL[0]) - 5, 5):  # head timbers, from the knee up through the rails
+        t, m, b = (RL[k][i] for k in range(3)); x = b.x + .1; y = min(b.y - .25, kb_ := lerp(5.35, 7.0, clamp01((x - 29.3) / 3.2))) if x > 29.3 else b.y - .3; z = kt(x, y) + .02 if x > 29.3 else halfBreadth(min(x, xBow(y) - .01), y) + .02
+        a.tube([(t.x, t.y + .02, s * (t.z - .03)), (m.x, m.y, s * (m.z - .03)), (b.x, b.y, s * (b.z - .03)), (x, y, s * z)], [.075, .078, .08, .07], 'slate', 8, res=4, flat=.8, up=(1, 0, 0))
+    # gratings between the rails and the knee, on beams, and the men's seats of ease
+    P = [p for p in RL[2] if 29.15 < p.x < 32.0]; yg = lambda x: yU + .05 + .55 * clamp01((x - 29.2) / 3)
+    for x in np.arange(29.3, 31.9, .11): w = np.interp(x, [p.x for p in RL[2]], [p.z for p in RL[2]]) - .06; z0 = kt(x, 6.5) - .02; w > z0 + .1 and a.box(.05, .05, w - z0, x, yg(x), s * (w + z0) / 2, 'oak', c=.005)
+    for z in np.arange(.32, 2.3, .11): X = [x for x in np.arange(29.3, 31.9, .11) if np.interp(x, [p.x for p in RL[2]], [p.z for p in RL[2]]) - .1 > z]; len(X) > 2 and a.beam((X[0], yg(X[0]) - .012, s * z), (X[-1], yg(X[-1]) - .012, s * z), .045, .045, 'oak', c=.004)
+    for x in (29.5, 30.4, 31.3): w = np.interp(x, [p.x for p in RL[2]], [p.z for p in RL[2]]); a.beam((x, yg(x) - .1, 0), (x, yg(x) - .1, s * (w + .02)), .14, .12, 'oak', c=.012)
+    for x, z in ((28.15, 2.2), (28.9, 1.55)): yb = BEAK_Y + sheer(x); a.box(.5, .44, .46, x, yb + .21, s * z, 'oak', c=.02); a.box(.56, .04, .52, x, yb + .45, s * z, 'scrub', c=.01); a.cyl(.12, .012, x, yb + .472, s * z, 'ink', seg=18)
+    # the roundhouses, a closet at each end of the bulkhead
+    zr = ZB_ - .98; yb = BEAK_Y + sheer(BX) - .02
+    with a.at(BX - .02, 0, s * zr): hr = lambda r: [(r * math.cos(w), r * math.sin(w)) for w in np.linspace(-pi / 2, pi / 2, 19)]; a.loft([[(x, yb + h, z) for x, z in hr(r)] for r, h in ((.56, 0), (.56, 1.86), (.62, 1.9), (.62, 1.97), (.5, 2.12), (.26, 2.24), (.05, 2.27))], 'ochre', smooth=40); [a.loft([[(x, yb + h + d, z) for x, z in hr(r)] for r, d in ((.54, 0), (.59, .015), (.59, .065), (.54, .08))], 'gold', smooth=30) for h in (.02, 1.02)]; [a.box(.03, .5, .2, .56 * math.cos(w), yb + 1.42, .56 * math.sin(w), 'slate', ry=-w, c=.006) for w in (-.6, .6)]
+    # doors from the upper deck out to the head
+    a.box(.05, 1.62, .78, BX + .02, yb + .83, s * 1.52, 'slate', c=.01); [a.box(.03, .56, .26, BX + .05, yb + y, s * (1.52 + d), 'ochre', c=.008) for y in (.47, 1.17) for d in (-.17, .17)]; [a.box(.09, 1.76, .09, BX + .03, yb + .87, s * (1.52 + d), 'ochre', c=.012) for d in (-.43, .43)]; a.box(.1, .1, .98, BX + .03, yb + 1.75, s * 1.52, 'ochre', c=.012); a.ball(.03, BX + .07, yb + .84, s * 1.24, 'brass', 10, 7)
+yb = BEAK_Y + sheer(BX); yd = deckY('qd', BX); yr = railTop(BX); W = ZB_ - .1
+for y, r, m in ((yd - .06, .07, 'gold'), (yr - .16, .05, 'gold')): [a.tube([(BX + .02, y, s * .62), (BX + .02, y, s * W)], r, m, 8) for s in (1, -1)]
+for s in (1, -1):  # an arcade across the forecastle bulwark
+    N = 5; z0, z1 = .72, W - .06; dw = (z1 - z0) / N
+    for k in range(N):
+        zc = z0 + dw * (k + .5); hw = dw * .34; ya, yt = yd + .1, yr - .32 - hw; ring = [(-hw, ya), (hw, ya)] + [(hw * math.cos(t), yt + hw * math.sin(t)) for t in np.linspace(0, pi, 11)]; a.extrude(ring, .035, BX + .015, 0, s * zc, 'blue', ry=pi / 2, c=.004)
+        a.tube([(BX + .035, y, s * zc + x) for x, y in ring[1:]] + [(BX + .035, ya, s * zc - hw)], .026, 'gold', 6)
+    for k in range(N + 1): z = z0 + dw * k; a.box(.07, yr - yd - .2, .1, BX + .025, (yr + yd) / 2, s * z, 'ochre', c=.012)
+    a.box(.4, .13, W - .6, BX - .06, yr + .03, s * (W + .62) / 2, 'slate', c=.025)  # the rail
+    kh = 1.35; a.extrude([(-.2, yb - .1), (.2, yb - .1), (.2, yr + .1), (.12, yr + .32), (-.12, yr + .32), (-.2, yr + .1)], .3, BX + .19, 0, s * .66, 'slate', ry=pi / 2, c=.03)  # a knighthead on each side of the bowsprit
+# gammoning: the bowsprit lashed down to the knee
+bs = RIG['bowsprit']; th = math.radians(bs['steeve'])
+for d in (9.35, 10.75):
+    for k in range(7):
+        q = d + k * .075; c = V(bs['x'] + q * math.cos(th), bs['y'] + q * math.sin(th), 0); r = .47 - .0062 * q + .03; x1 = 29.75 + (d - 9.35) * .8 + k * .07; yk = np.interp(x1, [29.2, 32.75], [TOP0, fy + .06]) - .42; up = V(-math.sin(th), math.cos(th), 0)
+        a.tube([c + up * (r * math.cos(w)) + V(0, 0, r * math.sin(w)) for w in np.linspace(-2.0, 2.0, 13)], .03, 'tar', 6)
+        for s in (1, -1): a.rod(c + up * (r * math.cos(2.0)) + V(0, 0, s * r * math.sin(2.0)), (x1, yk, s * (kt(x1, yk) + .015)), .03, mat='tar', seg=6)
+    for s in (1, -1): a.box(.62, .1, .03, x1 - .2, yk - .02, s * (kt(x1, yk) + .005), 'ink', c=.01)
+# eyebolts and plates where her head rigging is set up
+for y in (1.6, 3.4):
+    x = kf(y) - .3; a.torus(.09, .03, x, y, 0, 'iron', 16, 8, axis='z')
+    for s in (1, -1): a.box(.5, .2, .03, x - .2, y, s * (kt(x, y) + .01), 'iron', c=.01)
+for s in (1, -1):
+    for x, y in ((27.9, 4.25), (28.35, 5.55)):
+        n = V(halfBreadth(x - .05, y) - halfBreadth(x + .05, y), 0, s * .1).normalized(); p = V(x, y, s * halfBreadth(x, y))
+        with a.mat(Matrix.Translation(p) @ V(0, 1, 0).rotation_difference(n).to_matrix().to_4x4()): a.cyl(.12, .04, 0, .015, 0, 'iron', seg=16, c=.01); a.torus(.075, .022, 0, .09, 0, 'iron', 14, 7, axis='x')
+    # the catheads with their sheaves and carved faces
     x, y = 25.6, deckY('qd', 25.6) + .55; z = halfBreadth(x, y) - .4; p, q = V(x - .6, y, s * (z - .6)), V(x + 1.4, y + .25, s * (z + 1.9)); a.beam(p, q, .42, .42, 'slate', c=.03); d = (q - p).normalized(); a.beam(q - d * .5, q - d * .06, .48, .48, 'iron', c=.02)
     with a.mat(Matrix.Translation(q + d * .02) @ V(0, 0, 1).rotation_difference(d).to_matrix().to_4x4()): a.ball(.17, 0, 0, 0, 'gold', 10, 6, s=(1, 1, .45)); [a.ball(.055, .19 * math.cos(t), .19 * math.sin(t), -.01, 'gold', 6, 4) for t in np.arange(0, 6.2, .7)]; [a.ball(.02, sx * .06, .05, .07, 'ink', 5, 4) for sx in (1, -1)]
     for z in (2.3, 1.45):  # hawse holes, on the lower deck: the cables inside are in touches.py
         x = side_x(z, HAWSE_Y); y = HAWSE_Y; n = V(halfBreadth(x - .05, y) - halfBreadth(x + .05, y), 0, s * .1).normalized()
         with a.mat(Matrix.Translation((x, y, s * z)) @ V(0, 1, 0).rotation_difference(n).to_matrix().to_4x4()): a.lathe([(.17, .08), (.26, .06), (.3, 0), (.3, -.05)], 14, mat='lead', smooth=60); a.cyl(.17, .02, 0, .045, 0, 'ink', seg=14)
-for i in range(12): x = lerp(28.9, 31.6, i / 11); w = lerp(2.15, .65, i / 11); a.box(.1, .06, 2 * w, x, yU + .5 + i / 11 * .5, 0, 'oak', c=.012)
-for z in np.arange(-1.8, 1.81, .3): xe = 28.9 + 2.7 * min(1, max(0, (2.15 - abs(z)) / 1.5)); a.beam((28.85, yU + .47, z), (xe, yU + .47 + (xe - 28.9) / 2.7 * .5, z), .07, .05, 'oak', c=.008)
 # --- figurehead: the royal arms, crowned, between two cherubs
 F = T(fx - .2, fy, 0, rz=-.28); S = 1.45
 def shield(a, w, top, waist, bot, d): return [(-w, top), (-w, waist)] + bez((-w, waist), (-w, bot * .74), (0, bot)) + bez((0, bot), (w, bot * .74), (w, waist)) + [(w, top)]

@@ -1,6 +1,6 @@
 // The sailor you steer in the isometric view: figure, walkability map of every deck, ladders.
 import {
-  DECK, GALLERY, galleryDepth, GANGWAY, QD_FWD, FC_AFT, POOP_FWD, HOLD_FLOOR,
+  BEAK, DECK, GALLERY, galleryDepth, GANGWAY, QD_FWD, FC_AFT, POOP_FWD, HOLD_FLOOR,
   deckY, halfBreadth, xStern, xBow,
 } from './config.js';
 import { floor, present } from './stage.js';
@@ -18,8 +18,8 @@ function deckRange(level) {
     case 'hold': return [-20.6, 19.6];
     case 'orlop': return [xStern(DECK.orlop) + 0.5, xBow(DECK.orlop) - 0.7];
     case 'lower': case 'middle': return [xStern(DECK[level]) + 0.45, xBow(DECK[level]) - 0.6];
-    case 'upper': return [xStern(DECK.upper) + 0.8, xBow(DECK.upper) - 0.8];
-    case 'qd': return [xStern(DECK.qd) + 0.6, xBow(DECK.qd) - 0.6];
+    case 'upper': return [xStern(DECK.upper) + 0.8, BEAK.x - 0.4];
+    case 'qd': return [xStern(DECK.qd) + 0.6, BEAK.x - 0.4];
     default: return [xStern(DECK.poop) + 0.6, POOP_FWD - 0.15];
   }
 }

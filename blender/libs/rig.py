@@ -55,9 +55,8 @@ bs = RIG['bowsprit']; th = math.radians(bs['steeve']); a = Asset('bowsprit', FRE
 m = Matrix.Translation((bs['x'], bs['y'], 0)) @ rot(0, 0, th)
 with a.mat(m):
     rodx = lambda x0, x1, y, r0, r1, mat, seg=14: a.rod((x0, y, 0), (x1, y, 0), r0, r1, mat, seg)
-    rodx(0, 22.6, 0, .47, .33, 'pine', 18); rodx(16.4, 32.5, .6, .2, .12, 'pine'); rodx(29.8, 38.8, .9, .11, .06, 'pine', 10)
-    for x in (7.4, 9.8): [a.torus(.43, .035, x + k * .07, 0, 0, 'tar', 18, 5, axis='x', s=(1, 1.05, 1)) for k in range(6)]  # gammoning
-    for x in (3.5, 5.6, 12, 14, 16, 18, 20): a.cyl(.485 - .0065 * x, .09, x, 0, 0, 'iron', axis='x', seg=18)
+    f0 = bs['from']; rodx(f0, 22.6, 0, .47 - .0062 * f0, .33, 'pine', 24); rodx(16.4, 32.5, .6, .2, .12, 'pine'); rodx(29.8, 38.8, .9, .11, .06, 'pine', 10)
+    for x in (f0 + .3, 7.4, 12, 14, 16, 18, 20): a.cyl(.485 - .0065 * x, .09, x, 0, 0, 'iron', axis='x', seg=18)
     a.extrude([(-.32, -.35), (.32, -.35), (.36, .3), (.25, 1.0), (-.25, 1.0), (-.36, .3)], .36, 22.1, 0, 0, 'slate', ry=pi / 2, c=.03); a.extrude([(-.2, .4), (.2, .4), (.17, 1.1), (-.17, 1.1)], .28, 32, 0, 0, 'slate', ry=pi / 2, c=.02); a.rod((22.3, -.2, 0), (22.3, -2.8, 0), .085, .05, 'slate', 8); [a.torus(.24, .02, x, .6, 0, 'iron', 12, 4, axis='x') for x in (18, 26)]
     for s in (1, -1): a.rod((10.2, 1.25, s * .55), (21.8, 1.0, s * .5), .022, mat='rope', seg=4); [a.rod((x, .2, s * .38), (x, 1.2, s * .54), .02, mat='iron', seg=4) for x in (10.2, 13, 16, 19, 21.6)]
 

@@ -27,7 +27,7 @@ def bSec(h):
     if h < ZB:
         r = (ZB - h) / (ZB - KEEL); return BM * max(0, 1 - r ** 2.4) ** (1 / 2.4)
     return BM * (1 - TUMBLE * ((h - ZB) / (ZTOP - ZB)) ** 1.6)
-def wEnd(h): return 0.8 * smoothstep(-2.4, 2.4, h)
+def wEnd(h): return 0.8 * smoothstep(.35, 2.5, h)
 def wShape(u, h):
     s = smoothstep(-6.5, 1.5, h); ub = lerp(.58, .73, s)
     if u > ub:
@@ -37,15 +37,17 @@ def wShape(u, h):
         r = clamp01((us - u) / us); we = wEnd(h)
         return we + (1 - we) * max(0, 1 - r ** lerp(1.6, 2.0, s)) ** lerp(1.15, .65, s)
     return 1.0
-def halfBreadth(x, h):
+BEAK = C['BEAK']; BEAK_Y = BEAK['y']  # the flat bulkhead that closes her above the upper deck
+def halfBreadth(x, h): return 0. if x > BEAK['x'] and h > BEAK_Y + sheer(x) else halfBreadthRaw(x, h)
+def halfBreadthRaw(x, h):
     a, b = xStern(h), xBow(h)
     if x < a or x > b: return 0.0
     return bSec(h) * wShape((x - a) / (b - a), h)
 SKIN = C['SKIN']
 def inward(x, h):
     """The inner face of the side: set in by its thickness, square to the planking (and no thinner under the bottom)."""
-    e = .04; z = halfBreadth(x, h); dx = (halfBreadth(min(x + e, xBow(h) - 1e-4), h) - halfBreadth(max(x - e, xStern(h) + 1e-4), h)) / (2 * e); l = math.hypot(dx, 1); zi = z - SKIN / l
-    if h < -5.2: zi = min(zi, halfBreadth(x, h - SKIN))
+    e = .04; z = halfBreadthRaw(x, h); dx = (halfBreadthRaw(min(x + e, xBow(h) - 1e-4), h) - halfBreadthRaw(max(x - e, xStern(h) + 1e-4), h)) / (2 * e); l = math.hypot(dx, 1); zi = z - SKIN / l
+    if h < -5.2: zi = min(zi, halfBreadthRaw(x, h - SKIN))
     return x + dx / l * SKIN, max(0., zi) if zi > .02 else 0.
 def liner(x, h):
     """Half-breadth between the inner faces, just here."""

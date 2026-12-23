@@ -60,7 +60,7 @@ export const ROOMS = [
     note: "Nelson's cot hung between two 12-pounders. Which side it was on is not recorded in the sources found; it is shown to starboard.", source: 'R. Fraser / P. Milford deck notes (side not found)' },
   { deck: 'upper', name: 'Steerage (ante-room)', x0: -18.6, x1: -13.75, z0: -7.4, z1: 1.2, walls: [['fore', 6.0]],
     note: "An ante-room for the admiral's clerks and secretary, leading to the dining and day cabins.", source: S.hv },
-  { deck: 'upper', name: 'Sick berth', x0: 22.45, x1: 27.4, z0: 0.6, z1: 6, walls: [['aft', 3], 'port'],
+  { deck: 'upper', name: 'Sick berth', x0: 22.45, x1: 26.7, z0: 0.6, z1: 6, walls: ['aft', ['port', 2.0]],
     note: 'Forward, in the bow under the forecastle, where the air was best. Cots hung over the guns; the surgeon worked just forward of the foremast. In battle the wounded were taken below to the cockpit instead. The side is uncertain.', source: `${S.nmrn}; ${S.mckay}` },
 
   // ---- Middle gun deck ----
@@ -94,7 +94,7 @@ export const ROOMS = [
     note: 'The great timbers that held the anchor cables. Their posts ran down to the hold. Forward of them, the hawse holes and the manger that caught water coming in with the cables.', source: S.mckay },
 
   // ---- Orlop ----
-  { deck: 'orlop', name: 'Bread room', x0: -27, x1: -23.5, z0: -6, z1: 6, walls: [['fore', 9.5]],
+  { deck: 'orlop', name: 'Bread room', x0: -27, x1: -23.5, z0: -6, z1: 6, walls: [['fore', 8.85]],
     note: 'Right aft, lined to keep out damp and rats: ship\'s biscuit for months at sea.', source: S.mckay },
   { deck: 'orlop', name: 'After hanging magazine', x0: -23.5, x1: -21.2, z0: -1.6, z1: 1.6, walls: ['aft', 'fore', 'port', ['stbd', 1.1]],
     note: 'A small magazine for filled cartridges for the after guns.', source: S.mckay },

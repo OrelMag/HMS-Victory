@@ -425,10 +425,11 @@ export function buildSails(rig, body) {
   };
   const along = (a, b, t) => a.clone().lerp(b, t);
   const foreTM = P(fore, 'topmastShroudHead'), foreTG = P(fore, 'tgHead');
-  const onStay = foreTM.clone().add(new THREE.Vector3(0.8, 0, 0)); // where the fore topmast stay starts
+  const jibTM = foreTM.clone().add(new THREE.Vector3(0.7, 0.1, 0)); // and the jib stay (as in rigging.js)
+  const onStay = foreTM.clone().add(new THREE.Vector3(1.0, 0, 0)); // where the fore topmast stay starts
   stay('foreTopmastStaysail', along(bs.cap, onStay, 0.04), along(bs.cap, onStay, 0.82),
     new THREE.Vector3(fore.x + 4.5, deckY('qd', 24) + 5.0, 1.8), 1.0);
-  stay('jib', along(bs.jibEnd, foreTM, 0.05), along(bs.jibEnd, foreTM, 0.78),
+  stay('jib', along(bs.jibEnd, jibTM, 0.05), along(bs.jibEnd, jibTM, 0.78),
     new THREE.Vector3(fore.x + 7.0, deckY('qd', 24) + 8.0, 4.0), 1.0);
   stay('flyingJib', along(bs.flyEnd, foreTG, 0.04), along(bs.flyEnd, foreTG, 0.62),
     new THREE.Vector3(fore.x + 10.5, deckY('qd', 24) + 13, 6.0), 0.9);

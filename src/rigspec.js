@@ -32,12 +32,13 @@ export function mastSpec(name) {
   return { name, x: cfg.x, scale: s, rake: cfg.rake, d0, h, rl0, rl1, rt0, rt1, rg0, rg1, dTop, dTg, yards };
 }
 
-export const BOWSPRIT = { x: 21.2, steeve: 30, spritL: 19.66, spritR: 0.2 };
+// The bowsprit: a point on its line (x, y), its steeve, and how far along from there its heel begins, stepped before the foremast.
+export const BOWSPRIT = { x: 21.2, y: deckY('qd', 21.2) - 2.1, from: 3.0, steeve: 33, spritL: 19.66, spritR: 0.2 };
 export const GAFF_L = 13.9, BOOM_L = 22.25;
 
 export function rigSpec() {
   return {
     masts: Object.fromEntries(Object.keys(MASTS).map((n) => [n, mastSpec(n)])),
-    bowsprit: { ...BOWSPRIT, y: deckY('qd', BOWSPRIT.x) + 0.2 }, gaffL: GAFF_L, boomL: BOOM_L,
+    bowsprit: BOWSPRIT, gaffL: GAFF_L, boomL: BOOM_L,
   };
 }

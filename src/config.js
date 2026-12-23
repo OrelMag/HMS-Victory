@@ -70,9 +70,10 @@ export function bSec(h) {
   return BM * (1 - TUMBLE * Math.pow(r, 1.6));
 }
 
-// Fraction of the stern end that stays open (transom) at height h.
+// Fraction of the stern end that stays open (transom) at height h. Below the counter the planking of her run sweeps in to the
+// sternpost (a round tuck).
 export function wEnd(h) {
-  return 0.8 * smoothstep(-2.4, 2.4, h);
+  return 0.8 * smoothstep(0.35, 2.5, h);
 }
 
 // The stern is bowed out amidships and STERN thick.
@@ -118,7 +119,15 @@ export function wShape(u, h) {
   return 1;
 }
 
+// Above the upper deck she does not run out to the stem: a flat bulkhead across the ship closes her (the beakhead bulkhead), and the
+// open head lies before it. x: where it stands; y: where it begins, over the sheer.
+export const BEAK = { x: 26.9, y: DECK.upper + 0.25 };
 export function halfBreadth(x, h) {
+  return x > BEAK.x && h > BEAK.y + sheer(x) ? 0 : halfBreadthRaw(x, h);
+}
+
+// Her lines as they would run on to the stem at every height.
+export function halfBreadthRaw(x, h) {
   const xs = xStern(h), xb = xBow(h);
   if (x < xs || x > xb) return 0;
   return bSec(h) * wShape((x - xs) / (xb - xs), h);
@@ -202,7 +211,7 @@ export const COPPER_TOP = 0.45; // absolute height of the copper sheathing
 
 // Deck beams, which carry each deck: rounded up like the deck itself. The first of them, their spacing, and how far
 // their under side lies below the top of the deck (the poop is a light deck, on lighter beams).
-export const BEAMS = { orlop: [-26.2, 26.8], lower: [-26.5, 27.3], middle: [-26.8, 27.4], upper: [-27, 27.4], qd: [-27.5, 27.6], poop: [-28.2, POOP_FWD] };
+export const BEAMS = { orlop: [-26.2, 26.8], lower: [-26.5, 27.3], middle: [-26.8, 27.4], upper: [-27, 26.7], qd: [-27.5, 26.7], poop: [-28.2, POOP_FWD] };
 export const BEAM_STEP = 1.25;
 export const BEAM_FOOT = { orlop: 0.43, lower: 0.43, middle: 0.43, upper: 0.43, qd: 0.38, poop: 0.3 };
 export const beamNear = (deck, x) => { const [a, b] = BEAMS[deck], n = Math.ceil((b - a - 0.4) / BEAM_STEP) - 1; return a + 0.4 + BEAM_STEP * Math.max(0, Math.min(n, Math.round((x - a - 0.4) / BEAM_STEP))); };
