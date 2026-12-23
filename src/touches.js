@@ -2,7 +2,7 @@
 // blender/libs/touches.py). Runs after stock() with its own random stream, so that adding to it
 // never moves anything already placed.
 import * as THREE from 'three';
-import { MASTS, POOP_FWD, portList, deckY, bSec, wEnd, xStern } from './config.js';
+import { MASTS, HATCHES, POOP_FWD, portList, deckY, bSec, wEnd, xStern } from './config.js';
 import { inside } from './stage.js';
 import { rng } from './textures.js';
 import { JACKETS, SHIRTS } from './stock.js';
@@ -52,8 +52,8 @@ export function touches(S) {
   ]) put(n, l, x, z, any(), small);
 
   // ================= Lower gun deck =================
-  // Both bower cables led in through the hawse, round the bitts and down the fore hatch to the tiers.
-  S.push('cables_in', 'lower', new THREE.Matrix4(), 'all'); S.push('hawse_holes', 'lower', new THREE.Matrix4(), 'all');
+  // Unless she is on an ocean passage: both bower cables led in through the hawse, round the bitts and down the fore hatch to the tiers.
+  S.push('cables_in', 'lower', new THREE.Matrix4(), 'riding'); S.push('hawse_plugs', 'lower', new THREE.Matrix4(), 'passage'); S.push('hawse_holes', 'lower', new THREE.Matrix4(), 'all');
   for (const [x, z] of [[25.1, 0.1], [24.2, 0.7], [25.8, -0.6], [23.4, -0.2]]) lay('straw_litter', 'lower', x, z);
   put('dice_game', 'lower', -5.3, 3.0, 0.3, small); man('m_sit_deck', 'lower', -5.9, 3.5, 0.6); man('m_sit_deck', 'lower', -4.5, 3.4, 2.7);
   put('oakum_pile', 'lower', 0.6, 2.5, 1, small); man('m_sit_deck', 'lower', 1.4, 2.7, 2.8); put('mess_kids', 'lower', 11.6, 3.0, 0.2); put('broom', 'lower', -2.45, 0.56, 0, small);
@@ -108,7 +108,7 @@ export function touches(S) {
   for (const [x, z] of [[-8.6, 2.0], [-6.0, -1.9], [-4.7, 2.4], [-0.6, -2.8]]) { S.hang('mess_net', 'orlop', x, z, 0, small); S.hang('ham_net', 'orlop', x + 0.7, z + 0.3, 0, small); }
   for (const x of [-8.6, -4.4, -0.2, 4.0, 8.2, 12.2]) both((s) => S.side('lantern_side', 'orlop', x, s, 1.0, 0.06));
   // Aft: the cockpit and its berths, the stores and the workshops.
-  S.fix('surgeon_shelf', 'orlop', -18.12, 2.2, 1.15, H); S.fix('surgeon_shelf', 'orlop', -21.12, 3.0, 1.2, H); { const c = put('chest', 'orlop', -13.1, 1.15, 0, { solid: true, nudge: 0.7 }); S.on(c, 'saw_roll', 0, 0.45, 0, 0.05); } put('basket_linen', 'orlop', -16.1, 1.2, 0, small);
+  S.fix('surgeon_shelf', 'orlop', -18.12, 2.2, 1.15, H); S.fix('surgeon_shelf', 'orlop', -21.12, 3.0, 1.2, H); { const c = put('chest', 'orlop', -13.1, 1.15, 0, { solid: true, nudge: 0.7 }); S.on(c, 'saw_roll', 0, 0.45, 0, 0.05, { state: 'battle' }); } put('basket_linen', 'orlop', -16.1, 1.2, 0, small);
   { const c = near('chest', 'orlop', -11.7, -4.9); if (c) S.on(c, 'berth_litter', 0, 0.45, 0.02); } put('sea_boots', 'orlop', -12.6, -5.3, 1, small); put('shoes', 'orlop', -15.6, -5.2, 2, small); S.hang('ham_net', 'orlop', -15.7, -3.0, 0, small); lay('letters', 'orlop', -14.9, -2.7, 1);
   S.fix('coat_marine', 'orlop', -20.12, -2.9, 1.5, H, { state: 'all' }); S.fix('coat_marine', 'orlop', -20.12, -4.9, 1.5, H, { state: 'all' }); S.hang('ham_net', 'orlop', -22.3, 4.6, 0, small); S.hang('mess_net', 'orlop', -22.4, 3.6, H, small); lay('straw_litter', 'orlop', -21.8, 2.4, 0, { s: 0.8 });
   lay('shavings', 'orlop', 15.7, -3.0); lay('shavings', 'orlop', 14.9, -3.4, 2); lay('sawdust', 'orlop', 16.6, -3.3); lay('oak_chips', 'orlop', 15.2, -2.5); lay('rope_ends', 'orlop', 16.1, 3.1); lay('rope_ends', 'orlop', 18.8, -2.3); S.hang('nippers_hung', 'orlop', 18.4, -1.6, H, small);
@@ -121,4 +121,19 @@ export function touches(S) {
   S.hang('cask_tackle', 'hold', 1.8, 0.75, 0, { drop: -0.75 });
   // (The way aft lies along the port side of the well: leave it clear.)
   put('dunnage', 'hold', 3.4, 1.8, 0.1, { nudge: 0.6 }); put('shooks', 'hold', -5.4, 3.7, 0.3, { nudge: 1 }); put('shooks', 'hold', 1.6, 4.3, 2.6, { nudge: 1.4 }); put('cooper_kit', 'hold', -7.3, 0.6, 0.5, small); put('rat_trap', 'hold', 4.6, -2.4, 0.4, small); man('m_haul2', 'hold', 2.9, 1.0, PI, 'all'); put('lantern_deck', 'hold', -9.0, 0.7, 0, { nudge: 0.8 });
+
+  // ================= After dark =================
+  // Hammocks slung along the lower deck, forward of the tiller sweep, and between the middle-deck guns, clear of the ladders,
+  // the walk amidships and what hangs there already. The watch on deck has left its own empty.
+  const slung = [...S.batches].filter(([k]) => /^(m_hammock|hammock_empty)\|/.test(k)).flatMap(([k, l]) => l.map(({ m }) => [k.split('|')[1], m.elements[12], m.elements[14]]));
+  const inWay = [...S.batches].filter(([k]) => /^(lantern\w*|pump_\w+|scuttlebutt|wad_net|mess_net|m_marine\w*)\|/.test(k)).flatMap(([k, q]) => q.map(({ m }) => [k.split('|')[1], m.elements[12], m.elements[14]]));
+  for (const [l, x0, x1, step] of [['lower', -18.15, 8.0, 2.45], ['middle', -11.4, 14, 3.05]]) for (let x = x0; x < x1; x += step) {
+    const w = inside(x, deckY(l, x) + 1.4) - 2.0; // (inboard of the slung mess tables)
+    for (let z = -w; z <= w; z += 0.58) {
+      if (Math.abs(z) < 0.95 || HATCHES.some((h) => Math.abs(x - h.x) < h.w / 2 + 1.1 && Math.abs(z) < h.d / 2 + 1.2)) continue;
+      if (slung.some(([ll, hx, hz]) => ll === l && Math.abs(hx - x) < 2.3 && Math.abs(hz - z) < 0.5)) continue;
+      if (inWay.some(([ll, hx, hz]) => ll === l && Math.abs(hx - x) < 1.35 && Math.abs(hz - z) < 0.55)) continue;
+      S.hang(r() < 0.6 ? 'm_hammock' : 'hammock_empty', l, x + (r() - 0.5) * 0.1, z + (r() - 0.5) * 0.06, r() < 0.5 ? 0 : PI, { minor: false, state: 'dark' });
+    }
+  }
 }

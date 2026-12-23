@@ -22,10 +22,24 @@ built with Three.js. Opens as a static page, no install needed.
   - **Cleared for action**: fighting sail, ports open, guns run out, broadside
   - **At anchor**: sails furled, topsail yards lowered, bower let go, union jack at the jackstaff
 
-### Wind
-- Wind direction and strength sliders. The yards brace round, sails fill (or shiver when she is
-  too close to the wind), the ship heels and gathers way, the spanker boom swings to leeward,
-  headsail sheets shift sides, flags stream with the apparent wind, smoke drifts and the sea builds.
+### How she sails
+- Wind from a light air to a gale (Beaufort force and knots shown), from any side. She lies no closer than
+  six points (67°); closer than that her sails shiver and she loses way. About 5 knots close-hauled
+  and 8 with the wind on the quarter in a fresh breeze, 9 at the very best.
+- She carries the sail Beaufort's own scale allows a man-of-war: royals up to a fresh breeze (their
+  yards sent down above it), topgallants and one reef in a strong breeze, two reefs in a near gale,
+  three in a gale. Topmen lie out on the yards only while there is sail to handle. The topsails have
+  four reef bands, the mizzen three.
+- Yards brace round to the apparent wind until they bring up on the lee shrouds; she heels, the spanker
+  boom swings to leeward, headsail sheets shift sides, flags and smoke go with the apparent wind.
+- The sea builds with the wind, over an old swell. She rolls with a period of her own (about 9 s), and
+  averages out waves shorter than herself. Off Trafalgar the swell is heavy and the wind barely moves her.
+
+### Gunnery
+- Fire either broadside, rolling from forward aft (at Trafalgar her first was to port). The guns
+  recoil to their breechings and stay in while they are loaded again: about a minute and a half.
+- Tampions come out when the guns are run out. In a strong breeze or more the lowest tier stays shut:
+  its ports are barely 1.4 m above the water.
 
 ### Rigging
 - Standing rigging: shrouds and ratlines, futtock, topmast and topgallant shrouds, backstays,
@@ -61,7 +75,10 @@ the ship is cut away instead.
 ### Time of day
 Day, dusk or night. By night the moon lights the sails, stars come out, the stern and quarter
 gallery windows and the poop lanterns glow, and the lanterns below decks light the deck you are
-looking at (the nearest eight cast light).
+looking at (the nearest eight cast light). The colours come down, the hammocks leave the nettings
+along the rail, and the watch below sleeps in them on the lower and middle decks; by day the decks
+are for messing and work. In action the surgeon's table is set up in the cockpit, and Nelson, who
+writes in his great cabin by day, is on the quarterdeck with Hardy.
 
 ### Quality and phones
 High, Medium or Low quality (high on desktops, low on phones by default; remembered in the
@@ -74,7 +91,7 @@ tap to walk, pinch to zoom and buttons to turn the view. The control panel colla
 - **Free camera** with deck peel, cutaway slider, X-ray hull, and clickable room labels
 
 ## Models
-Every object is modelled in Blender by the scripts in `blender/libs/` (459 models: hull,
+Every object is modelled in Blender by the scripts in `blender/libs/` (467 models: hull,
 decks, rig, guns, stores, furniture, trades, people, animals, chess sets, and the small touches of
 daily life). Each library is
 also saved as a `.blend` file in `blender/`, to open and look at. Shapes, ambient occlusion and
@@ -99,6 +116,9 @@ No survey of Victory's own spars survives that we could find, so the rig follows
 (Victory: 2,162) for mast and yard lengths, and his rules for mast positions, tops and the spanker.
 Hull figures follow Wikipedia's sources (Winfield, Lavery, Goodwin). Bowsprit steeve is 30 deg: no
 Victory figure was found; Steel gives "nearly thirty-six", Goodwin is cited as 25-30.
+Sail carried follows Beaufort's scale, speed the 8 to 9 knots she was known for (11 at most), and the
+swell, wind and course at Trafalgar the ships' logs. How far the yards brace is measured against this
+model's own rigging. Striking the colours at sunset is assumed from later custom; no 1805 rule was found.
 Not modelled: Popham's signal flags (sources disagree on their colours).
 
 ## Running it
@@ -109,12 +129,13 @@ Tools (need Microsoft Edge, or set `SHOT_CHANNEL=chrome`):
 - `node tools/shot.mjs <name> "<query>"`: screenshot to `screenshots/tmp/`, e.g.
   `node tools/shot.mjs bow "view=bow&pose=action&wind=90&windStr=0.8"`
 - `node tools/walk.mjs`: walks the sailor up and down ladders, through doorways and into guns,
-  and flood-fills every deck to check each room can be reached on foot (normal and cleared).
+  and flood-fills every deck to check each room can be reached on foot (by day, by night, at sea and cleared).
   A room fails if less than half a square metre, or a quarter of its floor, is in reach.
+- `node tools/sailing.mjs`: checks speed, bracing, heel and sail carried for every wind (`--table` prints them).
 - `node tools/phone.mjs`: phone emulation test of touch controls and quality switching.
 - `node tools/fps.mjs`: frame time at 1080p for a few views.
-- `node tools/clash.mjs`: checks that no rope or spar passes through a sail, and no sail through
-  another, in every pose, across wind directions and strengths, and through every pose change.
+- `node tools/clash.mjs`: checks that no rope or spar passes through a sail, every sail is sheeted home, and no sail through
+  another, and that no yard is braced through the shrouds or stays, in every pose, across wind directions and strengths, and through every pose change.
 
 ## Phases
 1. Exterior and poses (done)

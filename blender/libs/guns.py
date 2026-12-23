@@ -12,7 +12,7 @@ def barrel(t):
         p = [(0, -.3), (R * .32, -.28), (R * .4, -.22), (R * .22, -.16), (R * .6, -.09), (R * .95, 0), (R * 1.04, .02), (R * 1.04, .08), (R * .98, .1), (R * .97, .3 * L), (R * 1.02, .31 * L), (R * 1.02, .35 * L),
              (R * .9, .37 * L), (R * .78, .86 * L), (R * .9, .9 * L), (R * .95, .96 * L), (R * .9, L), (b * .52, L), (b * .5, L * .8), (0, L * .8)]
         a.lathe(p, 20, mat='iron', axis='z'); a.box(R * .5, R * .9, R * .8, 0, -R * 1.2, .45 * L, 'iron', c=.02); a.cyl(.03, R * .8, 0, -R * 1.35, .45 * L, 'ironw', axis='x', seg=8)
-        a.box(.03, .05, .1, 0, R * 1.05, .06, 'brass'); a.cyl(b * .5, .05, 0, 0, L - .06, 'red', axis='z', seg=12)
+        a.box(.03, .05, .1, 0, R * 1.05, .06, 'brass')
         return
     z = lambda f: f * L
     p = [(0, -.36), (.045, -.355), (.085, -.32), (.09, -.28), (.05, -.225), (R * .3, -.2), (R * .62, -.14), (R * .92, -.09), (R * 1.0, -.075), (R * 1.09, -.06), (R * 1.09, 0), (R * 1.0, .015),
@@ -23,7 +23,10 @@ def barrel(t):
     # flintlock, vent patch, royal cypher, tampion with its lanyard
     a.box(.05, .035, .11, .02, R * 1.06, .1, 'brass'); a.box(.02, .07, .03, .045, R * 1.12, .12, 'steel'); a.tube([(.03, R * 1.1, .07), (.02, R * 1.05, -.1), (.05, R * .7, -.3)], .006, 'rope', 4, res=3)
     a.torus(R * .3, .012, 0, R * .915, z(.24), 'iron', 12, 4, s=(1, .5, 1.25)); a.ball(R * .13, 0, R * .93, z(.285), 'iron', 6, 4); a.box(R * .28, .012, .12, 0, R * .94, z(.235), 'iron')
-    a.cyl(b * .5, .06, 0, 0, L - .05, 'red', axis='z', seg=12); a.torus(.03, .008, 0, 0, L - .01, 'rope', 8, 4, axis='z')
+
+def tampion(t):
+    """The stopper in the muzzle, taken out before the gun is fired (same axes as the barrel)."""
+    L, b = t['len'], t['bore']; a = Asset(f'tampion_{t["name"]}', FREE, ao=False); a.cyl(b * .5, .08, 0, 0, L - .045, 'red', axis='z', seg=12); a.torus(.03, .008, 0, 0, L, 'rope', 8, 4, axis='z')
 
 def carriage(t):
     n, L, b = t['name'], t['len'], t['bore']; a = Asset(f'carriage_{n}', GROUND)
@@ -72,5 +75,5 @@ def lid(t):
 
 for t in TIERS:
     if t['name'] == 'fc': continue
-    barrel(t); carriage(t)
+    barrel(t); carriage(t); tampion(t)
     if t['lid']: lid(t)

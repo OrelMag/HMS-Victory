@@ -45,9 +45,9 @@ export class Guns {
     for (const [key, list] of this.byTier) {
       const kind = key === 'fc' ? 'qd' : key; // the forecastle guns are quarterdeck 12-pounders
       const blank = list.map(() => new THREE.Matrix4());
-      const bm = copies(`gun_${kind}`, blank, { cull: false }), cm = copies(`carriage_${kind}`, blank, { cull: false });
-      this.group.add(bm, cm);
-      this.barrels.push({ mesh: bm, list });
+      const tm = copies(`tampion_${kind}`, blank, { cull: false }), bm = copies(`gun_${kind}`, blank, { cull: false }), cm = copies(`carriage_${kind}`, blank, { cull: false });
+      this.group.add(bm, cm, tm);
+      this.barrels.push({ mesh: bm, list, tampions: tm });
       this.carriages.push({ mesh: cm, list });
     }
     // Port lids, hung from their upper edge.
@@ -72,15 +72,21 @@ export class Guns {
     this.apply(0, 0);
   }
 
-  // open: 0..1 lid angle, runOut: 0..1 guns run out.
-  apply(open, runOut) {
+  // Where the muzzle is, outboard of the ship's side (m): run out it pokes 0.7 m through the port;
+  // housed, or brought up by the breeching after firing, it is well inboard.
+  out(p) { return Math.max(-0.9, -0.9 + p.run * 1.6 - p.recoil * 1.4); }
+
+  // open: 0..1 lid angle, runOut: 0..1 guns run out, lowest: 0 when the lower-deck ports are kept
+  // shut for the sea.
+  apply(open, runOut, lowest = 1) {
+    for (const p of this.ports) { const k = p.tier.name === 'lower' ? lowest : 1; p.open = open * k; p.run = Math.min(runOut, k < 1 ? k * k * runOut : runOut); }
     const m = this._m, B = this._b, Rm = this._r;
     this.lidPorts.forEach((p) => {
       const { a, up, n, p: c } = p.basis;
       const t = p.tier;
       const pivot = c.clone().addScaledVector(up, t.h / 2 + 0.04).addScaledVector(n, 0.02);
       B.makeBasis(a, up, n).setPosition(pivot);
-      Rm.makeRotationX(-open * 1.45);
+      Rm.makeRotationX(-p.open * 1.45);
       m.copy(B).multiply(Rm);
       p.lid.mesh.setMatrixAt(p.lid.i, m);
     });
@@ -90,6 +96,7 @@ export class Guns {
     if (open > 0.05) {
       const corner = new THREE.Vector3();
       this.lidPorts.forEach((p) => {
+        if (p.open < 0.05) return;
         p.lid.mesh.getMatrixAt(p.lid.i, m);
         const { a, up, n, p: c } = p.basis;
         for (const s of [-0.32, 0.32]) {
@@ -103,42 +110,43 @@ export class Guns {
 
     const q = new THREE.Quaternion(), pos = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
     const fwd = new THREE.Vector3(0, 0, 1);
-    for (const { mesh, list } of this.barrels) {
+    for (const { mesh, list, tampions } of this.barrels) {
       list.forEach((p, i) => {
         const t = p.tier;
         q.setFromUnitVectors(fwd, p.out);
         const deck = deckY(t.deck, p.x);
         const surf = p.basis.p.clone();
-        // Muzzle offset from the hull surface: run out pokes ~0.7 m outboard.
-        const muzzleOut = -0.9 + runOut * 1.6 - p.recoil * 1.3;
+        const muzzleOut = this.out(p);
         pos.copy(surf).addScaledVector(p.out, muzzleOut - t.len);
         pos.y = p.y - 0.02;
         mesh.setMatrixAt(i, m.compose(pos, q, one));
+        if (p.run > 0.3) m.makeScale(0, 0, 0); // out before she fires
+        tampions.setMatrixAt(i, m);
       });
-      mesh.instanceMatrix.needsUpdate = true;
+      mesh.instanceMatrix.needsUpdate = tampions.instanceMatrix.needsUpdate = true;
     }
     for (const { mesh, list } of this.carriages) {
       list.forEach((p, i) => {
         const t = p.tier;
         q.setFromUnitVectors(fwd, p.out);
         const surf = p.basis.p.clone();
-        const muzzleOut = -0.9 + runOut * 1.6 - p.recoil * 1.3;
+        const muzzleOut = this.out(p);
         pos.copy(surf).addScaledVector(p.out, muzzleOut - t.len * (t.carronade ? 1.2 : 0.88));
         pos.y = deckY(t.deck, p.x) + 0.02;
         mesh.setMatrixAt(i, m.compose(pos, q, one));
       });
       mesh.instanceMatrix.needsUpdate = true;
     }
-    this.updateBreeching(runOut);
+    this.updateBreeching();
   }
 
-  updateBreeching(runOut) {
+  updateBreeching() {
     const R = this.breeching;
     R.begin();
     for (const p of this.ports) {
       const t = p.tier;
       if (t.carronade) continue;
-      const out = -0.9 + runOut * 1.6 - p.recoil * 1.3;
+      const out = this.out(p);
       const breech = p.basis.p.clone().addScaledVector(p.out, out - t.len - 0.1).setY(p.y - 0.02);
       for (const s of [1, -1]) {
         const ring = p.basis.p.clone().addScaledVector(p.basis.a, s * (t.w / 2 + 0.28)).addScaledVector(p.basis.n, -0.04);
@@ -149,8 +157,8 @@ export class Guns {
     R.end();
   }
 
-  muzzle(p, runOut) {
-    const out = -0.9 + runOut * 1.6;
+  muzzle(p) {
+    const out = this.out(p);
     return p.basis.p.clone().addScaledVector(p.out, out + 0.1).setY(p.y);
   }
 }

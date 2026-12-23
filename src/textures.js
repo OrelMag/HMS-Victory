@@ -494,11 +494,12 @@ export function sailNormalTexture() {
 }
 
 // Topsail cloth with three reef bands near the head (u tiles every 2 m, v spans the sail).
-export function reefSailTexture() {
+// A topsail with its reef bands (fractions of the hoist from the head down).
+export function reefSailTexture(bands) {
   const W = 256, H = 1024, c = canvas(W, H), g = c.getContext('2d');
   g.drawImage(sailTexture().image, 0, 0, W, 512);
   g.drawImage(sailTexture().image, 0, 512, W, 512);
-  for (const f of [0.12, 0.24, 0.36]) {
+  for (const f of bands) {
     const y = f * H;
     g.fillStyle = 'rgba(150,130,95,0.55)';
     g.fillRect(0, y - 7, W, 14);

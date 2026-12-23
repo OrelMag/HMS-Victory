@@ -11,20 +11,25 @@ const browser = await chromium.launch({
   channel: process.env.SHOT_CHANNEL || 'msedge', headless: true,
   args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'],
 });
-const page = await browser.newPage({ viewport: { width: 640, height: 360 } });
-page.on('pageerror', (e) => console.log('pageerror:', e.message));
-await page.goto(`${url}?shot=1&ui=0&t=12`);
-await page.waitForFunction(() => window.__ready === true, null, { timeout: 120000 });
-
-const result = await page.evaluate((poses) => {
+// Independent parts, four at a time on pages of their own.
+const run = async (poses, part) => {
+  const page = await browser.newPage({ viewport: { width: 320, height: 180 } });
+  page.on('pageerror', (e) => console.log('pageerror:', e.message));
+  await page.goto(`${url}?shot=1&ui=0&t=12&quality=low`);
+  await page.waitForFunction(() => window.__ready === true, null, { timeout: 120000 });
+  const out = await page.evaluate(check, [poses, [0.2, 0.6, 0.72, 0.88, 1.0], part]);
+  await page.close();
+  return out;
+};
+const check = ([poses, strengths, part]) => {
   const { ship, clashes } = window.__victory;
   const out = { states: 0, hits: [] };
   const step = (t) => { ship.update(t, 0.016); ship.update(t + 0.4, 0.016); };
-  // Steady poses across the wind.
-  const dirs = [-180, -155, -130, -105, -80, -60, -45, 0, 45, 60, 80, 105, 130, 155];
-  for (const p of poses) {
+  // Steady poses across the wind: light airs, full sail, then one, two and three reefs in.
+  const dirs = [-180, -155, -130, -105, -80, -67.5, -45, 0, 45, 67.5, 80, 105, 130, 155];
+  for (const p of part === 'steady' ? poses : []) {
     ship.setPose(p, true);
-    for (const dir of dirs) for (const str of [0.2, 0.6, 1.0]) for (const t of [3, 11.3]) {
+    for (const dir of dirs) for (const str of strengths) for (const t of [3, 11.3]) {
       ship.setWind(dir, str, true);
       step(t);
       out.states++;
@@ -32,7 +37,7 @@ const result = await page.evaluate((poses) => {
     }
   }
   // Transitions between every pair of poses.
-  for (const dir of [-135, 90]) {
+  for (const dir of [{ port: -135, starboard: 90 }[part]].filter(Boolean)) {
     ship.setWind(dir, 0.7, true);
     for (const a of ship.poseNames()) for (const b of ship.poseNames()) {
       if (a === b) continue;
@@ -46,8 +51,25 @@ const result = await page.evaluate((poses) => {
       }
     }
   }
+  // Making and shortening sail as the wind changes.
+  for (const dir of part === 'shift' ? [-67.5, 100] : []) for (const [s0, s1] of [[0.5, 1], [1, 0.5], [0.65, 0.88]]) {
+    ship.setPose('sail', true);
+    ship.setWind(dir, s0, true);
+    ship.update(5, 0.01);
+    ship.setWind(dir, s1);
+    for (let k = 1; k <= 12; k++) {
+      ship.update(5 + k * 0.7, 1.4);
+      out.states++;
+      for (const c of clashes()) out.hits.push(`sail wind ${dir} ${s0}->${s1} @${k}  ${c}`);
+    }
+  }
   return out;
-}, poses);
+};
+const jobs = [...poses.map((p) => [[p], 'steady']), [[], 'port'], [[], 'starboard'], [[], 'shift']];
+const result = { states: 0, hits: [] };
+await Promise.all([0, 1, 2, 3].map(async () => {
+  while (jobs.length) { const r = await run(...jobs.shift()); result.states += r.states; result.hits.push(...r.hits); }
+}));
 
 console.log(`checked ${result.states} states: ${result.hits.length} clash(es)`);
 // Group by clash, show a few example states for each.

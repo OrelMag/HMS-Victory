@@ -85,13 +85,13 @@ for s in (1, -1):
     h = .75
     while h < tp: a.box(.6, .1, .17, ex, h, s * (halfBreadth(ex, h) + .12), 'oak', c=.02); h += .32
     [a.tube([(ex + dx, h, s * (halfBreadth(ex + dx, h) + .1)) for h in np.arange(.55, tp + .7, .25)], .08, 'slate', 6) for dx in (-.44, .44)]; [a.tube([(ex + dx, tp + .7, s * (halfBreadth(ex, tp + .7) + .14)), (ex + dx * 1.1, 2.5, s * (halfBreadth(ex, 2.5) + .24)), (ex + dx, .9, s * (halfBreadth(ex, .9) + .2))], .02, 'red', 5, res=4) for dx in (-.34, .34)]
-# hammock nettings: iron cranes, rolled hammocks shoulder to shoulder, tarpaulin on part of it
-a = A('hull_nettings', FREE, ao=False, **ip)
+# hammock nettings: iron cranes, and (by day) rolled hammocks shoulder to shoulder in them
+a = A('hull_nettings', FREE, ao=False, **ip); ham = A('hull_hammocks', FREE, ao=False, **ip)
 for s in (1, -1):
     x = -25
     while x < 25:
         y = railTop(x) + .08; z = halfBreadth(x, y) - SKIN / 2
-        if abs(x - ex) > .55: a.lathe([(0, 0), (.115, .01), (.13, .12), (.125, .36), (.09, .47), (0, .5)], 7, x, y + a.r.uniform(-.02, .03), s * z + a.r.uniform(-.015, .015), a.r.choice(('canvas', 'canvas', 'canvasd', 'linen')), smooth=80, rx=a.r.uniform(-.08, .08), rz=a.r.uniform(-.08, .08))
+        if abs(x - ex) > .55: ham.lathe([(0, 0), (.115, .01), (.13, .12), (.125, .36), (.09, .47), (0, .5)], 7, x, y + ham.r.uniform(-.02, .03), s * z + ham.r.uniform(-.015, .015), ham.r.choice(('canvas', 'canvas', 'canvasd', 'linen')), smooth=80, rx=ham.r.uniform(-.08, .08), rz=ham.r.uniform(-.08, .08))
         x += .245
     for x0 in np.arange(-25.1, 25.3, 1.4):
         y = railTop(x0) + .06; z = halfBreadth(x0, y) - SKIN / 2; a.tube([(x0, y + .5, s * (z + .19)), (x0, y + .05, s * (z + .17)), (x0, y, s * z), (x0, y + .05, s * (z - .17)), (x0, y + .5, s * (z - .19))], .016, 'iron', 4)

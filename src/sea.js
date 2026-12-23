@@ -13,11 +13,20 @@ const WAVES = [
   [0.9, -0.2, 7, 0.045, 0.5],
 ];
 
-const waveData = WAVES.map(([dx, dz, L, A, Q]) => {
+const WIND_SEA = WAVES.length; // these are raised by the wind; the last is a swell from far away
+WAVES.push([1.0, 0.0, 130, 1.0, 0]);
+
+const waveData = WAVES.map(([dx, dz, L, A, Q], i) => {
   const l = Math.hypot(dx, dz);
   const k = (2 * Math.PI) / L;
-  return { dx: dx / l, dz: dz / l, k, A, Q: Q / (k * A * WAVES.length), c: Math.sqrt(G / k) };
+  return { dx: dx / l, dz: dz / l, k, A, Q: i < WIND_SEA ? Q / (k * A * WIND_SEA) : 0.5, c: Math.sqrt(G / k) };
 });
+
+// How she answers the sea. Rolling, she is a damped pendulum with a period of her own; a hull this
+// long and deep averages out waves shorter than herself.
+const HULL_L = 50, HULL_B = 13, ROLL_PERIOD = 9.5, ROLL_DAMP = 0.16;
+const sinc = (u) => (Math.abs(u) < 1e-3 ? 1 : Math.sin(u) / u);
+const slopeAvg = (u) => (Math.abs(u) < 1e-2 ? 1 : (3 * (Math.sin(u) - u * Math.cos(u))) / (u * u * u));
 
 // Water must not show inside the hull when it is cut open: half-breadths of the hull at three
 // heights around the waterline, sampled along its length, so the shaders can discard inside it.
@@ -43,14 +52,13 @@ export function hullMaskUniforms() {
 }
 
 // GLSL for the surface height (no horizontal drift), for things that float on the sea.
+const NW = waveData.length;
 export const SEA_HEIGHT_GLSL = `
-uniform float uTime; uniform vec2 uOffset; uniform float uWaveScale; uniform vec2 uWaveRot;
-vec2 seaRot(vec2 d) { return vec2(uWaveRot.x * d.x - uWaveRot.y * d.y, uWaveRot.y * d.x + uWaveRot.x * d.y); }
+uniform vec2 uWaveDir[${NW}]; uniform float uWaveAmp[${NW}], uWavePhase[${NW}];
 float seaHeight(vec2 q) {
-  vec2 p = q + uOffset;
   float y = 0.0;
-${waveData.map((w) => `  y += ${w.A.toFixed(5)} * sin(${w.k.toFixed(5)} * (dot(seaRot(vec2(${w.dx.toFixed(5)}, ${w.dz.toFixed(5)})), p) - ${w.c.toFixed(5)} * uTime));`).join('\n')}
-  return y * uWaveScale;
+${waveData.map((w, i) => `  y += uWaveAmp[${i}] * sin(${w.k.toFixed(5)} * dot(uWaveDir[${i}], q) - uWavePhase[${i}]);`).join('\n')}
+  return y;
 }`;
 
 // Tileable blotchy noise for breaking foam.
@@ -81,7 +89,6 @@ export class Sea {
   constructor(envMap) {
     this.time = 0;
     this.offset = new THREE.Vector2();
-    this.scale = 1;
     const N = 420, R = 4000;
     const pos = new Float32Array(N * N * 3);
     const uv = new Float32Array(N * N * 2);
@@ -114,34 +121,35 @@ export class Sea {
     this.uniforms = {
       uTime: { value: 0 },
       uOffset: { value: this.offset },
-      uWaveScale: { value: 1 },
-      uWaveRot: { value: new THREE.Vector2(1, 0) },
+      uWaveDir: { value: waveData.map((w) => new THREE.Vector2(w.dx, w.dz)) },
+      uWaveAmp: { value: waveData.map((w) => w.A) },
+      uWavePhase: { value: waveData.map(() => 0) },
+      uPinch: { value: 1 },
       uCaps: { value: 0 },
       uFoamTex: { value: foamNoiseTexture() },
       uLight: { value: 1 },
       ...hullMaskUniforms(),
     };
     const U = this.uniforms;
-    const waveGLSL = waveData.map((w) =>
-      `wave(p, vec2(${w.dx.toFixed(5)}, ${w.dz.toFixed(5)}), ${w.k.toFixed(5)}, ${w.A.toFixed(5)} * uWaveScale, ${w.Q.toFixed(5)}, ${w.c.toFixed(5)}, disp, tx, tz);`,
+    const waveGLSL = waveData.map((w, i) =>
+      `wave(p, uWaveDir[${i}], ${w.k.toFixed(5)}, uWaveAmp[${i}], ${w.Q.toFixed(5)} * uPinch, uWavePhase[${i}], disp, tx, tz);`,
     ).join('\n');
     mat.defines = { ...mat.defines, SKY_BLUE: 1 };
     mat.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, U);
       sh.vertexShader = sh.vertexShader
         .replace('#include <common>', `#include <common>
-uniform float uTime; uniform vec2 uOffset; uniform float uWaveScale; uniform vec2 uWaveRot;
+uniform vec2 uWaveDir[${NW}]; uniform float uWaveAmp[${NW}], uWavePhase[${NW}], uPinch;
 varying float vCrest; varying vec3 vSeaWorld; varying float vSteep;
-void wave(vec2 p, vec2 d0, float k, float A, float Q, float c, inout vec3 disp, inout vec3 tx, inout vec3 tz) {
-  vec2 d = vec2(uWaveRot.x * d0.x - uWaveRot.y * d0.y, uWaveRot.y * d0.x + uWaveRot.x * d0.y);
-  float f = k * (dot(d, p) - c * uTime);
+void wave(vec2 p, vec2 d, float k, float A, float Q, float phase, inout vec3 disp, inout vec3 tx, inout vec3 tz) {
+  float f = k * dot(d, p) - phase;
   float s = sin(f), co = cos(f);
   disp += vec3(Q * A * d.x * co, A * s, Q * A * d.y * co);
   tx += vec3(-Q * d.x * d.x * k * A * s, d.x * k * A * co, -Q * d.x * d.y * k * A * s);
   tz += vec3(-Q * d.x * d.y * k * A * s, d.y * k * A * co, -Q * d.y * d.y * k * A * s);
 }`)
         .replace('#include <beginnormal_vertex>', `
-vec2 p = position.xz + uOffset;
+vec2 p = position.xz;
 vec3 disp = vec3(0.0); vec3 tx = vec3(1.0, 0.0, 0.0); vec3 tz = vec3(0.0, 0.0, 1.0);
 float fade = 1.0 - smoothstep(600.0, 2500.0, length(position.xz));
 ${waveGLSL}
@@ -183,6 +191,11 @@ diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.92) * uLight, clamp(cap * 1.4, 0
     this.mesh.frustumCulled = false;
     this.mesh.name = 'sea';
     this.mesh.userData.noAO = true;
+    // Where the sea is cut away round the open hull you look down into deep water, not at the sky.
+    this.deep = new THREE.Mesh(new THREE.PlaneGeometry(1600, 1600).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#0b2f40' }));
+    this.deep.position.y = -14;
+    this.deep.userData.noAO = true;
+    this.mesh.add(this.deep);
   }
 
   update(t, shipDistance) {
@@ -192,9 +205,42 @@ diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.92) * uLight, clamp(cap * 1.4, 0
     this.normalMap.offset.set((shipDistance / 70 + t * 0.004) % 1, (t * 0.003) % 1);
   }
 
-  setScale(s) {
-    this.scale = s;
-    this.uniforms.uWaveScale.value = s;
+  // The state of the sea. windTo / swellTo: the ways the wind sea and the swell run (radians, from +x
+  // toward +z); scale: of the wind sea; swell: amplitude of the swell in metres.
+  setState({ windTo, scale, swellTo, swell }) {
+    const U = this.uniforms, base = Math.atan2(waveData[0].dz, waveData[0].dx);
+    waveData.forEach((w, i) => {
+      const a = i < WIND_SEA ? Math.atan2(w.dz, w.dx) + windTo - base : swellTo;
+      U.uWaveDir.value[i].set(Math.cos(a), Math.sin(a));
+      U.uWaveAmp.value[i] = i < WIND_SEA ? w.A * scale : swell;
+    });
+    U.uPinch.value = Math.min(1, 1.25 / scale); // crests sharpen only so far before they break
+  }
+
+  // Carry the waves on to time t, the ship having run `distance` in all. Each wave keeps its own
+  // phase, so a change of course or wind turns the sea without setting it racing.
+  advance(t, distance) {
+    const dt = t - (this.lastT ?? 0), run = distance - (this.lastRun ?? 0), U = this.uniforms;
+    this.lastT = t; this.lastRun = distance;
+    waveData.forEach((w, i) => {
+      U.uWavePhase.value[i] = (U.uWavePhase.value[i] + w.k * (w.c * dt - U.uWaveDir.value[i].x * run)) % (2 * Math.PI);
+    });
+  }
+
+  // Heave (m), pitch (bow up) and roll (starboard side up), in radians, of the ship at speed V.
+  // The steady answer to each wave is known exactly, so nothing has to be stepped through time.
+  motion(V) {
+    const U = this.uniforms, wn = (2 * Math.PI) / ROLL_PERIOD, out = { heave: 0, pitch: 0, roll: 0 };
+    waveData.forEach((w, i) => {
+      const d = U.uWaveDir.value[i], A = U.uWaveAmp.value[i], ph = U.uWavePhase.value[i];
+      const ux = w.k * d.x * HULL_L / 2, uz = w.k * d.y * HULL_B / 2, over = sinc(ux) * sinc(uz);
+      out.heave += -A * over * Math.sin(ph);
+      out.pitch += A * w.k * d.x * slopeAvg(ux) * sinc(uz) * Math.cos(ph);
+      const meet = w.k * (w.c - d.x * V), r = Math.abs(meet) / wn; // how often she meets it
+      const gain = 1 / Math.hypot(1 - r * r, 2 * ROLL_DAMP * r), lag = Math.atan2(2 * ROLL_DAMP * r, 1 - r * r) * Math.sign(meet);
+      out.roll += A * w.k * d.y * sinc(ux) * slopeAvg(uz) * gain * Math.cos(ph - lag);
+    });
+    return out;
   }
 
   // Whitecaps: none in light airs, scattered in a fresh breeze, many near a gale.
@@ -202,22 +248,14 @@ diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.92) * uLight, clamp(cap * 1.4, 0
     this.uniforms.uCaps.value = Math.max(0, Math.min(1, (strength - 0.35) / 0.6));
   }
 
-  // Turn the wave field so the main swell runs toward world angle `a` (radians, from +x toward +z).
-  setDirection(a) {
-    const base = Math.atan2(waveData[0].dz, waveData[0].dx);
-    this.rot = a - base;
-    this.uniforms.uWaveRot.value.set(Math.cos(this.rot), Math.sin(this.rot));
-  }
-
   // Height of the surface near world (x, z), ignoring the small horizontal drift.
   heightAt(x, z) {
-    const px = x + this.offset.x, pz = z + this.offset.y, t = this.time;
-    const c = Math.cos(this.rot || 0), s = Math.sin(this.rot || 0);
+    const U = this.uniforms;
     let y = 0;
-    for (const w of waveData) {
-      const dx = c * w.dx - s * w.dz, dz = s * w.dx + c * w.dz;
-      y += w.A * this.scale * Math.sin(w.k * (dx * px + dz * pz - w.c * t));
-    }
+    waveData.forEach((w, i) => {
+      const d = U.uWaveDir.value[i];
+      y += U.uWaveAmp.value[i] * Math.sin(w.k * (d.x * x + d.y * z) - U.uWavePhase.value[i]);
+    });
     return y;
   }
 }

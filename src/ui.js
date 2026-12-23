@@ -1,4 +1,6 @@
 // On-screen controls.
+import { windSpeed, beaufort, FORCE_NAMES, KNOT } from './sailing.js';
+
 const LABELS = {
   sail: 'Full sail', trafalgar: 'Trafalgar, 1805', action: 'Cleared for action', anchor: 'At anchor',
   quarter: 'Quarter', broadside: 'Broadside', bow: 'Bow', stern: 'Stern', deck: 'Deck',
@@ -6,14 +8,13 @@ const LABELS = {
   all: 'All', quarterdeck: 'Quarterdeck', upper: 'Upper deck', middle: 'Middle deck', lower: 'Lower deck', orlop: 'Orlop', hold: 'Hold',
 };
 
-export function windName(dir, str) {
+export function windName(dir, str, anchored = false) {
   const a = Math.abs(dir);
   const side = dir < 0 ? 'port' : 'starboard';
   const where = a < 22.5 ? 'dead ahead' : a < 67.5 ? `on the ${side} bow` : a < 112.5 ? `on the ${side} beam`
     : a < 157.5 ? `on the ${side} quarter` : 'dead astern';
-  const force = str < 0.12 ? 'Light air' : str < 0.3 ? 'Light breeze' : str < 0.5 ? 'Moderate breeze'
-    : str < 0.7 ? 'Fresh breeze' : str < 0.88 ? 'Strong breeze' : 'Near gale';
-  return `${force}, ${where}`;
+  const U = windSpeed(str), f = beaufort(U);
+  return `${FORCE_NAMES[f]} (force ${f}, ${Math.round(U / KNOT)} knots)${anchored ? '' : `, ${where}`}`;
 }
 
 export class UI {
@@ -27,11 +28,12 @@ export class UI {
           ? 'Use the stick to walk, or tap where to go. Walk into a ladder to climb. Pinch to zoom; the arrows turn the view.'
           : 'WASD or arrows to walk, Shift to run, click to walk there. Walk into a ladder to climb. Q / E turn the view, scroll to zoom.'}</div></div>
       <div class="group"><div class="label">Pose</div><div class="row" id="poses"></div></div>
-      <div class="group" id="fireGroup"><button id="fire" class="accent">Fire broadside</button></div>
+      <div class="group" id="fireGroup"><div class="label">Fire a broadside</div><div class="row" id="fire"></div></div>
       <div class="group"><div class="label">Wind</div>
         <div class="slider"><span>From</span><input id="windDir" type="range" min="-180" max="180" step="5"></div>
         <div class="slider"><span>Strength</span><input id="windStr" type="range" min="0" max="100" step="1"></div>
         <div class="windText" id="windText"></div>
+        <div class="sailText" id="sailText"></div>
         <div class="windHint" id="windHint"></div></div>
       <div class="group"><div class="label">Time</div><div class="row" id="times"></div></div>
       <div class="group"><div class="label">Inside: show decks down to</div><div class="row" id="levels"></div>
@@ -103,14 +105,22 @@ export class UI {
     el.querySelector('#xray').onchange = (e) => onXray(e.target.checked);
     el.querySelector('#labels').onchange = (e) => onLabels(e.target.checked);
     this.fireGroup = el.querySelector('#fireGroup');
-    el.querySelector('#fire').onclick = onFire;
+    this.fireButtons = [-1, 1].map((side) => {
+      const b = document.createElement('button');
+      b.className = 'accent';
+      b.onclick = () => onFire(side);
+      el.querySelector('#fire').appendChild(b);
+      return { b, side, name: side < 0 ? 'Port' : 'Starboard' };
+    });
+    this.windText = el.querySelector('#windText');
+    this.sailText = el.querySelector('#sailText');
+    this.windHint = el.querySelector('#windHint');
     const wd = el.querySelector('#windDir'), ws = el.querySelector('#windStr');
-    const wt = el.querySelector('#windText'), wh = el.querySelector('#windHint');
+    const wt = el.querySelector('#windText');
     wd.value = wind.dir; ws.value = Math.round(wind.str * 100);
     const upd = () => {
       const dir = +wd.value, str = +ws.value / 100;
       wt.textContent = windName(dir, str);
-      wh.textContent = Math.abs(dir) < 50 ? 'Too close to the wind: her sails shiver and she loses way.' : '';
       onWind(dir, str);
     };
     wd.oninput = ws.oninput = upd;
@@ -118,8 +128,20 @@ export class UI {
     this.windSet = (dir, str) => {
       wd.value = dir; ws.value = Math.round(str * 100);
       wt.textContent = windName(dir, str);
-      wh.textContent = '';
     };
+  }
+
+  // How she sails and how the guns stand, refreshed a few times a second.
+  report(ship) {
+    const say = (el, text) => { if (el.textContent !== text) el.textContent = text; };
+    const r = ship.report();
+    say(this.windText, windName(ship.windTarget.dir, ship.windTarget.str, r?.anchored));
+    if (r) { say(this.sailText, r.sail); say(this.windHint, r.hint); }
+    for (const { b, side, name } of this.fireButtons) {
+      const left = ship.reloading(side), ready = left <= 0 && ship.loaded(side).length > 0;
+      say(b, left > 0 ? `${name}: loading, ${Math.ceil(left)} s` : ready ? name : `${name}: running out`);
+      b.disabled = !ready;
+    }
   }
 
   setQuality(q) {

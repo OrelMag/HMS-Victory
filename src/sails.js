@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { mats } from './materials.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { deckY, railTop, halfBreadth } from './config.js';
+import { reefDepth } from './sailing.js';
 
 const _m = new THREE.Matrix4();
 const _m2 = new THREE.Matrix4();
@@ -84,12 +85,15 @@ export class SquareSail {
     this.set = -1;
   }
 
-  update(set, wind, time, luff = 0) {
+  // reefs: how many are taken in. The yard has been lowered to match (see applyYards), and the
+  // part of the sail above the reef band is rolled up along it.
+  update(set, wind, time, luff = 0, reefs = 0) {
     const NU = this.NU, NV = this.NV, y = this.yard;
     this.setNow = set;
+    const rf = this.rf = this.reef ? reefDepth(this.mastName, reefs) : 0;
     const show = set > 0.015;
     this.mesh.visible = show;
-    const fs = 1 - smooth(Math.min(1, set / 0.35));
+    const fs = Math.max(1 - smooth(Math.min(1, set / 0.35)), rf ? 0.3 + 0.7 * rf : 0);
     this.furl.visible = fs > 0.02;
     this.furl.scale.set(Math.max(0.05, fs), 1, Math.max(0.05, fs));
     if (!show) return;
@@ -109,7 +113,9 @@ export class SquareSail {
     }
     const height = (F0.y + F1.y) / 2 * -1;
     this.height = Math.max(1, height);
-    const belly = this.fullness * wind * set;
+    // The foot is hollowed enough to clear the top (or crosstrees) and the stay that starts there.
+    const hollow = this.clearY ? Math.min(0.38, Math.max(this.roach, (this.clearY - y.group.position.y + height) / height)) : this.roach;
+    const belly = this.fullness * wind * set ** 2.5; // spilt as she is clewed up
     const pos = this.geo.attributes.position.array, uv = this.geo.attributes.uv.array;
     const ripple = Math.sin(time * 2.1 + y.L) * 0.04 * wind;
     for (let j = 0; j < NV; j++) {
@@ -118,7 +124,7 @@ export class SquareSail {
         const u = i / (NU - 1);
         const k = j * NU + i;
         const hx = H0.x + (H1.x - H0.x) * u, hy = H0.y + (H1.y - H0.y) * u, hz = H0.z + (H1.z - H0.z) * u;
-        const roach = Math.sin(Math.PI * u) * this.roach * height;
+        const roach = Math.sin(Math.PI * u) * hollow * height;
         const fx = F0.x + (F1.x - F0.x) * u, fy = F0.y + (F1.y - F0.y) * u + roach, fz = F0.z + (F1.z - F0.z) * u;
         const vv = v * set;
         let x = hx + (fx - hx) * vv;
@@ -128,7 +134,7 @@ export class SquareSail {
         const b = Math.sin(Math.PI * u) ** 0.9 * Math.sin(Math.PI * (0.06 + 0.82 * v));
         x += belly * b * (1 + ripple * Math.sin(u * 9 + time * 3));
         // Gathering wrinkles while clewing up.
-        x += (1 - set) * 0.25 * Math.sin(u * Math.PI * 14) * v;
+        x += (1 - set) * 0.25 * Math.sin(u * Math.PI * 14) * v * Math.sin(Math.PI * u);
         // Tension wrinkles fanning in from the clews.
         for (const cu of [0, 1]) {
           const d = Math.hypot(u - cu, (v - 1) * 0.7);
@@ -138,7 +144,7 @@ export class SquareSail {
         if (luff > 0) x += luff * 0.3 * (0.5 + 0.5 * Math.sin(time * 9 + u * 7 + v * 4)) * Math.sin(Math.PI * u) * v;
         pos[k * 3] = x; pos[k * 3 + 1] = py; pos[k * 3 + 2] = z;
         uv[k * 2] = z / 2;
-        uv[k * 2 + 1] = this.reef ? 1 - v : py / 4;
+        uv[k * 2 + 1] = this.reef ? 1 - (rf + (1 - rf) * v) : py / 4;
       }
     }
     if (this.colliders?.length || this.stays?.length) this.drape(pos);
@@ -153,15 +159,22 @@ export class SquareSail {
     const toSpace = _m.copy(this.space.matrixWorld).invert().multiply(this.yard.group.matrixWorld);
     const back = _m2.copy(toSpace).invert();
     const P = _v;
-    const margin = 0.35, ramp = 2.0;
+    const margin = 0.2 + (this.kind === 'topsail' ? 0.45 : 0.25) * this.setNow, ramp = 3.0;
+    const gathered = this.foot.yard ? smooth(Math.min(1, this.setNow / 0.4)) : 1; // clewed up, the canvas lies along its yard
     for (let k = 0; k < pos.length; k += 3) {
       P.set(pos[k], pos[k + 1], pos[k + 2]).applyMatrix4(toSpace);
+      const x0 = P.x, n = k / 3, u = (n % this.NU) / (this.NU - 1), v = Math.floor(n / this.NU) / (this.NV - 1);
+      // The head is bent to its yard, and the clews are hauled out to the yardarms below.
+      const held = this.foot.yard ? smooth(Math.min(1, v * 8)) * smooth(Math.min(1, Math.hypot(Math.min(u, 1 - u), 1 - v) * 7)) : 1;
       let need = -Infinity;
       for (const [a, b] of this.colliders) {
         if (P.y < Math.min(a.y, b.y) || P.y > Math.max(a.y, b.y) || Math.sign(P.z) !== Math.sign(a.z)) continue;
         const t = (P.y - a.y) / (b.y - a.y);
         const sx = a.x + (b.x - a.x) * t, sz = Math.abs(a.z + (b.z - a.z) * t);
-        const w = Math.min(1, Math.max(0, (Math.abs(P.z) - (sz - ramp)) / ramp));
+        // Strongest where the rope is, fading inboard and outboard of it: beyond the shrouds a yard
+        // braced sharp runs aft of them, and the canvas with it. (A course hangs forward of its shrouds
+        // altogether: they spread wider than its foot.)
+        const off = Math.abs(P.z) - sz, w = Math.max(0, 1 + (off < 0 ? off / ramp : this.foot.yard ? -off / 2.2 : 0));
         if (w <= 0) continue;
         const target = sx + margin;
         if (P.x < target) need = Math.max(need, P.x + (target - P.x) * w * w * (3 - 2 * w));
@@ -178,6 +191,7 @@ export class SquareSail {
         if (w > 0 && P.x > limit) { P.x -= (P.x - limit) * w * w * (3 - 2 * w); moved = true; }
       }
       if (moved) {
+        P.x = x0 + (P.x - x0) * gathered * held;
         P.applyMatrix4(back);
         pos[k] = P.x; pos[k + 1] = P.y; pos[k + 2] = P.z;
       }
@@ -380,7 +394,9 @@ export function buildSails(rig, body) {
       };
       const s = new SquareSail(`${mast.name}-${key}`, Y[key], foot, full[key] * mast.scale);
       s.mastName = mast.name; s.kind = key;
-      if (key === 'topsail') { s.reef = true; s.mesh.material = mats().canvasReef; }
+      if (key === 'topsail') s.clearY = mast.h.topY + 1.0;
+      if (key === 'topgallant') s.clearY = mast.h.crossY + 0.4;
+      if (key === 'topsail') { s.reef = true; s.mesh.material = mast.name === 'mizzen' ? mats().canvasReefMizzen : mats().canvasReef; }
       sails.square.push(s);
     };
     if (mast.name !== 'mizzen') add('course');
@@ -409,7 +425,8 @@ export function buildSails(rig, body) {
   };
   const along = (a, b, t) => a.clone().lerp(b, t);
   const foreTM = P(fore, 'topmastShroudHead'), foreTG = P(fore, 'tgHead');
-  stay('foreTopmastStaysail', along(bs.cap, foreTM, 0.04), along(bs.cap, foreTM, 0.82),
+  const onStay = foreTM.clone().add(new THREE.Vector3(0.8, 0, 0)); // where the fore topmast stay starts
+  stay('foreTopmastStaysail', along(bs.cap, onStay, 0.04), along(bs.cap, onStay, 0.82),
     new THREE.Vector3(fore.x + 4.5, deckY('qd', 24) + 5.0, 1.8), 1.0);
   stay('jib', along(bs.jibEnd, foreTM, 0.05), along(bs.jibEnd, foreTM, 0.78),
     new THREE.Vector3(fore.x + 7.0, deckY('qd', 24) + 8.0, 4.0), 1.0);

@@ -182,4 +182,12 @@ for s in (1, -1):
         x = side_x(z, hy); e = .06; g = (halfBreadth(x + e, hy) - halfBreadth(x - e, hy)) / (2 * e); n = V(-g, 0, s).normalized(); q = Vector((0, 0, 1)).rotation_difference(n).to_matrix().to_4x4(); q.translation = (x, hy, s * halfBreadth(x, hy))
         q.translation = Vector((x, hy, s * halfBreadth(x, hy))) - n * SKIN
         with a.mat(q): a.torus(.2, .05, 0, 0, -.02, 'lead', 22, 8, axis='z'); a.cyl(.175, .03, 0, 0, -.012, 'ink', axis='z', seg=18)
+a = A('hawse_plugs', FREE, inplace=True, ao=False)  # at sea, cables unbent: wooden plugs driven in, with a lanyard
+for s in (1, -1):
+    for z in (2.3, 1.45):
+        x = side_x(z, hy); e = .06; g = (halfBreadth(x + e, hy) - halfBreadth(x - e, hy)) / (2 * e); n = V(-g, 0, s).normalized(); q = Vector((0, 0, 1)).rotation_difference(n).to_matrix().to_4x4()
+        q.translation = Vector((x, hy, s * halfBreadth(x, hy))) - n * SKIN
+        with a.mat(q): a.cyl(.19, .12, 0, 0, -.07, 'elm', axis='z', seg=18, c=.015); a.torus(.05, .012, 0, 0, -.14, 'rope', 10, 4, axis='z')
+        q.translation = Vector((x, hy, s * halfBreadth(x, hy)))
+        with a.mat(q): a.cyl(.165, .06, 0, 0, .0, 'slate', axis='z', seg=18, c=.01)
 print('HAWSE', hx, hy)

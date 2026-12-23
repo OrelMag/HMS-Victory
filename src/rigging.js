@@ -5,6 +5,7 @@ import { deckY, railTop, halfBreadth, TIERS } from './config.js';
 import { beamBetween, merge } from './geom.js';
 import { geo, surface } from './models.js';
 import { xform } from './sails.js';
+import { REEFS } from './sailing.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
 
@@ -26,7 +27,7 @@ export class Ropes {
   begin() { this.n = 0; this.segs = []; this.tag = ''; }
   add(a, b, r) {
     if (this.n >= this.capacity) return;
-    this.segs.push([a.clone(), b.clone(), this.tag]);
+    this.segs.push([a.clone(), b.clone(), this.tag, r]);
     const d = this._d.subVectors(b, a);
     const len = d.length();
     if (len < 1e-4) return;
@@ -127,7 +128,7 @@ export class Rigging {
 
     for (const mast of Object.values(rig.masts)) {
       const s = mast.scale;
-      const col = this.colliders[mast.name] = { lower: [], futtock: [], topmast: [], tg: [], backstay: [] };
+      const col = this.colliders[mast.name] = { lower: [], lowerHead: [], futtock: [], topmast: [], tg: [], backstay: [] };
       const n = mast.name === 'main' ? 9 : mast.name === 'fore' ? 8 : 6;
       const x0 = mast.x + 0.4 * s, x1 = Math.max(mast.x - 7.8 * s, mast.name === 'mizzen' ? -21.9 : -99);
       const yc = deckY('upper', mast.x) + 1.95;
@@ -135,7 +136,7 @@ export class Rigging {
         // Channel.
         const za = halfBreadth(x0, yc), zb = halfBreadth(x1, yc);
         channels.push(beamBetween(V(x0, yc, side * (za + 0.5)), V(x1, yc, side * (zb + 0.5)), 1.2, 0.2));
-        const shrouds = [];
+        const shrouds = [], staves = [];
         const head = this.P(mast, 'shroudHead');
         for (let k = 0; k < n; k++) {
           const x = x0 - 0.3 - k * (x0 - x1 - 0.6) / (n - 1);
@@ -154,28 +155,39 @@ export class Rigging {
           chain.push([lower.clone().add(V(0, -0.15, 0)), V(bx, yc - 2.6, side * zh)]);
           const top = head.clone().add(V(0, 0, side * (mast.r.lower + 0.12)));
           R.tag = `${mast.name} lower shroud`;
-          R.add(upper, top, 0.06 * (0.8 + 0.2 * s));
-          col.lower.push([upper, top]);
-          shrouds.push([upper, top]);
+          // Below the top the shrouds are bowsed in towards the mast by the catharpins, which gives
+          // the lower yard room to brace round.
+          const cy = mast.h.topY - 2.3 * s, stave = upper.clone().lerp(top, (cy - upper.y) / (top.y - upper.y));
+          stave.z = side * Math.max(mast.r.lower + 0.3, Math.abs(stave.z) * 0.48);
+          const rr = 0.06 * (0.8 + 0.2 * s);
+          R.add(upper, stave, rr);
+          R.add(stave, top, rr);
+          col.lower.push([upper, stave]);
+          col.lowerHead.push([stave, top]);
+          shrouds.push([upper, stave]);
+          staves.push(stave);
         }
+        R.tag = `${mast.name} futtock stave`;
+        R.add(staves[0], staves[n - 1], 0.045);
+        if (side === 1) for (let k = 2; k < n; k++) R.add(staves[k], staves[k].clone().multiply(V(1, 1, -1)), 0.02); // catharpins
         R.tag = `${mast.name} lower ratline`;
-        ratlines(shrouds, null, yc + 1.8, head.y - 1.2, 0.42, 0.016);
+        ratlines(shrouds, null, yc + 1.8, staves[0].y - 0.1, 0.42, 0.016);
 
         // Futtock shrouds and topmast shrouds from the top's edge.
         const tops = [];
         const m = mast.h;
         for (let k = 0; k < 4; k++) {
-          const lx = -m.topLen * 0.36 + k * m.topLen * 0.16;
+          const lx = -m.topLen * (0.45 - k * 0.1); // all abaft the mast, so the yards can brace round
           const edge = this.L(mast, V(lx, m.topY + 0.2, side * m.topW * 0.48));
           deadeyes.push(edge);
-          const fut = this.L(mast, V(lx * 0.3, m.topY - 3.2 * s, side * 0.65));
+          const fut = staves[0].clone().lerp(staves[n - 1], (3 - k) / 3); // made fast to the futtock stave
           R.tag = `${mast.name} futtock shroud`;
           R.add(edge, fut, 0.035);
           col.futtock.push([fut, edge]);
           R.tag = `${mast.name} topmast shroud`;
           const th = this.L(mast, V(mast.dTop, m.crossY - 0.3, side * 0.3));
           R.add(edge.clone().add(V(0, 0.9, 0)), th, 0.045);
-          col.topmast.push([edge.clone().add(V(0, 0.9, 0)), th]);
+          col.topmast.push([edge.clone().add(V(0, 0.9, 0)), th], [edge, edge.clone().add(V(0, 0.9, 0))]);
           R.add(edge, edge.clone().add(V(0, 0.9, 0)), 0.02);
           tops.push([edge.clone().add(V(0, 0.9, 0)), th]);
         }
@@ -186,16 +198,16 @@ export class Rigging {
         R.tag = `${mast.name} topgallant shroud`;
         const ce = this.P(mast, 'crossEnd', side);
         const tgh = this.L(mast, V(mast.dTg, m.tgHead - 0.4, side * 0.14));
-        R.add(ce.clone().add(V(-0.1, 0, 0)), tgh, 0.03);
-        R.add(ce.clone().add(V(-0.8, 0, 0)), tgh, 0.03);
-        col.tg.push([ce.clone().add(V(-0.1, 0, 0)), tgh], [ce.clone().add(V(-0.8, 0, 0)), tgh]);
+        R.add(ce.clone().add(V(-0.5, 0, 0)), tgh, 0.03);
+        R.add(ce.clone().add(V(-1.1, 0, 0)), tgh, 0.03);
+        col.tg.push([ce.clone().add(V(-0.5, 0, 0)), tgh], [ce.clone().add(V(-1.1, 0, 0)), tgh]);
 
         // Backstays to stools aft of the channels.
         R.tag = `${mast.name} backstay`;
         const bsY = yc + 0.15;
         const stool = (k) => {
           if (mast.name === 'mizzen') {
-            const x = -22.6 - k * 0.7, y = railTop(x) - 0.3;
+            const x = -24.3 - k * 0.7, y = railTop(x) - 0.3;
             return V(x, y, side * (halfBreadth(x, y) + 0.6));
           }
           const x = x1 - 0.9 - k * 1.1;
@@ -221,9 +233,9 @@ export class Rigging {
     const bs = rig.bowsprit;
     const F = rig.masts.fore, Mn = rig.masts.main, Mz = rig.masts.mizzen;
     const stays = [
-      ['fore stay', this.P(F, 'stayLower'), bs.fore, 0.13],
-      ['fore preventer stay', this.P(F, 'stayLower').add(V(0, -0.3, 0)), bs.P(12.5, 0.4), 0.1],
-      ['fore topmast stay', this.P(F, 'topmastShroudHead'), bs.cap, 0.08],
+      ['fore stay', this.P(F, 'stayLower'), bs.P(14.5, 0.4), 0.13],
+      ['fore preventer stay', this.P(F, 'stayLower').add(V(0, -0.3, 0)), bs.P(16.8, 0.4), 0.1],
+      ['fore topmast stay', this.P(F, 'topmastShroudHead').add(V(0.8, 0, 0)), bs.cap, 0.08],
       ['jib stay', this.P(F, 'topmastShroudHead'), bs.jibEnd, 0.06],
       ['fore topgallant stay', this.P(F, 'tgHead'), bs.flyEnd, 0.045],
       ['fore royal stay', this.P(F, 'poleHead'), bs.flyEnd, 0.03],
@@ -286,9 +298,10 @@ export class Rigging {
       const s = side;
       if (mast.name === 'fore') {
         if (yard.name === 'course') return V(Mn.x + 3.5, railTop(Mn.x + 3.5) + 0.3, s * 7.2);
-        if (yard.name === 'topsail') return this.P(Mn, 'crossEnd', s);
-        if (yard.name === 'topgallant') return this.P(Mn, 'tgHead');
-        return this.P(Mn, 'poleHead');
+        // The upper braces lead to blocks on the main stays, ahead of the main sails, and so down.
+        const [name, f] = { topsail: ['main topmast stay', 0.3], topgallant: ['main topgallant stay', 0.28], royal: ['main royal stay', 0.25] }[yard.name];
+        const [a, b] = this.stayLines[name];
+        return a.clone().lerp(b, f).add(V(0, -0.1, s * 0.12));
       }
       if (mast.name === 'main') {
         if (yard.name === 'course') return V(-21.5, railTop(-21.5) + 0.3, s * (halfBreadth(-21.5, 9) + 0.1));
@@ -296,12 +309,13 @@ export class Rigging {
         return this.P(Mz, 'poleHead').add(V(0, 0.2, 0));
       }
       if (yard.name === 'course') return this.L(Mn, V(-1.5, deckY('qd', Mn.x) + 6, s * 3));
-      if (yard.name === 'topsail') return this.P(Mn, 'topEdge', s);
-      return this.P(Mn, 'crossEnd', s);
+      if (yard.name === 'topsail') return this.L(Mn, V(-Mn.r.lower - 0.3, Mn.h.topY + 0.9, s * 0.5));
+      return this.L(Mn, V(Mn.dTop - 0.4, Mn.h.crossY - 0.6, s * 0.35));
     };
     const liftHead = { course: 'lowerHead', topsail: 'topmastHead', topgallant: 'tgHead', royal: 'poleHead' };
     for (const mast of Object.values(rig.masts)) {
       for (const yard of Object.values(mast.yards)) {
+        if (!yard.group.visible) continue; // sent down
         const head = this.P(mast, liftHead[yard.name]);
         for (const side of [1, -1]) {
           const arm = xform(V(0, 0, side * yard.L * 0.48), yard.group, this.space);
@@ -397,13 +411,16 @@ export class Rigging {
     R.begin();
     const inv = new THREE.Matrix4().copy(this.space.matrixWorld).invert();
     const m = new THREE.Matrix4();
-    const a = new THREE.Vector3(), b = new THREE.Vector3(), n = new THREE.Vector3();
+    const a = new THREE.Vector3(), c = new THREE.Vector3(), n = new THREE.Vector3();
     const point = (s, i, j, off, front) => {
       const pos = s.geo.attributes.position, nor = s.geo.attributes.normal;
       const k = j * s.NU + i;
       a.fromBufferAttribute(pos, k);
       n.fromBufferAttribute(nor, k);
-      if (n.dot(front) < 0) n.negate();
+      // Which face is forward is settled at the middle of the sail: a leech pressed against the
+      // shrouds may turn edge on.
+      if (s.faceAt !== pos.version) { s.faceAt = pos.version; s.face = c.fromBufferAttribute(nor, (s.NV >> 1) * s.NU + (s.NU >> 1)).dot(front) < 0 ? -1 : 1; }
+      n.multiplyScalar(s.face);
       return a.clone().addScaledVector(n, off).applyMatrix4(m);
     };
     const along = (s, i, off, front, r, extra) => {
@@ -450,12 +467,13 @@ export class Rigging {
         R.tag = `${s.name} reef points`;
         const width = s.yard.L * 0.93;
         const n = Math.round(width / 0.6);
-        for (const v of [0.12, 0.24, 0.36]) {
-          if (v > s.setNow - 0.02) continue;
+        for (const band of REEFS[s.mastName]) {
+          if (band < s.rf - 0.005) continue; // rolled up on the yard
+          const v = (band - s.rf) / (1 - s.rf);
           for (let k = 1; k < n; k++) {
             for (const off of [0.05, -0.05]) {
               // They hang against the canvas, following its curve.
-              const vs = v / Math.max(0.05, s.setNow), dv = 0.26 / Math.max(1, s.height || 10);
+              const vs = Math.max(0, v), dv = 0.26 / Math.max(1, s.height || 10);
               const off2 = off * 1.6;
               const p = sample(s, k / n, vs, off2, FWD), q = sample(s, k / n, Math.min(1, vs + dv), off2, FWD);
               R.add(p, q, 0.008);

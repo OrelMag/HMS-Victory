@@ -10,5 +10,6 @@ const t0 = Date.now();
 await p.goto(pathToFileURL(resolve('index.html')).href + '?shot=1&t=12&pose=anchor');
 await p.waitForFunction(() => window.__ready === true, null, { timeout: 60000 }).catch(() => console.log('NOT READY'));
 console.log('load', Date.now() - t0, 'ms');
-console.log(await p.evaluate(() => { const v = window.__victory; if (!v) return 'no ship'; const s = v.ship.stock; return `${s.count} things placed, ${s.refused.length} refused\n${s.refused.join('\n')}`; }));
+console.log(await p.evaluate(() => { const v = window.__victory; if (!v) return 'no ship'; const s = v.ship.stock; return `${s.count} things placed, ${s.refused.length} refused\n${s.refused.join('\n')}\n${s.crowded.length} people standing in something\n${s.crowded.join('\n')}`; }));
+if (/[1-9]\d* (refused|people)/.test(await p.evaluate(() => `${window.__victory?.ship.stock.refused.length ?? 1} refused ${window.__victory?.ship.stock.crowded.length ?? 1} people`))) process.exitCode = 1;
 await b.close();

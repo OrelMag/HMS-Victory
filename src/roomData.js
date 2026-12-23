@@ -97,7 +97,7 @@ export const ROOMS = [
   { deck: 'orlop', name: "Surgeon's cabin", x0: -21.2, x1: -18.2, z0: 1.6, z1: 6.5, walls: [['fore', 2.4]],
     note: "William Beatty, the surgeon, kept his cabin next to the cockpit.", source: `${S.mckay} (low-medium confidence)` },
   { deck: 'orlop', name: 'Cockpit', x0: -18.2, x1: -11, z0: -1.6, z1: 1.6, ly: 0.9,
-    note: "In battle the surgeon's station. The wounded were carried down here by the hundred; Beatty operated by lantern light below the waterline, safe from shot.", source: `${S.hv}; ${S.beatty}` },
+    note: "In battle the surgeon's station. Beatty's journal lists 102 wounded that day; he operated by lantern light below the waterline, safe from shot.", source: `${S.hv}; ${S.beatty}; National Archives, Beatty's journal` },
   { deck: 'orlop', name: "Midshipmen's berth (where Nelson died)", x0: -17, x1: -11, z0: -6.4, z1: -1.6, walls: ['aft', 'fore', ['stbd', 3]],
     lx: -13, lz: -3.6,
     note: "Nelson was carried to one of the midshipmen's berths on the larboard side, and died here at about 4:30 pm, three hours after he was shot. His last words were recorded by Beatty and the chaplain. A lantern marks the spot; it was moved about 6 m forward after Goodwin's study.", source: `${S.beatty}; ${S.nmrn}` },

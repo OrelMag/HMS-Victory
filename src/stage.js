@@ -21,13 +21,26 @@ export const inside = (x, y) => halfBreadth(x, y) - SKIN; // inner face of the s
 export const beamUnder = (deck, x) => deckY(ABOVE[deck], x) - 0.44;
 
 // When something is there: 'all' always, 'day' until the ship clears for action, 'battle' only then.
-const together = (a, b) => a === 'all' || b === 'all' || a === b;
+// Uncleared she keeps two watches: 'sun' by daylight only, 'dark' after hammocks are piped down.
+// 'riding' and 'passage': with the cables bent to the anchors, or stowed below for an ocean passage.
+export function present(state, { cleared, night, riding }) {
+  if (state === 'all') return true;
+  if (state === 'riding') return riding;
+  if (state === 'passage') return !riding;
+  if (state === 'battle') return cleared;
+  return !cleared && (state === 'day' || (state === 'dark') === night);
+}
+const TIMES = [{ cleared: true }, { night: false }, { night: true }].map((c) => ({ riding: true, cleared: false, ...c }));
+const together = (a, b) => TIMES.some((c) => present(a, c) && present(b, c));
+// After dark the hands below are in their hammocks, not at mess or at work.
+const watchBelow = (name, level, state) => (state === 'day' && ['lower', 'middle', 'upper'].includes(level) && /^m_(?!hammock|patient|marine|officer|nelson|surgeon)/.test(name) ? 'sun' : state);
 
 export class Stage {
   constructor() {
     this.batches = new Map();
     this.solids = [];
     this.refused = [];
+    this.crowded = [];
     this.lanterns = [];
     this.count = 0;
     this.r = rng(1805);
@@ -62,6 +75,7 @@ export class Stage {
   }
 
   push(name, level, m, state, o = {}) {
+    state = watchBelow(name, level, state);
     const key = `${name}|${level}|${state}|${o.minor ? 1 : 0}`;
     if (!this.batches.has(key)) this.batches.set(key, []);
     this.batches.get(key).push({ m, color: o.color });
@@ -76,7 +90,22 @@ export class Stage {
     const state = o.state ?? (meta.clear && GUN_DECKS.has(level) ? 'day' : 'all');
     const at = (px, pz) => this.matrix(px, floor(level, px, pz) + (o.lift ?? 0), pz, ry, s);
     const solid = o.solid ?? meta.solid;
-    if (!solid && !o.check) return this.push(name, level, at(x, z), state, { minor: true, ...o });
+    if (!solid && !o.check) {
+      // The crew are no obstacle (the sailor can always squeeze by), but they do not stand in things:
+      // a man whose place is taken steps to the nearest free one.
+      if (o.body) {
+        const taken = (px, pz) => this.clash(level, { cx: px, cz: pz, hx: 0.12, hz: 0.12, c: 1, s: 0, y0: 0, y1: 1.7 }, state, 0);
+        const why = taken(x, z);
+        let free = null;
+        for (let r = 0.1; why && !free && r <= Math.max(0.7, o.nudge ?? 0); r += 0.1) for (let a = 0; a < 12 && !free; a++) {
+          const px = x + Math.cos(a * Math.PI / 6) * r, pz = z + Math.sin(a * Math.PI / 6) * r;
+          if (!taken(px, pz)) free = [px, pz];
+        }
+        if (free) [x, z] = free;
+        else if (why) this.crowded.push(`${name} on ${level} (${state}) at ${x.toFixed(1)}, ${z.toFixed(1)}: in ${why}`);
+      }
+      return this.push(name, level, at(x, z), state, { minor: true, ...o });
+    }
     let why = null;
     const spots = [[0, 0]];
     for (let r = 0.08; r <= (o.nudge ?? 0.4); r += 0.08) for (let a = 0; a < 8; a++) spots.push([Math.cos(a * Math.PI / 4) * r, Math.sin(a * Math.PI / 4) * r]);
@@ -86,7 +115,7 @@ export class Stage {
       const w = this.clash(level, f, state);
       why ??= w;
       if (w) continue;
-      if (solid || o.body) this.solids.push({ ...f, level, state, name });
+      if (solid || o.body) this.solids.push({ ...f, level, state: watchBelow(name, level, state), name });
       return this.push(name, level, m, state, o);
     }
     if (!o.quiet) this.refused.push(`${name} on ${level} at ${x.toFixed(1)}, ${z.toFixed(1)}: ${why}`);
@@ -138,15 +167,15 @@ export class Stage {
       if (small === '1') minor.push(mesh);
       levels[level].add(mesh);
     }
-    let cleared = false, sparse = false;
+    let when = { cleared: false, night: false, riding: true }, sparse = false;
     const refresh = () => {
       for (const [m] of timed) m.visible = true;
       for (const m of minor) m.visible = !sparse;
-      for (const [m, st] of timed) if ((st === 'battle') !== cleared) m.visible = false;
+      for (const [m, st] of timed) if (!present(st, when)) m.visible = false;
     };
     Object.assign(group.userData, {
-      levels, lanterns: this.lanterns, solids: this.solids, refused: this.refused, count: this.count,
-      setCleared: (c) => { cleared = c; refresh(); },
+      levels, lanterns: this.lanterns, solids: this.solids, refused: this.refused, crowded: this.crowded, count: this.count,
+      setWhen: (w) => { when = w; refresh(); },
       setSparse: (s) => { sparse = s; refresh(); }, // small extras are left out on slow devices
     });
     refresh();

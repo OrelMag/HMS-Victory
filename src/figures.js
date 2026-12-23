@@ -62,6 +62,7 @@ export class Strollers {
     const where = [['qd', 'officer'], ['qd', 'marine'], ['qd', 'sailor'], ['qd', 'sailor'], ['qd', 'sailor'], ['poop', 'officer'], ['poop', 'sailor'], ['upper', 'sailor'], ['upper', 'sailor'], ['upper', 'marine'], ['upper', 'sailor'],
       ['middle', 'sailor'], ['middle', 'sailor'], ['middle', 'sailor'], ['middle', 'officer'], ['lower', 'sailor'], ['lower', 'sailor'], ['lower', 'sailor'], ['lower', 'sailor'], ['orlop', 'sailor'], ['orlop', 'sailor'], ['hold', 'sailor']];
     this.men = where.map(([level, kind]) => ({ level, kind, x: 0, z: 0, ry: r() * 6, phase: r() * 6, wait: r() * 3, amp: 0, placed: false, speed: 0.75 + r() * 0.35, color: JACKETS[Math.floor(r() * JACKETS.length)] }));
+    for (const m of this.men) m.first = this.men.find((q) => q.level === m.level) === m;
     this.kinds = {};
     for (const kind of ['sailor', 'officer', 'marine']) {
       const men = this.men.filter((m) => m.kind === kind);
@@ -95,7 +96,8 @@ export class Strollers {
     const zero = new THREE.Matrix4().makeScale(0, 0, 0);
     for (const K of Object.values(this.kinds)) {
       K.men.forEach((m, i) => {
-        const on = m.placed && shown(m.level);
+        // After dark the watch below has turned in; one man a deck is left about.
+        const on = m.placed && shown(m.level) && (this.below !== false || ['qd', 'poop'].includes(m.level) || m.first);
         if (on) {
           let walking = false;
           if (m.to) {
@@ -159,7 +161,8 @@ export class Gulls {
   }
 }
 
-// Men aloft: on the shrouds, in the tops, and out on the yards (they move with the yard).
+// Men aloft: lookouts in the tops, hands on the shrouds, and topmen who lie out on a yard only while
+// its sail is being made, reefed or furled. Returns those parties: [{ kind, group }].
 export function menAloft(rig, rigging) {
   const r = rng(12), tint = () => new THREE.Color(['#efe8d6', '#9fb2c6', '#c98f7a', '#d8cfb8', '#2c3f66'][Math.floor(r() * 5)]);
   const put = (parent, name, list) => {
@@ -167,6 +170,7 @@ export function menAloft(rig, rigging) {
     const m = copies(name, list, { material: surface('alive'), colors: list.map(tint) });
     parent.add(m);
   };
+  const parties = [];
   const M = (x, y, z, ry) => new THREE.Matrix4().makeRotationY(ry).setPosition(x, y, z);
   // Topmen on the footropes of the upper yards, facing forward over the spar.
   for (const mast of Object.values(rig.masts)) {
@@ -179,7 +183,11 @@ export function menAloft(rig, rigging) {
         const foot = -y.r - 0.9 * (1 - t * t) - 0.15;
         list[r() < 0.5 ? 'm_yard1' : 'm_yard2'].push(M(-0.36, Math.min(foot, -0.85), zz, 0));
       }
-      for (const [n, l] of Object.entries(list)) put(y.group, n, l);
+      const group = new THREE.Group();
+      group.visible = false;
+      y.group.add(group);
+      parties.push({ kind: y.name, group, until: -1 });
+      for (const [n, l] of Object.entries(list)) put(group, n, l);
     }
     // A lookout in each top.
     const h = mast.h;
@@ -198,4 +206,5 @@ export function menAloft(rig, rigging) {
     climb[r() < 0.5 ? 'm_climb' : 'm_climb2'].push(m);
   }
   for (const [n, l] of Object.entries(climb)) put(rig.group, n, l);
+  return parties;
 }

@@ -4,7 +4,7 @@ import { Environment, LanternLights } from './environment.js';
 import { Sea } from './sea.js';
 import { Ship, POSES } from './ship.js';
 import { UI } from './ui.js';
-import { findClashes } from './clash.js';
+import { findClashes, yardClearance } from './clash.js';
 import { Cutaway, LEVELS } from './cutaway.js';
 import { Rooms } from './rooms.js';
 import { DECK_NAMES, ROOMS } from './roomData.js';
@@ -98,11 +98,12 @@ function start() {
   const ui = params.get('ui') === '0' ? null : new UI({
     onPose: (p) => {
       ship.setPose(p);
+      if (timeName === 'day') setTime('day'); // the sun is where it stood at that hour
       const w = POSES[p].wind;
       if (w) { ship.setWind(w.dir, w.str); ui?.windSet(w.dir, w.str); }
     },
     onView: (v) => setView(v),
-    onFire: () => ship.fireBroadside(),
+    onFire: (side) => ship.fireBroadside(side),
     onWind: (dir, str) => ship.setWind(dir, str),
     wind: { dir: +(params.get('wind') ?? -135), str: +(params.get('windStr') ?? 0.6) },
     levels: Object.keys(LEVELS),
@@ -121,16 +122,18 @@ function start() {
   // Things that glow after dark, and lantern light below decks.
   env.nightMaterials.push(...ship.nightMaterials);
   const lanternLights = new LanternLights(ship, ship.lanterns);
+  let timeName = 'day';
   function setTime(name) {
-    env.setTime(name, sea);
+    timeName = name;
+    env.setTime(name, sea, POSES[ship.pose].sun);
     ship.wake.uniforms.uLight.value = env.light * (env.night > 0.9 ? 0.45 : 1);
     ship.effects.light = env.light;
     ship.night = env.night;
     sea.uniforms.uLight.value = env.light;
+    sea.deep.material.color.set('#0b2f40').multiplyScalar(env.light);
     ui?.setTime(name);
     if (post) tuneBloom();
   }
-  setTime(params.get('time') || 'day');
   function setMode(m) {
     if (m === 'sailor' && !iso.active) { iso.enter(); controls.enabled = false; }
     if (m === 'free' && iso.active) { iso.exit(); controls.enabled = true; }
@@ -144,6 +147,7 @@ function start() {
     ship.setWind(dir, str, true);
     ui?.windSet(dir, str);
   }
+  setTime(params.get('time') || 'day');
   setView(params.get('view') || 'quarter', true);
   if (params.has('cam')) {
     const c = params.get('cam').split(',').map(Number);
@@ -154,7 +158,7 @@ function start() {
   if (params.has('level')) { cut.setLevel(params.get('level')); rooms.setLevel(params.get('level')); ui?.setLevel(params.get('level')); }
   if (params.has('cut')) cut.setCut(+params.get('cut'));
   if (params.has('xray')) cut.setXray(true);
-  if (params.has('fire')) setTimeout(() => ship.fireBroadside(), 300);
+  if (params.has('fire')) setTimeout(() => ship.fireBroadside(params.get('fire') === 'port' ? -1 : 1), 300);
   if (params.get('mode') === 'sailor') {
     if (params.has('sx')) { iso.sailor.x = +params.get('sx'); iso.sailor.z = +params.get('sz'); iso.sailor.level = params.get('sl') || 'qd'; }
     if (params.has('zoom')) iso.zoom = +params.get('zoom');
@@ -226,23 +230,23 @@ function start() {
     // Between decks with the ship whole the eye loses the sky, and the lanterns do the work.
     const shut = cut.inboard && !cut.active && !cut.xray && !iso.active ? 1 : 0, B = cut.uniforms.uBelow;
     B.value += (1 - shut - B.value) * (fixedT != null ? 1 : 1 - Math.exp(-dt * 3));
-    lanternLights.update(dt, shut ? cut.eye : focus, env.night, cut.uniforms.uCutY.value, 1 - B.value);
+    lanternLights.update(dt, shut ? cut.eye : focus, env.night, cut.uniforms.uCutY.value, 1 - B.value, !cut.active && !cut.xray && !cut.inboard && !iso.active);
     let cam = camera;
     if (iso.active) { iso.update(fixedT != null ? 1 / 30 : dt); cam = iso.camera; } else controls.update();
     // Sun direction in view space, for light through the sails.
     sailLight.uSunView.value.copy(env.sun.position).normalize().transformDirection(cam.matrixWorldInverse);
     sailLight.uSunCol.value.copy(env.sun.color).multiplyScalar(env.sun.intensity / 3.2);
     post.setCamera(cam);
-    post.render(cut.active || cut.xray);
+    post.render(cut.active || cut.xray, cut.inboard, Math.min(1, Math.max(0, ship.effects.smoke.list.length - 150) / 300));
     rooms.render(scene, cam, window.innerWidth, window.innerHeight);
-    frames++;
+    if (frames++ % 15 === 0) ui?.report(ship);
     if (frames === 3) window.__ready = true;
     requestAnimationFrame(frame);
   }
   frame();
   const loading = document.getElementById('loading');
   if (loading) { loading.classList.add('done'); setTimeout(() => loading.remove(), 700); }
-  window.__victory = { ship, camera, controls, scene, setView, cut, iso, setMode, ROOMS, post, clashes: () => findClashes(ship) };
+  window.__victory = { ship, camera, controls, scene, setView, cut, iso, setMode, ROOMS, post, clashes: () => findClashes(ship), clearance: () => yardClearance(ship) };
 }
 requestAnimationFrame(() => setTimeout(() => loadModels().then(start).catch((e) => {
   console.error(e);

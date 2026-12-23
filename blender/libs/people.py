@@ -84,6 +84,7 @@ a = man('m_marine_fire', 'marine', pelvis=(-.05, .88, 0), hands=((.12, 1.36, .1)
 with a.at(-.12, 1.43, .1, rz=-pi / 2, ry=0): musket(a)
 # --- officers
 man('m_officer', 'officer', hands=((-.14, .95, .04), (-.15, .92, -.03)), elbow=(-.4, 0, 1), feet=((.04, .07, .1), (-.02, .07, -.1)), head=(-.05, .2))
+man('m_captain', 'captain', hands=((-.14, .95, .04), (-.15, .92, -.03)), elbow=(-.4, 0, 1), feet=((.05, .07, .1), (-.03, .07, -.1)), head=(.02, -.2))  # Hardy
 a = man('m_officer_glass', 'officer', hands=((.2, 1.53, .06), (.45, 1.53, -.02)), elbow=((-.1, -.4, 1), (0, -1, .3)), head=(-.05, 0)); a.cyl(.022, .3, .28, 1.565, .02, 'bleather', axis='x', seg=8); a.cyl(.018, .22, .52, 1.57, .02, 'brass', axis='x', seg=8)
 a = man('m_officer_sit', dict(KIT['officer'], hat=None), **SIT, lean=.05, hands=((.4, .84, .15), (.38, .82, -.16)), head=(0, .25))
 a = man('m_officer_write', dict(KIT['officer'], hat=None), **SIT, lean=.28, hands=((.44, .82, .12), (.42, .8, -.14)), head=(.3, 0)); a.tube([(.46, .83, .12), (.42, .92, .17), (.36, 1.05, .2)], [.002, .012, .002], 'linen', 4, res=3, flat=.3)
@@ -97,7 +98,7 @@ a = man('m_cook', 'cook', lean=.12, hands=((.42, 1.32, .1), (.1, 1.0, -.24)), el
 a = man('m_saw', 'artisan', pelvis=(-.1, .86, 0), lean=.6, hands=((.38, .92, .08), (.42, .78, -.18)), feet=((.02, .07, .14), (-.3, .07, -.14)), head=(.05, 0)); a.extrude([(0, 0), (.55, -.2), (.57, -.14), (.02, .1)], .004, .42, .9, .08, 'steel', c=0); a.torus(.05, .013, .4, .93, .08, 'elm', 8, 4, axis='z')
 a = man('m_hammer', 'artisan', lean=.25, hands=((.32, 1.35, .22), (.44, .86, -.08)), elbow=((-.5, -.2, .7), (-.5, -.5, .4)), feet=((.1, .07, .14), (-.15, .07, -.14)), head=(.3, 0)); a.rod((.3, 1.34, .22), (.36, 1.66, .2), .013, mat='elm'); a.box(.13, .055, .05, .36, 1.67, .2, 'iron')
 a = man('m_plane', 'artisan', pelvis=(-.12, .86, 0), lean=.65, hands=((.44, .99, .08), (.56, 1.0, -.02)), feet=((.05, .07, .14), (-.32, .07, -.13)), head=(.05, 0))
-a = man('m_purser', dict(KIT['officer'], hat=None, epaul=0, tails=None), lean=.25, hands=((.42, 1.02, .12), (.42, 1.02, -.14)), head=(.3, 0)); a.tube([(.43, 1.04, .12), (.4, 1.12, .16), (.34, 1.24, .18)], [.002, .012, .002], 'linen', 4, res=3, flat=.3)
+a = man('m_purser', dict(KIT['officer'], hat=None, tails=None), lean=.25, hands=((.42, 1.02, .12), (.42, 1.02, -.14)), head=(.3, 0)); a.tube([(.43, 1.04, .12), (.4, 1.12, .16), (.34, 1.24, .18)], [.002, .012, .002], 'linen', 4, res=3, flat=.3)
 a = man('m_barber', 'cap', lean=.15, hands=((.4, 1.2, .1), (.36, 1.28, -.12)), elbow=(-.2, -.6, .8), head=(.25, 0)); a.box(.1, .015, .003, .5, 1.22, .08, 'steel', c=0)
 
 # --- a walking man in parts, each hanging from its joint at the origin (player and strollers)

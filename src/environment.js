@@ -1,7 +1,7 @@
 // Sky, sun or moon, stars, fog and exposure for day, dusk and night; lantern light below decks.
 import * as THREE from 'three';
 import { Sky } from 'three/addons/objects/Sky.js';
-import { sheer } from './config.js';
+import { sheer, deckY } from './config.js';
 
 const TIMES = {
   day: {
@@ -87,8 +87,9 @@ export class Environment {
     return new THREE.Vector3().setFromSphericalCoords(1, THREE.MathUtils.degToRad(90 - elev), THREE.MathUtils.degToRad(az));
   }
 
-  setTime(name, sea) {
-    const T = TIMES[name] || TIMES.day;
+  // noon: where the sun stands by day, if this pose has an hour of its own.
+  setTime(name, sea, noon) {
+    const T = { ...(TIMES[name] || TIMES.day), ...(noon && name === 'day' ? noon : {}) };
     this.name = name;
     this.night = T.night;
     const sunDir = this.dir(T.elev, T.az);
@@ -140,12 +141,14 @@ export class LanternLights {
   }
 
   // below: 0..1, how far the eye is shut in between decks, where lanterns are needed at noon too.
-  update(dt, focus, night, maxY = Infinity, below = 0) {
+  // outside: seen whole from outside, only the lanterns in the open air throw light (the rest would
+  // shine through her side on to the water).
+  update(dt, focus, night, maxY = Infinity, below = 0, outside = false) {
     this.timer -= dt;
     if (this.timer <= 0) {
       this.timer = 0.3;
       // Only lanterns on the decks still shown (the cut follows the sheer).
-      const cands = this.lanterns.filter((l) => l.p.y < maxY + sheer(l.p.x) + 0.3 && (below < 0.5 || Math.abs(l.p.y - focus.y) < 1.5))
+      const cands = this.lanterns.filter((l) => (!outside || l.p.y > deckY('qd', l.p.x) + 1) && l.p.y < maxY + sheer(l.p.x) + 0.3 && (below < 0.5 || Math.abs(l.p.y - focus.y) < 1.5))
         .map((l) => ({ l, d: l.p.distanceToSquared(focus) }))
         .sort((a, b) => a.d - b.d);
       this.lights.forEach((light, i) => {
