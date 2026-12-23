@@ -66,6 +66,7 @@ export class WalkMap {
     for (const b of ship.stock.solids) if (present(b.state, ship.when)) shapes[b.level].push(b);
     this.portals = flights();
 
+    this.shapes = shapes; // (the doors ask what stands behind them)
     // Rasterise: deck surface inside the hull, minus the obstacles grown by the sailor's radius.
     for (const l of LEVEL_ORDER) {
       const G = this.grids[l];
