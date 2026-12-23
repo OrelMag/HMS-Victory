@@ -137,7 +137,7 @@ export class Cutaway {
     const layer = (o, mat, at, capped) => {
       const m = o.isInstancedMesh ? new THREE.InstancedMesh(o.geometry, mat, 0) : new THREE.Mesh(o.geometry, mat);
       if (o.isInstancedMesh) { m.instanceMatrix = o.instanceMatrix; m.count = o.count; m.frustumCulled = o.frustumCulled; m.boundingSphere = o.boundingSphere; }
-      m.name = `${o.name}-section`; m.userData = { shell: !!o.userData.shell, section: true, capped, rig: within(o, S.rig.group) }; m.visible = false; m.receiveShadow = false; m.renderOrder = at;
+      m.name = `${o.name}-section`; m.userData = { shell: !!o.userData.shell, section: true, capped, far: within(o, S.rig.group) || /^boat/.test(o.name) }; m.visible = false; m.receiveShadow = false; m.renderOrder = at;
       this.sections.push(m); o.add(m);
     };
     const add = (o, kind) => {
@@ -151,7 +151,7 @@ export class Cutaway {
         if (o.name === 'channels') o.geometry.userData.closed = true;
         if (o.geometry.userData.closed) add(o, /^(mast|yard|gaff|boom|bowsprit|channels)/.test(o.name) ? 'timber' : 'prop');
       }
-      else if (within(o, hull) || within(o, S.interior)) { if (!/glass$/.test(o.name)) add(o, o.name === 'ballast' ? 'stone' : /^(planking|innerPlanking|bulwark|hull_ports|stern)$/.test(o.name) ? 'wall' : /^(hull_(keel|head|hammocks|nettings)|figurehead|\w+_(carving|lining|room)|stove_flue)$/.test(o.name) ? 'prop' : 'timber'); } else if (o.geometry.userData.closed || /_moving(_part)?$/.test(o.name)) add(o, 'prop'); // furniture and guns
+      else if (within(o, hull) || within(o, S.interior)) { if (!/glass$/.test(o.name)) add(o, o.name === 'ballast' ? 'stone' : /^(planking|innerPlanking|bulwark|hull_ports|stern)$/.test(o.name) ? 'wall' : /^(hull_(keel|head|hammocks|nettings)|figurehead|\w+_(carving|lining|room)|stove_flue)$/.test(o.name) ? 'prop' : 'timber'); } else if (o.geometry.userData.closed || /_moving(_part)?$/.test(o.name)) add(o, /capstan(?!_bars)|bitts/.test(o.name) ? 'timber' : 'prop'); // furniture and guns
     }
   }
 
@@ -241,16 +241,33 @@ if (uRoomK > 0.01) {
     this.box = box;
   }
 
+  // Where a thing stands, or each of its copies: boxes in the ship's frame, kept until the copies are moved.
+  reach(o, into) {
+    const n = o.isInstancedMesh ? o.count : 1, key = o.isInstancedMesh ? `${n}|${o.instanceMatrix.version}` : '';
+    if (o.userData.reach?.key === key) return o.userData.reach.boxes;
+    if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+    o.updateWorldMatrix(true, false);
+    const base = into.clone().multiply(o.matrixWorld), m = new THREE.Matrix4();
+    const boxes = Array.from({ length: n }, (_, i) => { if (o.isInstancedMesh) { o.getMatrixAt(i, m); m.premultiply(base); } else m.copy(base); return o.geometry.boundingBox.clone().applyMatrix4(m); });
+    o.userData.reach = { key, boxes };
+    return boxes;
+  }
+
   // The sawn faces are drawn only for what the cut can reach (with room to spare for what moves).
   showSections() {
     const { uCutY: { value: cy }, uCutZ: { value: cz }, uCutSide: { value: side } } = this.uniforms, R = reveal, room = R.uRoomK.value > 0 && !this.ship.cutOpen, into = this.ship.body.matrixWorld.clone().invert();
     const lo = R.uRoomLo.value.clone(), hi = R.uRoomHi.value.clone(); if (room && this.box) { lo.min(this.box.lo); hi.max(this.box.hi); }
     for (const m of this.sections) {
       m.visible = !this.xray && (this.ship.cutOpen || (room && m.userData.capped));
-      if (!m.visible || m.userData.rig) continue;
-      const o = m.parent;
-      const b = o.userData.reach ??= (() => { o.updateWorldMatrix(true, false); if (o.isInstancedMesh) o.computeBoundingBox(); else if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); return (o.isInstancedMesh ? o : o.geometry).boundingBox.clone().applyMatrix4(o.matrixWorld).applyMatrix4(into).expandByScalar(1.5); })();
-      m.visible = room ? b.max.x > lo.x && b.min.x < hi.x && b.max.z > lo.z && b.min.z < hi.z : (b.max.y > cy && b.min.y < cy + 1.3) || (b.max.z > cz * side && b.min.z < cz * side);
+      if (!m.visible) continue;
+      if (m.userData.far) { m.visible = !room || /^(mast|bowsprit)/.test(m.name); continue; } // (yards swing and boats are hoisted out; neither stands in a room)
+      m.visible = this.reach(m.parent, into).some((b) => {
+        if (!room) return (b.max.y > cy - 0.3 && b.min.y < cy + 1.5) || (b.max.z > cz * side - 1.5 && b.min.z < cz * side + 1.5);
+        // In an opened room: what crosses its top or its sides, not what stands within it or on another deck.
+        const xc = Math.min(Math.max((b.min.x + b.max.x) / 2, lo.x), hi.x), y = R.uRoomDeck.value.x + R.uRoomDeck.value.y * xc, top = y + hi.y;
+        if (b.max.x < lo.x - 1.5 || b.min.x > hi.x + 1.5 || b.max.z < lo.z - 1.5 || b.min.z > hi.z + 1.5 || b.max.y < y - 0.3 || b.min.y > top + 0.3) return false;
+        return b.max.y > top - 0.3 || b.min.x < lo.x + 1.5 || b.max.x > hi.x - 1.5 || b.min.z < lo.z + 1.5 || b.max.z > hi.z - 1.5;
+      });
     }
   }
 
@@ -264,7 +281,9 @@ if (uRoomK > 0.01) {
       R.uRoomLit.value += (b.lit - R.uRoomLit.value) * k;
     }
     R.uRoomK.value = b ? Math.min(1, was + (1.001 - was) * e) : was < 0.02 ? 0 : was * (1 - e);
-    if (this.roomShown !== (R.uRoomK.value > 0 ? b : null)) { this.roomShown = R.uRoomK.value > 0 ? b : null; this.showSections(); }
+    // (the sailor's opening is a new box every frame: look again only when it has moved, or has shut)
+    const at = !R.uRoomK.value ? '' : b ? `${b.level}|${[b.lo.x, b.hi.x, b.lo.z, b.hi.z].map(Math.round)}` : 'closing';
+    if (at !== (this.roomShown ?? '')) { this.roomShown = at; this.showSections(); }
     if (!R.uRoomK.value) return;
     const inv = this.uniforms.uShipInv.value, d = R.uRoomDeck.value, v = new THREE.Vector3();
     camera.updateMatrixWorld();
