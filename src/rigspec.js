@@ -1,5 +1,5 @@
 // Mast and spar dimensions as plain numbers: used by the rig in the page and by the Blender scripts.
-import { MASTS, YARDS, deckY } from './config.js';
+import { MASTS, MAST_FOOT, YARDS, deckY } from './config.js';
 
 // Main-mast dimensions (heights above the waterline). Other masts scale about the upper deck.
 export const MAIN = {
@@ -29,7 +29,7 @@ export function mastSpec(name) {
     const off = y.name === 'course' ? rl1 + r + 0.1 : y.name === 'topsail' ? dTop + rt1 + r + 0.05 : dTg + r + 0.18;
     return { name: y.name, L: YARDS[name][y.name], r, ySet: H(y.ySet), yLow: H(y.yLow), off, head: y.head };
   });
-  return { name, x: cfg.x, scale: s, rake: cfg.rake, d0, h, rl0, rl1, rt0, rt1, rg0, rg1, dTop, dTg, yards };
+  return { name, x: cfg.x, scale: s, rake: cfg.rake, foot: MAST_FOOT[name], d0, h, rl0, rl1, rt0, rt1, rg0, rg1, dTop, dTg, yards };
 }
 
 // The bowsprit: a point on its line (x, y), its steeve, and how far along from there its heel begins, stepped before the foremast.

@@ -26,6 +26,10 @@ export class Rig {
     g.rotation.z = cfg.rake;
     this.group.add(g);
     g.add(single(`mast_${name}`));
+    if (name === 'main') { // the top-lantern, at the after edge of the top: she has an admiral aboard
+      const l = single('poop_lantern'); l.scale.setScalar(0.75); l.position.set(-m.topLen * 0.43 - 0.42, m.topY + 0.98, 0);
+      this.topLantern = new THREE.Object3D(); this.topLantern.position.y = 0.55; l.add(this.topLantern); g.add(l);
+    }
     const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
     const tl = m.topLen, tw = m.topW / 2;
 

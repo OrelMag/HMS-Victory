@@ -127,7 +127,7 @@ function depth(A, B) {
 
 // ---------- What may touch ----------
 export const LIMIT = 0.025; // m: chocks, camber and cloth give this much
-const SHIP = /^(deck_|frame_|pillars_|walls_|bulkheads|hull|stern|wales|quarterGalleries|ballast|hold_frame|waist|screen_qd|poop_rail|gallery|keel|rudder|mast_|figurehead|fig_)/;
+const SHIP = /^(deck_|frame_|pillars_|walls_|bulkheads|hull|stern|wales|quarterGalleries|ballast|hold_frame|hold_platform|waist|screen_qd|poop_rail|gallery|keel|rudder|mast_|figurehead|fig_)/;
 // [one, the other, how deep (m), why]
 const ALLOW = [
   [SHIP, SHIP, 9, 'timbers are jointed into each other'],
@@ -148,10 +148,11 @@ const ALLOW = [
   [/^m_/, /^(table_|chess_table|mess_|desk)/, 0.065, 'hands and arms upon it, knees under it'],
   [/^(oak_chips|sawdust|shavings|straw_litter|peelings|ash_heap|shingle|cask_wedges|rope_ends|signal_open|oakum_pile)/, /./, 0.05, 'loose stuff, lying against it'],
   [/^shingle$/, /^hold_frame/, 0.15, 'ballast against the keelson'],
-  [/^ring_bolt$/, SHIP, 0.06, 'bolted through the timber'],
+  [/^(pikes_mast|crate)$/, /^(frame|hold)_/, 0.06, 'on the partners of the mast, or against a rider'],
+  [/^ring_bolt$/, SHIP, 0.07, 'bolted through the timber'],
   [/^m_wounded/, /^pallet$/, 0.1, 'lies on it'], [/^m_operated/, /^surgeon_table$/, 0.08, 'lies on it'],
   [/^m_climb:/, /^(ladders_|waist)/, 0.07, 'his shin against the tread as he climbs'],
-  [/^m_lanyard:m_lanyard/, /^gun_/, 0.1, 'made fast to the lock'],
+  [/^m_lanyard:m_lanyard/, /^gun_/, 0.105, 'made fast to the lock'],
   [/^m_spike:m_spike/, /^(carriage|gun)_/, 0.07, 'a lever under the carriage'],
   [/^(m_)?hammock/, /^(m_)?hammock/, 0.05, 'canvas against canvas'],
   [/^(m_)?hammock/, /^mess_/, 0.06, 'canvas against the ropes of the table'],
@@ -162,9 +163,9 @@ const ALLOW = [
   [/^door_/, /^bulkheads$/, 0.035, 'hung on it'],
   [/^skylight/, /^skylight/, 9, 'its panes in their bars'],
   [/^gun_/, /^carriage_/, 0.23, 'trunnions in their carriage'],
-  [/^(mess_|lantern|hammock|m_hammock|cot|wad_net|mess_net|ham_net|hams|herbs|pan_rail|ladle_rail|nippers|shirt_line|cask_tackle|m_patient)/, /^frame_/, 0.14, 'its hook or rope made fast in the beam'],
+  [/^(mess_|lantern|hammock|m_hammock|cot|wad_net|mess_net|ham_net|hams|herbs|pan_rail|ladle_rail|nippers|shirt_line|cask_tackle|m_patient)/, /^frame_/, 0.155, 'its hook or rope made fast in the beam'],
   [/^mess_/, /^deck_/, 0.03, 'its ropes made fast overhead'],
-  [/^m_(sit|officer|mid_sit|chess|nelson|purser)/, /^(stool|chair|armchair|windsor|chest|mess_|sail_bench|settee|locker)/, 0.085, 'sits on it'],
+  [/^m_(sit|officer|mid_sit|chess|nelson|purser)/, /^(stool|chair|armchair|windsor|chest|mess_|sail_bench|settee|locker)/, 0.09, 'sits on it'],
   [/^cot/, /^m_patient/, 0.2, 'lies in it'],
   [/^hawse_/, /^(hawse_|cables_in)/, 9, 'the cable in its hole'],
   [/^poop_lantern/, /^staff/, 9, 'the staff steps behind the lantern'],

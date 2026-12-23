@@ -140,8 +140,8 @@ export const texV = (x, h) => (h - sheer(x) - TEX_H0) / (TEX_H1 - TEX_H0);
 
 // Gun tiers. Heights are port centres relative to the sheer line. reach: how far the gun travels from housed to run out.
 export const TIERS = [
-  { name: 'lower', deck: 'lower', count: 15, x0: -20.4, dx: 3.0, cy: 0.82, w: 1.05, h: 0.95, lid: true, bore: 0.165, len: 3.0, reach: 1.5 },
-  { name: 'middle', deck: 'middle', count: 14, x0: -21.0, dx: 3.05, cy: 0.78, w: 0.95, h: 0.86, lid: true, bore: 0.15, len: 2.9, reach: 1.42 },
+  { name: 'lower', deck: 'lower', count: 15, x0: -20.4, dx: 3.0, cy: 0.82, w: 1.05, h: 0.95, lid: true, bore: 0.165, len: 3.0, reach: 1.4 },
+  { name: 'middle', deck: 'middle', count: 14, x0: -21.0, dx: 3.05, cy: 0.78, w: 0.95, h: 0.86, lid: true, bore: 0.15, len: 2.9, reach: 1.38 },
   { name: 'upper', deck: 'upper', count: 15, x0: -21.0, dx: 3.05, cy: 0.74, w: 0.85, h: 0.8, lid: true, bore: 0.12, len: 2.6, reach: 1.3 },
   { name: 'qd', deck: 'qd', count: 6, x0: -20.4, dx: 3.0, cy: 0.68, w: 0.75, h: 0.7, lid: false, bore: 0.12, len: 2.2, reach: 1.19 },
   { name: 'fc', deck: 'qd', count: 1, x0: 18.6, dx: 3.0, cy: 0.68, w: 0.75, h: 0.7, lid: false, bore: 0.12, len: 2.2, reach: 1.19 },
@@ -199,7 +199,15 @@ export function ladderwayLadder(h, side = 1) {
 }
 
 // The long ladder from the hold up through the main hatch, coming out on the starboard side, its foot in the clear middle of the hold.
-export const HOLD_FLOOR = -5.3;
+export const HOLD_FLOOR = -5.7;
+// The bottom of the ship: solid from the keel to the top of the floor timbers; upon these the keelson (half width, and its top, which
+// climbs over the deadwood to either end), and about it the ballast, up to the floor of the hold, between two stout boardings. Before
+// it the magazine and the filling room stand on a platform of their own.
+export const FLOOR_TOP = KEEL + 0.75;
+export const KEELSON = { half: 0.24, top: [[-25, -4.7], [-24, -5.4], [-22, -6.1], [-21, -6.2], [19.5, -6.2], [21, -6.05], [22.75, -5.8], [24.2, -5.2], [25.1, -4.5]] };
+export const BALLAST = [-20.9, 15.0], PLATFORM = [15.05, 23.9];
+// How far down each mast goes: all three stand in steps on the keelson. (For the mizzen in 1805 that is assumed.)
+export const MAST_FOOT = { fore: -5.65, main: -5.95, mizzen: -5.95 };
 export function holdLadder() {
   const h = HATCHES.find((q) => q.name === 'main hatch'), zTop = h.d / 2 - 0.14;
   return { x: h.x, zFoot: zTop - 1.9, zTop, side: 1, hatch: h };
@@ -233,7 +241,13 @@ export const BOOMKIN = { heel: [27.3, 7.64, 1.75], end: [30.0, 9.0, 4.7] };
 // The topsail-sheet bitts at the main and the fore mast: deck, x, and which way they face.
 export const MAST_BITTS = [['qd', -2.45 + 1.8, 0], ['qd', 22.75 - 1.9, Math.PI], ['upper', -2.45 + 1.05, 0], ['upper', 22.75 - 1.1, Math.PI]];
 export const BEAM_STEP = 1.25;
-export const BEAM_FOOT = { orlop: 0.43, lower: 0.43, middle: 0.43, upper: 0.43, qd: 0.38, poop: 0.3 };
+export const BEAM_FOOT = { orlop: 0.415, lower: 0.46, middle: 0.42, upper: 0.38, qd: 0.32, poop: 0.25 };
+// How broad they are, and how thick the planks upon them: heaviest under the 32-pounders, lighter the higher they lie. No table of
+// timbers for a ship of her rate was found, so these are judged.
+export const BEAM_SIDE = { orlop: 0.3, lower: 0.34, middle: 0.3, upper: 0.27, qd: 0.22, poop: 0.18 };
+export const DECK_THICK = { orlop: 0.075, lower: 0.1, middle: 0.09, upper: 0.08, qd: 0.075, poop: 0.065 };
+// The clamp, a thick strake along the side that carries the ends of the beams: its depth, and how far it stands out from the lining.
+export const CLAMP = { deep: 0.3, proud: 0.07 };
 export const beamNear = (deck, x) => { const [a, b] = BEAMS[deck], n = Math.ceil((b - a - 0.4) / BEAM_STEP) - 1; return a + 0.4 + BEAM_STEP * Math.max(0, Math.min(n, Math.round((x - a - 0.4) / BEAM_STEP))); };
 // The galley's chimney on the forecastle; its flue comes up from the stove between the beams.
 export const CHIMNEY = { x: 19.775, z: 1.6 }, FLUE = { x: 20.275, z: 0 };
@@ -263,4 +277,11 @@ export const PILLARS = Object.fromEntries([['orlop', 'lower'], ['lower', 'middle
   }
   return [lo, at];
 }));
+// In the hold they stand on the keelson, clear of the masts, the ladder, the well and the bulkheads.
+PILLARS.hold = [];
+for (let q = -18.5; q < 22; q += 2.5) {
+  const x = beamNear('orlop', q);
+  if (HATCHES.some((h) => h.x > -14 && h.x < 15 && Math.abs(x - h.x) < h.w / 2 + 0.3) || (x > -5.4 && x < 0.9) || [[22.75, 1.1], [-18.85, 0.9], [15, 0.8], [18, 0.8], [22.1, 0.5]].some(([c, r]) => Math.abs(x - c) < r)) continue;
+  if (!PILLARS.hold.includes(x)) PILLARS.hold.push(x);
+}
 export const TRIM = -0.0068; // drawing 0.38 m more aft than forward

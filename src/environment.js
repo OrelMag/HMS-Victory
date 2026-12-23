@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { sheer, deckY } from './config.js';
+import { present } from './stage.js';
 
 const TIMES = {
   day: {
@@ -193,7 +194,7 @@ export class LanternLights {
     if (this.timer <= 0) {
       this.timer = 0.3;
       // Only lanterns on the decks still shown (the cut follows the sheer).
-      const cands = this.lanterns.filter((l) => (!outside || l.p.y > deckY('qd', l.p.x) + 1) && l.p.y < maxY + sheer(l.p.x) + 0.3 && (below < 0.5 || Math.abs(l.p.y - focus.y) < 1.5))
+      const cands = this.lanterns.filter((l) => present(l.state ?? 'all', this.ship.when) && (!outside || l.p.y > deckY('qd', l.p.x) + 1) && l.p.y < maxY + sheer(l.p.x) + 0.3 && (below < 0.5 || Math.abs(l.p.y - focus.y) < 1.5))
         .map((l) => ({ l, d: l.p.distanceToSquared(focus) }))
         .sort((a, b) => a.d - b.d);
       this.lights.forEach((light, i) => {

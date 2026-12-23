@@ -3,7 +3,7 @@
 // usage: node tools/proud.mjs   (after npm run blend; fails if anything shows more than LIMIT outside)
 import { readPack } from './solid.mjs';
 import { BEAK, bSec, halfBreadth, sheer, sternX, wEnd, xBow, xStern } from '../src/config.js';
-const LIMIT = 0.012, INSIDE = /^(deck_(?!poop)|frame_|pillars_|ladders_|walls_|hold_frame|ballast|tiller|screen_qd)/;
+const LIMIT = 0.012, INSIDE = /^(deck_(?!poop)|frame_|pillars_|ladders_|walls_|hold_frame|hold_platform|ballast|tiller|screen_qd)/;
 let bad = 0;
 for (const m of readPack(new URL('../assets/structure.vmesh', import.meta.url))) {
   if (!INSIDE.test(m.name)) continue;

@@ -1,11 +1,11 @@
 // Everything fixed that stands on a deck, as flat shapes: used both by the layout (nothing may be
 // put where something already stands) and by the sailor's walk map.
 import {
-  ELM_PUMP, WHEEL_ROPES, HATCHES, GALLERY, MASTS, PILLARS, CHIMNEY, FLUE, FC_AFT, POOP_FWD, portList, halfBreadth, deckY,
+  ELM_PUMP, WHEEL_ROPES, HATCHES, GALLERY, HOLD_FLOOR, MASTS, PILLARS, CHIMNEY, FLUE, FC_AFT, POOP_FWD, portList, halfBreadth, deckY,
 } from './config.js';
 import { flights } from './climb.js';
 import { mastSpec } from './rigspec.js';
-import { roomWallSegments, SKIN, DOOR } from './walls.js';
+import { roomWallSegments, skin, DOOR } from './walls.js';
 
 export const LEVEL_ORDER = ['hold', 'orlop', 'lower', 'middle', 'upper', 'qd', 'poop'];
 export const SCREEN_X = POOP_FWD - 4.6; // the captain's screen under the poop
@@ -36,8 +36,8 @@ export function obstacles() {
   for (const l of LEVEL_ORDER) for (const h of holesFor(l)) out[l].fixed.push(box(h.x, 0, h.w / 2 + 0.2, h.d / 2 + 0.2, 0, h.name));
   for (const p of portList()) for (const s of [1, -1]) out[tierLevel(p.tier)].fixed.push(gunBox(p, s));
   for (const [n, m] of Object.entries(MASTS)) {
-    const r = mastSpec(n).rl0 + 0.04;
-    for (const l of LEVEL_ORDER) if (!(l === 'poop' && m.x > POOP_FWD) && !(l === 'hold' && n === 'mizzen')) out[l].fixed.push(box(m.x, 0, r, r, 0, `${n} mast`));
+    const r = mastSpec(n).rl0 + 0.1; // with the partners about its foot
+    for (const l of LEVEL_ORDER) if (!(l === 'poop' && m.x > POOP_FWD)) out[l].fixed.push(box(m.x - (l === 'hold' ? HOLD_FLOOR : deckY(l, m.x)) * Math.sin(m.rake), 0, l === 'hold' ? 0.76 : r, l === 'hold' ? 0.66 : r, 0, `${n} mast`));
   }
   for (const [l, xs] of Object.entries(PILLARS)) for (const x of xs) out[l].fixed.push(box(x, 0, 0.11, 0.11, 0, 'pillar'));
   { // the flue from the galley crosses the upper deck
@@ -57,7 +57,7 @@ export function obstacles() {
   out.upper.fixed.push(box(23.62, 0, 0.24, 0.5, 0, 'bowsprit step'));
   // The doors of the quarter galleries: their two leaves stand open into the cabin.
   for (const l of GALLERY.decks) for (const s of [1, -1]) {
-    const { x, w } = GALLERY.door, z = halfBreadth(x, deckY(l, x) + 0.9) - SKIN;
+    const { x, w } = GALLERY.door, z = halfBreadth(x, deckY(l, x) + 0.9) - skin(x, deckY(l, x) + 0.9);
     out[l].keep.push(box(x, s * (z - 0.55), w / 2, 0.55, 0, 'gallery door'));
     for (const e of [1, -1]) out[l].fixed.push(box(x + e * (w / 2 + 0.02), s * (z - 0.2), 0.02, 0.2, 0, 'gallery door'));
   }
@@ -80,7 +80,7 @@ export function obstacles() {
     }
   };
   for (const w of roomWallSegments()) wall(w.deck, w.a, w.b, w.door);
-  const hw = halfBreadth(SCREEN_X, deckY('qd', SCREEN_X) + 1) - SKIN;
+  const hw = halfBreadth(SCREEN_X, deckY('qd', SCREEN_X) + 1) - skin(SCREEN_X, deckY('qd', SCREEN_X) + 1);
   wall('qd', { x: SCREEN_X, z: -hw }, { x: SCREEN_X, z: hw }, hw);
   { const W = out.qd.walls, mine = W.filter((b) => Math.abs(b.cx - SCREEN_X) < 0.05); out.qd.walls = W.filter((b) => !mine.includes(b)); out.qd.fixed.push(...mine.map((b) => ({ ...b, wall: false }))); } // (the screen stands in action too)
   return (memo = out);

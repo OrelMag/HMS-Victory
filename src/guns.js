@@ -5,7 +5,7 @@ import { beamUnder, floor, onDeck } from './stage.js';
 import { mats } from './materials.js';
 import { copies } from './models.js';
 import { Ropes, Blocks } from './rigging.js';
-import { SKIN } from './walls.js';
+import { skin } from './walls.js';
 
 // Outward hull basis at a point on the side (side = +1 starboard, -1 port).
 export function sideBasis(x, y, side) {
@@ -80,7 +80,7 @@ export class Guns {
   // Where the muzzle is, outboard of the ship's side (m): run out it pokes 0.7 m through the port;
   // housed, or brought up by the breeching after firing, it is well inboard.
   // It stops when the fore trucks come up against the waterway.
-  out(p) { return Math.max(-0.9, -0.9 + p.run * p.tier.reach - p.recoil * 1.4); }
+  out(p) { return Math.max(-0.9, -0.9 + p.run * p.tier.reach - p.recoil * Math.min(1.4, p.tier.reach - 0.1)); }
   // How much higher the deck is under the carriage than at the level the ports were measured from (it is cambered).
   rise(p) { const back = this.out(p) - p.tier.len * (p.tier.carronade ? 0.55 : 0.6), x = p.basis.p.x + p.out.x * back, z = p.basis.p.z + p.out.z * back; return floor(p.tier.deck, x, z) + 0.01 - (p.y - p.tier.cy); }
 
@@ -105,7 +105,7 @@ export class Guns {
       const corner = new THREE.Vector3();
       this.lidPorts.forEach((p) => {
         p.lid.mesh.getMatrixAt(p.lid.i, m);
-        const { a, up, n, p: c } = p.basis;
+        const { a, up, n, p: c } = p.basis, SKIN = skin(p.x, p.y);
         for (const s of [-0.32, 0.32]) {
           corner.set(s * p.tier.w, -p.tier.h * 0.94, 0.1).applyMatrix4(m);
           const hole = c.clone().addScaledVector(up, p.tier.h / 2 + 0.42).addScaledVector(a, s * p.tier.w).addScaledVector(n, 0.03);
