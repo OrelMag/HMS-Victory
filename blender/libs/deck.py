@@ -116,10 +116,13 @@ def grating(name, w, d, coam=True):
     for j in range(m): a.box(w, .04, .05, 0, .17, -d / 2 + (j + .5) * d / m, 'oak', c=.006)
 grating('grating_a', 1.6, 2.2); grating('grating_b', 1.8, 2.4)
 for h_ in HATCHES: grating('hatch_grate_' + h_['name'].replace(' ', '_'), h_['w'], h_['d'], coam=False)
-a = A('davit', FREE); a.tube([(0, 0, -1.9), (0, .55, -1.2), (0, .92, -.5), (0, 1.12, 0), (0, 1.22, .35)], [.14, .13, .115, .1, .09], 'slate', 14, res=4, flat=.85)
-DV = spline([(0, 0, -1.9), (0, .55, -1.2), (0, .92, -.5), (0, 1.12, 0), (0, 1.22, .35)], 4)
-for k, r in ((4, .118), (9, .102)): a.mat(Matrix.Translation(DV[k]) @ V(0, 1, 0).rotation_difference(DV[k + 1] - DV[k - 1]).to_matrix().to_4x4()).__enter__(); a.lathe([(r, -.03), (r + .02, -.026), (r + .02, .026), (r, .03)], 14, mat='iron', smooth=40); a.stack.pop()
-[a.extrude([(-.11, -.02), (.13, -.02), (.13, .1), (.06, .15), (-.11, .13)], .03, s * .075, 1.13, .39, 'slate', ry=-pi / 2, c=.006) for s in (1, -1)]; a.lathe([(0, -.045), (.085, -.045), (.09, -.04), (.07, -.02), (.07, .02), (.09, .04), (.085, .045), (0, .045)], 14, 0, 1.18, .42, 'elm', 'x', smooth=30); a.cyl(.018, .2, 0, 1.18, .42, 'ironw', axis='x', seg=8)
+# a davit: a straight tapered timber, heel at the origin, 3 m long up y, with iron bands and a sheave let into its head
+a = A('davit', FREE); a.beam((0, -.02, 0), (0, 3.0, 0), .2, .22, 'slate', up=(0, 0, 1), c=.035)
+for y in (.3, 1.55, 2.62): a.box(.222, .055, .242, 0, y, 0, 'iron', c=.012)
+a.box(.05, .3, .245, 0, 2.86, 0, 'dark', c=.004); a.cyl(.085, .044, 0, 2.86, .06, 'elm', axis='x', seg=16); a.cyl(.018, .25, 0, 2.86, .06, 'ironw', axis='x', seg=8)
+for s in (1, -1): a.torus(.045, .012, s * .118, 2.62, 0, 'iron', 14, 7, axis='z')
+a = A('davit_shoe', FREE); a.box(.42, .16, .3, 0, -.1, 0, 'slate', c=.03); a.box(.42, .3, .1, 0, .02, -.08, 'slate', c=.02)
+for s in (1, -1): a.box(.05, .26, .3, s * .15, .06, .02, 'iron', c=.012)
 [a.torus(.035, .009, s * .1, 1.02, .02, 'ironw', 10, 5, axis='x') for s in (1, -1)]
 a = A('staff', FREE); a.lathe([(.09, 0), (.08, 3), (.05, 6.7), (.0, 6.72)], 9, mat='pine'); a.ball(.1, 0, 6.8, 0, 'gold', 9, 6, s=(1, .8, 1))
 a = A('swivel', solid=False); a.lathe([(.07, 0), (.07, .06), (.06, .1), (.06, .36), (.072, .4), (.072, .46)], 8, mat='oak', poly=True, smooth=10); a.cyl(.074, .03, 0, .44, 0, 'iron', seg=12); a.cyl(.02, .1, 0, .49, 0, 'ironw', seg=8)

@@ -61,8 +61,13 @@ export class Fittings {
       const x = -26.4, y = railTop(x) - 0.4, z = halfBreadth(x, y) + 2.0;
       put('boat_cutter', x, y, side * z);
       for (const dx of [-2.6, 2.6]) {
-        const d = put('davit', x + dx, railTop(x + dx) - 0.55, side * z, side > 0 ? 0 : Math.PI);
-        for (const o of [-0.06, 0.06]) falls.push(cylBetween(V(x + dx + o, d.position.y + 1.15, side * (z + 0.42)), V(x + dx * 0.85 + o, y - 0.1, side * (z + 0.05)), 0.018, 0.018, 4));
+        // Straight timbers, each stepped in a shoe on her side and guyed fore and aft to the rail.
+        const q = x + dx, hy = railTop(q) - 0.75, heel = V(q, hy, side * (halfBreadth(q, hy) + 0.09)), head = V(x + dx * 0.94, y + 1.75, side * (z + 0.05));
+        const d = put('davit', heel.x, heel.y, heel.z), u = head.clone().sub(heel), L = u.length();
+        d.quaternion.setFromUnitVectors(V(0, 1, 0), u.divideScalar(L)); d.scale.y = L / 3;
+        put('davit_shoe', heel.x, heel.y, heel.z, side > 0 ? 0 : Math.PI);
+        for (const o of [-0.06, 0.06]) falls.push(cylBetween(head.clone().add(V(o, -0.12, 0)), V(x + dx * 0.85 + o, y - 0.1, side * z), 0.018, 0.018, 4));
+        for (const o of [-1.7, 1.7]) { const r = Math.max(-29, q + o); falls.push(cylBetween(head.clone().add(V(0, 0.02, 0)), V(r, railTop(r) + 0.06, side * (halfBreadth(r, railTop(r)) - 0.1)), 0.014, 0.014, 4)); }
       }
     }
     // Wheel just forward of the poop, binnacle before it.
@@ -90,7 +95,7 @@ export class Fittings {
     this.lanterns = [];
     {
       const xt = xStern(railTop(-29.4)) + 0.5, y0 = railTop(-29.4) + 0.1;
-      for (const [z, s] of [[0, 1.25], [3.2, 0.9], [-3.2, 0.9]]) {
+      for (const [z, s] of [[0, 1.25], [4.7, 0.9], [-4.7, 0.9]]) {
         const l = put('poop_lantern', xt - 0.3, y0 + 0.4, z);
         l.scale.setScalar(s);
         const glass = new THREE.Object3D();

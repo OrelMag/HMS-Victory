@@ -36,7 +36,7 @@ export function deckY(name, x) {
 export function railTop(x) {
   let y = 8.65 + sheer(x);
   y += 1.9 * smoothstep(POOP_FWD + 1.0, POOP_FWD - 1.0, x);
-  y += 0.9 * smoothstep(-25, -29.5, x);
+  y += 0.35 * smoothstep(-25, -29.5, x);
   return y;
 }
 
@@ -90,10 +90,12 @@ export const STERN_WINDOWS = [['middle', 0.45, 1.75], ['upper', 0.45, 1.75], ['q
   return { deck, lo, hi, step, panes: Array.from({ length: 9 }, (_, i) => [-w + i * step, -w + (i + 1) * step - STERN_PIER]) };
 });
 
-// The quarter galleries: a closet out over the water on each side, on the middle and the upper deck, x0..x1 along
-// her side and `out` deep amidships. A door through the side leads to each: its middle, width, and sill and head over the deck.
-export const GALLERY = { x0: -27.3, x1: -22.4, out: 1.0, wall: 0.08, decks: ['middle', 'upper'], door: { x: -24.55, w: 0.84, lo: 0.2, hi: 1.63 }, floor: [-26.1, -23.35] };
-export const galleryDepth = (x) => GALLERY.out * Math.max(0, Math.sin(clamp01((x - GALLERY.x0) / (GALLERY.x1 - GALLERY.x0)) * Math.PI)) ** 0.45;
+// The quarter galleries, flush with the stern: three storeys of windows on each side, of which the lower two (on the middle and the
+// upper deck) are closets out over the water and the third, beside the captain's cabin, is there for show. x0..x1 along her side at
+// the upper deck, `out` deep, rounded off over the last `round` metres forward; `rake`: how far the fore end draws aft for each metre up.
+// A door through the side leads to each closet: its middle, width, and sill and head over the deck.
+export const GALLERY = { x0: -28.4, x1: -23.45, out: 1.0, round: 1.0, rake: 0.08, wall: 0.08, decks: ['middle', 'upper'], door: { x: -24.55, w: 0.84, lo: 0.2, hi: 1.63 }, floor: [-26.85, -24.2] };
+export const galleryDepth = (x) => (x > GALLERY.x1 ? 0 : GALLERY.out * Math.sqrt(1 - clamp01((x - GALLERY.x1 + GALLERY.round) / GALLERY.round) ** 2));
 
 // Waterline shape: fraction of bSec at normalised length u (0 stern .. 1 bow).
 export function wShape(u, h) {

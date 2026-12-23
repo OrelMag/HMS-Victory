@@ -14,7 +14,7 @@ def smoothstep(a, b, x):
 def sheer(x): return 0.85 * ((x - 2) / 28) ** 2
 def deckY(n, x): return DECK[n] + sheer(x)
 def railTop(x):
-    return 8.65 + sheer(x) + 1.9 * smoothstep(POOP_FWD + 1, POOP_FWD - 1, x) + 0.9 * smoothstep(-25, -29.5, x)
+    return 8.65 + sheer(x) + 1.9 * smoothstep(POOP_FWD + 1, POOP_FWD - 1, x) + 0.35 * smoothstep(-25, -29.5, x)
 def xBow(h):
     if h < 2:
         t = clamp01((h - KEEL) / (2 - KEEL)); return 24.75 + 4.3 * (1 - (1 - t) ** 2)

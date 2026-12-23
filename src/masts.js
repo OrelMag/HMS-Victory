@@ -88,11 +88,11 @@ export class Rig {
     const gl = GAFF_L;
     gaff.add(single('gaff'));
     mz.group.add(gaff);
-    // Boom: from the mizzen over the poop, out past the taffrail.
+    // Boom: from the mizzen over the poop, topped up enough to pass over the taffrail and what stands on it.
     const boom = new THREE.Group();
     const by = deckY('poop', -17.4) + 2.3;
     boom.position.set(-mz.r.lower - 0.1, by, 0);
-    boom.rotation.z = Math.PI - 0.04;
+    boom.rotation.z = Math.PI - 0.13;
     const bl = BOOM_L;
     boom.add(single('boom'));
     mz.group.add(boom);
@@ -129,7 +129,8 @@ export class Rig {
         if (y.name === 'royal') y.group.visible = hoist > 0.02;
       }
     }
-    this.boom.group.rotation.y = state.boomSwing;
+    // (Never right amidships: it would lie on the middle lantern. At rest it is guyed to one quarter.)
+    this.boom.group.rotation.y = Math.abs(state.boomSwing) < 0.12 ? (state.boomSwing > 0 ? 0.12 : -0.12) : state.boomSwing;
     this.gaff.group.rotation.y = state.boomSwing * 1.2;
   }
 }
