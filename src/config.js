@@ -92,7 +92,7 @@ export const STERN_WINDOWS = [['middle', 0.45, 1.75], ['upper', 0.45, 1.75], ['q
 
 // The quarter galleries: a closet out over the water on each side, on the middle and the upper deck, x0..x1 along
 // her side and `out` deep amidships. A door through the side leads to each: its middle, width, and sill and head over the deck.
-export const GALLERY = { x0: -27.3, x1: -22.4, out: 1.0, wall: 0.08, decks: ['middle', 'upper'], door: { x: -24.55, w: 0.84, lo: 0.2, hi: 1.75 }, floor: [-26.1, -23.35] };
+export const GALLERY = { x0: -27.3, x1: -22.4, out: 1.0, wall: 0.08, decks: ['middle', 'upper'], door: { x: -24.55, w: 0.84, lo: 0.2, hi: 1.63 }, floor: [-26.1, -23.35] };
 export const galleryDepth = (x) => GALLERY.out * Math.max(0, Math.sin(clamp01((x - GALLERY.x0) / (GALLERY.x1 - GALLERY.x0)) * Math.PI)) ** 0.45;
 
 // Waterline shape: fraction of bSec at normalised length u (0 stern .. 1 bow).
@@ -127,14 +127,14 @@ export const TEX_X0 = -31, TEX_X1 = 31, TEX_H0 = -10, TEX_H1 = 14;
 export const texU = (x) => (x - TEX_X0) / (TEX_X1 - TEX_X0);
 export const texV = (x, h) => (h - sheer(x) - TEX_H0) / (TEX_H1 - TEX_H0);
 
-// Gun tiers. Heights are port centres relative to the sheer line.
+// Gun tiers. Heights are port centres relative to the sheer line. reach: how far the gun travels from housed to run out.
 export const TIERS = [
-  { name: 'lower', deck: 'lower', count: 15, x0: -20.4, dx: 3.0, cy: 0.82, w: 1.05, h: 0.95, lid: true, bore: 0.165, len: 3.0 },
-  { name: 'middle', deck: 'middle', count: 14, x0: -21.0, dx: 3.05, cy: 0.78, w: 0.95, h: 0.86, lid: true, bore: 0.15, len: 2.9 },
-  { name: 'upper', deck: 'upper', count: 15, x0: -21.0, dx: 3.05, cy: 0.74, w: 0.85, h: 0.8, lid: true, bore: 0.12, len: 2.6 },
-  { name: 'qd', deck: 'qd', count: 6, x0: -20.4, dx: 3.0, cy: 0.68, w: 0.75, h: 0.7, lid: false, bore: 0.12, len: 2.2 },
-  { name: 'fc', deck: 'qd', count: 1, x0: 18.6, dx: 3.0, cy: 0.68, w: 0.75, h: 0.7, lid: false, bore: 0.12, len: 2.2 },
-  { name: 'carronade', deck: 'qd', count: 1, x0: 21.4, dx: 3.0, cy: 0.66, w: 0.85, h: 0.75, lid: false, bore: 0.2, len: 1.6, carronade: true },
+  { name: 'lower', deck: 'lower', count: 15, x0: -20.4, dx: 3.0, cy: 0.82, w: 1.05, h: 0.95, lid: true, bore: 0.165, len: 3.0, reach: 1.5 },
+  { name: 'middle', deck: 'middle', count: 14, x0: -21.0, dx: 3.05, cy: 0.78, w: 0.95, h: 0.86, lid: true, bore: 0.15, len: 2.9, reach: 1.42 },
+  { name: 'upper', deck: 'upper', count: 15, x0: -21.0, dx: 3.05, cy: 0.74, w: 0.85, h: 0.8, lid: true, bore: 0.12, len: 2.6, reach: 1.3 },
+  { name: 'qd', deck: 'qd', count: 6, x0: -20.4, dx: 3.0, cy: 0.68, w: 0.75, h: 0.7, lid: false, bore: 0.12, len: 2.2, reach: 1.19 },
+  { name: 'fc', deck: 'qd', count: 1, x0: 18.6, dx: 3.0, cy: 0.68, w: 0.75, h: 0.7, lid: false, bore: 0.12, len: 2.2, reach: 1.19 },
+  { name: 'carronade', deck: 'qd', count: 1, x0: 21.4, dx: 3.0, cy: 0.66, w: 0.85, h: 0.75, lid: false, bore: 0.2, len: 1.6, reach: 1.25, carronade: true },
 ];
 
 export function portList() {
@@ -198,6 +198,15 @@ export const BANDS = TIERS.slice(0, 3).map((t) => {
 });
 export const COPPER_TOP = 0.45; // absolute height of the copper sheathing
 
+// Deck beams, which carry each deck: rounded up like the deck itself. The first of them, their spacing, and how far
+// their under side lies below the top of the deck (the poop is a light deck, on lighter beams).
+export const BEAMS = { orlop: [-26.2, 26.8], lower: [-26.5, 27.3], middle: [-26.8, 27.4], upper: [-27, 27.4], qd: [-27.5, 27.6], poop: [-28.2, POOP_FWD] };
+export const BEAM_STEP = 1.25;
+export const BEAM_FOOT = { orlop: 0.43, lower: 0.43, middle: 0.43, upper: 0.43, qd: 0.38, poop: 0.3 };
+export const beamNear = (deck, x) => { const [a, b] = BEAMS[deck], n = Math.ceil((b - a - 0.4) / BEAM_STEP) - 1; return a + 0.4 + BEAM_STEP * Math.max(0, Math.min(n, Math.round((x - a - 0.4) / BEAM_STEP))); };
+// The galley's chimney on the forecastle; its flue comes up from the stove between the beams.
+export const CHIMNEY = { x: 19.775, z: 1.6 }, FLUE = { x: 20.275, z: 0 };
+
 // Masts: x position, heights above waterline, rake (radians, aft).
 // Positions follow Steel's (1794) rule from the stem: fore 1/9, main 5/9, mizzen 17/20 of the gundeck.
 // Rake: fore upright, main ~2 deg, mizzen ~3 deg aft.
@@ -213,4 +222,14 @@ export const YARDS = {
   fore: { course: 27.15, topsail: 19.66, topgallant: 13.11, royal: 9.75 },
   mizzen: { course: 19.66, topsail: 14.94, topgallant: 9.98, royal: 7.32 },
 };
+// Pillars amidships, each under a beam of the deck above. (None right aft on the lower deck, where the tiller sweeps.)
+export const PILLARS = Object.fromEntries([['orlop', 'lower'], ['lower', 'middle'], ['middle', 'upper']].map(([lo, hi]) => {
+  const at = [];
+  for (let q = -20; q < 20; q += 2.5) {
+    const x = beamNear(hi, q) + (lo === 'middle' && q === -15 ? BEAM_STEP : 0); // (that one clear of the wardroom door)
+    if (HATCHES.some((h) => Math.abs(x - h.x) < h.w / 2 + 0.3) || (lo === 'orlop' && (x < -14 || x > 15)) || (lo === 'lower' && x < -19) || Object.values(MASTS).some((m) => Math.abs(x - m.x) < 0.75) || [-6.4, 3.7].some((c) => lo !== 'orlop' && Math.abs(x - c) < 1.1)) continue;
+    at.push(x);
+  }
+  return [lo, at];
+}));
 export const TRIM = -0.0068; // drawing 0.38 m more aft than forward

@@ -10,7 +10,7 @@ const PARTS = {
   hold: ['ballast', 'hold_frame', 'ladders_hold'],
   orlop: ['deck_orlop', 'frame_orlop', 'ladders_orlop', 'pillars_orlop'],
   lower: ['deck_lower', 'frame_lower', 'ladders_lower', 'pillars_lower', 'tiller'],
-  middle: ['deck_middle', 'frame_middle', 'ladders_middle', 'pillars_middle'],
+  middle: ['deck_middle', 'frame_middle', 'ladders_middle', 'pillars_middle', 'stove_flue'],
   upper: ['deck_upper', 'frame_upper', 'ladders_upper'],
   qd: ['deck_qd', 'frame_qd', 'ladders_qd', 'waist', 'screen_qd'],
   poop: ['deck_poop', 'frame_poop', 'poop_rail'],

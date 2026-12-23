@@ -4,7 +4,7 @@ import { FC_AFT, POOP_FWD } from './config.js';
 import { gunBox, overlap } from './obstacles.js';
 import { KNOT } from './sailing.js';
 
-const HELM = { x: POOP_FWD - 0.45, z: 1.02 }; // starboard side of the foremost wheel
+const HELM = { x: POOP_FWD - 0.45, z: 0.98 }; // starboard side of the foremost wheel
 const BELL = { x: FC_AFT + 0.8, z: 0 };
 const NUMBERS = ['One bell', 'Two bells', 'Three bells', 'Four bells', 'Five bells', 'Six bells', 'Seven bells', 'Eight bells'];
 const PAST = ['half an hour', 'an hour', 'an hour and a half', 'two hours', 'two and a half hours', 'three hours', 'three and a half hours'];

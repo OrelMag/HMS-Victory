@@ -36,8 +36,8 @@ for s in (1, -1):
 a.torus(.34, .055, 0, 5.78, 0, 'tar', 18, 7, axis='z'); [a.torus(.34, .068, 0, 5.78, 0, 'rope', 3, 6, axis='z', arc=.5, rz=t) for t in (.3, 2.4, 4.5)]
 for s in (1, -1): a.extrude([(0, -.2), (2.5, -.13), (2.5, .1), (0, .2)] if s > 0 else [(0, -.2), (0, .2), (-2.5, .1), (-2.5, -.13)], .34, 0, 5.0, 0, 'oak', ry=-pi / 2, c=.02)
 [a.box(.38 - abs(z) * .03, .42 - abs(z) * .06, .06, 0, 5.0, z, 'iron') for z in (-2.2, -1.5, -.8, -.3, .3, .8, 1.5, 2.2)]; [a.tube([(.12 * math.cos(t), 4.3 + t * .02, .12 * math.sin(t)) for t in np.linspace(0, 25, 50)], .012, 'rope', 3)]
-# the double wheel: axle along x, two wheels at x = +-0.55, hub 1.15 up
-a = A('wheel', **dict(solid=True))
+# the double wheel: axle along x, two wheels at x = +-0.55, hub 1.15 up (then .83 of that, to turn under the poop)
+a = A('wheel', **dict(solid=True)); a.stack.append(a.stack[-1] @ T(s=(1, .83, .83)))
 for x in (-.55, .55):
     a.torus(.66, .035, x, 1.15, 0, 'mahog', 28, 6, axis='x', flat=1.5); a.torus(.66, .012, x + .04, 1.15, 0, 'brass', 28, 4, axis='x'); a.torus(.66, .012, x - .04, 1.15, 0, 'brass', 28, 4, axis='x'); a.torus(.42, .022, x, 1.15, 0, 'mahog', 24, 5, axis='x'); a.cyl(.14, .16, x, 1.15, 0, 'mahog', axis='x', seg=16, c=.02); a.cyl(.09, .19, x, 1.15, 0, 'brass', axis='x', seg=14, c=.015)
     for k in range(10):
@@ -46,6 +46,7 @@ for x in (-.55, .55):
 a.cyl(.21, .86, 0, 1.15, 0, 'elm', axis='x', seg=16); [a.torus(.225, .022, -.26 + i * .048, 1.15, 0, 'rope', 14, 4, axis='x') for i in range(11)]; [a.rod((s * .1, 1.1, s * .22), (s * .1, 0, s * .24), .02, mat='rope') for s in (1, -1)]
 for x in (-.85, .85): a.extrude([(-.3, 0), (.3, 0), (.24, .1), (.12, .5), (.13, 1.2), (.1, 1.33), (-.1, 1.33), (-.13, 1.2), (-.12, .5), (-.24, .1)], .11, x, 0, 0, 'mahog', ry=pi / 2, c=.02); a.box(.13, .04, .16, x, 1.34, 0, 'brass', c=.01); a.cyl(.06, .14, x, 1.15, 0, 'brass', axis='x', seg=12)
 a.box(1.9, .05, 1.3, 0, .025, 0, 'scrub', c=.01); [a.box(1.9, .025, .035, 0, .055, -.6 + i * .15, 'oak', c=.004) for i in range(9)]
+a.stack.pop()
 # binnacle: a cupboard with two compasses and a light between
 a = A('binnacle', solid=True); a.box(.55, .95, 1.25, 0, .5, 0, 'mahog', c=.012); a.box(.6, .05, 1.32, 0, .03, 0, 'mahogd'); a.box(.6, .05, 1.32, 0, .99, 0, 'mahogd', c=.012); a.lathe([(.12, .02), (.13, .03), (.128, .08), (.075, .17), (.06, .22), (.062, .27), (.085, .285), (.08, .3), (.04, .335), (0, .345)], 14, 0, 1.0, 0, 'copper', smooth=60); [a.cyl(.009, .03, .062 * math.cos(t), 1.245, .062 * math.sin(t), 'ink', seg=5) for t in np.arange(0, 6.2, .785)]
 for z in (-.4, .4): a.box(.012, .34, .34, -.278, .74, z, 'mahogd', c=.004); a.box(.008, .27, .27, -.284, .74, z, 'winglass', c=0); a.cyl(.11, .01, -.29, .74, z, 'china', axis='x', seg=16); a.box(.005, .19, .015, -.297, .74, z, 'red', c=0, rx=.6); a.torus(.115, .009, -.29, .74, z, 'brass', 16, 4, axis='x'); a.box(.012, .3, .34, -.278, .3, z, 'mahogd', c=.005)

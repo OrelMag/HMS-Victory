@@ -6,7 +6,7 @@ def mess(a, v):
     """Mess table for eight between two guns: along z, its outer end at z = 0 on the ship's side,
     the inboard end slung from the beam. Benches either side."""
     L = 1.95; a.box(.78, .04, L, 0, .75, L / 2, 'scrub', c=.008); [a.box(.7, .05, .06, 0, .71, z, 'oak') for z in (.3, L - .3)]
-    for s in (1, -1): a.box(.03, .035, L, s * .385, .775, L / 2, 'oak', c=.004); a.rod((s * .33, .77, L - .06), (s * .3, 2.0, L - .06), .009, mat='rope', seg=4, caps=False); a.use(bench, s * .6, 0, L * .52, ry=pi / 2, L=1.55)
+    for s in (1, -1): a.box(.03, .035, L, s * .385, .775, L / 2, 'oak', c=.004); a.rod((s * .33, .77, L - .06), (s * .3, 1.93, L - .06), .009, mat='rope', seg=4, caps=False); a.use(bench, s * .6, 0, L * .52, ry=pi / 2, L=1.55)
     y = .772; r = a.r
     if v == 0:  # dinner
         for i in range(4):
@@ -30,7 +30,7 @@ def bagged(a, x, y, z, r, h, m):  # a drawstring bag, its neck gathered
     o = a.r.random() * 9; n = 20; a.loft([[(x + r * k * (1 + .1 * noise.noise(Vector((math.cos(t) * 1.5 + o, v * 5, math.sin(t) * 1.5))) + g * math.cos(t * 9)) * math.cos(t), y + h * v, z + r * k * (1 + g * math.cos(t * 9)) * math.sin(t) * .92) for t in np.linspace(0, TAU, n, endpoint=False)] for k, v, g in ((.45, 0, 0), (.85, .03, 0), (1.02, .16, 0), (1.05, .35, 0), (.96, .55, .015), (.74, .72, .05), (.42, .83, .12), (.33, .87, .14), (.5, .95, .14), (.56, 1.0, .16), (.42, .985, .14))], m, tone=1); a.torus(r * .36, .005, x, y + h * .865, z, 'rope', 12, 5)
 a = A('ditty_bags', FREE, clear=True); a.box(1.2, .06, .03, 0, 0, -.02, 'dark')
 for i in range(5): x = -.48 + i * .24; m = ('canvas', 'canvasd', 'linen', 'burlap', 'canvas')[i]; bagged(a, x, -.42, .07, .085, .36, m); a.tube([(x, .01, .03), (x + .012, -.05, .06), (x, -.1, .07)], .005, 'rope', 5, res=3); a.rod((x, .0, -.02), (x, .014, .05), .008, mat='oak', seg=6)
-a = A('shirt_line', HANG, clear=True); a.tube([(-1.6, 0, 0), (-.8, -.07, 0), (0, -.1, 0), (.8, -.07, 0), (1.6, 0, 0)], .007, 'rope', 4, res=3)
+a = A('shirt_line', HANG, clear=True); a.tube([(-1.875, .02, 0), (-1.6, 0, 0), (-.8, -.07, 0), (0, -.1, 0), (.8, -.07, 0), (1.6, 0, 0), (1.875, .02, 0)], .007, 'rope', 4, res=3)
 def hung(a, poly, x, y, m, key):
     """Washing on the line: cut from one shape, sagging between its pegs and blown a little."""
     def wave(vs, ns): return np.array([.004 * noise.noise(Vector((p[0] * 14, p[1] * 5, key))) for p in vs])
@@ -71,8 +71,12 @@ a.lathe([(.37, 0), (.3, .06), (.05, .1), (0, .1)], 18, .72, 1.66, -.45, 'copper'
 a.box(.55, .08, 1.7, -.9, .3, 0, 'iron'); a.box(.45, .1, 1.4, -.9, .38, 0, 'coal'); [a.blob(.07, -.9 + a.r.uniform(-.15, .15), .44, a.r.uniform(-.6, .6), 'ember' if i % 2 else 'coal', amp=.3, sub=1) for i in range(18)]; [a.box(.02, .22, .02, -1.16, .44, -.7 + k * .1, 'iron', c=0) for k in range(15)]
 a.rod((-1.3, .8, -.95), (-1.3, .8, .95), .014, mat='steel'); a.blob(.17, -1.3, .8, .25, 'meat', (.9, .9, 1.6), .1, sub=2); a.blob(.11, -1.3, .8, -.35, 'bread', (.9, .9, 1.3), .1, sub=2); [a.box(.05, .75, .05, -1.3, .45, z, 'iron') for z in (-.9, .9)]; a.torus(.13, .012, -1.3, .8, 1.0, 'iron', 12, 4, axis='z')
 for z in (-.45, .5): a.lathe([(0, 0), (.13, .02), (.15, .12), (.12, .2), (.13, .22), (0, .2)], 12, -.95, .62, z, 'iron'); a.torus(.12, .007, -.95, .84, z, 'iron', 10, 4, axis='z', arc=pi); a.rod((-.95, .96, z), (-.95, 1.3, z), .007, mat='iron', seg=4)
-a.box(.62, .45, 1.8, -.72, 1.5, 0, 'iron', c=.03); a.lathe([(.62, 0), (.24, .5), (.22, 1.0)], 4, .1, 1.36, 0, 'copper', smooth=10, ry=pi / 4) if False else a.box(.5, .75, .5, -.1, 1.7, 0, 'copper', c=.02)
-[a.torus(.28, .02, -.1, y, 0, 'brass', 4, 4, ry=pi / 4) for y in ()]; a.lathe([(.12, 0), (.15, .1), (.12, .3), (.04, .36)], 12, .15, 1.38, -.75, 'copper'); a.tube([(.15, 1.72, -.75), (.15, 1.8, -.9), (.15, 1.5, -1.12), (.15, .5, -1.12)], .025, 'copper', 6, res=3)
+a.box(.62, .45, 1.8, -.72, 1.5, 0, 'iron', c=.03); [a.torus(.28, .02, -.1, y, 0, 'brass', 4, 4, ry=pi / 4) for y in ()]; a.lathe([(.12, 0), (.15, .1), (.12, .3), (.04, .36)], 12, .15, 1.38, -.75, 'copper'); a.tube([(.15, 1.72, -.75), (.15, 1.8, -.9), (.15, 1.5, -1.12), (.15, .5, -1.12)], .025, 'copper', 6, res=3)
+from lib.ship import C as SC, deckY
+a = A('stove_flue', FREE, inplace=True)  # from the hood of the open range up through two decks to the chimney on the forecastle
+fx, fz, cx, cz = SC['FLUE']['x'], SC['FLUE']['z'], SC['CHIMNEY']['x'], SC['CHIMNEY']['z']; ym, yu, yq = deckY('middle', fx), deckY('upper', fx) + .1, deckY('qd', cx) + .1
+a.tube([(fx, ym + 1.5, fz), (fx, yu + .1, fz), (fx, yu + .28, fz), (cx, yq - .5, cz), (cx, yq - .32, cz), (cx, yq + .1, cz)], .17, 'copper', 20, res=5, up=(0, 0, 1))
+for x, y, z in ((fx, yu, fz), (cx, yq - .36, cz)): a.lathe([(0, 0), (.27, 0), (.27, .05), (.18, .1), (0, .1)], 20, x, y - .01, z, 'iron', smooth=30)
 a = A('chopping_block', **S); a.cyl(.27, .68, 0, .34, 0, 'elm', seg=12, c=.02); a.blob(.13, -.04, .71, 0, 'meat', (1.4, .6, .9), .15); a.box(.2, .1, .008, .16, .75, .08, 'steel', rx=1.3, c=0); a.rod((.26, .72, .1), (.36, .74, .14), .014, mat='dark')
 a = A('galley_table', **S); a.box(1.7, .06, .75, 0, .8, 0, 'scrub', c=.012); [a.box(.08, .78, .08, x, .39, z, 'oak') for x in (-.75, .75) for z in (-.28, .28)]; a.box(1.6, .035, .65, 0, .25, 0, 'oak')
 y = .83; a.use(loaf, -.65, y, .15); a.use(loaf, -.62, y, -.08, ry=.6); a.use(plate, -.3, y, .1, r=.15, mat='pewter', food='meat'); a.use(bowl, 0, y, -.12, r=.15, h=.09, mat='stonew', fill='onion', n=5); a.blob(.12, .3, y + .05, .1, 'cabbage', (1, .9, 1), .16, 3); a.box(.25, .004, .04, .05, y + .004, .2, 'steel', c=0, ry=.4); a.cyl(.03, .32, .6, y + .03, .1, 'pine', axis='x', seg=8, ry=.5); a.blob(.1, .55, y + .02, -.12, 'flour', (1.4, .25, 1), .2)

@@ -5,6 +5,7 @@ import { DECK, HOLD_FLOOR, TIERS, deckY, halfBreadth, railTop, sheer } from './c
 import { SKIN } from './walls.js';
 import { LEVEL_ORDER } from './obstacles.js';
 import { detail, DETAIL_GLSL } from './detail.js';
+import { life, SWAY } from './models.js';
 import { reveal, roomEye, roomSun, REVEAL_GLSL } from './reveal.js';
 
 // Cut height for each level: just under the beams of the deck above.
@@ -107,17 +108,17 @@ export class Cutaway {
     this.side = new THREE.DataTexture(new Float32Array(SIDE_N * 4), SIDE_N, 1, THREE.RGBAFormat, THREE.FloatType);
     const within = (o, root) => { for (let p = o; p; p = p.parent) if (p === root) return true; return false; };
     const add = (o, kind) => {
-      const shell = !!o.userData.shell, key = `${shell}|${kind}`, mat = mats[key] ??= sawn(kind, this.side);
+      const shell = !!o.userData.shell, hang = !!o.material.userData?.hang, key = `${shell}|${kind}|${hang}`, mat = mats[key] ??= sawn(kind, this.side, hang);
       const m = o.isInstancedMesh ? new THREE.InstancedMesh(o.geometry, mat, 0) : new THREE.Mesh(o.geometry, mat);
       if (o.isInstancedMesh) { m.instanceMatrix = o.instanceMatrix; m.count = o.count; m.frustumCulled = o.frustumCulled; m.boundingSphere = o.boundingSphere; }
-      m.name = `${o.name}-section`; m.userData = { shell, section: true, prop: kind === 'prop' && !within(o, hull) }; m.visible = false; m.receiveShadow = false;
+      m.name = `${o.name}-section`; m.userData = { shell, section: true }; m.visible = false; m.receiveShadow = false;
       this.sections.push(m); o.add(m);
     };
     const all = []; S.body.traverse((o) => { if (o.isMesh) all.push(o); });
     for (const o of all) {
       if (masts.includes(o)) add(o, 'timber'); // (cut with the hull: they share its material)
       else if (within(o, S.rig.group)) continue;
-      else if (within(o, hull) || within(o, S.interior)) { if (!/hammocks|nettings|shield|glass|lining|carving|figurehead/.test(o.name)) add(o, o.name === 'ballast' ? 'stone' : /^(planking|innerPlanking|bulwark|hull_ports|stern)$/.test(o.name) ? 'wall' : /^hull_(keel|head)$/.test(o.name) ? 'prop' : 'timber'); } else if (o.geometry.userData.closed) add(o, 'prop'); // furniture and guns
+      else if (within(o, hull) || within(o, S.interior)) { if (!/glass$/.test(o.name)) add(o, o.name === 'ballast' ? 'stone' : /^(planking|innerPlanking|bulwark|hull_ports|stern)$/.test(o.name) ? 'wall' : /^(hull_(keel|head|hammocks|nettings)|figurehead|\w+_(carving|lining|room)|stove_flue)$/.test(o.name) ? 'prop' : 'timber'); } else if (o.geometry.userData.closed || /_moving(_part)?$/.test(o.name)) add(o, 'prop'); // furniture and guns
     }
   }
 
@@ -148,19 +149,25 @@ export class Cutaway {
       sh.uniforms.uWet = U.uWet;
       if (!depth) Object.assign(sh.uniforms, { uPortSky: U.uPortSky, uPortOpen: U.uPortOpen, uPortZ: { value: PORT_Z } });
       sh.vertexShader = sh.vertexShader
-        .replace('#include <common>', '#include <common>\nuniform mat4 uShipInv;\nvarying vec3 vCutPos;' + (ports ? PORTS_GLSL : ''))
+        .replace('#include <common>', '#include <common>\nuniform mat4 uShipInv;\nvarying vec3 vCutPos;' + (people ? '\nvarying vec3 vMan;' : '') + (ports ? PORTS_GLSL : ''))
         .replace('#include <project_vertex>', `#include <project_vertex>
 vec4 cutP = vec4(transformed, 1.0);
 #ifdef USE_INSTANCING
 cutP = instanceMatrix * cutP;
 #endif
 vCutPos = (uShipInv * modelMatrix * cutP).xyz;
+${people ? `// A man is not sawn through: he is there or he is not, by where he stands (or hangs in his hammock).
+cutP = vec4(0.0, position.y < -0.01 ? -0.4 : 0.9, 0.0, 1.0);
+#ifdef USE_INSTANCING
+cutP = instanceMatrix * cutP;
+#endif
+vMan = (uShipInv * modelMatrix * cutP).xyz;` : ''}
 ${ports ? 'vPortLight = uBelow < 0.98 ? (1.0 - uBelow) * portLight(vCutPos, mat3(uShipInv) * inverseTransformDirection(transformedNormal, viewMatrix)) : vec3(0.0);' : ''}`);
       sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', '#include <common>\nuniform float uCutY, uCutZ, uCutSide, uBelow, uWet;\nvarying vec3 vCutPos;' + REVEAL_GLSL + (ports ? '\nvarying vec3 vPortLight;' : ''))
+        .replace('#include <common>', '#include <common>\nuniform float uCutY, uCutZ, uCutSide, uBelow, uWet;\nvarying vec3 vCutPos;' + (people ? '\nvarying vec3 vMan;' : '') + REVEAL_GLSL + (ports ? '\nvarying vec3 vPortLight;' : ''))
         .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
-{ float cutSheer = 0.85 * pow((vCutPos.x - 2.0) / 28.0, 2.0);
-  if (vCutPos.y > uCutY + cutSheer || vCutPos.z * uCutSide > uCutZ) discard; }
+{ vec3 at = ${people ? 'vMan' : 'vCutPos'}; float cutSheer = 0.85 * pow((at.x - 2.0) / 28.0, 2.0);
+  if (at.y > uCutY + cutSheer || at.z * uCutSide > uCutZ) discard; }
 int inWay = roomCut(vCutPos, ${people ? '0.62' : '0.0'});
 ${rig && !depth ? 'if (inWay == 1 && uRoomDither > 0.5 && mod(floor(gl_FragCoord.x) + 2.0 * floor(gl_FragCoord.y), 5.0) > 0.5) discard;' + (cloth ? '\nif (inWay == 1 && uRoomDither < 0.5 && uRoomK > 0.5 && mod(floor(gl_FragCoord.x) + floor(gl_FragCoord.y), 2.0) > 0.5) discard;' : '') : 'if (inWay == 1) discard;'}`)
         // The room stands out a little from the rest of the ship, and its edge is drawn as sawn timber.
@@ -267,9 +274,9 @@ if (uRoomK > 0.01) {
 
   refresh() {
     this.ship.cutOpen = this.level !== 'all' || this.cutZ < 50;
+    for (const a of this.ship.fittings.stowed) a.visible = !['middle', 'lower', 'orlop', 'hold'].includes(this.level);
     this.ship.chimneyShown = ['all', 'poop'].includes(this.level) && this.cutZ > 50;
-    // (Few things stand high enough to be cut when a deck is peeled off, so there the furniture is let be.)
-    for (const m of this.sections) m.visible = this.ship.cutOpen && !this.xray && (!m.userData.prop || this.cutZ < 50);
+    for (const m of this.sections) m.visible = this.ship.cutOpen && !this.xray;
     if (this.shellCutY.value < 100) { // where the ship's side lies at the height of the cut
       const d = this.side.image.data, y = (x) => this.shellCutY.value + sheer(x);
       for (let i = 0; i < SIDE_N; i++) { const x = -31 + 62 * i / (SIDE_N - 1), z = halfBreadth(x, y(x)), s = (halfBreadth(x + 0.05, y(x)) - halfBreadth(x - 0.05, y(x))) * 10; d[i * 4] = z; d[i * 4 + 1] = z - SKIN * Math.hypot(1, s); }
@@ -310,11 +317,12 @@ if (uRoomK > 0.01) {
 // End grain and saw marks. The frames of the side stand shoulder to shoulder, each a tree of its own.
 // kind: wall (the ship's side), timber, stone (the ballast) or prop (furniture and guns, in their own colours).
 const SIDE_N = 512;
-function sawn(kind, side) {
+function sawn(kind, side, hang = false) {
   const mat = new THREE.MeshStandardMaterial({ side: THREE.BackSide, roughness: 0.85, vertexColors: kind === 'prop' });
   const wall = kind === 'wall', deep = wall || kind === 'stone', stone = kind === 'stone', prop = kind === 'prop';
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uDetail = detail; sh.uniforms.uSide = { value: side };
+    if (hang) { sh.uniforms.uSway = life.uSway; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform vec2 uSway;').replace('#include <begin_vertex>', `#include <begin_vertex>\n${SWAY}`); }
     if (deep) sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nflat varying vec2 vLens;').replace('#include <project_vertex>', '#include <project_vertex>\nvLens = vec2(projectionMatrix[2][2], projectionMatrix[3][2]);');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>\nuniform mat4 uShipInv; uniform sampler2D uSide; vec3 sawnAt, sawnTo; bool level; float sawnBack;${deep ? ' flat varying vec2 vLens;\nvoid atCut() { float z = isOrthographic ? -vViewPosition.z + 200.0 * sawnBack : -vViewPosition.z * (1.0 - sawnBack); gl_FragDepth = clamp((isOrthographic ? vLens.x * z + vLens.y : -(vLens.x * z + vLens.y) / z) * 0.5 + 0.5, 0.0, 1.0); }' : ''}\n${DETAIL_GLSL}`)
@@ -329,6 +337,6 @@ if (level) { // mouldings and racks let into the side must not show through its 
   diffuseColor.rgb = ${stone ? 'vec3(0.20, 0.19, 0.17) * (0.35 + 1.3 * g.z)' : prop ? 'vec3(0.75 + 0.5 * g.z) * (1.0 - 0.10 * saw * near)' : 'vec3(0.47, 0.30, 0.145) * (0.80 + 0.34 * tone) * (0.62 + 0.76 * g.z) * (1.0 - 0.10 * saw * near)'}; }`)
       .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize((viewMatrix * vec4(transpose(mat3(uShipInv)) * sawnTo, 0.0)).xyz);');
   };
-  mat.customProgramCacheKey = () => `sawn-${kind}`;
+  mat.customProgramCacheKey = () => `sawn-${kind}${hang ? '-hang' : ''}`;
   return mat;
 }

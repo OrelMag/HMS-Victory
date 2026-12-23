@@ -52,7 +52,7 @@ export async function loadModels() {
   if (!packs) throw new Error('dist/assets.js is missing: run "npm run assets"');
   for (const buf of await Promise.all(Object.values(packs).map(unpack))) read(buf);
   window.VICTORY_ASSETS = null; // free the text
-  for (const n of window.VICTORY_SOLID || []) if (store.has(n) && !model(n).meta.hang && !model(n).meta.alive) geo(n).userData.closed = true; // see section() in cutaway.js
+  for (const n of window.VICTORY_SOLID || []) if (store.has(n) && !model(n).meta.alive) geo(n).userData.closed = true; // see section() in cutaway.js
 }
 
 export function model(name) {
@@ -86,6 +86,8 @@ THREE.ShaderChunk.lights_fragment_maps += `
 `;
 
 export const life = { uSway: { value: new THREE.Vector2() }, uTime: { value: 0 } };
+// Hanging things keep plumb as she rolls.
+export const SWAY = 'transformed += transpose(mat3(instanceMatrix)) * vec3(uSway.y, 0.0, uSway.x) * min(0.0, transformed.y);';
 const VARIANTS = {};
 
 // The shared material. hang: swings with the roll of the ship; alive: breathes and shifts its weight;
@@ -94,7 +96,7 @@ export function surface(kind = 'still') {
   if (VARIANTS[kind]) return VARIANTS[kind];
   const people = kind === 'alive' || kind === 'figure';
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 1, emissive: '#ffffff', emissiveIntensity: 0.9 });
-  mat.name = `surface-${kind}`;
+  mat.name = `surface-${kind}`; mat.userData.hang = kind === 'hang';
   mat.userData.people = people;
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uDetail = detail; sh.uniforms.uSway = life.uSway; sh.uniforms.uTime = life.uTime;
@@ -109,7 +111,7 @@ if (surf.w > 0.8) vColor.rgb *= instanceColor.rgb;
 #endif`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
 #ifdef USE_INSTANCING
-${kind === 'hang' ? 'transformed += transpose(mat3(instanceMatrix)) * vec3(uSway.y, 0.0, uSway.x) * min(0.0, transformed.y);' : ''}
+${kind === 'hang' ? SWAY : ''}
 ${kind === 'alive' ? `float ph = instanceMatrix[3].x * 2.7 + instanceMatrix[3].z * 4.1;
 transformed.xz += vec2(sin(uTime * 0.8 + ph), cos(uTime * 0.63 + ph * 1.3)) * 0.012 * max(0.0, transformed.y);
 transformed.y += sin(uTime * 1.7 + ph) * 0.003 * smoothstep(0.7, 1.3, transformed.y);` : ''}

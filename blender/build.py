@@ -2,11 +2,12 @@
 import sys, os, time, importlib
 here = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, here); sys.dont_write_bytecode = True
 from lib import core
+from lib.close import close
 import bpy
 name = sys.argv[sys.argv.index('--') + 1]; t = time.time()
 core.reset(); importlib.import_module(f'libs.{name}'); A = [a for a in core.ASSETS if core.want(a.name)]
 seen = set()
-for a in A: assert a.name not in seen, f'two assets called {a.name}'; seen.add(a.name); a.object()
+for a in A: assert a.name not in seen, f'two assets called {a.name}'; seen.add(a.name); q = close(a); any(q) and print('CLOSED', a.name, *q); a.object()
 sh = os.environ.get('SHARD')
 if sh and not os.environ.get('OUT'): core.bake(A); sys.exit(0)  # a helper process: only fills the cache for its share of the models
 t1 = time.time(); core.bake(A); t2 = time.time()

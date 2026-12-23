@@ -61,7 +61,7 @@ a = A('cot', HANG, clear=True)  # an officer's hanging cot
 for z in (-.36, .36): a.box(1.85, .34, .025, 0, -.95, z, 'canvas', c=.01)
 for x in (-.93, .93): a.box(.025, .34, .72, x, -.95, 0, 'canvas', c=.01)
 a.box(1.86, .04, .74, 0, -1.1, 0, 'canvasd'); a.box(1.76, .12, .64, 0, -.93, 0, 'linen', c=.04); a.box(1.2, .05, .67, .25, -.86, 0, 'wool', c=.02); a.use(pillow, -.68, -.88, 0, w=.32, d=.55)
-for x in (-.93, .93): [a.rod((x, -.78, z * .36), (x, -.05, z * .06), .006, mat='rope', seg=3, caps=False) for z in (-1, -.33, .33, 1)]; a.torus(.035, .007, x, -.03, 0, 'iron', 8, 3, axis='z')
+for x in (-.93, .93): [a.rod((x, -.78, z * .36), (x * 1.3, -.05, z * .05), .006, mat='rope', seg=3, caps=False) for z in (-1, -.33, .33, 1)]; a.torus(.035, .007, x * 1.3, -.03, 0, 'iron', 8, 3, axis='z')
 a = A('cot_nelson', HANG, clear=True)  # with embroidered hangings, as Nelson's cot had
 a.box(1.9, .36, .78, 0, -.95, 0, 'canvas', c=.02); a.box(1.8, .12, .68, 0, -.79, 0, 'linen', c=.04); a.box(1.15, .05, .72, .3, -.73, 0, 'bluec', c=.02); a.use(pillow, -.7, -.74, 0, w=.34, d=.58)
 for s in (1, -1): a.grid(20, 5, lambda i, j, s=s: ((i / 19 - .5) * 1.94, -.15 - j * .19 + .0, s * (.12 + .078 * j + .014 * math.sin(i * 2.1) * (j / 4))), 'linen', flip=s > 0) if False else None

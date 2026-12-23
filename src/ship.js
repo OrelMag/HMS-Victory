@@ -8,7 +8,7 @@ import { touches } from './touches.js';
 import { WalkMap } from './sailor.js';
 import { Strollers, Gulls, menAloft } from './figures.js';
 import { surfaces, life } from './models.js';
-import { TRIM, deckY } from './config.js';
+import { CHIMNEY, TRIM, deckY } from './config.js';
 import { Rig } from './masts.js';
 import { buildSails, xform } from './sails.js';
 import { Rigging } from './rigging.js';
@@ -432,7 +432,7 @@ export class Ship {
     this.puff = (this.puff ?? 0) - dt;
     if (dt > 0 && this.puff <= 0 && !(S.cleared > 0.5) && this.chimneyShown !== false) {
       this.puff = 0.16;
-      this.effects.chimney(this.body.localToWorld(new THREE.Vector3(19.78, deckY('qd', 20.3) + 2.12, 1.6)), W.apparent);
+      this.effects.chimney(this.body.localToWorld(new THREE.Vector3(CHIMNEY.x - 0.52, deckY('qd', CHIMNEY.x) + 2.12, CHIMNEY.z)), W.apparent);
     }
     this.effects.update(dt, this.scene.userData.camera?.position);
     this.wake.update(this.distance, W.speed);

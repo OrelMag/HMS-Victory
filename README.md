@@ -164,9 +164,16 @@ Her 27 stern windows are openings through the stern, with sashes and clear glass
 below. The quarter galleries are rooms too: a door through the side on the middle and the upper deck leads to each (`GALLERY`).
 
 The ship is built of closed bodies, not sheets: a side 36 cm thick from the ports to the rail and solid at the keel, a stern
-of 25 cm, four-inch decks on beams rounded up to meet them, boats with planking and lining, casks of whole staves. A cut
+of 25 cm, four-inch decks on beams rounded up like them, boats with planking and lining, casks of whole staves with what is in them. A cut
 through her (the slider, a peeled deck, the sailor's view of the hold) shows the sawn faces: see `section()` in `src/cutaway.js`.
-Paper, cloth and other thin things may still be sheets; `node tools/solid.mjs` lists them, and fails if the ship herself is not closed.
+Everything else is closed too, down to cloth and paper (`blender/lib/close.py` shuts whatever a model leaves open); only panes of glass
+are sheets. People and animals are never sawn through: they are there or they are not. `node tools/solid.mjs` lists open models, and
+`node tools/cuts.mjs` whatever would show hollow (`--shots` for pictures).
+
+Nothing goes through anything else by more than 2.5 cm, unless it is meant to (a trunnion in its carriage, a man on his stool):
+`node tools/through.mjs` tests the real meshes of everything aboard against each other, by day, by night, at sea, and with the guns out and
+recoiled, and says what may touch and why. Things stand square to the sloping, cambered decks, and what hangs, hangs from a beam.
+The wheel is drawn at 83% of the size first modelled, to turn under the low poop; no survey of its size was found.
 
 ### Textures
 Nothing is loaded from image files. At start-up the graphics card draws a small library of tiling
@@ -215,6 +222,8 @@ Tools (need Microsoft Edge, or set `SHOT_CHANNEL=chrome`):
 - `node tools/tasks.mjs`: the wheel, the bell, a gun and the sailor's own eyes (`--phone`, `--shots`).
 - `node tools/rooms.mjs`: every room opens from the list and shuts again, and the sailor's opening follows him (`--phone`).
 - `node tools/ambient.mjs`: each kind of weather, and that the sounds follow the ship (`--shots`).
+- `node tools/through.mjs`: finds things that go through each other (about half a minute; the men who walk about only with `--walkers`).
+- `node tools/cuts.mjs`: finds things that a cut would show hollow.
 - `node tools/sealife.mjs`: the dolphins keep clear of the hull, gulls sit on the water as drawn, and all of them keep away when they should (`--shots`).
 - `node tools/fps.mjs`: frame time at 1080p for a few views.
 - `node tools/cold.mjs`: load time for a first visitor, before the driver has any shader ready. Run it after changing a shader.

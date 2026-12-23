@@ -1,7 +1,7 @@
 // The layout engine: puts models about the ship, refuses anything that would stand in a gun, a
 // bulkhead, a hatchway, the ship's side or something else, and draws them as instances per deck.
 import * as THREE from 'three';
-import { DECK, deckY, halfBreadth, xBow, xStern, HOLD_FLOOR } from './config.js';
+import { BEAM_FOOT, BEAM_STEP, FC_AFT, POOP_FWD, QD_FWD, beamNear, deckY, halfBreadth, xBow, xStern, HOLD_FLOOR } from './config.js';
 import { model, copies, surface } from './models.js';
 import { obstacles, overlap, LEVEL_ORDER } from './obstacles.js';
 import { SKIN } from './walls.js';
@@ -18,7 +18,21 @@ export function floor(deck, x, z) {
   return y + 0.1 * (1 - Math.min(1, (z / w) ** 2));
 }
 export const inside = (x, y) => halfBreadth(x, y) - SKIN; // inner face of the ship's side
-export const beamUnder = (deck, x) => deckY(ABOVE[deck], x) - 0.44;
+// The under side of the beams over a deck (they are rounded up like the deck they carry).
+export const beamUnder = (deck, x, z = 9) => floor(ABOVE[deck], x, z) - BEAM_FOOT[ABOVE[deck]] - 0.005;
+// Is there a beam overhead within r of here, to hang things from or to knock a man's head on?
+export function beamOver(deck, x, r = 0.3) {
+  const up = ABOVE[deck]; if (!up || (up === 'poop' && x > POOP_FWD) || (up === 'qd' && x > QD_FWD && x < FC_AFT)) return false;
+  return Math.abs(beamNear(up, x) - x) < r;
+}
+// How a thing stands on a deck: square to it, for the deck slopes with the sheer and is cambered. (cx, cz) is the middle of
+// what it stands on, if that is not its origin.
+export function onDeck(deck, x, z, ry = 0, s = 1, lift = 0, cx = x, cz = z) {
+  const e = 0.15, dx = (floor(deck, cx + e, cz) - floor(deck, cx - e, cz)) / (2 * e), dz = (floor(deck, cx, cz + e) - floor(deck, cx, cz - e)) / (2 * e);
+  const up = new THREE.Vector3(-dx, 1, -dz).normalize(), a = new THREE.Vector3(Math.cos(ry), 0, -Math.sin(ry)); a.addScaledVector(up, -a.dot(up)).normalize();
+  const y = floor(deck, cx, cz) + (x - cx) * dx + (z - cz) * dz + lift;
+  return new THREE.Matrix4().makeBasis(a, up, new THREE.Vector3().crossVectors(a, up)).scale(new THREE.Vector3(s, s, s)).setPosition(x, y, z);
+}
 
 // When something is there: 'all' always, 'day' until the ship clears for action, 'battle' only then.
 // Uncleared she keeps two watches: 'sun' by daylight only, 'dark' after hammocks are piped down.
@@ -64,7 +78,7 @@ export class Stage {
       const x = f.cx + f.c * f.hx * sx - f.s * f.hz * sz, z = f.cz + f.s * f.hx * sx + f.c * f.hz * sz;
       const y = level === 'hold' ? HOLD_FLOOR : deckY(level, x);
       if (x > xBow(y + 0.5) - 0.6 || x < xStern(y + 0.5) + 0.5) return 'end of the ship';
-      const w = Math.min(inside(x, y + 0.25) - 0.16, inside(x, y + Math.min(1.9, Math.max(0.3, f.y1 - f.y0))));
+      const w = Math.min(inside(x, y + 0.02) - 0.2, inside(x, y + 0.25) - 0.16, inside(x, y + Math.min(1.9, Math.max(0.3, f.y1 - f.y0))));
       if (Math.abs(z) > w + 0.05) return "ship's side";
     }
     return null;
@@ -88,13 +102,14 @@ export class Stage {
   put(name, level, x, z, ry = 0, o = {}) {
     const meta = model(name).meta, s = o.s ?? 1;
     const state = o.state ?? (meta.clear && GUN_DECKS.has(level) ? 'day' : 'all');
-    const at = (px, pz) => this.matrix(px, floor(level, px, pz) + (o.lift ?? 0), pz, ry, s);
+    const c0 = meta.lo[0] + meta.sc[0] / 2, c2 = meta.lo[2] + meta.sc[2] / 2, person = name.startsWith('m_'); // men stand upright, things lie to the deck
+    const at = (px, pz) => (person ? this.matrix(px, floor(level, px, pz) + (o.lift ?? 0), pz, ry, s) : onDeck(level, px, pz, ry, s, o.lift ?? 0, px + (c0 * Math.cos(ry) + c2 * Math.sin(ry)) * s, pz + (-c0 * Math.sin(ry) + c2 * Math.cos(ry)) * s));
     const solid = o.solid ?? meta.solid;
     if (!solid && !o.check) {
       // The crew are no obstacle (the sailor can always squeeze by), but they do not stand in things:
       // a man whose place is taken steps to the nearest free one.
       if (o.body) {
-        const taken = (px, pz) => this.clash(level, { cx: px, cz: pz, hx: 0.12, hz: 0.12, c: 1, s: 0, y0: 0, y1: 1.7 }, state, 0);
+        const tall = meta.lo[1] + meta.sc[1] > 1.5, taken = (px, pz) => (tall && beamOver(level, px) ? 'a beam' : null) ?? this.clash(level, { cx: px, cz: pz, hx: 0.12, hz: 0.12, c: 1, s: 0, y0: 0, y1: 1.7 }, state, 0);
         const why = taken(x, z);
         let free = null;
         for (let r = 0.1; why && !free && r <= Math.max(0.7, o.nudge ?? 0); r += 0.1) for (let a = 0; a < 12 && !free; a++) {
@@ -122,16 +137,21 @@ export class Stage {
     return null;
   }
 
+  // Is one of these within (rx, rz) of a place?
+  near(re, level, x, z, rx, rz) { for (const [k, l] of this.batches) { const [n, at] = k.split('|'); if (at === level && re.test(n) && l.some(({ m }) => Math.abs(m.elements[12] - x) < rx && Math.abs(m.elements[14] - z) < rz)) return true; } return false; }
+
   // Hang a model from the beams over a deck.
   hang(name, level, x, z, ry = 0, o = {}) {
     const state = o.state ?? (model(name).meta.clear && GUN_DECKS.has(level) ? 'day' : 'all');
-    return this.push(name, level, this.matrix(x, beamUnder(level, x) - (o.drop ?? 0), z, ry, o.s ?? 1), state, o);
+    // From the nearest beam; a line is made fast to two of them.
+    if (o.snap !== false) { const b = beamNear(ABOVE[level], x); x = name === 'shirt_line' ? b + (x < b ? -1 : 1) * BEAM_STEP / 2 : b; }
+    return this.push(name, level, this.matrix(x, beamUnder(level, x, z) - (o.drop ?? 0), z, ry, o.s ?? 1), state, o);
   }
 
   // Fix a model at height h: free-standing coordinates, or on the ship's side (its back to the planking).
   fix(name, level, x, z, h, ry = 0, o = {}) {
     const state = o.state ?? (model(name).meta.clear && GUN_DECKS.has(level) ? 'day' : 'all');
-    return this.push(name, level, this.matrix(x, floor(level, x, z) + h, z, ry, o.s ?? 1), state, { minor: true, ...o });
+    return this.push(name, level, h < 0.05 && h >= 0 ? onDeck(level, x, z, ry, o.s ?? 1, h) : this.matrix(x, floor(level, x, z) + h, z, ry, o.s ?? 1), state, { minor: true, ...o });
   }
   side(name, level, x, s, h, out = 0.1, o = {}) {
     const y = level === 'hold' ? HOLD_FLOOR : deckY(level, x);

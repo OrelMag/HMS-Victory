@@ -1,7 +1,8 @@
 // Fittings of the weather decks: where the boats, anchors, wheel, lanterns and the rest stand.
 // The models are made in blender/libs/deck.py.
 import * as THREE from 'three';
-import { deckY, railTop, halfBreadth, xStern, FC_AFT, POOP_FWD, SKYLIGHT, lerp } from './config.js';
+import { deckY, railTop, halfBreadth, xStern, FC_AFT, POOP_FWD, SKYLIGHT, CHIMNEY, lerp } from './config.js';
+import { onDeck } from './stage.js';
 import { cylBetween, merge } from './geom.js';
 import { mats } from './materials.js';
 import { single } from './models.js';
@@ -15,7 +16,7 @@ function loosen(mesh, pivot, test) {
     const c = [0, 1, 2].map((k) => (P.array[I[t] * 3 + k] + P.array[I[t + 1] * 3 + k] + P.array[I[t + 2] * 3 + k]) / 3);
     (test(...c) ? go : stay).push(I[t], I[t + 1], I[t + 2]);
   }
-  const part = (idx) => { const q = new THREE.BufferGeometry(); for (const [k, a] of Object.entries(g.attributes)) q.setAttribute(k, a); q.setIndex(idx); q.boundingSphere = g.boundingSphere; q.boundingBox = g.boundingBox; return q; };
+  const part = (idx) => { const q = new THREE.BufferGeometry(); for (const [k, a] of Object.entries(g.attributes)) q.setAttribute(k, a); q.setIndex(idx); q.boundingSphere = g.boundingSphere; q.boundingBox = g.boundingBox; q.userData.closed = g.userData.closed; return q; };
   const turning = new THREE.Group(), m = new THREE.Mesh(part(go), mesh.material);
   mesh.geometry = part(stay);
   m.name = `${mesh.name}_moving`; m.castShadow = m.receiveShadow = true;
@@ -25,6 +26,8 @@ function loosen(mesh, pivot, test) {
   mesh.add(turning);
   return turning;
 }
+
+export const HUB = 0.9545, WHEEL = 0.83; // the wheel's axle over its platform, and its size to the drawing (it turns under the poop)
 
 export class Fittings {
   constructor(parent, rig) {
@@ -41,6 +44,8 @@ export class Fittings {
       G.add(m);
       return m;
     };
+    // Bolted down square to the deck.
+    const stand = (name, deck, x, z = 0) => { const m = single(name); onDeck(deck, x, z).decompose(m.position, m.quaternion, m.scale); G.add(m); return m; };
     this.levels = { middle: new THREE.Group(), lower: new THREE.Group() };
     G.add(...Object.values(this.levels));
 
@@ -53,22 +58,18 @@ export class Fittings {
     // Quarter boats on davits.
     const falls = [];
     for (const side of [1, -1]) {
-      const x = -26.4, y = railTop(x) - 0.4, z = halfBreadth(x, y) + 1.7;
+      const x = -26.4, y = railTop(x) - 0.4, z = halfBreadth(x, y) + 2.0;
       put('boat_cutter', x, y, side * z);
       for (const dx of [-2.6, 2.6]) {
-        const d = put('davit', x + dx, railTop(x + dx) - 0.2, side * z, side > 0 ? 0 : Math.PI);
+        const d = put('davit', x + dx, railTop(x + dx) - 0.55, side * z, side > 0 ? 0 : Math.PI);
         for (const o of [-0.06, 0.06]) falls.push(cylBetween(V(x + dx + o, d.position.y + 1.15, side * (z + 0.42)), V(x + dx * 0.85 + o, y - 0.1, side * (z + 0.05)), 0.018, 0.018, 4));
       }
     }
-    const fm = new THREE.Mesh(merge(falls), M.rope);
-    fm.castShadow = true;
-    G.add(fm);
-
     // Wheel just forward of the poop, binnacle before it.
     const wx = POOP_FWD - 1.0;
-    this.wheel = loosen(put('wheel', wx, deckY('qd', wx) + 0.09, 0), V(0, 1.15, 0),
-      (x, y, z) => Math.abs(x) < 0.68 && y > 0.15 && Math.hypot(y - 1.15, z) < (Math.abs(x) < 0.44 ? 0.27 : 0.98));
-    put('binnacle', wx + 2.0, deckY('qd', wx + 2.0) + 0.09, 0);
+    this.wheel = loosen(stand('wheel', 'qd', wx), V(0, HUB, 0),
+      (x, y, z) => Math.abs(x) < 0.68 && y > 0.125 && Math.hypot(y - HUB, z) < (Math.abs(x) < 0.44 ? 0.27 : 0.98) * WHEEL);
+    stand('binnacle', 'qd', wx + 2.0);
     // Capstans, each with a drumhead on two decks.
     for (const [deck, end] of [['middle', ''], ['lower', '_l']]) {
       for (const [n, x] of [['capstan_main', -6.4], ['capstan_jeer', 3.7]]) {
@@ -80,10 +81,10 @@ export class Fittings {
     put('skylight', SKYLIGHT.x, deckY('qd', SKYLIGHT.x) + 0.08, 0);
     this.skylight = windowGlass();
     { const m = single('skylight_glass', { material: this.skylight, shadow: false }); m.position.set(SKYLIGHT.x, deckY('qd', SKYLIGHT.x) + 0.08, 0); m.receiveShadow = false; m.userData.noAO = true; G.add(m); }
-    this.bell = loosen(put('belfry', FC_AFT + 0.8, deckY('qd', FC_AFT + 0.8) + 0.09, 0), V(0, 1.4, 0),
+    this.bell = loosen(stand('belfry', 'qd', FC_AFT + 0.8), V(0, 1.4, 0),
       (x, y, z) => y > 0.6 && y < 1.39 && Math.hypot(x, z) < 0.3);
     this.ringing = 0; // seconds of ringing left
-    put('chimney', 20.3, deckY('qd', 20.3) + 0.08, 1.6);
+    stand('chimney', 'qd', CHIMNEY.x, CHIMNEY.z);
 
     // Three poop lanterns on the taffrail.
     this.lanterns = [];
@@ -134,21 +135,20 @@ export class Fittings {
       a.position.copy(crown);
       this.anchors.push({ obj: a, side, home: a.position.clone() });
     }
-    // Sheet anchors (one each side) and the spare (starboard) stowed upright against the side,
-    // in the gaps between the middle- and upper-deck ports abaft the fore channels.
-    for (const [x, side] of [[14.075, 1], [14.075, -1], [11.025, 1]]) {
-      const a = anchor();
-      const yTop = deckY('upper', x) + 3.4, z = halfBreadth(x, yTop - 4) + 0.35;
-      a.position.set(x, yTop - 5.65, side * z);
-      a.rotation.set(side * 0.06, Math.PI / 2, 0);
+    this.stowed = []; // left out with the decks they are lashed to
+    // Sheet anchors (one each side) and the spare (starboard) stowed outside, abaft the fore channels.
+    // With them, on the larboard side, the stream anchor and the kedge.
+    for (const [x, side, s] of [[17.6, 1, 1], [17.6, -1, 1], [9.4, 1, 1], [10.6, -1, 0.6], [6.4, -1, 0.42]]) {
+      const a = anchor(); a.scale.setScalar(s); this.stowed.push(a);
+      // Shank fore and aft, a fluke resting on the wale, the stock up and down; lashed to the rail and the side.
+      const y = deckY('upper', x) - 0.35, z = Math.max(halfBreadth(x, y), halfBreadth(x - 1.5, y)) + 2.02 * s, ring = x - 5.0 * s;
+      a.position.set(x, y, side * z);
+      a.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(V(0, 0, side), V(-1, 0, 0), V(0, -side, 0)));
+      for (const q of [x - 0.9 * s, ring + 0.5 * s]) for (const o of [-0.05, 0.05]) falls.push(cylBetween(V(q + o, y, side * z), V(q + o, railTop(q) - 0.15, side * (halfBreadth(q, railTop(q)) + 0.02)), 0.022, 0.022, 5), cylBetween(V(q + o, y, side * z), V(q + o, y - 1.0, side * (halfBreadth(q, y - 1.0) + 0.06)), 0.022, 0.022, 5));
     }
-    // Stream anchor and kedge lashed on the booms in the waist.
-    for (const [s, x, z] of [[0.6, 12.6, 4.7], [0.42, 12.4, -4.7]]) {
-      const a = anchor();
-      a.scale.setScalar(s);
-      a.rotation.set(Math.PI / 2, 0, -Math.PI / 2);
-      a.position.set(x - 2.6 * s, deckY('qd', x) + 0.5, z);
-    }
+    const fm = new THREE.Mesh(merge(falls), M.rope);
+    fm.castShadow = true;
+    G.add(fm);
 
     // Anchor cable (shown when the bower is let go).
     this.cable = new THREE.Mesh(new THREE.BufferGeometry(), M.rope);

@@ -83,8 +83,12 @@ def strip(a, hsA, hsB, th, ch=.02, x0=None, x1=None):
         for i in (0, n - 1): q = [f(i, j) for j in range(k - 1)]; a.part(q, [list(range(k - 1)) if (s > 0) != (i > 0) else list(range(k - 1))[::-1]], 'plain', uv=[(texU(p[0]), texV(p[0], p[1])) for p in q], tone=1)
         a.grid(n, k, f, 'plain', uv=lambda i, j: (lambda p: (texU(p[0]), texV(p[0], p[1])))(f(i, j)), flip=s < 0, smooth=25, tone=1)
 a = A('hull_wales_tex', FREE, ao=False, **ip); [strip(a, *q, x1=GA['x0'] + .3) for q in ((2.53, 3.22, .08), (4.54, 5.31, .07))]; [strip(a, *q, x0=GA['x1'] - .3) for q in ((2.53, 3.22, .08), (4.54, 5.31, .07))]; [strip(a, *q) for q in ((.6, 1.1, .09), (DECK['qd'] + 1.03, DECK['qd'] + 1.1, .04, .01))]
+def between(hs):
+    """The stretches of a moulding hs over the sheer, broken where a gunport lies in its way."""
+    cuts = sorted((p['x'] - p['tier']['w'] / 2 - .1, p['x'] + p['tier']['w'] / 2 + .1) for p in portList() if abs(p['y'] - sheer(p['x']) - hs) < p['tier']['h'] / 2 + .05); q = [-26.8] + [v for c in cuts for v in c] + [27.5]
+    return [(u, v) for u, v in zip(q[::2], q[1::2]) if v - u > .05]
 a = A('hull_trim', FREE, ao=False, **ip); top = [G[NJ - 1][i] for i in range(NI) if G[NJ - 1][i][2] > .5]
-for s in (1, -1): a.loft([[(x, y - .02, s * (z + .06)), (x, y + .07, s * (z + .05)), (x, y + .07, s * (z - SKIN - .04)), (x, y - .02, s * (z - SKIN - .05))] for x, y, z in top], 'slate', smooth=30); [a.tube([(x, sheer(x) + hs, s * (halfBreadth(x, sheer(x) + hs) + .012)) for x in np.linspace(-26.8, 27.5, 90)], .035, 'gold' if k == 1 else 'ochre', 4) for k, hs in enumerate((8.12,))]
+for s in (1, -1): a.loft([[(x, y - .02, s * (z + .06)), (x, y + .07, s * (z + .05)), (x, y + .07, s * (z - SKIN - .04)), (x, y - .02, s * (z - SKIN - .05))] for x, y, z in top], 'slate', smooth=30); [a.tube([(x, sheer(x) + hs, s * (halfBreadth(x, sheer(x) + hs) + .012)) for x in np.linspace(xa, xb, max(2, round((xb - xa) / .6)))], .035, 'ochre', 4) for hs in (8.12,) for xa, xb in between(hs)]
 ex = 2.0; tp = deckY('middle', ex) + .1  # entry steps and fenders, and the ornate entry port
 for s in (1, -1):
     h = .75
