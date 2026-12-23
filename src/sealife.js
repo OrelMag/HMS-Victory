@@ -138,13 +138,14 @@ function restingGull() {
 function hide(length, roughness) {
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness, metalness: 0 });
   mat.onBeforeCompile = (sh) => {
+    sh.uniforms.uLong = { value: length };
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
-attribute vec3 iBend;
+attribute vec3 iBend; uniform float uLong;
 void bend(float x, out vec2 mid, out float turn) {
-  float k = abs(iBend.z) < 1e-4 ? 1e-4 : iBend.z, a = k * x, w = clamp((${(length * 0.15).toFixed(3)} - x) / ${(length * 0.65).toFixed(3)}, 0.0, 1.0), f = iBend.x + x * ${(4 / length).toFixed(3)};
+  float k = abs(iBend.z) < 1e-4 ? 1e-4 : iBend.z, a = k * x, w = clamp((uLong * 0.15 - x) / (uLong * 0.65), 0.0, 1.0), f = iBend.x + x * 4.0 / uLong;
   mid = vec2(sin(a) / k, (cos(a) - 1.0) / k + iBend.y * w * w * sin(f));
-  turn = -a + iBend.y * (w * w * cos(f) * ${(4 / length).toFixed(3)} - 2.0 * w / ${(length * 0.65).toFixed(3)} * sin(f));
+  turn = -a + iBend.y * (w * w * cos(f) * 4.0 / uLong - 2.0 * w / (uLong * 0.65) * sin(f));
 }`)
       .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
 vec2 mid; float turn; bend(position.x, mid, turn);
@@ -152,13 +153,15 @@ mat2 swing = mat2(cos(turn), sin(turn), -sin(turn), cos(turn));
 objectNormal.xy = swing * objectNormal.xy;`)
       .replace('#include <begin_vertex>', 'vec3 transformed = vec3(mid + swing * vec2(0.0, position.y), position.z);');
   };
-  mat.customProgramCacheKey = () => `hide-${length}`;
+  mat.customProgramCacheKey = () => 'hide';
   return mat;
 }
 function herd(name, geometry, material, n) {
   const bend = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage);
   geometry.setAttribute('iBend', bend);
-  return Object.assign(plain(new THREE.InstancedMesh(geometry, material, n), name), { bend });
+  const mesh = plain(new THREE.InstancedMesh(geometry, material, n), name);
+  for (let i = 0; i < n; i++) mesh.setMatrixAt(i, NOWHERE);
+  return Object.assign(mesh, { bend });
 }
 // The sea takes no shadows, and the shading pass knows nothing of the water: leave these out of both.
 function plain(mesh, name) {
@@ -181,6 +184,7 @@ export class SeaLife {
     this.body = plain(copies('gull_body', blank(n), { cull: false }), 'sea gulls');
     this.wing = plain(copies('gull_wing', blank(n * 2), { cull: false }), 'sea gull wings');
     this.fold = plain(new THREE.InstancedMesh(restingGull(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75 }), n), 'resting gulls');
+    for (let i = 0; i < n; i++) this.fold.setMatrixAt(i, NOWHERE);
     scene.add(this.dolphins, this.whale, this.body, this.wing, this.fold);
 
     this.pod = { state: 'away', until: 9, k: 0, side: 1, members: [] };
@@ -206,6 +210,11 @@ export class SeaLife {
   // s: { speed, waves (scale of the wind sea), night, rain, far (m to be seen), quiet: false in action, battle }
   update(dt, s) {
     this.now = s;
+    if (!this.warm) { // drawn once, too small to see, so that nothing has to be compiled when the first of them comes
+      this.warm = true;
+      for (const m of [this.dolphins, this.whale, this.body, this.wing, this.fold]) m.visible = true;
+      return;
+    }
     if (s.battle) { if (!this.gone) this.clear(); return; } // a day's work, and the other ships lie where they would swim
     this.gone = false;
     this.swim(dt); this.wander(dt); this.fly(dt);
