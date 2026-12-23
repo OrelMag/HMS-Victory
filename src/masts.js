@@ -6,6 +6,7 @@ import { mastSpec, BOWSPRIT, GAFF_L, BOOM_L } from './rigspec.js';
 import { single } from './models.js';
 import { reefDepth, braceLimit } from './sailing.js';
 
+export const BEE = 0.3; // how far out from the middle line the stays go through the bees
 const SLACK = { course: 1.15, topsail: 0.68, topgallant: 0.45, royal: 0.2 }; // metres
 
 export class Rig {
@@ -16,6 +17,7 @@ export class Rig {
     for (const [name, cfg] of Object.entries(MASTS)) this.masts[name] = this.buildMast(name, cfg);
     this.buildBowsprit();
     this.buildSpankerSpars();
+    this.buildStays();
   }
 
   buildMast(name, cfg) {
@@ -36,17 +38,11 @@ export class Rig {
     // Points (in mast-local space) used by the rigging.
     mast.local = {
       lowerHead: V(0, m.lowerHead - 0.2),
-      shroudHead: V(0, m.topY - 0.4),
       stayLower: V(0, m.topY + 0.4),
-      topEdge: (side) => V(-tl * 0.1, m.topY + 0.15, side * tw * 0.98),
-      topBack: V(-tl * 0.4, m.topY + 0.2),
-      topFront: V(tl * 0.5, m.topY + 0.2),
-      topmastShroudHead: V(dTop, m.crossY - 0.3),
+      topmastStay: V(dTop, m.crossY + (name === 'mizzen' ? 0.3 : 0.9)), // over the eyes of the topmast shrouds and backstays, one upon another
       topmastHead: V(dTop, m.topmastHead - 0.2),
-      crossEnd: (side) => V(dTop, m.crossY + 0.1, side * m.crossW / 2),
       tgHead: V(dTg, m.tgHead - 0.2),
       poleHead: V(dTg, m.poleHead - 0.1),
-      futtock: V(0, m.topY - 3.2 * s),
     };
 
     for (const y of S.yards) {
@@ -68,8 +64,7 @@ export class Rig {
     this.bowsprit = {
       P,
       heel, dir, steeve,
-      stemPoint: P(9),
-      fore: P(10.5, 0.4), cap: P(21.9, 0.4), jib: P(28.0, 0.8), jibEnd: P(32.2, 0.8),
+      cap: P(21.9, 0.4), jib: P(28.0, 0.8), jibEnd: P(32.2, 0.8),
       flyEnd: P(38.6, 1.0), striker: P(22.3, -2.8),
     };
     // Spritsail yard under the bowsprit.
@@ -102,6 +97,37 @@ export class Rig {
     mz.group.add(boom);
     this.gaff = { group: gaff, L: gl };
     this.boom = { group: boom, L: bl };
+  }
+
+  // A point given in a mast's own axes, in the axes of the ship.
+  at(mast, x, y, z = 0) { return mast.group.updateMatrix(), new THREE.Vector3(x, y, z).applyMatrix4(mast.group.matrix); }
+
+  // The stays: [where they go over the masthead, where they are set up], after Steel's Art of Rigging (1806, pp. 70-79). The
+  // sails that are set on them are laid along these same lines (sails.js).
+  buildStays() {
+    const { fore: F, main: M, mizzen: Z } = this.masts, bs = this.bowsprit, V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
+    const from = (m, key) => { const p = m.local[key]; return this.at(m, p.x, p.y, p.z); };
+    this.stays = {
+      'fore stay': [from(F, 'stayLower'), bs.P(16.2, 0.4)],
+      'fore preventer stay': [from(F, 'stayLower').add(V(0, -0.3)), bs.P(17.5, 0.36).add(V(0, 0, BEE))],
+      // Through the bees, on the starboard side of the jib-boom.
+      'fore topmast stay': [from(F, 'topmastStay'), bs.P(20.9, 0.35).add(V(0, 0, BEE))],
+      'jib stay': [this.at(F, F.dTop + F.r.top, F.h.crossY + 0.2, 0.16), bs.jibEnd], // from the cheek block at the topmast head
+      'fore topgallant stay': [from(F, 'tgHead'), bs.P(32.4, 0.72)],
+      'flying jib stay': [from(F, 'tgHead').add(V(0, 0.1)), bs.flyEnd],
+      'fore royal stay': [from(F, 'poleHead'), bs.flyEnd],
+      'main stay': [from(M, 'stayLower'), V(F.x - 1.9, deckY('qd', F.x) + 2.55)],
+      'main preventer stay': [from(M, 'stayLower').add(V(0, -0.3)), V(F.x - 2.3, deckY('qd', F.x) + 1.95)],
+      // To a block at the foremast head just above the rigging, not to the cap; the next to the topmast head, the last to the topgallant.
+      'main topmast stay': [from(M, 'topmastStay'), this.at(F, -F.r.lower - 0.16, F.h.topY + 1.0)],
+      'main topgallant stay': [from(M, 'tgHead'), this.at(F, F.dTop - F.r.top - 0.05, F.h.crossY + 0.6)],
+      'main royal stay': [from(M, 'poleHead'), this.at(F, F.dTg - F.r.tg - 0.05, F.h.tgHead + 0.12)],
+      // Through a thimble in a collar twelve feet up the mainmast.
+      'mizzen stay': [from(Z, 'stayLower'), V(M.x - 0.72, deckY('qd', M.x) + 3.66)],
+      'mizzen topmast stay': [from(Z, 'topmastStay'), this.at(M, -M.r.lower - 0.3, M.h.topY - 0.75)],
+      // Steel takes this one to the main topmast head; from her short mizzen it would lead uphill, so it goes to the lower masthead.
+      'mizzen topgallant stay': [from(Z, 'tgHead'), this.at(M, -M.r.lower * 0.85 - 0.04, M.h.lowerHead - 0.7)],
+    };
   }
 
   allYards() {
