@@ -143,6 +143,7 @@ export class Fittings {
       a.position.copy(crown);
       this.anchors.push({ obj: a, side, home: a.position.clone() });
     }
+    this.fishDavit = put('fish_davit', 0, 0, 0); // (rigged only while she rides to her anchor: see ship.js)
     this.stowed = []; // left out with the decks they are lashed to
     // Sheet anchors (one each side) and the spare (starboard) stowed outside, abaft the fore channels.
     // With them, on the larboard side, the stream anchor and the kedge.

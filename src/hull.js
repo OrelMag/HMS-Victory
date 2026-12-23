@@ -26,7 +26,7 @@ export function buildHull() {
   add('hull_inner_tex', { material: detailed(std({ map: interiorHullTexture(), roughness: 0.85 }), 'lining'), shadow: false }, 'innerPlanking', true);
   add('hull_bulwark', { shadow: false }, 'bulwark');
   add('hull_ports', { shadow: false });
-  for (const m of ['hull_trim', 'hull_nettings', 'hull_hammocks', 'hull_keel', 'hull_head', 'figurehead', 'stern_carving', 'gallery_carving']) add(m);
+  for (const m of ['hull_trim', 'hull_nettings', 'hull_hammocks', 'hull_keel', 'hull_head', 'figurehead', 'stern_carving', 'gallery_carving', 'hull_scuppers', 'anchor_linings', 'boomkins']) add(m);
 
   // Keel, stem, sternpost and rudder: sheathed below the water like the bottom, painted above it.
   add('hull_keel_tex', { material: detailed(std({ color: COLORS.black, roughness: 0.6 }), 'gallery') });

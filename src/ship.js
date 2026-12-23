@@ -392,7 +392,7 @@ export class Ship {
     }
     const night = this.night > 0.9, riding = S.cables > 0.5, w = this.when;
     if (w.changed || w.night !== night || w.riding !== riding) {
-      this.when = { cleared, night, riding };
+      this.when = { cleared, night, riding }; this.fittings.fishDavit.visible = riding;
       this.stock.setWhen(this.when);
       this.hammocks.visible = cleared || !night; // by day they are stowed in the nettings along the rail
       for (const m of this.tops) m.visible = m.name === 'm_aloft1' || !night || cleared; // by night only the lookouts

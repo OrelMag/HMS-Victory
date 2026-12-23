@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import {
   TEX_X0, TEX_X1, TEX_H0, TEX_H1, sheer, portList, BANDS, COPPER_TOP, DECK,
-  STERN_WINDOWS,
+  STERN_WINDOWS, SCUPPERS,
 } from './config.js';
 
 function canvas(w, h) {
@@ -68,8 +68,8 @@ export function hullStains() {
     for (let k = 0; k < 9; k++) run(x0 + rand() * w, foot, 2 + rand() * 7, (0.25 + rand() * rand() * 1.9) * sy, DIRT, 0.25 + rand() * 0.4);
     for (const f of [0.22, 0.78]) if (rand() < 0.75) run(x0 + w * f, foot - t.h * sy, 2 + rand() * 3, (0.9 + rand() * 1.1) * sy, RUST, 0.3 + rand() * 0.35); // the hinges weep
   }
-  for (const d of ['lower', 'middle', 'upper']) for (let x = -24; x < 24; x += 4.6) {
-    const cx = px(x + (d === 'middle' ? 1.5 : 0)), cy = py(DECK[d] - 0.05);
+  for (const d of ['lower', 'middle', 'upper']) for (const x of SCUPPERS[d]) {
+    const cx = px(x), cy = py(DECK[d] - 0.05);
     for (let k = 0; k < 4; k++) run(cx + (rand() - 0.5) * 8, cy, 4 + rand() * 7, (0.8 + rand() * 1.4) * sy, k ? DIRT : RUST, 0.4 + rand() * 0.25);
     g.fillStyle = 'rgb(150,152,154)'; g.beginPath(); g.ellipse(cx, cy, 6.5, 4.4, 0, 0, 7); g.fill(); // lead
     g.fillStyle = 'rgb(6,5,4)'; g.beginPath(); g.ellipse(cx, cy, 4, 2.8, 0, 0, 7); g.fill();

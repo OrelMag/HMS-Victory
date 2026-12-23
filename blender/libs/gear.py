@@ -1,5 +1,5 @@
 """Working gear that joins one part of the ship to another: the tiller ropes from the wheel, the messenger that brings in the
-cable, the pump for sea water. Modelled in place, a piece for each deck, so that peeling a deck takes its own piece with it."""
+cable, the pump for sea water; and outside her, scuppers, boomkins and what the anchors need. Modelled in place, a piece for each deck, so that peeling a deck takes its own piece with it."""
 from lib.kit import *
 from lib.ship import *
 FOOT = C.get('BEAM_FOOT', {'middle': .43})  # how far the beams reach below their deck
@@ -67,3 +67,56 @@ for x in (15.9, 16.9, 17.9, 18.9):  # nippers: a few turns round both, the tail 
     y = fl('lower', x, 1.8) + .094; cz, w = 1.79, .22
     for k in range(3): a.tube([(x + k * .036, y + .1 * math.sin(t), cz + w * math.cos(t)) for t in np.linspace(0, 2 * pi, 15)[:-1]], .013, 'tar', 5, closed=True)
     a.tube([(x + .08, y + .1, cz + .1), (x + .16, y + .05, cz + .22), (x + .3, y - .06, cz + .33), (x + .52, y - .068, cz + .3)], .013, 'tar', 5, res=3)
+
+# --- outside: the scuppers, lead pipes through her side at each gun deck, just over their stains in the paint
+def outward(x, h):
+    """Square to her side, for a thing upon it to starboard."""
+    e = .05; dx = (halfBreadth(x + e, h) - halfBreadth(x - e, h)) / (2 * e); dy = (halfBreadth(x, h + e) - halfBreadth(x, h - e)) / (2 * e); return V(-dx, -dy, 1).normalized()
+def turned_to(p, n, s):
+    """Axes at p whose y points out from the side s."""
+    p, n = V(p[0], p[1], s * p[2]), V(n.x, n.y, s * n.z); return Matrix.Translation(p) @ V(0, 1, 0).rotation_difference(n).to_matrix().to_4x4()
+WALES = ((2.53, 3.22, .08), (4.54, 5.31, .07), (.6, 1.1, .09))  # as in hull.py: from, to (over the sheer) and thickness
+def proud(h, x): return max([t for a_, b_, t in WALES if a_ - .02 < h - sheer(x) < b_ + .02], default=0)
+a = Asset('hull_scuppers', FREE, inplace=True, ao=False)
+for d, xs in C['SCUPPERS'].items():
+    for x in xs:
+        h = DECK[d] - .05 + sheer(x); z = halfBreadth(x, h) + proud(h, x)
+        for s in (1, -1):
+            with a.mat(turned_to((x, h, z), outward(x, h), s)):
+                a.lathe([(.058, -.03), (.058, .035), (.072, .04), (.08, .014), (.122, .01), (.128, -.03)], 16, mat='lead', smooth=40); a.cyl(.06, .02, 0, -.006, 0, 'ink', seg=16)
+
+# --- the boomkins: a spar each side, its heel at the knighthead, out over the head rail, bowsed down against the pull of the tack
+BK = C['BOOMKIN']; a = Asset('boomkins', FREE, **ip)
+for s in (1, -1):
+    p, q = (V(k[0], k[1], s * k[2]) for k in (BK['heel'], BK['end'])); d = (q - p).normalized(); L = (q - p).length; up = V(0, 1, 0); mid = lambda t, k=0: p.lerp(q, t) + up * (.16 * 4 * t * (1 - t) + k)  # bending down a little toward its end
+    a.tube([mid(t) for t in np.linspace(0, 1, 9)], [lerp(.15, .1, t) for t in np.linspace(0, 1, 9)], 'slate', 12)
+    with a.mat(Matrix.Translation(q - d * .14) @ V(0, 1, 0).rotation_difference(d).to_matrix().to_4x4()): a.lathe([(.1, -.05), (.125, -.04), (.125, .04), (.1, .05)], 14, mat='iron')
+    with a.mat(Matrix.Translation(p + d * .3) @ V(0, 1, 0).rotation_difference(d).to_matrix().to_4x4()): a.lathe([(.14, -.05), (.17, -.04), (.17, .04), (.14, .05)], 14, mat='iron')
+    a.box(.22, .5, .34, p.x - .16, p.y, p.z, 'slate', c=.03)  # the chock its heel is stepped in
+    block(a, q - d * .14 + V(0, .24, 0), (0, 1, .2 * s), up=(1, 0, 0), s=1.35)
+    for x, y in ((28.6, 4.3), (27.2, 4.1)):  # its shrouds, to eyebolts in the bow
+        z = halfBreadth(x, y); e = V(x, y, s * (z + .1)); a.rod(q - d * .14 + V(0, -.11, 0), e, .025, mat='tar', seg=7); a.torus(.06, .018, *e, 'iron', 14, 7); a.rod(e, V(x, y, s * (z - .05)), .03, mat='iron', seg=8)
+
+# --- the anchor linings: planks up and down over the wales, where the flukes of the bowers would tear her side as they come up
+a = Asset('anchor_linings', FREE, **ip); X0, X1, N_ = 23.02, 25.1, 8; LO, HI, TH = 2.62, 7.45, .1
+for i in range(N_):
+    u0, u1 = X0 + (X1 - X0) * i / N_ + .004, X0 + (X1 - X0) * (i + 1) / N_ - .004
+    marks = sorted({LO, HI, *[b_ + sheer(24) for B_ in C['BANDS'] for b_ in B_ if LO < b_ + sheer(24) < HI]})
+    for lo, hi in zip(marks[:-1], marks[1:]):
+        tone = 'ochre' if any(p_ < (lo + hi) / 2 - sheer(24) < q_ for p_, q_ in C['BANDS']) else 'slate'; ys = np.linspace(lo, hi, 5)
+        for s in (1, -1):
+            f = lambda x, y, o: (x, y, s * (halfBreadth(x, y) + o)); th = lambda y: TH if LO + .12 < y < HI - .12 else TH * .55
+            a.loft([[f(u0, y, -.04), f(u1, y, -.04), f(u1, y, th(y)), f(u0, y, th(y))][::s] for y in ys], tone, smooth=20)
+
+# --- the fish davit, rigged while she rides to her anchor: it swings the flukes up and in when the ring is at the cathead
+a = Asset('fish_davit', FREE, **ip); FX = 23.95; fy = railTop(FX) - .8; fz = halfBreadth(FX, fy)
+p, q = V(FX, fy, fz + .12), V(FX + .1, fy + 3.0, fz + 3.0); d = (q - p).normalized(); a.beam(p, q, .24, .24, 'oak', c=.02)
+a.box(.42, .34, .26, FX, fy - .06, fz + .1, 'iron', c=.02)
+for t in (.12, .55, .93): m = p.lerp(q, t); a.beam(m - d * .03, m + d * .03, .27, .27, 'iron', c=.01)
+h_ = q - d * .16
+for x in (FX - 2.4, FX + 1.9): e = V(x, railTop(x) + .07, halfBreadth(x, railTop(x)) - .1); a.rod(h_ + V(0, .1, 0), e, .02, mat='rope', seg=7)  # guys
+up_, dn = h_ + V(0, -.3, .02), h_ + V(0, -2.5, .02)
+block(a, up_, (0, 1, 0), up=(1, 0, 0), s=1.7); block(a, dn, (0, 1, 0), up=(1, 0, 0), s=1.7)
+for o in (-.1, 0, .1): a.rod(up_ + V(0, -.1, o), dn + V(0, .1, o), .016, mat='rope', seg=6)
+a.tube([dn + V(0, -.2, 0), dn + V(0, -.5, 0), dn + V(0, -.72, .1), dn + V(0, -.74, .26), dn + V(0, -.58, .34), dn + V(0, -.44, .32)], [.035, .04, .05, .045, .035, .015], 'iron', 9, res=3)  # the fish hook
+e = V(FX - .5, railTop(FX - .5) + .07, halfBreadth(FX - .5, railTop(FX - .5)) - .1); a.rod(up_ + V(0, -.05, -.12), e, .016, mat='rope', seg=6)  # the fall, in over the rail

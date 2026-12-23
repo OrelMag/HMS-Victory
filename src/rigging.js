@@ -1,7 +1,7 @@
 // Standing and running rigging as instanced rope segments, plus channels and deadeyes.
 import * as THREE from 'three';
 import { mats } from './materials.js';
-import { deckY, railTop, halfBreadth, BEAK, TIERS, lerp } from './config.js';
+import { deckY, railTop, halfBreadth, BEAK, BOOMKIN, TIERS, lerp } from './config.js';
 import { beamBetween, merge } from './geom.js';
 import { geo, surface } from './models.js';
 import { xform } from './sails.js';
@@ -378,7 +378,9 @@ export class Rigging {
         const side = Math.sign(p.z) || (k === 0 ? -1 : 1);
         const x = s.mastName === 'fore' ? 9 : -12;
         R.addSag(p, V(x, railTop(x) + 0.3, side * (halfBreadth(x, 9) + 0.1)), 0.03, 0.01, 3);
-        R.add(p, V(p.x + 6, railTop(p.x + 6) + 0.2, side * (halfBreadth(p.x + 6, 9) - 0.1)), 0.03);
+        // The tack: the main goes to her side, the fore down to its boomkin and in along that to the head.
+        if (s.mastName === 'fore') { const [e, h] = [BOOMKIN.end, BOOMKIN.heel].map(([a, b, c]) => V(a, b, side * c)), b = e.clone().lerp(h, 0.045).add(V(0, 0.24, 0)); R.add(p, b, 0.03); R.add(b, h.clone().add(V(0.3, 0.42, 0)), 0.025); }
+        else R.add(p, V(p.x + 6, railTop(p.x + 6) + 0.2, side * (halfBreadth(p.x + 6, 9) - 0.1)), 0.03);
       });
     }
     // Headsail sheets.

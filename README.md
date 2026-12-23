@@ -20,6 +20,8 @@ built with Three.js. Opens as a static page, no install needed.
   18 ft cutter stowed inside the launch. Sizes are in `BOATS` in `src/config.js`. Sources differ on the set she had at
   Trafalgar; breadths, depths, build, colours and where the smallest was stowed are assumed
 - The heads: six open seats over the water, three a side, and two roundhouses. A washing place on the forecastle (assumed; no showers)
+- Lead scuppers along the three gun decks (their number and places are assumed); boomkins at the head for the fore tacks; linings on the bow
+  where the anchors come up, and at anchor a fish davit rigged on the starboard bow (one side only, its position assumed)
 - Seven anchors, Nelson's Vice-Admiral of the White flag at the fore, white ensign
 - Four switchable poses with animated transitions:
   - **Full sail**: all plain sail set
@@ -170,7 +172,7 @@ tap to walk, pinch to zoom and buttons to turn the view. The control panel colla
 - **In the open** (in the room list): the heads, roundhouses, washing place and boats, each with its story (`PLACES` in `src/roomData.js`)
 
 ## Models
-Every object is modelled in Blender by the scripts in `blender/libs/` (474 models: hull,
+Every object is modelled in Blender by the scripts in `blender/libs/` (478 models: hull,
 decks, rig, guns, stores, furniture, trades, people, animals, chess sets, and the small touches of
 daily life). Each library is
 also saved as a `.blend` file in `blender/`, to open and look at. People wear garments cut as one
