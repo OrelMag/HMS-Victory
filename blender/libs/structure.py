@@ -36,9 +36,9 @@ def deck(name, x0, x1, hs, zfn=None, bulw=0):
             fs.append(q)
     a.solid(vs, fs, [(v[0], v[1] - DTH, v[2]) for v in vs], 'plain', uv=uv, smooth=80, tone=1)
     return a
-deck('orlop', xStern(DECK['orlop']) + .35, xBow(DECK['orlop']) - .5, holes('orlop')); deck('lower', xStern(DECK['lower']) + .25, xBow(DECK['lower']) - .35, HATCHES); deck('middle', xStern(DECK['middle']) + .25, xBow(DECK['middle']) - .35, HATCHES); deck('upper', xStern(DECK['upper']) + .6, xBow(DECK['upper']) - .6, HATCHES)
+deck('orlop', xStern(DECK['orlop']) + .35, xBow(DECK['orlop']) - .5, holes('orlop')); deck('lower', xStern(DECK['lower']) + .25, xBow(DECK['lower']) - .35, HATCHES); deck('middle', xStern(DECK['middle']) + .25, xBow(DECK['middle']) - .35, HATCHES); deck('upper', xStern(DECK['upper']) + .6, round(BEAK['x'] - .12, 4), HATCHES)
 a = A('deck_qd', FREE, ao=False, **ip); gw = C['GANGWAY']
-deck((a, 'qd'), xStern(DECK['qd']) + .4, QD_FWD, [C['SKYLIGHT']], None, BULWARK - .04); deck((a, 'qd'), FC_AFT, xBow(DECK['qd']) - .4, [], lambda w: (-w, w), BULWARK - .04); deck((a, 'qd'), QD_FWD, FC_AFT, [], lambda w: (w - gw, w), BULWARK - .04); deck((a, 'qd'), QD_FWD, FC_AFT, [], lambda w: (-w, -w + gw), BULWARK - .04)
+deck((a, 'qd'), xStern(DECK['qd']) + .4, QD_FWD, [C['SKYLIGHT']], None, BULWARK - .04); deck((a, 'qd'), FC_AFT, round(BEAK['x'] - .12, 4), [], lambda w: (-w, w), BULWARK - .04); deck((a, 'qd'), QD_FWD, FC_AFT, [], lambda w: (w - gw, w), BULWARK - .04); deck((a, 'qd'), QD_FWD, FC_AFT, [], lambda w: (-w, -w + gw), BULWARK - .04)
 a = A('deck_poop', FREE, ao=False, **ip); deck((a, 'poop'), xStern(DECK['poop']) + .4, POOP_FWD, [], lambda w: (-w, w), BULWARK - .04)
 # --- framing of each deck seen from below and at its edges
 def framing(lo, y_of, hs, spans, name):
@@ -71,9 +71,15 @@ def framing(lo, y_of, hs, spans, name):
             x += 1.25
     # waterway: a heavy timber in the angle of deck and side
     if name != 'poop':
-        X = np.arange(max(-26.8, xStern(DECK[name]) + 1.0), min(27.2, xBow(DECK[name]) - 1.2), .7)
-        for s in (1, -1): a.loft([[(x, deckY(name, x) + yy, s * (inner(x, deckY(name, x) + .2) - dz)) for dz, yy in ((-.08, -.02), (.2, -.02), (.2, .07), (.09, .2), (-.08, .2))] for x in X], 'oak' if name not in ('qd',) else 'ochre', caps=True, smooth=30)
-framing(0, 0, holes('orlop'), [(-26.2, 26.8)], 'orlop'); framing(0, 0, HATCHES, [(-26.5, 27.3)], 'lower'); framing(0, 0, HATCHES, [(-26.8, 27.4)], 'middle'); framing(0, 0, HATCHES, [(-27, 27.4)], 'upper'); framing(0, 0, [C['SKYLIGHT']], [(-27.5, 27.6)], 'qd'); framing(0, 0, [], [(-28.2, POOP_FWD)], 'poop')
+        X = np.arange(max(-26.8, xStern(DECK[name]) + 1.0), BEAK['x'] - .15 if name in ('upper', 'qd') else min(27.2, xBow(DECK[name]) - 1.2), .7)
+        for s in (1, -1): a.loft([[(x, deckY(name, x) + yy, s * min(inner(x, deckY(name, x) + .2) - dz, inner(x, deckY(name, x) + yy) + .06 - dz * .5)) for dz, yy in ((-.08, -.02), (.2, -.02), (.2, .07), (.09, .2), (-.08, .2))] for x in X], 'oak' if name not in ('qd',) else 'ochre', caps=True, smooth=30)
+framing(0, 0, holes('orlop'), [(-26.2, 26.8)], 'orlop'); framing(0, 0, HATCHES, [(-26.5, 27.3)], 'lower'); framing(0, 0, HATCHES, [(-26.8, 27.4)], 'middle'); framing(0, 0, HATCHES, [(-27, 26.7)], 'upper'); framing(0, 0, [C['SKYLIGHT']], [(-27.5, 26.7)], 'qd'); framing(0, 0, [], [(-28.2, POOP_FWD)], 'poop')
+# the bowsprit's step on the upper deck, before the foremast, and its partners in the forecastle
+bsp = RIG['bowsprit']; bt = math.radians(bsp['steeve']); hx_ = bsp['x'] + bsp['from'] * math.cos(bt); hy_ = bsp['y'] + bsp['from'] * math.sin(bt); a = next(q for q in ASSETS if q.name == 'frame_upper')
+for s in (1, -1): y = deckY('upper', hx_); a.box(.34, hy_ + .42 - y, .3, hx_ - .02, (y + hy_ + .42) / 2 - .02, s * .34, 'oak', c=.025)
+y = deckY('upper', hx_); a.box(.3, .3, .98, hx_ + .02, hy_ - .62, 0, 'oak', c=.025); a.box(.24, .16, .98, hx_ - .02, hy_ + .5, 0, 'oak', c=.02)
+a = next(q for q in ASSETS if q.name == 'frame_qd'); xc_ = bsp['x'] + (deckY('qd', 24.6) + .1 - bsp['y']) / math.tan(bt); y = deckY('qd', xc_) + .14
+for s in (1, -1): a.box(2.5, .16, .2, xc_, y, s * .58, 'oak', c=.02); a.box(.2, .16, .98, xc_ + s * 1.16, y, 0, 'oak', c=.02)
 # --- ladders
 LD = C['LADDER']
 def ladder(a, p0, p1, w=LD['width']):

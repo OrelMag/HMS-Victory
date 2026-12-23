@@ -56,7 +56,7 @@ export class Rig {
   }
 
   buildBowsprit() {
-    const heel = new THREE.Vector3(BOWSPRIT.x, deckY('qd', BOWSPRIT.x) + 0.2, 0);
+    const heel = new THREE.Vector3(BOWSPRIT.x, BOWSPRIT.y, 0);
     const steeve = THREE.MathUtils.degToRad(BOWSPRIT.steeve);
     const dir = new THREE.Vector3(Math.cos(steeve), Math.sin(steeve), 0);
     const P = (d, up = 0) => heel.clone().addScaledVector(dir, d).add(new THREE.Vector3(-Math.sin(steeve) * up, Math.cos(steeve) * up, 0));
@@ -88,11 +88,11 @@ export class Rig {
     const gl = GAFF_L;
     gaff.add(single('gaff'));
     mz.group.add(gaff);
-    // Boom: from the mizzen over the poop, out past the taffrail.
+    // Boom: from the mizzen over the poop, topped up enough to pass over the taffrail and what stands on it.
     const boom = new THREE.Group();
     const by = deckY('poop', -17.4) + 2.3;
     boom.position.set(-mz.r.lower - 0.1, by, 0);
-    boom.rotation.z = Math.PI - 0.04;
+    boom.rotation.z = Math.PI - 0.13;
     const bl = BOOM_L;
     boom.add(single('boom'));
     mz.group.add(boom);

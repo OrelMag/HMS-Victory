@@ -1,7 +1,7 @@
 // Hull and head, modelled in Blender (blender/libs/hull.py); the painted textures are laid on here.
 import * as THREE from 'three';
 import { bSec, wEnd } from './config.js';
-import { hullStains, sternTexture, interiorHullTexture, shieldTexture, galleryTexture } from './textures.js';
+import { COLORS, hullStains, sternTexture, interiorHullTexture, shieldTexture, galleryTexture } from './textures.js';
 import { single } from './models.js';
 import { detailed } from './planks.js';
 import { windowGlass } from './glass.js';
@@ -28,6 +28,9 @@ export function buildHull() {
   add('hull_ports', { shadow: false });
   for (const m of ['hull_trim', 'hull_nettings', 'hull_hammocks', 'hull_keel', 'hull_head', 'figurehead', 'stern_carving', 'gallery_carving']) add(m);
 
+  // Keel, stem, sternpost and rudder: sheathed below the water like the bottom, painted above it.
+  add('hull_keel_tex', { material: detailed(std({ color: COLORS.black, roughness: 0.6 }), 'gallery') });
+
   // Stern and quarter galleries, whose windows glow after dark. They are openings, glazed.
   add('hull_stern_tex', { material: detailed(std({ map: sternTexture((h) => bSec(h) * wEnd(h)), roughness: 0.45 }), 'stern') }, 'stern', true);
   add('hull_stern_in_tex', { material: detailed(std({ color: '#cdb98c', roughness: 0.7 }), 'transom'), shadow: false }, 'innerPlanking', true);
@@ -37,6 +40,9 @@ export function buildHull() {
   add('gallery_room'); add('gallery_lining', { shadow: false });
   const gg = add('gallery_glass', { material: glass, shadow: false }, 'gallery_glass', true);
   gg.receiveShadow = false; gg.userData.noAO = true;
+  // Nobody sits behind the uppermost storey, so its panes stay dark.
+  const gb = add('gallery_blind_glass', { material: windowGlass(), shadow: false }, 'gallery_blind_glass', true);
+  gb.receiveShadow = false; gb.userData.noAO = true;
   const arms = std({ map: shieldTexture(), roughness: 0.45, metalness: 0.2 });
   add('fig_shield_tex', { material: arms });
   add('stern_shield_tex', { material: arms });

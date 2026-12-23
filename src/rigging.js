@@ -1,7 +1,7 @@
 // Standing and running rigging as instanced rope segments, plus channels and deadeyes.
 import * as THREE from 'three';
 import { mats } from './materials.js';
-import { deckY, railTop, halfBreadth, TIERS } from './config.js';
+import { deckY, railTop, halfBreadth, BEAK, TIERS, lerp } from './config.js';
 import { beamBetween, merge } from './geom.js';
 import { geo, surface } from './models.js';
 import { xform } from './sails.js';
@@ -146,8 +146,14 @@ export class Rigging {
         channels.push(beamBetween(V(x0, yc, side * (za + 0.5)), V(x1, yc, side * (zb + 0.5)), 1.2, 0.2));
         const shrouds = [], staves = [];
         const head = this.P(mast, 'shroudHead');
+        // The deadeyes are gathered between the upper-deck ports, so that no chainplate crosses one.
+        const up = TIERS[2], gap = (x) => Math.round((x - up.x0) / up.dx - 0.5), even = Array.from({ length: n }, (_, k) => x0 - 0.3 - k * (x0 - x1 - 0.6) / (n - 1));
+        const placed = even.map((x) => {
+          const g = gap(x), mates = even.filter((q) => gap(q) === g), gc = up.x0 + (g + 0.5) * up.dx, hi = Math.min(gc + 0.92, x0 - 0.3), lo = Math.max(gc - 0.92, x1 + 0.3);
+          return mates.length < 2 ? Math.max(lo, Math.min(hi, x)) : hi - mates.indexOf(x) * (hi - lo) / (mates.length - 1);
+        });
         for (let k = 0; k < n; k++) {
-          const x = x0 - 0.3 - k * (x0 - x1 - 0.6) / (n - 1);
+          const x = placed[k];
           const zo = halfBreadth(x, yc) + 1.05;
           const lower = V(x, yc + 0.2, side * zo);
           const upper = V(x, yc + 1.25, side * (zo - 0.03));
@@ -155,10 +161,7 @@ export class Rigging {
           R.tag = `${mast.name} lanyard`;
           R.add(lower, upper, 0.025); // lanyard
           // Snap the foot of each chainplate into the gap between upper-deck ports.
-          const up = TIERS[2];
-          const gi = Math.round((x - up.x0) / up.dx - 0.5);
-          const gc = up.x0 + (gi + 0.5) * up.dx;
-          const bx = gc + Math.max(-0.7, Math.min(0.7, x - gc));
+          const gc = up.x0 + (gap(x) + 0.5) * up.dx, bx = gc + Math.max(-0.85, Math.min(0.85, x - gc));
           const zh = halfBreadth(bx, yc - 2.6) + 0.12;
           chain.push([lower.clone().add(V(0, -0.15, 0)), V(bx, yc - 2.6, side * zh)]);
           const top = head.clone().add(V(0, 0, side * (mast.r.lower + 0.12)));
@@ -241,14 +244,14 @@ export class Rigging {
     const bs = rig.bowsprit;
     const F = rig.masts.fore, Mn = rig.masts.main, Mz = rig.masts.mizzen;
     const stays = [
-      ['fore stay', this.P(F, 'stayLower'), bs.P(14.5, 0.4), 0.13],
-      ['fore preventer stay', this.P(F, 'stayLower').add(V(0, -0.3, 0)), bs.P(16.8, 0.4), 0.1],
-      ['fore topmast stay', this.P(F, 'topmastShroudHead').add(V(0.8, 0, 0)), bs.cap, 0.08],
-      ['jib stay', this.P(F, 'topmastShroudHead'), bs.jibEnd, 0.06],
+      ['fore stay', this.P(F, 'stayLower'), bs.P(16.2, 0.4), 0.13],
+      ['fore preventer stay', this.P(F, 'stayLower').add(V(0, -0.3, 0)), bs.P(18.4, 0.4), 0.1],
+      ['fore topmast stay', this.P(F, 'topmastShroudHead').add(V(1.0, 0, 0)), bs.cap, 0.08],
+      ['jib stay', this.P(F, 'topmastShroudHead').add(V(0.7, 0.1, 0)), bs.jibEnd, 0.06],
       ['fore topgallant stay', this.P(F, 'tgHead'), bs.flyEnd, 0.045],
       ['fore royal stay', this.P(F, 'poleHead'), bs.flyEnd, 0.03],
-      ['main stay', this.P(Mn, 'stayLower'), V(F.x + 2.2, deckY('qd', F.x + 2.2) + 0.6, 0), 0.14],
-      ['main preventer stay', this.P(Mn, 'stayLower').add(V(0, -0.3, 0)), V(F.x + 3.0, deckY('qd', F.x + 3.0) + 0.6, 0), 0.1],
+      ['main stay', this.P(Mn, 'stayLower'), V(F.x - 1.9, deckY('qd', F.x) + 2.55, 0), 0.14],
+      ['main preventer stay', this.P(Mn, 'stayLower').add(V(0, -0.3, 0)), V(F.x - 2.3, deckY('qd', F.x) + 1.95, 0), 0.1],
       ['main topmast stay', this.P(Mn, 'topmastShroudHead'), this.P(F, 'lowerHead'), 0.08],
       ['main topgallant stay', this.P(Mn, 'tgHead'), this.P(F, 'topmastShroudHead'), 0.045],
       ['main royal stay', this.P(Mn, 'poleHead'), this.P(F, 'tgHead'), 0.03],
@@ -258,19 +261,26 @@ export class Rigging {
     ];
     this.stayLines = {};
     for (const [tag, a, b, r] of stays) { R.tag = tag; R.add(a, b, r); this.stayLines[tag] = [a, b]; }
+    // The main stay and its preventer end in hearts abaft the foremast; their collars pass either side of it to the beakhead.
+    for (const [tag, r, dy] of [['main stay', 0.1, 0.75], ['main preventer stay', 0.075, 0.45]]) {
+      const heart = this.stayLines[tag][1]; deadeyes.push(heart.clone());
+      R.tag = 'stay collar';
+      for (const side of [1, -1]) { const by = V(F.x, lerp(heart.y, deckY('qd', BEAK.x) + dy, 0.4), side * (F.r.lower + 0.24)); R.add(heart, by, r); R.add(by, V(BEAK.x - 0.2, deckY('qd', BEAK.x) + dy, side * 0.98), r); }
+    }
     R.tag = 'bowsprit rigging';
 
     // Bowsprit rigging: bobstays, shrouds, martingale.
-    const knee = (y) => V(31.0 + (y - 2) * 0.35, y, 0);
+    const KNEE = [30.94, 31.97];
+    const knee = (y) => V(y < 2 ? KNEE[0] : KNEE[1], y, 0); // the eyebolts in the fore edge of the knee (blender/libs/hull.py)
     R.tag = 'bobstay';
-    R.add(bs.P(10.5, -0.3), knee(1.6), 0.08);
-    R.add(bs.P(13.5, -0.3), knee(3.4), 0.08);
+    R.add(bs.P(21, -0.33), knee(1.6), 0.07);
+    R.add(bs.P(19.6, -0.35), knee(3.4), 0.07);
     for (const side of [1, -1]) {
       R.tag = 'bowsprit shroud';
-      R.add(bs.P(12, 0), V(28.3, 4.5, side * halfBreadth(28.3, 4.5)), 0.06);
-      R.add(bs.P(16, 0), V(28.5, 5.0, side * halfBreadth(28.5, 5.0)), 0.06);
+      R.add(bs.P(20.4, 0).add(V(0, 0, side * 0.36)), V(26.3, 5.3, side * (halfBreadth(26.3, 5.3) + 0.1)), 0.055); // (outside the head rails)
+      R.add(bs.P(19.0, 0).add(V(0, 0, side * 0.37)), V(25.5, 5.3, side * (halfBreadth(25.5, 5.3) + 0.1)), 0.055);
       R.tag = 'martingale back rope';
-      R.add(bs.striker, V(27.5, deckY('qd', 27) - 0.6, side * halfBreadth(27.5, deckY('qd', 27) - 0.6)), 0.04);
+      R.add(bs.striker, V(26.6, deckY('qd', 26.6) - 0.6, side * halfBreadth(26.6, deckY('qd', 26.6) - 0.6)), 0.04);
     }
     R.tag = 'martingale stay';
     R.add(bs.jibEnd, bs.striker, 0.04);

@@ -92,7 +92,7 @@ export function sail(S, dir, str) {
   return {
     rel, U, force: beaufort(U), lee: rel < 0 ? 1 : -1, area, drive, speed, toward, apparent, apparentSpeed: Ua, apparentAngle: aw,
     brace, heel: -sign * 0.17 * Math.tanh(press / 0.17),
-    boomSwing: -sign * (0.06 + 0.5 * clamp01((aw - 0.6) / 2.3)) * free,
+    boomSwing: -sign * (0.06 + 0.3 * clamp01((aw - 0.6) / 2.3)) * free,
     belly: (0.3 + 0.7 * Math.min(1, str)) * Math.max(drive, 0.06) * (1 - 0.35 * reef),
     luff: (1 - drive) * (0.2 + str),
     // Significant wave height for the wind (m), and what the drawn wind sea must be scaled by to give it.

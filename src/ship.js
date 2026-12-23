@@ -179,6 +179,7 @@ export class Ship {
   }
 
   setWind(dir, str, instant = false) {
+    if (instant) this.boomAt = null;
     if (dir != null) this.windTarget.dir = dir;
     if (str != null) this.windTarget.str = str;
     if (instant) { this.windNow = { ...this.windTarget }; this.snap = true; }
@@ -188,6 +189,7 @@ export class Ship {
   poseNames() { return Object.keys(POSES).filter((k) => !POSES[k].hidden); }
 
   setPose(name, instant = false) {
+    if (instant) this.boomAt = null;
     if (!POSES[name]) return;
     this.pose = name;
     const target = flat(POSES[name]);
@@ -308,6 +310,12 @@ export class Ship {
     W.toward = new THREE.Vector3(W.toward[0], 0, W.toward[1]);
     W.apparent = new THREE.Vector3(W.apparent[0], 0, W.apparent[1]);
     this.W = W;
+    // The boom is never left right amidships, where it would lie on the middle lantern: at rest it is guyed to one quarter.
+    // From one side to the other it takes its time.
+    const boom = Math.abs(W.boomSwing) < 0.12 ? (W.boomSwing > 0 ? 0.12 : -0.12) : W.boomSwing, was = this.boomAt ?? boom;
+    this.boomAt = was + THREE.MathUtils.clamp(boom - was, -0.3 * dt, 0.3 * dt);
+    if (this.boomAt !== was) this.dirty = true;
+    W.boomSwing = this.boomAt;
     this.sea.setCaps(wn.str);
 
     // Wave motion and heel.

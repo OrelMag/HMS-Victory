@@ -1,7 +1,7 @@
 // What Trafalgar did to her: shot holes in her side and sails, the wheel shot to pieces, and the mizzen topmast
 // gone with all it carried. Off except in the battle (the `hurt` of each scene in battle.js).
 import * as THREE from 'three';
-import { portList, deckY, sheer, xBow, POOP_FWD } from './config.js';
+import { BEAK, portList, deckY, sheer, xBow, POOP_FWD } from './config.js';
 import { copies, single } from './models.js';
 import { sideBasis } from './guns.js';
 import { HUB } from './fittings.js';
@@ -32,7 +32,7 @@ export class Damage {
     const ports = portList(), at = [];
     while (at.length < HOLES) {
       const x = -21 + 48 * Math.sqrt(r()), y = 0.9 + r() * 7.4 + sheer(x), side = r() < 0.62 ? 1 : -1;
-      if (x > xBow(y) - 0.8 || ports.some((p) => Math.abs(p.x - x) < p.tier.w / 2 + 0.4 && Math.abs(p.y - y) < p.tier.h / 2 + 0.4)) continue;
+      if (x > xBow(y) - 0.8 || (x > BEAK.x - 0.5 && y > BEAK.y + sheer(x) - 0.4) || ports.some((p) => Math.abs(p.x - x) < p.tier.w / 2 + 0.4 && Math.abs(p.y - y) < p.tier.h / 2 + 0.4)) continue;
       const b = sideBasis(x, y, side), s = 0.8 + r() * 0.9;
       at.push(new THREE.Matrix4().makeBasis(b.a, b.up, b.n).setPosition(b.p.addScaledVector(b.n, 0.004)).multiply(new THREE.Matrix4().makeRotationZ(r() * 6.28)).scale(V(s, s * (0.8 + r() * 0.4), s)));
     }

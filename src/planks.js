@@ -3,7 +3,7 @@
 // metres for each point, so they stay sharp at arm's length and never repeat; the grain, brush marks
 // and weave come from the detail layers (detail.js).
 import * as THREE from 'three';
-import { TEX_X0, TEX_X1, TEX_H0, TEX_H1, BANDS, COPPER_TOP, DECK } from './config.js';
+import { TEX_X0, TEX_X1, TEX_H0, TEX_H1, BANDS, COPPER_TOP, DECK, deckY } from './config.js';
 import { COLORS } from './textures.js';
 import { detail, DETAIL_GLSL } from './detail.js';
 
@@ -36,11 +36,11 @@ void coppered(inout vec3 c, vec2 m) {
   float row = floor(m.y / 0.36), fy = fract(m.y / 0.36), u = m.x / 1.22 + 0.5 * mod(row, 2.0), col = floor(u), fx = fract(u);
   vec2 id = vec2(col, row), q = vec2(fx * 1.22, fy * 0.36); float px = length(fwidth(m)) * 0.7 + 1e-6;
   float t = hash1(id + 3.0), t2 = hash1(id + 17.0);
-  vec4 g = fine(4, m + id * 0.37); float broad = mottle(m * 0.21 + 0.1), mid = mottle(vec2(m.x * 1.4, m.y * 0.35) + t * 0.3), spot = mottle(m * 2.3);
-  vec3 bright = vec3(0.50, 0.215, 0.115), brown = vec3(0.215, 0.105, 0.065), green = vec3(0.17, 0.30, 0.235);
-  c = mix(bright, brown, clamp(0.35 + 0.35 * t + 1.6 * (broad - 0.5) + 0.8 * (g.w - 0.5), 0.0, 1.0)) * (0.82 + 0.36 * g.z);
+  vec4 g = fine(4, m + id * 0.37); float broad = mottle(m * 0.21 + 0.1), mid = mottle(m * vec2(0.62, 0.8) + t * 0.12), spot = mottle(m * 2.3);
+  vec3 bright = vec3(0.245, 0.118, 0.072), brown = vec3(0.105, 0.064, 0.046), green = vec3(0.15, 0.27, 0.215);
+  c = mix(bright, brown, clamp(0.2 + 0.62 * t + 0.55 * (broad - 0.5) + 0.7 * (g.w - 0.5), 0.0, 1.0)) * (0.82 + 0.36 * g.z);
   float air = smoothstep(-1.0, ${f(COPPER_TOP)}, m.y); // verdigris where air and water take turns
-  float turned = smoothstep(0.52, 0.86, mid * 0.75 + spot * 0.3 + 0.16 * air + 0.10 * (t2 - 0.5));
+  float turned = smoothstep(0.52, 0.86, mid * 0.62 + spot * 0.34 + 0.24 * air + 0.22 * (t2 - 0.5));
   c = mix(c, green * (0.7 + 0.6 * spot), turned * 0.72);
   float lap = min(q.x, q.y), far = min(1.22 - q.x, 0.36 - q.y), near = smoothstep(0.05, 0.012, px);
   vec2 n = vec2(abs(mod(q.x, 0.075) - 0.0375), min(q.y, 0.36 - q.y) - 0.018), n2 = vec2(min(q.x, 1.22 - q.x) - 0.018, abs(mod(q.y, 0.072) - 0.036));
@@ -48,7 +48,7 @@ void coppered(inout vec3 c, vec2 m) {
   c *= (1.0 - 0.6 * ruled(lap, 0.0022, px)) * (1.0 - 0.25 * near * smoothstep(0.014, 0.007, nail) * (1.0 - head)) * (1.0 + 0.25 * head);
   gSlope = g.xy * 1.6; float r = 0.55 * near; gSlope.x += r * exp(-q.x * 160.0); gSlope.y += r * exp(-q.y * 160.0);
   gSlope += near * 0.05 * vec2(sin(q.x * 84.0), 0.0) * exp(-abs(n.y) * 60.0); // drawn in at the nails
-  gAt = m; gMetal = mix(0.85, 0.1, turned); gRough = mix(0.42 + 0.3 * (g.w - 0.5), 0.85, turned); gFine = 0.5;
+  gAt = m; gMetal = mix(0.55, 0.05, turned); gRough = mix(0.5 + 0.3 * (g.w - 0.5), 0.85, turned); gFine = 0.5;
 }`;
 
 const KINDS = {
@@ -77,8 +77,8 @@ diffuseColor.rgb = c;`,
 vec2 m = vec2(vMapUv.x * ${f(TEX_X1 - TEX_X0)}, vMapUv.y * ${f(TEX_H1 - TEX_H0)}); vec3 c = diffuseColor.rgb;
 painted(c, m, 0.24, 0.85); gRough += 0.15; diffuseColor.rgb = c;`,
   },
-  // The stern from the cabins: painted boards.
-  transom: { pars: PAINTED, body: 'vec3 c = diffuseColor.rgb; painted(c, vec2(vDet.z, vDet.y), 0.24, 0.6); diffuseColor.rgb = c;' },
+  // The stern from the cabins: painted boards. Over the poop deck it is the inside of the taffrail, painted like the bulwarks.
+  transom: { pars: PAINTED, body: `vec3 c = vDet.y > ${f(deckY('poop', -28.5) - 0.02)} ? ${lin(COLORS.ochre)} : diffuseColor.rgb; painted(c, vec2(vDet.z, vDet.y), 0.24, 0.6); diffuseColor.rgb = c;` },
   stern: {
     pars: PAINTED + COPPERED,
     body: `

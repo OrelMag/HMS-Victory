@@ -145,8 +145,8 @@ export function sternTexture(widthAt) {
   }
 
   // Taffrail with the royal arms.
-  const ta = deck('poop') + 0.3;
-  g.fillStyle = COLORS.ochre;
+  const ta = deck('poop') + 0.02;
+  g.fillStyle = COLORS.black;
   g.fillRect(0, 0, W, py(ta));
   return toTexture(c, { aniso: 16 });
 }
@@ -306,25 +306,13 @@ export function shieldTexture() {
 
 // Quarter galleries: the paint; their windows are openings, with sashes and glass of their own.
 export function galleryTexture() {
-  const hs = sheer(-25);
-  const hBot = DECK.middle + hs + 0.15, hTop = DECK.qd + hs - 0.1;
-  const hDrop = hBot - 2.6, hDome = hTop + 0.9;
-  const c = document.createElement('canvas');
-  c.width = 512; c.height = 512;
-  const cx = c.getContext('2d');
-  const V = (h) => (hDome - h) / (hDome - hDrop) * 512;
-  cx.fillStyle = COLORS.ochre;
-  cx.fillRect(0, 0, 512, 512);
-  cx.fillStyle = COLORS.black;
-  cx.fillRect(0, V(hBot - 0.3), 512, V(hDrop) - V(hBot - 0.3));
-  // The roof is laid in courses of shaped shingles; the carving on the drop is modelled (gallery_carving).
-  cx.strokeStyle = 'rgba(70, 48, 18, 0.55)';
-  cx.lineWidth = 1.6;
-  const course = 9;
-  for (let y = V(hTop + 0.08), r = 0; y > 0; y -= course, r++) {
-    for (let x = (r % 2) * 8 - 8; x < 520; x += 16) { cx.beginPath(); cx.arc(x, y - course, 8, 0, Math.PI); cx.stroke(); }
-  }
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
+  // (Heights as in blender/libs/hull.py: the finishing hangs from hD to hB, the roof goes from hT up to hM.)
+  const hB = DECK.middle + sheer(-28.5) - 0.12, hT = STERN_WINDOWS[2].hi + 0.2, hM = hT + 0.5, hD = hB - 1.7;
+  const c = canvas(64, 1024), g = c.getContext('2d'), band = (a, b, col) => { const V = (h) => (hM - h) / (hM - hD) * 1024; g.fillStyle = col; g.fillRect(0, V(b), 64, V(a) - V(b)); };
+  band(hD, hM, COLORS.ochre);
+  band(hD, hB - 0.88, COLORS.black);
+  band(hB - 0.32, hB - 0.02, COLORS.black);
+  for (const { lo, hi } of STERN_WINDOWS) { band(lo - 0.4, lo - 0.08, '#5a4526'); if (hi < hT - 0.5) band(hi + 0.12, hi + 0.26, COLORS.black); }
+  band(hT + 0.03, hM, '#6d7276');
+  return toTexture(c, { aniso: 8 });
 }
