@@ -115,7 +115,7 @@ export class Ship {
     this.gulls = new Gulls(this.root);
     this.night = 0;
     // After dark: what glows (material, day intensity, night intensity) and where the lanterns hang.
-    this.nightMaterials = [...surfaces().map((m) => [m, 1.1, 3.2]), ...hull.userData.glow.map((m) => [m, 0, 0.75]), [hull.userData.panes, 1.5, 0.03]];
+    this.nightMaterials = [...surfaces().map((m) => [m, 1.1, 3.2]), ...hull.userData.glow.map((m) => [m, 0, 0.75]), [this.fittings.skylight, 0, 0.5]];
     this.lanterns = this.stock.lanterns.map((p) => ({ p }));
     this.root.updateMatrixWorld(true);
     for (const glass of this.fittings.lanterns) {

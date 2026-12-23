@@ -184,24 +184,63 @@ def sternface(k, j, within):
     """The outer face of the stern, or the inner one, whose edges are those of the ship's side."""
     x, h, w = (IN if within else G)[j][0]; q = k / (NK - 1) * 2 - 1; z = w * q
     return (x if not within or w == 0 else sX(z, h) + STERN + (x - sX(w, h) - STERN) * abs(q) ** 8, h, z) if within else (sX(z, h) if 0 < k < NK - 1 else x, h, z)
+from mathutils.geometry import delaunay_2d_cdt
+WINDOWS = [(z0, z1, t['lo'], t['hi']) for t in C['STERN_WINDOWS'] for z0, z1 in t['panes']]
+def outline(z0, z1, lo, hi): m, h = (z0 + z1) / 2, (lo + hi) / 2; return [(z0, lo), (m, lo), (z1, lo), (z1, h), (z1, hi), (m, hi), (z0, hi), (z0, h)]
+def sternat(z, h, within):
+    """The stern at z and h, between its edges."""
+    R = IN if within else G; j = next(j for j in range(NJ - 1) if R[j + 1][0][1] >= h - 1e-9); (xa, ha, wa), (xb, hb, wb) = R[j][0], R[j + 1][0]; t = (h - ha) / (hb - ha); x, w = lerp(xa, xb, t), lerp(wa, wb, t)
+    return V(sX(z, h) + STERN + (x - sX(w, h) - STERN) * abs(z / w) ** 8 if within else sX(z, h), h, z)
+def sternskin(within, j0):
+    """One face of the stern with its windows cut out: the points of the plain grid, but for those in or by a window."""
+    pts, ix, P2 = [], {}, []
+    def add(p):
+        k = (round(p[2], 6), round(p[1], 6))
+        if k not in ix: ix[k] = len(pts); pts.append(tuple(p)); P2.append(Vector((p[2], p[1])))
+        return ix[k]
+    col = [[add(sternface(k, j, within)) for j in range(j0, NJ)] for k in (0, NK - 1)]; top = [add(sternface(k, NJ - 1, within)) for k in range(NK)]
+    for j in range(j0 + 1, NJ - 1):
+        for k in range(1, NK - 1):
+            p = sternface(k, j, within)
+            if not any(z0 - .07 < p[2] < z1 + .07 and lo - .07 < p[1] < hi + .07 for z0, z1, lo, hi in WINDOWS): add(p)
+    rings = [[add(sternat(z, h, within)) for z, h in outline(*w)] for w in WINDOWS]
+    E = [e for r in rings + col for e in zip(r, r[1:])] + [(r[-1], r[0]) for r in rings] + list(zip(top, top[1:]))
+    _, _, F, orig, _, _ = delaunay_2d_cdt(P2, E, [], 0, 1e-6); assert all(len(o) == 1 for o in orig), 'the windows cross the edge of the stern'
+    H = [(pts[c][1], abs(pts[c][2])) for c in col[0]]; fs = []
+    for f in F:
+        f = [orig[v][0] for v in f]; z, h = (sum(pts[v][a] for v in f) / 3 for a in (2, 1)); a_, b_, c_ = (P2[v] for v in f); ar = (b_ - a_).cross(c_ - a_)
+        if abs(ar) < 1e-7 or any(z0 < z < z1 and lo < h < hi for z0, z1, lo, hi in WINDOWS) or abs(z) > np.interp(h, [q[0] for q in H], [q[1] for q in H]): continue
+        fs.append(f if (ar < 0) == within else f[::-1])  # outward is aft
+    return pts, fs
 for nm, fl, j0 in (('hull_stern_tex', False, J0), ('hull_stern_in_tex', True, J1)):
-    a = A(nm, FREE, ao=False, **ip); a.grid(NK, NJ - j0, lambda k, j: sternface(k, j + j0, fl), 'plain', uv=lambda k, j: (lambda p: (.5 + .5 * p[2] / max(1e-6, sW(p[1]), abs(p[2])), (p[1] - H0) / (H1 - H0)))(sternface(k, j + j0, fl)), flip=fl, tone=1)
+    a = A(nm, FREE, ao=False, **ip); vs, fs = sternskin(fl, j0); a.part(vs, fs, 'plain', uv=[(.5 + .5 * z / max(1e-6, sW(h), abs(z)), (h - H0) / (H1 - H0)) for x, h, z in vs], smooth=60, tone=1)
 a = next(q for q in ASSETS if q.name == 'hull_ports'); q = [[sternface(k, NJ - 1, w) for k in range(NK)] for w in (False, True)]; a.grid(NK, 2, lambda k, j: q[j][k], 'slate', tone=1)
+for w in WINDOWS:  # the jambs, sill and head of each window
+    r = outline(*w); c = V(0, (w[2] + w[3]) / 2, (w[0] + w[1]) / 2)
+    for (z0, h0), (z1, h1) in zip(r, r[1:] + r[:1]):
+        q = [sternat(z0, h0, False), sternat(z1, h1, False), sternat(z1, h1, True), sternat(z0, h0, True)]; n = Vector(newell(np.array(q))); m = sum(q, V(0, 0, 0)) / 4; f = [0, 1, 2, 3]
+        a.part(q, [f if n.dot(V(m.x, c.y, c.z) - m) > 0 else f[::-1]], 'cream', tone=1)
 def onstern(z, h, out=.02):
     e = .05; dz = (sX(z + e, h) - sX(z - e, h)) / (2 * e); dh = (sX(z, h + e) - sX(z, h - e)) / (2 * e); n = V(-1, dh, dz).normalized(); r = V(0, 1, 0).cross(n).normalized(); u = n.cross(r); m = Matrix((r, u, n)).transposed().to_4x4(); m.translation = V(sX(z, h), h, z) + n * out; return m
-s0 = sheer(-28.5); dk = lambda n: DECK[n] + s0; tiers = [(dk('middle') + .45, dk('middle') + 1.75), (dk('upper') + .45, dk('upper') + 1.75), (dk('qd') + .4, dk('qd') + 1.6)]
+s0 = sheer(-28.5); dk = lambda n: DECK[n] + s0; PIER = C['STERN_PIER']; SASH = .07  # how deep the sashes stand in the wall
+a = A('stern_glass', FREE, ao=False, **ip)
+for z0, z1, lo, hi in WINDOWS: zs, hs = (z0, (z0 + z1) / 2, z1), (lo, hi); a.part([(sX(z, h) + SASH, h, z) for h in hs for z in zs], [[0, 1, 4, 3], [1, 2, 5, 4]], 'winglass', uv=[(z - z0, h - lo) for h in hs for z in zs], smooth=60, tone=1)
 a = A('stern_carving', FREE, aod=.5, **ip)
-for lo, hi in tiers:
-    w = sW((lo + hi) / 2); sp = 2 * w; n = 9; ww = (sp - .5) / n
-    for i in range(n + 1):
-        u = (-w + .25 + i * ww + (-.1 if i == n else .09)) / sp; zat = lambda h: u * 2 * sW(h); hh = hi + .15 - lo
-        with a.mat(onstern(zat(lo + hh / 2), lo + hh / 2)): a.box(.17, hh, .09, 0, 0, .045, 'ochre', c=.012); a.box(.07, hh * .72, .02, 0, -.02, .095, 'gold', c=.006); a.ball(.045, 0, hh * .3, .1, 'gold', 7, 5, s=(1, 1.4, .6))
-        with a.mat(onstern(zat(hi + .12), hi + .12)): a.box(.26, .09, .13, 0, .02, .06, 'gold', c=.015); [volute(a, (q * .08, -.05, .1), (q, 0, 0), (0, 1, 0), .055, 1.4, .017) for q in (1, -1)]
-        with a.mat(onstern(zat(lo + .04), lo + .04)): a.box(.24, .09, .12, 0, 0, .055, 'gold', c=.012)
-        if i < n:  # sashes standing proud of the glass
-            zm = -w + .25 + i * ww + (.22 + ww - .05) / 2; wl = ww - .27
-            with a.mat(onstern(zm / w * sW((lo + hi) / 2), (lo + hi) / 2, .0)):
-                [a.box(.05, hi - lo, .05, q * wl / 2, 0, .02, 'white', c=.006) for q in (1, -1)]; [a.box(wl, .05, .05, 0, q * (hi - lo) / 2, .02, 'white', c=.006) for q in (1, -1)]; [a.box(.02, hi - lo, .035, (q - .5) * wl / 3, 0, .015, 'white', c=.003) for q in (0, 1)]; [a.box(wl, .02, .035, 0, (q - 1) * (hi - lo) / 4, .015, 'white', c=.003) for q in range(3)]
+for t in C['STERN_WINDOWS']:
+    lo, hi, panes = t['lo'], t['hi'], t['panes']; hh = hi + .15 - lo
+    for z in [panes[0][0] - PIER / 2] + [z1 + PIER / 2 for _, z1 in panes]:
+        with a.mat(onstern(z, lo + hh / 2)): a.box(.17, hh, .09, 0, 0, .045, 'ochre', c=.012); a.box(.07, hh * .72, .02, 0, -.02, .095, 'gold', c=.006); a.ball(.045, 0, hh * .3, .1, 'gold', 7, 5, s=(1, 1.4, .6))
+        with a.mat(onstern(z, hi + .12)): a.box(.26, .09, .13, 0, .02, .06, 'gold', c=.015); [volute(a, (q * .08, -.05, .1), (q, 0, 0), (0, 1, 0), .055, 1.4, .017) for q in (1, -1)]
+        with a.mat(onstern(z, lo + .04)): a.box(.24, .09, .12, 0, 0, .055, 'gold', c=.012)
+    for z0, z1 in panes:  # sashes in their openings, three lights by four, and a plain architrave in the cabin
+        P = lambda z, h: V(sX(z, h) + SASH, h, z); bar = lambda p, q, w, d: a.beam(p, q, w, d, 'white', up=(1, 0, 0), c=.004); e = .025
+        for z in (z0 + e, z1 - e): bar(P(z, lo), P(z, hi), .05, .07)
+        for h in (lo + e, hi - e): bar(P(z0 + .05, h), P(z1 - .05, h), .05, .066)
+        for k in (1, 2): z = lerp(z0 + .05, z1 - .05, k / 3); bar(P(z, lo + .05), P(z, hi - .05), .02, .04)
+        for k in (1, 2, 3): h = lerp(lo + .05, hi - .05, k / 4); bar(P(z0 + .05, h), P(z1 - .05, h), .02, .036)
+        I = lambda z, h: sternat(z, h, True) + V(.012, 0, 0)
+        for z in (z0 - .035, z1 + .035): bar(I(z, lo - .07), I(z, hi + .07), .07, .03)
+        for h in (lo - .035, hi + .035): bar(I(z0, h), I(z1, h), .07, .03 if h > lo else .09)
     for hr in (lo - .06, lo - .42): a.tube([(sX(z, hr) - .07, hr, z) for z in np.linspace(-sW(hr) + .15, sW(hr) - .15, 25)], .042, 'gold', 6)
     z = -sW(lo - .4) + .3
     while z < sW(lo - .4) - .3: a.lathe([(.05, 0), (.05, .04), (.034, .06), (.058, .14), (.045, .22), (.028, .27), (.045, .3), (.045, .34)], 7, sX(z, lo - .4) - .07, lo - .4, z, 'gold', smooth=50); z += .22

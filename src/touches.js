@@ -2,8 +2,8 @@
 // blender/libs/touches.py). Runs after stock() with its own random stream, so that adding to it
 // never moves anything already placed.
 import * as THREE from 'three';
-import { MASTS, HATCHES, POOP_FWD, portList, deckY, bSec, wEnd, xStern } from './config.js';
-import { inside } from './stage.js';
+import { MASTS, HATCHES, POOP_FWD, portList, deckY, sternX, STERN, STERN_WINDOWS } from './config.js';
+import { inside, floor } from './stage.js';
 import { rng } from './textures.js';
 import { JACKETS, SHIRTS } from './stock.js';
 
@@ -67,8 +67,8 @@ export function touches(S) {
   put('oakum_pile', 'middle', -8.9, 2.9, 2, small); man('m_sit_deck', 'middle', -8.2, 3.2, 2.6); put('dice_game', 'middle', 12.9, 3.1, 1.2, small); man('m_sit_deck', 'middle', 13.5, 3.6, 2.5); put('basket_empty', 'middle', 14.6, 3.0, 1, small); put('laundry', 'middle', -4.4, 2.9, 0.3); put('broom', 'middle', 16.1, -2.1, 0, small); put('grape_shot', 'middle', -10.9, -3.0, 0.1);
   // Wardroom and officers' cabins.
   const sternCurtains = (level, tier) => {
-    const h0 = 1.62, y = deckY(level, -28.6) + 1.1, hw = bSec(y) * wEnd(y), ww = (2 * hw - 0.5) / 9;
-    for (let i = 0; i < 9; i++) S.fix('curtains', level, xStern(deckY(level, -28.6) + h0) + 0.34, -hw + 0.25 + (i + 0.5) * ww + 0.08, h0, H, { s: 0.9, state: tier });
+    const w = STERN_WINDOWS.find((q) => q.deck === level); // hung level, though the deck is rounded
+    for (const [z0, z1] of w.panes) { const z = (z0 + z1) / 2, x = sternX(z, w.lo) + STERN + 0.06; S.fix('curtains', level, x, z, w.hi + 0.05 - floor(level, x, z), H, { s: 0.9, state: tier }); }
   };
   sternCurtains('middle', 'day');
   S.fix('chart_wall', 'middle', -15.88, -1.9, 1.3, -H); S.fix('chart_rack', 'middle', -21.5, 2.8, 1.35, PI); put('sea_boots', 'middle', -23.4, 5.4, 1, small); put('sea_boots', 'middle', -20.3, -5.6, 2, small); put('shaving_stand', 'middle', -21.5, 6.1, 0, { nudge: 0.9 }); put('shaving_stand', 'middle', -22.6, -5.6, 0, { nudge: 0.9 }); put('charts_floor', 'middle', -27.0, -1.6, 0.2, small);

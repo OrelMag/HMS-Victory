@@ -38,7 +38,7 @@ def deck(name, x0, x1, hs, zfn=None, bulw=0):
     return a
 deck('orlop', xStern(DECK['orlop']) + .35, xBow(DECK['orlop']) - .5, holes('orlop')); deck('lower', xStern(DECK['lower']) + .25, xBow(DECK['lower']) - .35, HATCHES); deck('middle', xStern(DECK['middle']) + .25, xBow(DECK['middle']) - .35, HATCHES); deck('upper', xStern(DECK['upper']) + .6, xBow(DECK['upper']) - .6, HATCHES)
 a = A('deck_qd', FREE, ao=False, **ip); gw = C['GANGWAY']
-deck((a, 'qd'), xStern(DECK['qd']) + .4, QD_FWD, [], lambda w: (-w, w), BULWARK - .04); deck((a, 'qd'), FC_AFT, xBow(DECK['qd']) - .4, [], lambda w: (-w, w), BULWARK - .04); deck((a, 'qd'), QD_FWD, FC_AFT, [], lambda w: (w - gw, w), BULWARK - .04); deck((a, 'qd'), QD_FWD, FC_AFT, [], lambda w: (-w, -w + gw), BULWARK - .04)
+deck((a, 'qd'), xStern(DECK['qd']) + .4, QD_FWD, [C['SKYLIGHT']], None, BULWARK - .04); deck((a, 'qd'), FC_AFT, xBow(DECK['qd']) - .4, [], lambda w: (-w, w), BULWARK - .04); deck((a, 'qd'), QD_FWD, FC_AFT, [], lambda w: (w - gw, w), BULWARK - .04); deck((a, 'qd'), QD_FWD, FC_AFT, [], lambda w: (-w, -w + gw), BULWARK - .04)
 a = A('deck_poop', FREE, ao=False, **ip); deck((a, 'poop'), xStern(DECK['poop']) + .4, POOP_FWD, [], lambda w: (-w, w), BULWARK - .04)
 # --- framing of each deck seen from below and at its edges
 def framing(lo, y_of, hs, spans, name):
@@ -58,7 +58,7 @@ def framing(lo, y_of, hs, spans, name):
         while x < x1:
             y = deckY(name, x) - .19; w = max(.05, liner(x, y - .2)) + .03
             if w > .7:
-                inh = [h for h in HATCHES if abs(x - h['x']) < h['w'] / 2 + .05 and name != 'qd' and name != 'poop']
+                inh = [h for h in (hs if name in ('qd', 'poop') else HATCHES) if abs(x - h['x']) < h['w'] / 2 + .05]
                 waist = name == 'qd' and QD_FWD < x < FC_AFT
                 if inh or waist:
                     z0 = inh[0]['d'] / 2 + .18 if inh else max(.6, inner(x, y) - gw - .05); [timber(x, s * z0, s * w) for s in (1, -1)]
@@ -71,7 +71,7 @@ def framing(lo, y_of, hs, spans, name):
     if name != 'poop':
         X = np.arange(max(-26.8, xStern(DECK[name]) + 1.0), min(27.2, xBow(DECK[name]) - 1.2), .7)
         for s in (1, -1): a.loft([[(x, deckY(name, x) + yy, s * (inner(x, deckY(name, x) + .2) - dz)) for dz, yy in ((-.08, -.02), (.2, -.02), (.2, .07), (.09, .2), (-.08, .2))] for x in X], 'oak' if name not in ('qd',) else 'ochre', caps=True, smooth=30)
-framing(0, 0, holes('orlop'), [(-26.2, 26.8)], 'orlop'); framing(0, 0, HATCHES, [(-26.5, 27.3)], 'lower'); framing(0, 0, HATCHES, [(-26.8, 27.4)], 'middle'); framing(0, 0, HATCHES, [(-27, 27.4)], 'upper'); framing(0, 0, [], [(-27.5, 27.6)], 'qd'); framing(0, 0, [], [(-28.2, POOP_FWD)], 'poop')
+framing(0, 0, holes('orlop'), [(-26.2, 26.8)], 'orlop'); framing(0, 0, HATCHES, [(-26.5, 27.3)], 'lower'); framing(0, 0, HATCHES, [(-26.8, 27.4)], 'middle'); framing(0, 0, HATCHES, [(-27, 27.4)], 'upper'); framing(0, 0, [C['SKYLIGHT']], [(-27.5, 27.6)], 'qd'); framing(0, 0, [], [(-28.2, POOP_FWD)], 'poop')
 # --- ladders
 def ladder(a, p0, p1, w=.8, rope=True):
     """Stepped ladder from foot p0 to head p1: strings, treads let in, brass nosings, man-ropes."""
