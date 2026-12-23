@@ -201,9 +201,12 @@ below (it is kept to light the cabin, though it is not true to 1805: Nelson had 
 The ship is built of closed bodies, not sheets: a side of nearly 60 cm at the water (wale and all) that tapers
 to 36 cm from the upper deck up, a stern of 25 cm, decks of 10 cm under the heaviest guns down to 6.5 cm on the poop, on beams rounded up like them, boats with planking and lining, casks of whole staves with what is in them. A cut
 through her (the slider, a peeled deck, the sailor's view of the hold) shows the sawn faces: see `section()` in `src/cutaway.js`.
-Everything else is closed too, down to cloth and paper (`blender/lib/close.py` shuts whatever a model leaves open); only panes of glass
-are sheets. People and animals are never sawn through: they are there or they are not. `node tools/solid.mjs` lists open models, and
-`node tools/cuts.mjs` whatever would show hollow (`--shots` for pictures).
+Masts and spars are sawn with her, and so is whatever stands through the top or the near side of an opened room. Most models are bodies within
+bodies (a mast in its hoops), so a sawn face is drawn only where the cut passes through the model, which is counted in the stencil buffer.
+Everything else is closed too, down to cloth and paper (`blender/lib/close.py` shuts whatever a model leaves open, and `parted()` in `src/geom.js`
+what is broken in the battle). The sheets that are left are panes of glass, the marks of shot, the sails and flags, and the other ships and their works at Trafalgar; ropes are
+tubes without ends. People and animals are never sawn through: they are there or they are not. `node tools/solid.mjs` fails on any other
+open model and on any body turned inside out, and `node tools/cuts.mjs` on whatever a cut would show hollow (`--shots` for pictures).
 
 Nothing goes through anything else by more than 2.5 cm, unless it is meant to (a trunnion in its carriage, a man on his stool):
 `node tools/through.mjs` tests the real meshes of everything aboard against each other, every man at his place among it, at eight times and states: by day, by night, washing the decks, in the forenoon, in the dog watch, at sea, and with the guns out and

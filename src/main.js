@@ -34,7 +34,7 @@ function start() {
   const touch = matchMedia('(pointer: coarse)').matches;
   const autoQuality = touch && Math.min(screen.width, screen.height) < 900 ? 'low' : 'high';
   let quality = params.get('quality') || localStorage.getItem('victory-quality') || autoQuality;
-  const renderer = new THREE.WebGLRenderer({ antialias: quality !== 'low', preserveDrawingBuffer: params.has('shot') });
+  const renderer = new THREE.WebGLRenderer({ antialias: quality !== 'low', stencil: true, preserveDrawingBuffer: params.has('shot') });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, quality === 'high' ? 2 : quality === 'medium' ? 1.5 : 1));
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.toneMapping = THREE.NeutralToneMapping;
