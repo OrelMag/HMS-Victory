@@ -183,6 +183,18 @@ float cap = capMask * smoothstep(0.3, 0.6, n) * (0.4 + 0.6 * uCaps) * step(0.01,
 cap *= 1.0 - smoothstep(500.0, 1500.0, length(vSeaWorld.xz));
 diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.92) * uLight, clamp(cap * 1.4, 0.0, 0.9));`);
     };
+    // Ripples down to a hand's breadth, crossing one another, so that the water holds up close to.
+    const swellShader = mat.onBeforeCompile;
+    mat.onBeforeCompile = (sh, r) => {
+      swellShader(sh, r);
+      sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+{ vec2 w = vSeaWorld.xz + uOffset; const mat2 A = mat2(0.80, 0.60, -0.60, 0.80), B = mat2(0.45, -0.89, 0.89, 0.45);
+  vec2 s = (texture2D(normalMap, w / 27.0 + uTime * vec2(0.011, 0.006)).xy - 0.5) * 0.10
+    + (texture2D(normalMap, A * w / 9.7 + uTime * vec2(-0.017, 0.022)).xy - 0.5) * A * 0.10
+    + ((texture2D(normalMap, B * w / 4.3 + uTime * vec2(0.031, -0.022)).xy - 0.5) * B * 0.09 + (texture2D(normalMap, w.yx / 2.37 + uTime * vec2(-0.05, 0.037)).yx - 0.5) * 0.05)
+      * smoothstep(70.0, 12.0, length(vViewPosition)) * (0.25 + 1.3 * texture2D(uFoamTex, w / 41.0).r); // catspaws: rough here, smooth there
+  normal = normalize(normal + mat3(viewMatrix) * vec3(s.x, 0.0, s.y)); }`);
+    };
     // Normal map uv needs the scrolling offset too.
     this.normalMap = normalMap;
     this.mesh = new THREE.Mesh(geo, mat);

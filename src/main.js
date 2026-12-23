@@ -13,6 +13,7 @@ import { Post } from './post.js';
 import { sailLight } from './materials.js';
 import { loadModels } from './models.js';
 import { studio } from './studio.js';
+import { drawDetail } from './detail.js';
 
 // Build everything once the loading screen has had a chance to paint.
 function start() {
@@ -31,6 +32,7 @@ function start() {
   renderer.shadowMap.type = THREE.PCFShadowMap;
   document.getElementById('app').appendChild(renderer.domElement);
 
+  drawDetail(renderer, autoQuality === 'low' ? 512 : 1024); // before any material is made
   if (params.has('models')) { studio(params, renderer); return; }
 
   const scene = new THREE.Scene();

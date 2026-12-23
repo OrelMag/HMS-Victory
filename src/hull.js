@@ -1,8 +1,9 @@
 // Hull and head, modelled in Blender (blender/libs/hull.py); the painted textures are laid on here.
 import * as THREE from 'three';
 import { bSec, wEnd } from './config.js';
-import { hullTextures, sternTexture, sternInsideTexture, interiorHullTexture, shieldTexture, galleryTexture } from './textures.js';
-import { single, detailed } from './models.js';
+import { hullStains, sternTexture, sternInsideTexture, interiorHullTexture, shieldTexture, galleryTexture } from './textures.js';
+import { single } from './models.js';
+import { detailed } from './planks.js';
 
 export function buildHull() {
   const group = new THREE.Group();
@@ -16,14 +17,12 @@ export function buildHull() {
   };
   const std = (o) => new THREE.MeshStandardMaterial(o);
 
-  const tex = hullTextures();
-  const paint = () => detailed(std({
-    map: tex.map, roughnessMap: tex.metalRough, metalnessMap: tex.metalRough,
-    normalMap: tex.normal, normalScale: new THREE.Vector2(0.4, 0.4), roughness: 1, metalness: 1,
-  }), 'planking');
-  add('hull_outer_tex', { material: paint() }, 'planking', true);
-  add('hull_wales_tex', { material: paint() }, 'wales', true);
-  add('hull_inner_tex', { material: detailed(std({ map: interiorHullTexture(), roughness: 0.85 }), 'hull'), shadow: false }, 'innerPlanking', true);
+  // Only stains come from a painted map: strakes, paint, copper and their wear are drawn by the shader.
+  const paint = () => detailed(std({ map: hullStains(), roughness: 1, metalness: 1 }), 'hull');
+  const outer = paint();
+  add('hull_outer_tex', { material: outer }, 'planking', true);
+  add('hull_wales_tex', { material: outer }, 'wales', true);
+  add('hull_inner_tex', { material: detailed(std({ map: interiorHullTexture(), roughness: 0.85 }), 'lining'), shadow: false }, 'innerPlanking', true);
   add('hull_bulwark', { shadow: false }, 'bulwark');
   add('hull_ports', { shadow: false });
   add('hull_caps', { shadow: false });
@@ -32,13 +31,13 @@ export function buildHull() {
   // Stern and quarter galleries, whose windows glow after dark.
   const sternMap = sternTexture((h) => bSec(h) * wEnd(h));
   const lit = (map, glow) => std({ map, roughness: 0.45, emissiveMap: glow, emissive: '#ffffff', emissiveIntensity: 0 });
-  const sternMat = lit(sternMap, sternMap.userData.glow);
+  const sternMat = detailed(lit(sternMap, sternMap.userData.glow), 'stern');
   add('hull_stern_tex', { material: sternMat }, 'stern', true);
   const within = sternInsideTexture((h) => bSec(h) * wEnd(h));
   const panes = std({ map: within, roughness: 0.7, color: '#e6dcc4', emissiveMap: within.userData.day, emissive: '#ffffff', emissiveIntensity: 0 });
   add('hull_stern_in_tex', { material: panes, shadow: false }, 'innerPlanking', true);
   const gal = galleryTexture();
-  const galMat = lit(gal, gal.userData.glow);
+  const galMat = detailed(lit(gal, gal.userData.glow), 'gallery');
   add('gallery_tex', { material: galMat }, 'quarterGalleries', true);
   const arms = std({ map: shieldTexture(), roughness: 0.45, metalness: 0.2 });
   add('fig_shield_tex', { material: arms });

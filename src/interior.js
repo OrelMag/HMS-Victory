@@ -1,10 +1,8 @@
 // The inside of the ship, modelled in Blender (blender/libs/structure.py): one group per deck, so
 // decks that cannot be seen are not drawn.
 import * as THREE from 'three';
-import { mats } from './materials.js';
-import { detailed } from './models.js';
+import { detailed } from './planks.js';
 import { wearMaps, worn } from './wear.js';
-import { ballastTexture } from './textures.js';
 import { single } from './models.js';
 
 // What belongs to each level. A deck's beams go with the deck they carry.
@@ -19,15 +17,14 @@ const PARTS = {
 };
 
 export function buildInterior(stage, small) {
-  const M = mats();
   const group = new THREE.Group();
   group.name = 'interior';
   group.userData.levels = {};
   // Each deck has its own planking material, worn and dirtied by what goes on there.
   const wear = wearMaps(stage, small ? 1024 : 2048);
   group.userData.wear = wear;
-  const planks = (level) => worn(detailed(new THREE.MeshStandardMaterial({ map: M.deckMap, roughness: 0.85 }), 'deck'), wear[level]);
-  const ballast = new THREE.MeshStandardMaterial({ map: ballastTexture(), roughness: 1 });
+  const planks = (level) => worn(detailed(new THREE.MeshStandardMaterial({ roughness: 0.85 }), 'deck'), wear[level]);
+  const ballast = detailed(new THREE.MeshStandardMaterial({ roughness: 1 }), 'shingle');
   for (const [level, parts] of Object.entries(PARTS)) {
     const g = new THREE.Group();
     g.name = `interior-${level}`;
