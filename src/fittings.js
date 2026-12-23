@@ -1,7 +1,7 @@
 // Fittings of the weather decks: where the boats, anchors, wheel, lanterns and the rest stand.
 // The models are made in blender/libs/deck.py.
 import * as THREE from 'three';
-import { BOATS, BOAT_KEEL, SKIDS, SKID_TOP, deckY, railTop, halfBreadth, xStern, FC_AFT, POOP_FWD, SKYLIGHT, CHIMNEY, MAST_FOOT, lerp } from './config.js';
+import { BOATS, BOAT_KEEL, SKIDS, SKID_TOP, deckY, railTop, halfBreadth, xStern, FC_AFT, POOP_FWD, SKYLIGHT, POOP_LIGHT, CAPSTANS, CHIMNEY, MAST_FOOT, lerp } from './config.js';
 import { onDeck } from './stage.js';
 import { cylBetween, merge, parted } from './geom.js';
 import { mats } from './materials.js';
@@ -50,7 +50,7 @@ export class Fittings {
 
     // Boats on the skid beams in the waist.
     const { launch, barge, pinnace, jolly } = BOATS;
-    const onSkids = (b) => deckY('qd', SKIDS[2]) + SKID_TOP + BOAT_KEEL + b.D;
+    const onSkids = (b) => deckY('qd', SKIDS[4]) + SKID_TOP + BOAT_KEEL + b.D;
     put('boat_launch', launch.x, onSkids(launch), launch.z);
     put('boat_barge', barge.x, onSkids(barge), barge.z);
     this.pinnace = put('boat_pinnace', pinnace.x, onSkids(pinnace), pinnace.z);
@@ -81,15 +81,16 @@ export class Fittings {
     stand('binnacle', 'qd', wx + 1.6);
     // Capstans, each with a drumhead on two decks.
     for (const [deck, end] of [['middle', ''], ['lower', '_l']]) {
-      for (const [n, x] of [['capstan_main', -6.4], ['capstan_jeer', 3.7]]) {
-        const m = single(n + end);
+      for (const [n, x] of CAPSTANS) {
+        const m = single(`capstan_${n}${end}`);
         m.position.set(x, deckY(deck, x) + 0.09, 0);
         this.levels[deck].add(m);
       }
     }
     put('skylight', SKYLIGHT.x, deckY('qd', SKYLIGHT.x) + 0.08, 0);
     this.skylight = windowGlass();
-    { const m = single('skylight_glass', { material: this.skylight, shadow: false }); m.position.set(SKYLIGHT.x, deckY('qd', SKYLIGHT.x) + 0.08, 0); m.receiveShadow = false; m.userData.noAO = true; G.add(m); }
+    put('poop_skylight', POOP_LIGHT.x, deckY('poop', POOP_LIGHT.x) + 0.08, 0);
+    for (const [n, x, l] of [['skylight', SKYLIGHT.x, 'qd'], ['poop_skylight', POOP_LIGHT.x, 'poop']]) { const m = single(`${n}_glass`, { material: this.skylight, shadow: false }); m.position.set(x, deckY(l, x) + 0.08, 0); m.receiveShadow = false; m.userData.noAO = true; G.add(m); }
     this.bell = loosen(stand('belfry', 'qd', FC_AFT + 0.8), V(0, 1.4, 0),
       (x, y, z) => y > 0.6 && y < 1.39 && Math.hypot(x, z) < 0.3);
     this.ringing = 0; // seconds of ringing left
@@ -185,10 +186,7 @@ export class Fittings {
     this.ringing = this.strokes.at(-1) + 2.5;
   }
 
-  // helm: -1 hard to port .. 1 hard to starboard.
-  update(dt, helm) {
-    this.turned = (this.turned ?? 0) + (helm * 5 - (this.turned ?? 0)) * Math.min(1, dt * 4);
-    this.wheel.rotation.x = this.turned;
+  update(dt) {
     if (this.ringing > 0) {
       for (const s of this.strokes) if (this.rung <= s && this.rung + dt > s) this.onStroke?.();
       this.ringing -= dt; this.rung += dt;

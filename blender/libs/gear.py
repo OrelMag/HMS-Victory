@@ -15,21 +15,22 @@ def block(a, p, d, up=(0, 1, 0), s=1):
         a.cyl(.07 * s, .05 * s, 0, 0, 0, 'brass', axis='z', seg=14); a.cyl(.014 * s, .13 * s, 0, 0, 0, 'iron', axis='z', seg=8)
 
 # --- the tiller ropes: from the barrel of the wheel straight down through two decks, then under the beams of the middle deck out to
-# the sides, where the ropes already on the tiller (structure.py) meet them. The way they were led in her is assumed.
+# the ends of the sweep, where they turn in to the tiller (that last part moves: src/steering.js). The way they were led in her is assumed.
 WX, WZ, TR = C['WHEEL_ROPES']['x'], C['WHEEL_ROPES']['z'], .02  # (under the wheel; see its model in deck.py)
 for name, lo, hi in (('upper', 'upper', 'qd'), ('middle', 'middle', 'upper')):
     a = Asset(f'wheel_ropes_{name}', FREE, **ip)
     for s in (1, -1):
         a.rod((WX, fl(lo, WX) - .02, s * WZ), (WX, fl(hi, WX) + .03, s * WZ), TR, mat='rope', seg=8)
         a.lathe([(.03, 0), (.065, 0), (.06, .03), (.03, .035)], 12, WX, fl(lo, WX) - .004, s * WZ, 'lead')  # a lead collar where each goes through the deck
-a = Asset('wheel_ropes_lower', FREE, **ip); TX, TZ, TY = -20.8, 4.6, deckY('middle', -24) - .5
+a = Asset('wheel_ropes_lower', FREE, **ip); SG = C['STEER']
 def under(x, z): return fl('middle', x, z) - FOOT['middle'] - .04
 for s in (1, -1):
-    y0 = under(WX, WZ); way = [(lerp(WX - .12, TX + .55, t), lerp(WZ + .08, TZ - .3, t)) for t in np.linspace(0, 1, 11)]
-    a.tube([(WX, fl('middle', WX) + .03, s * WZ), (WX, y0 + .16, s * WZ), (WX - .03, y0 + .03, s * (WZ + .02))] + [(x, under(x, z), s * z) for x, z in way] + [(TX + .12, TY - .02, s * (TZ - .04)), (TX, TY, s * TZ)], TR, 'rope', 7, res=2)
+    y0 = under(WX, WZ); T_, U_ = (tillerAt(SG['rope'] + o, -s * SG['block']) for o in (0, .14)); TX, TZ = U_.x, abs(U_.z)  # where they leave the sweep, and come off the sheave there
+    way = [(lerp(WX - .12, TX + .7, t), lerp(WZ + .08, TZ - .55, t)) for t in np.linspace(0, 1, 11)]; bow = [tillerAt(SG['rope'] + .07 - .07 * math.cos(q), -s * (SG['block'] + .075 * math.sin(q) / 7)) for q in np.linspace(0, pi, 7)]
+    a.tube([(WX, fl('middle', WX) + .03, s * WZ), (WX, y0 + .16, s * WZ), (WX - .03, y0 + .03, s * (WZ + .02))] + [(x, min(under(x, z), lerp(under(x, z), U_.y, max(0, 1 - (x - TX) / 1.6))), s * z) for x, z in way] + bow[::-1], TR, 'rope', 7, res=2)
     d = Vector((way[1][0] - way[0][0], 0, s * (way[1][1] - way[0][1])))
     block(a, (WX - .05, y0 + .06, s * (WZ + .02)), d); a.rod((WX - .05, y0 + .14, s * (WZ + .02)), (WX - .05, fl('middle', WX) - .08, s * (WZ + .02)), .014, mat='iron', seg=8)
-    block(a, (TX, TY, s * (TZ + .02)), (.3, 0, -s)); a.rod((TX, TY, s * (TZ + .12)), (TX - .02, TY + .02, s * (TZ + .42)), .02, mat='rope', seg=7); a.torus(.05, .014, TX - .02, TY + .02, s * (TZ + .46), 'iron', 12, 6)
+    m = (T_ + U_) / 2; e = tillerAt(7.06, -s * (SG['block'] + .02)) - tillerAt(7.06, -s * SG['block']); block(a, m, e, up=(-e.z, 0, e.x)); a.rod((m.x, m.y - .07, m.z), (m.x, fl('middle', m.x, m.z) - .085, m.z), .018, mat='iron', seg=8)  # the sheave lies flat, on a bolt from the deck above
 
 # --- the elm-tree pump, by the after pumps: a bored trunk from the lower deck to the ship's bottom, that lifts clean sea water to wash
 # the decks (the chain pumps clear the well). One is on her lower deck today; where it drew from is general practice.
@@ -52,13 +53,13 @@ for h in (-2.4, -3.8, -5.0): a.cyl(.145, .05, EX, h, EZ, 'iron', seg=8)
 
 # --- the messenger: an endless rope from the main capstan forward along both sides of the lower deck and round two rollers abaft the
 # foremast. The cable is too thick to go round a capstan, so it is nipped to this and comes in with it, a boy walking with each nipper.
-R = .05; CX = -6.4; CR = .62 * .9
+R = .05; CX = dict(C['CAPSTANS'])['main']; CR = .62 * .9
 a = Asset('messenger', FREE, **ip); BX = 22.02; ends = {}
 for s in (1, -1):
     near = 1.9 if s > 0 else 2.1  # close along the cable on the side that is riding
     way = [(-3.0, 2.44), (-2.0, 2.61), (-.2, 2.61), (2, 2.5), (6, 2.5), (10, 2.5), (13.2, 2.5), (14.6, 2.3), (15.8, near), (17.6, near), (19.4, near), (20.3, 2.1), (21.2, 2.12)]
     h = lambda x, z, up=0: fl('lower', x, z) + R + .006 + up
-    pts = [(CX - CR * .8, h(CX, CR, .47), s * CR * .6), (CX - CR * .42, h(CX, CR, .47), s * CR * .91), (CX, h(CX, CR, .46), s * CR), (CX + .5, h(CX, CR, .43), s * (CR + .05)), (-4.7, h(-4.7, 1.5, .16), s * 1.45), (-3.8, h(-3.8, 2.1, .03), s * 2.12)] + [(x, h(x, z), s * z) for x, z in way] + [(BX - .1, h(BX, 2.1, .22), s * 2.12), (BX + .1, h(BX, 2.0, .25), s * 2.03)]
+    pts = [(CX - CR * .8, h(CX, CR, .47), s * CR * .6), (CX - CR * .42, h(CX, CR, .47), s * CR * .91), (CX, h(CX, CR, .46), s * CR), (CX + .5, h(CX, CR, .43), s * (CR + .05)), (CX + 1.6, h(CX + 1.6, 1.5, .16), s * 1.2), (CX + 2.7, h(CX + 2.7, 2.1, .03), s * 2.0), (-7, h(-7, 2.4), s * 2.4)] + [(x, h(x, z), s * z) for x, z in way] + [(BX - .1, h(BX, 2.1, .22), s * 2.12), (BX + .1, h(BX, 2.0, .25), s * 2.03)]
     ends[s] = pts
 a.tube(ends[1] + [(BX + .165, h(BX, 1.8, .25), 1.85), (BX + .165, h(BX, 0, .22), 0), (BX + .165, h(BX, 1.8, .25), -1.85)] + ends[-1][::-1], R, 'rope', 9, res=3)
 for s in (1, -1):  # the rollers, on their pins
@@ -132,7 +133,7 @@ for z in (-.3, 0, .3): a.lathe([(.014, -.2), (.02, 0), (.026, .06), (.018, .13),
 for z in (-.3, .3): a.use(hangcoil, .22, .84, z, ry=pi / 2, R=.13, r=.013, n=4, L=1.4)
 
 # --- the windsails: canvas trunks that lead fresh air down the main hatch, their mouths spread to the wind, ahead. A piece for each deck.
-WS = ((2.3, -.62, 2.15), (2.3, .62, 4.25)); WR = .29  # x, z and how far down each goes; see src/hoist.js
+WS = ((1.0, -.62, 2.15), (1.0, .62, 4.25)); WR = .29  # x, z and how far down each goes; see src/hoist.js
 def trunk(a, x, z, y0, y1):
     n = max(3, int((y1 - y0) / .16)); hoop = lambda y: .93 + .07 * abs(math.cos((y - 2.15) / .9 * pi)) ** .5
     a.loft([[(x + WR * hoop(y) * (1 + .03 * math.sin(3 * t + y * 4)) * math.cos(t), y, z + WR * hoop(y) * (1 + .03 * math.sin(3 * t + y * 4)) * math.sin(t)) for t in np.linspace(0, TAU, 20, endpoint=False)][::-1] for y in np.linspace(y0, y1, n)], 'canvas', caps=True, smooth=70)

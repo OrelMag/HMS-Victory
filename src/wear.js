@@ -2,7 +2,7 @@
 // Red darkens (grime, tar, soot), green pales (trodden, scrubbed), blue is wet. Laid over the
 // planking by the deck material (see worn() below).
 import * as THREE from 'three';
-import { MASTS, HATCHES, COMPANIONS, portList, halfBreadth, deckY } from './config.js';
+import { QD_FWD, FC_AFT, MASTS, HATCHES, COMPANIONS, portList, halfBreadth, deckY } from './config.js';
 import { flights } from './climb.js';
 import { inside } from './stage.js';
 import { rng } from './textures.js';
@@ -39,11 +39,11 @@ export function wearMaps(stage, px) {
     const a = level === 'poop' ? -28 : -27, b = level === 'poop' ? -17.6 : 26;
     both((s) => {
       const side = [], lane = [];
-      for (let x = a; x <= b; x += 0.5) { side.push([x, s * w(x)]); if (Math.abs(x) < 26) lane.push([x, s * Math.min(level === 'qd' && x > 1.2 && x < 15.6 ? w(x) - 1.1 : 2.15, w(x) - 1) + Math.sin(x * 0.9 + s) * 0.12]); }
+      for (let x = a; x <= b; x += 0.5) { side.push([x, s * w(x)]); if (Math.abs(x) < 26) lane.push([x, s * Math.min(level === 'qd' && x > QD_FWD && x < FC_AFT ? w(x) - 1.1 : 2.15, w(x) - 1) + Math.sin(x * 0.9 + s) * 0.12]); }
       path(side, 2.4, DARK, 0.55); path(side, 0.9, DARK, 0.5); path(lane, 1.3, PALE, level === 'orlop' ? 0.3 : 0.5);
     });
     // Coamings and masts collect it too, and every ladder has its scuffed landing.
-    for (const h of HATCHES) if (!['qd', 'poop'].includes(level)) { g.strokeStyle = `rgba(${DARK},0.28)`; g.lineWidth = 0.3; g.strokeRect(h.x - h.w / 2 - 0.2, -h.d / 2 - 0.2, h.w + 0.4, h.d + 0.4); }
+    for (const h of HATCHES) if (h.deck === level) { g.strokeStyle = `rgba(${DARK},0.28)`; g.lineWidth = 0.3; g.strokeRect(h.x - h.w / 2 - 0.2, -h.d / 2 - 0.2, h.w + 0.4, h.d + 0.4); }
     for (const f of flights()) for (const [l, p] of [[f.lo, f.foot], [f.hi, f.top]]) if (l === level && f.a.x === f.b.x) { patch(p.x, p.z, 0.75, PALE, 0.55); patch(p.x, p.z, 0.4, DARK, 0.18); }
     for (const q of COMPANIONS) both((s) => { if (q.from === level) patch(q.x - Math.sign(q.run) * 0.5, s * q.z, 0.7, PALE, 0.6); if (q.to === level) patch(q.x + q.run * 1.3, s * q.z, 0.7, PALE, 0.6); });
     for (const m of Object.values(MASTS)) spot(m.x, 0, 1.0, DARK, 0.45);

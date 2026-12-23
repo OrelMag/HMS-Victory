@@ -1,4 +1,5 @@
 // Rooms: bulkheads (modelled in Blender from the walls in roomData.js), and labels that open a short historical note.
+import { roomWallSegments } from './walls.js';
 import * as THREE from 'three';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import { deckY } from './config.js';
@@ -13,13 +14,15 @@ export class Rooms {
     // Partitions on the gun decks come down when the ship clears for action; the orlop and hold stay.
     this.levels = {};
     this.clearable = [];
+    const walled = new Set(roomWallSegments().map((w) => w.deck));
     for (const deck of ['hold', 'orlop', 'lower', 'middle', 'upper', 'qd']) {
-      const mesh = single(`walls_${deck}`);
-      mesh.name = 'bulkheads';
       const g = new THREE.Group();
-      g.add(mesh);
       this.levels[deck] = g;
       this.group.add(g);
+      if (!walled.has(deck)) continue; // (the lower deck has none: the tiller sweeps where one would stand)
+      const mesh = single(`walls_${deck}`);
+      mesh.name = 'bulkheads';
+      g.add(mesh);
       if (deck !== 'orlop' && deck !== 'hold') this.clearable.push(mesh);
     }
 

@@ -1,7 +1,7 @@
 // The layout engine: puts models about the ship, refuses anything that would stand in a gun, a
 // bulkhead, a hatchway, the ship's side or something else, and draws them as instances per deck.
 import * as THREE from 'three';
-import { BEAK, DECK_THICK, PILLARS, baysOf, GANGWAY, BEAM_FOOT, KNEES, FC_AFT, POOP_FWD, QD_FWD, CLAMP, beamNear, deckY, halfBreadth, xBow, xStern, HOLD_FLOOR } from './config.js';
+import { FORKS, holesIn, BEAK, DECK_THICK, PILLARS, baysOf, GANGWAY, BEAM_FOOT, KNEES, FC_AFT, POOP_FWD, QD_FWD, CLAMP, beamNear, deckY, halfBreadth, xBow, xStern, HOLD_FLOOR } from './config.js';
 import { model, copies, surface } from './models.js';
 import { obstacles, overlap, LEVEL_ORDER } from './obstacles.js';
 import { skin } from './walls.js';
@@ -33,6 +33,9 @@ export function headroom(deck, x, z) {
   if (deck === 'lower' && x < -19.4) return 1.4; // (under the sweep of the tiller)
   if (deck === 'hold' || (!gangway && !beamOver(deck, x, 9))) return 9;
   if (gangway) return beamUnder(deck, x, z) - floor(deck, x, z);
+  // (beside a hatchway overhead, and under the forked beams, it is the timber that counts)
+  const by = holesIn(up).some((h) => Math.abs(x - h.x) < h.w / 2 + 0.2 && Math.abs(Math.abs(z) - h.d / 2 - 0.1) < 0.42) || (/lower|middle|upper/.test(up) && FORKS.some(([x0, z0, x1]) => { const q = (Math.abs(z) - z0) / (halfBreadth(x1, deckY(up, x1)) - z0); return q > -0.1 && Math.abs(x0 + (x1 - x0) * Math.min(1, Math.max(0, q / 0.62)) - x) < 0.6; }));
+  if (by) return beamUnder(deck, x, z) - floor(deck, x, z) - 0.03;
   const planks = floor(ABOVE[deck], x, z) - DECK_THICK[ABOVE[deck]] - 0.13 - floor(deck, x, z); // (under the ledges)
    return beamOver(deck, x, 0.5) ? beamUnder(deck, x, Math.abs(z) > 4 ? 9 : z) - floor(deck, x, z) - 0.03 : planks;
 }

@@ -1,9 +1,7 @@
 // The ladders between decks, foothold by foothold, and how a man goes up and down them: a foot on every
 // tread, hands on the man-ropes, facing the ladder both ways as seamen do.
-import { HATCHES, COMPANIONS, LADDER, HOLD_FLOOR, ladderwayLadder, holdLadder, deckY } from './config.js';
+import { HATCHES, COMPANIONS, FLIGHTS, LEDGE, hatchOf, LADDER, HOLD_FLOOR, holdLadder, deckY } from './config.js';
 import { floor } from './stage.js';
-
-const STACK = ['orlop', 'lower', 'middle', 'upper'];
 
 // Every ladder. lo, hi: its decks; a, b: its foot and head; foot, top: where to stand to use it; upDir, downDir:
 // which way to walk into it from there; steps: footholds from foot to top, `on` for those on the ladder itself.
@@ -18,12 +16,11 @@ export function flights() {
   };
   const at = (l, x, z) => ({ x, y: floor(l, x, z), z }), C = LADDER.coaming;
   const overCoaming = (l, x, h, s) => [{ x, y: deckY(l, h.x) + C, z: s * (h.d / 2 + 0.09) }, at(l, x, s * (h.d / 2 + 0.5)), at(l, x, s * (h.d / 2 + 0.68))];
-  for (let i = 0; i < 3; i++) for (const h of HATCHES.filter((q) => q.ladder)) {
-    if (i === 0 && !(h.x > -14 && h.x < 15)) continue;
-    // Over the coaming, across the grating, up into the lane that lies open on the deck above.
-    const s = i % 2 ? 1 : -1, L = ladderwayLadder(h, s), y = deckY(STACK[i], h.x) + C, z0 = -(h.d / 2 + 0.09), z1 = s * L.zFoot - 0.1, n = Math.max(1, Math.round((z1 - z0) / 0.42));
-    add(STACK[i], STACK[i + 1], { x: L.x, y, z: L.zFoot }, { x: L.x, y: deckY(STACK[i + 1], h.x) + C, z: L.zTop },
-      [at(STACK[i], L.x, -s * (h.d / 2 + 0.56)), ...Array.from({ length: n + 1 }, (_, k) => ({ x: L.x, y, z: s * (z0 + (z1 - z0) * k / n) }))], overCoaming(STACK[i + 1], L.x, h, s));
+  for (const F of FLIGHTS) {
+    // Over the coaming and across the ledge of grating, if the ladder stands upon one; then up through the opening of the deck above.
+    const { lo, hi, x, side: s, ledge, zFoot, zTop } = F, h = hatchOf(hi, F.name), q = ledge && HATCHES.find((k) => k.deck === lo && Math.abs(k.x - x) < 0.5), y = deckY(lo, x) + (ledge ? C : 0.05);
+    const before = q ? [at(lo, x, -s * (q.d / 2 + 0.56)), ...[-(q.d / 2 + 0.09), -(q.d / 2 - LEDGE + 0.12)].map((z) => ({ x, y, z: s * z }))] : [at(lo, x, zFoot - s * 0.5), at(lo, x, zFoot - s * 0.1)];
+    add(lo, hi, { x, y, z: zFoot }, { x, y: deckY(hi, x) + C, z: zTop }, before, overCoaming(hi, x, h, s));
   }
   {
     const L = holdLadder(), s = L.side;

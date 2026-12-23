@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { buildHull } from './hull.js';
 import { buildInterior } from './interior.js';
+import { Steering } from './steering.js';
 import { Stage, floor } from './stage.js';
 import { stock } from './stock.js';
 import { touches } from './touches.js';
@@ -170,6 +171,7 @@ export class Ship {
     };
     this.rigging.staffs = { ensign: this.fittings.ensignStaff, jack: this.fittings.jackStaff };
 
+    this.steering = new Steering(hull, this.interior.userData.levels.lower, this.fittings.wheel);
     this.damage = new Damage(this);
     this.hoist = new Hoist(this);
     this.signal = new Signal(this);
@@ -177,7 +179,7 @@ export class Ship {
     this.effects = new Effects(scene);
     this.wake = new Wake(scene, sea.uniforms);
 
-    this.helm = 0; // -1 port .. 1 starboard, when somebody has the wheel
+    this.helm = null; // -1 port .. 1 starboard: how the wheel is ordered, when somebody has it
     this.distance = 0;
     this.pose = 'sail';
     this.cur = flat(POSES.sail);
@@ -390,7 +392,9 @@ export class Ship {
     this.rigging.updateRunning(this.sails, S, W);
     if (this.dirty) this.fittings.setAnchor(S.anchor);
     this.hoist.update(dt, !!this.when.air);
-    this.fittings.update(dt, this.helm);
+    // Nobody of the player's at the wheel: the helmsmen bring her round as the wind is changed.
+    this.steering.update(dt, this.helm ?? (S.anchor > 0.5 ? 0 : THREE.MathUtils.clamp(-dd / 20, -1, 1)));
+    this.fittings.update(dt);
     const cleared = S.cleared > 0.5;
     if (cleared !== this.isCleared) {
       this.isCleared = cleared;

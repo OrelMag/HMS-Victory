@@ -124,11 +124,15 @@ def capstan(name, r):
     [a.torus(r * .9, .05, 0, .42 + i * .1, 0, 'tar', 22, 6) for i in range(3)]
 capstan('capstan_main', .72); capstan('capstan_main_l', .62); capstan('capstan_jeer', .55); capstan('capstan_jeer_l', .48)
 a = A('capstan_bars', solid=True, clear=True); [a.box(2.6, .09, .1, 0, .05 + (i // 4) * .1, -.18 + (i % 4) * .12, 'elm') for i in range(8)]
-a = A('skylight', solid=True); L, W, H, R = 2.6, 2.0, .55, .45; [a.box(L, H, .05, 0, H / 2, s * (W / 2 - .025), 'cream', c=.01) for s in (1, -1)]; [a.box(.05, H, W - .1, s * (L / 2 - .025), H / 2, 0, 'cream', c=.01) for s in (1, -1)]; [a.box(.7, .32, .012, x, .3, s * (W / 2 + .004), 'white', c=.005) for x in (-.8, 0, .8) for s in (1, -1)]; [a.box(.012, .32, .7, s * (L / 2 + .004), .3, z, 'white', c=.005) for z in (-.45, .45) for s in (1, -1)]; [a.box(L + .08, .06, .12, 0, H, s * (W / 2 - .02), 'mahog', c=.012) for s in (1, -1)]; [a.box(.12, .06, W - .16, s * (L / 2 - .02), H, 0, 'mahog', c=.012) for s in (1, -1)]
-sl, ln = math.atan2(R, W / 2), math.hypot(R, W / 2)
-for s in (1, -1): [a.box(.045, .05, ln, -L / 2 + .05 + k * (L - .1) / 7, H + R / 2 + .035, s * W / 4, 'mahog', rx=s * sl) for k in range(8)]; [a.box(L - .1, .035, .035, 0, H + R * (1 - q) + .035, s * W / 2 * q, 'mahog') for q in (.33, .66)]; [a.rod((-L / 2 + .06, H + R * (1 - q) + .11, s * W / 2 * q), (L / 2 - .06, H + R * (1 - q) + .11, s * W / 2 * q), .009, mat='brass', seg=5) for q in (.2, .5, .8)]
-for x in (-L / 2 + .03, L / 2 - .03): a.extrude([(-W / 2, 0), (W / 2, 0), (0, R)], .06, x, H + .02, 0, 'mahog', ry=pi / 2)
-a.box(L, .07, .09, 0, H + R + .04, 0, 'mahog')
+def skylight(NM, L, W, H, R):
+    a = A(NM, solid=True); [a.box(L, H, .05, 0, H / 2, s * (W / 2 - .025), 'cream', c=.01) for s in (1, -1)]; [a.box(.05, H, W - .1, s * (L / 2 - .025), H / 2, 0, 'cream', c=.01) for s in (1, -1)]; [a.box(.27 * L, .32, .012, x, .3, s * (W / 2 + .004), 'white', c=.005) for x in (-.31 * L, 0, .31 * L) for s in (1, -1)]; [a.box(.012, .32, .7, s * (L / 2 + .004), .3, z, 'white', c=.005) for z in (-.45, .45) for s in (1, -1)]; [a.box(L + .08, .06, .12, 0, H, s * (W / 2 - .02), 'mahog', c=.012) for s in (1, -1)]; [a.box(.12, .06, W - .16, s * (L / 2 - .02), H, 0, 'mahog', c=.012) for s in (1, -1)]
+    sl, ln = math.atan2(R, W / 2), math.hypot(R, W / 2)
+    for s in (1, -1): [a.box(.045, .05, ln, -L / 2 + .05 + k * (L - .1) / 7, H + R / 2 + .035, s * W / 4, 'mahog', rx=s * sl) for k in range(8)]; [a.box(L - .1, .035, .035, 0, H + R * (1 - q) + .035, s * W / 2 * q, 'mahog') for q in (.33, .66)]; [a.rod((-L / 2 + .06, H + R * (1 - q) + .11, s * W / 2 * q), (L / 2 - .06, H + R * (1 - q) + .11, s * W / 2 * q), .009, mat='brass', seg=5) for q in (.2, .5, .8)]
+    for x in (-L / 2 + .03, L / 2 - .03): a.extrude([(-W / 2, 0), (W / 2, 0), (0, R)], .06, x, H + .02, 0, 'mahog', ry=pi / 2)
+    a.box(L, .07, .09, 0, H + R + .04, 0, 'mahog')
+    a = A(NM + '_glass', FREE, ao=False)  # its two slopes, looked at from above
+    for s in (1, -1): q = [(x, y, z) for y, z in ((H + .02, s * W / 2), (H + R + .02, 0)) for x in (-L / 2 + .05, L / 2 - .05)]; a.part(q, [[0, 1, 3, 2] if s > 0 else [1, 0, 2, 3]], 'winglass', uv=[(0, 0), (L, 0), (0, ln), (L, ln)], tone=1)
+SL, PL = C['SKYLIGHT'], C['POOP_LIGHT']; skylight('skylight', SL['w'] + .4, SL['d'] + .4, .55, .45); skylight('poop_skylight', PL['w'] + .3, PL['d'] + .3, .5, .32)
 a = A('shot_hole', FREE, ao=False)  # a round shot has gone in: a dark hole, its edge crushed and splintered (looking out along z)
 a.part([(.088 * (1 + .16 * math.sin(k * 2.3)) * math.cos(k * TAU / 18), .088 * (1 + .16 * math.sin(k * 2.3)) * math.sin(k * TAU / 18), .006) for k in range(18)], [list(range(18))], 'ink')
 for k in range(22):
@@ -138,8 +142,6 @@ a = A('mast_stump', FREE)  # what is left of a topmast above the cap (its foot a
 mr = .2046; a.cyl(mr, .55, 0, .27, 0, 'ochre', seg=20)
 for k in range(26):
     t, q = a.r.uniform(0, TAU), mr * math.sqrt(a.r.uniform(.05, .95)); w = a.r.uniform(.02, .05); h = a.r.uniform(.25, 1.5) * (1 - .4 * q / mr); x, z = q * math.cos(t), q * math.sin(t); a.loft([[(x + w * math.cos(e) * f + g * (1 - f) * .1, y, z + w * math.sin(e) * f) for e in (0, 1.6, 3.1, 4.7)] for f, y, g in ((1, .5, 0), (.8, .5 + h * .6, .3), (.12, .5 + h, math.cos(t)))], a.r.choice(('pine', 'pine', 'oak')), smooth=20)
-a = A('skylight_glass', FREE, ao=False)  # its two slopes, looked at from above
-for s in (1, -1): q = [(x, y, z) for y, z in ((H + .02, s * W / 2), (H + R + .02, 0)) for x in (-L / 2 + .05, L / 2 - .05)]; a.part(q, [[0, 1, 3, 2] if s > 0 else [1, 0, 2, 3]], 'winglass', uv=[(0, 0), (L, 0), (0, ln), (L, ln)], tone=1)
 a = A('belfry', solid=True)  # canopied, with Victory's bell
 for x in (.42, -.42):
     for z in (.42, -.42): a.lathe([(.08, 0), (.08, .12), (.05, .2), (.055, .9), (.045, 1.35), (.075, 1.45), (.075, 1.6)], 10, x, 0, z, 'ochre')
@@ -176,7 +178,8 @@ def grating(name, w, d, coam=True):
     for i in range(n): a.box(.05, .05, d, -w / 2 + (i + .5) * w / n, .17, 0, 'oak', c=.006)
     for j in range(m): a.box(w, .04, .05, 0, .17, -d / 2 + (j + .5) * d / m, 'oak', c=.006)
 grating('grating_a', 1.6, 2.2); grating('grating_b', 1.8, 2.4)
-for h_ in HATCHES: grating('hatch_grate_' + h_['name'].replace(' ', '_'), h_['w'], h_['d'], coam=False)
+for h_ in HATCHES:
+    if not h_['ladder'] and h_['name'] != 'skylight': grating(f"hatch_grate_{h_['deck']}_{h_['name'].replace(' ', '_')}", h_['w'] - .02, h_['d'] - .02, coam=False)
 # a davit: a straight tapered timber, heel at the origin, 3 m long up y, with iron bands and a sheave let into its head
 a = A('davit', FREE); a.beam((0, -.02, 0), (0, 3.0, 0), .2, .22, 'slate', up=(0, 0, 1), c=.035)
 for y in (.3, 1.55, 2.62): a.box(.222, .055, .242, 0, y, 0, 'iron', c=.012)

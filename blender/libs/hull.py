@@ -133,21 +133,34 @@ XK = np.linspace(xStern(KEEL) - .1, 24.9, 40)  # the keel, tapering to either en
 kw = lambda x: .24 - .05 * max(0, abs(x) - 14) / 11
 a.loft([[(x, KEEL + .2, -kw(x)), (x, KEEL + .2, kw(x)), (x, KEEL - .32, kw(x)), (x, KEEL - .34, kw(x) - .02), (x, KEEL - .34, -kw(x) + .02), (x, KEEL - .32, -kw(x))][::-1] for x in XK], P_, smooth=20, tone=1); a.box(XK[-1] - XK[0] - .5, .11, .4, (XK[0] + XK[-1]) / 2, KEEL - .395, 0, P_, c=.015, tone=1)
 t = WING + .6; a.extrude([(xStern(KEEL) + .34, KEEL), (xStern(WING) + .34, WING), (xStern(t) + .3, t), (xStern(WING) - .05, WING), (xStern(KEEL) - .05, KEEL)], .38, mat=P_, c=.02, tone=1)  # the sternpost
-rud = [(xStern(KEEL) - .1, KEEL - .1), (xStern(WING) - .1, WING), (xStern(t) + .1, t), (xStern(t) - .55, t), (xStern(WING) - .72, WING - .1), (xStern(.45) - .78, .45), (xStern(.2) - 1.12, .2), (xStern(-2.4) - 1.32, -2.4), (xStern(-2.6) - 1.5, -2.6), (xStern(KEEL) - 1.75, KEEL + .15), (xStern(KEEL) - 1.7, KEEL - .1)]
-a.extrude(rud, .34, mat=P_, c=.045, tone=1)  # her rudder, stepped where it narrows
+# Her rudder, a model of its own, for it turns (src/steering.js). Stepped where it narrows; bearded, that is cut away to an edge at the pintles,
+# so that it can go hard over. Its stock goes up through the helm port to the tiller in the gunroom, its head stands in the wardroom.
+a = A('rudder_tex', FREE, ao=False, **ip); PX = lambda y: lerp(xStern(KEEL), xStern(WING), (y - KEEL) / (WING - KEEL)) - .097
+a.loft([[(PX(y) + .02, y, -.03), (PX(y) + .02, y, .03), (PX(y) - .16, y, .17), (PX(y) - w + .03, y, .15), (PX(y) - w, y, .12), (PX(y) - w, y, -.12), (PX(y) - w + .03, y, -.15), (PX(y) - .16, y, -.17)] for y, w in
+    ((KEEL - .1, 1.6), (KEEL + .15, 1.65), (-2.6, 1.4), (-2.4, 1.22), (.2, 1.02), (.45, .7), (1.5, .62), (2.2, .56), (3.0, .5), (4.72, .46))], P_, smooth=20, tone=1)
 a = A('hull_keel', FREE, **ip)
-for y in (-6.6, -5.0, -3.4, -1.9, -.5, .9):  # its irons: gudgeons strapped forward along her run, pintles let through the rudder
+rd = A('rudder', FREE, **ip)
+for y in (3.12, 3.56, 4.5): rd.box(.55, .1, .37, PX(y) - .29, y, 0, 'iron', c=.012)  # hoops round its head, above and below the tiller
+for s in (1, -1): rd.torus(.07, .02, PX(.62) - .42, .62, s * .19, 'iron', 14, 7, axis='z')  # the rings of the rudder chains
+for y in (-6.6, -5.0, -3.4, -1.9, -.5, .9):  # its irons: gudgeons strapped forward along her run, pintles on the rudder
     x = xStern(y); w = {True: 1.3, False: .72}[y < .2]
-    a.box(w, .15, .4, x - .1 - w / 2, y, 0, 'brass', c=.012, tone=.3); a.box(.4, .15, .44, x + .1, y - .16, 0, 'brass', c=.012, tone=.3); a.cyl(.075, .34, x - .08, y - .08, 0, 'brass', seg=12, tone=.35)
+    rd.box(w - .13, .15, .4, x - .165 - w / 2, y, 0, 'brass', c=.012, tone=.3); rd.box(.2, .15, .13, x - .15, y, 0, 'brass', c=.012, tone=.3); a.box(.4, .15, .44, x + .1, y - .16, 0, 'brass', c=.012, tone=.3); rd.cyl(.07, .34, PX(y - .08), y - .08, 0, 'brass', seg=12, tone=.35)
     for s in (1, -1):
         if y > 0: break  # (there the wales are in the way)
         L = np.linspace(x + .08, x + 1.75, 9); up_ = lambda q: y - .16 + .16 * (q - x) / 1.75
         a.loft([[(q, up_(q) - .075, s * (max(.19, halfBreadth(q, up_(q) - .075)) - .02)), (q, up_(q) - .075, s * (max(.2, halfBreadth(q, up_(q) - .075)) + .022)), (q, up_(q) + .075, s * (max(.2, halfBreadth(q, up_(q) + .075)) + .022)), (q, up_(q) + .075, s * (max(.19, halfBreadth(q, up_(q) + .075)) - .02))][::s] for q in L], 'brass', smooth=30, tone=.3)
         for q in L[1::2]: a.ball(.022, q, up_(q), s * (max(.2, halfBreadth(q, up_(q))) + .024), 'brass', 8, 5, tone=.4)
         for q in (.25, .6, 1.05): 
-            if q < w: a.ball(.022, x - .1 - q, y, s * .2, 'brass', 8, 5, tone=.4)
-[a.tube([(xStern(.6) - .72, .62, s * .19), (xStern(.8) - .3, .5, s * .7), (xStern(1.5) - .2, .95, s * 1.9), (xStern(2.2) + .02, 2.0, s * 3.2)], .028, 'iron', 6, res=5) for s in (1, -1)]  # the rudder chains
-[a.torus(.07, .02, xStern(.6) - .72, .62, s * .19, 'iron', 14, 7, axis='z') for s in (1, -1)]
+            if q < w: rd.ball(.022, x - .1 - q, y, s * .2, 'brass', 8, 5, tone=.4)
+a = A('rudder_coat', FREE, aod=.4, **ip)  # tarred canvas, nailed round the helm port and to the rudder: it keeps the sea out and gives as she turns (src/steering.js)
+CT = [(-.54, 1.86), (-.57, 2.4), (-.56, 3.03), (0, 3.06), (.56, 3.03), (.57, 2.4), (.54, 1.86), (.3, 1.8), (-.3, 1.8)]; lo = [(-.24, -.5), (-.24, -.68), (-.16, -.8), (0, -.84), (.16, -.8), (.24, -.68), (.24, -.5), (.22, -.1), (-.22, -.1)]; n = 9
+def coat(f, d):
+    r = []
+    for (z, h), (lz, lx) in zip(CT, lo):
+        p = V((sternX(z, h) if h > 1.9 else sternX(z, h) - .02) - .012 - d, h, z); q = V(PX(1.35) + lx, 1.35 + .06 * abs(lz), lz); m = p.lerp(q, f); b = math.sin(f * pi) * .035; m += V(-b, b * .3, b * (z > .1) - b * (z < -.1)); r.append(m + V(-d, 0, d * (z > .1) - d * (z < -.1)))
+    return r
+R0 = [coat(f, .0) for f in np.linspace(0, 1, n)]; R1 = [coat(f, .018) for f in np.linspace(0, 1, n)]
+a.loft(R0 + R1[::-1] + [R0[0]], 'slate', caps=False, smooth=70)
 # --- the head: knee, cheeks, rails and gratings before the beakhead bulkhead
 fx, fy = 33.35, deckY('upper', 30) + 2.3; yU = BEAK_Y + sheer(29); BX = BEAK['x']
 def bez(p, q, r, n=8): return [((1 - t) ** 2 * p[0] + 2 * t * (1 - t) * q[0] + t * t * r[0], (1 - t) ** 2 * p[1] + 2 * t * (1 - t) * q[1] + t * t * r[1]) for t in np.linspace(0, 1, n + 1)[1:]]
@@ -312,6 +325,7 @@ def sternface(k, j, within):
     return (x if not within or w == 0 else sX(z, h) + STERN + (x - sX(w, h) - STERN) * abs(q) ** 8, h, z) if within else (sX(z, h) if 0 < k < NK - 1 else x, h, z)
 from mathutils.geometry import delaunay_2d_cdt
 WINDOWS = [(z0, z1, t['lo'], t['hi']) for t in C['STERN_WINDOWS'] for z0, z1 in t['panes']]
+HELM_PORT = (-.5, .5, 1.95, 2.95)  # through which the head of the rudder comes in
 def outline(z0, z1, lo, hi): m, h = (z0 + z1) / 2, (lo + hi) / 2; return [(z0, lo), (m, lo), (z1, lo), (z1, h), (z1, hi), (m, hi), (z0, hi), (z0, h)]
 def sternat(z, h, within):
     """The stern at z and h, between its edges."""
@@ -328,24 +342,24 @@ def sternskin(within, j0):
     for j in range(j0 + 1, NJ - 1):
         for k in range(1, NK - 1):
             p = sternface(k, j, within)
-            if not any(z0 - .07 < p[2] < z1 + .07 and lo - .07 < p[1] < hi + .07 for z0, z1, lo, hi in WINDOWS): add(p)
-    rings = [[add(sternat(z, h, within)) for z, h in outline(*w)] for w in WINDOWS]
+            if not any(z0 - .07 < p[2] < z1 + .07 and lo - .07 < p[1] < hi + .07 for z0, z1, lo, hi in WINDOWS + [HELM_PORT]): add(p)
+    rings = [[add(sternat(z, h, within)) for z, h in outline(*w)] for w in WINDOWS + [HELM_PORT]]
     E = [e for r in rings + col for e in zip(r, r[1:])] + [(r[-1], r[0]) for r in rings] + list(zip(top, top[1:]))
     _, _, F, orig, _, _ = delaunay_2d_cdt(P2, E, [], 0, 1e-6); assert all(len(o) == 1 for o in orig), 'the windows cross the edge of the stern'
     H = [(pts[c][1], abs(pts[c][2])) for c in col[0]]; fs = []
     for f in F:
         f = [orig[v][0] for v in f]; z, h = (sum(pts[v][a] for v in f) / 3 for a in (2, 1)); a_, b_, c_ = (P2[v] for v in f); ar = (b_ - a_).cross(c_ - a_)
-        if abs(ar) < 1e-7 or any(z0 < z < z1 and lo < h < hi for z0, z1, lo, hi in WINDOWS) or abs(z) > np.interp(h, [q[0] for q in H], [q[1] for q in H]): continue
+        if abs(ar) < 1e-7 or any(z0 < z < z1 and lo < h < hi for z0, z1, lo, hi in WINDOWS + [HELM_PORT]) or abs(z) > np.interp(h, [q[0] for q in H], [q[1] for q in H]): continue
         fs.append(f if (ar < 0) == within else f[::-1])  # outward is aft
     return pts, fs
 for nm, fl, j0 in (('hull_stern_tex', False, J0), ('hull_stern_in_tex', True, J1)):
     a = A(nm, FREE, ao=False, **ip); vs, fs = sternskin(fl, j0); a.part(vs, fs, 'plain', uv=[(.5 + .5 * z / max(1e-6, sW(h), abs(z)), (h - H0) / (H1 - H0)) for x, h, z in vs], smooth=60, tone=1)
 a = next(q for q in ASSETS if q.name == 'hull_ports'); q = [[sternface(k, NJ - 1, w) for k in range(NK)] for w in (False, True)]; a.grid(NK, 2, lambda k, j: q[j][k], 'slate', tone=1)
-for w in WINDOWS:  # the jambs, sill and head of each window
+for w in WINDOWS + [HELM_PORT]:  # the jambs, sill and head of each window, and of the helm port
     r = outline(*w); c = V(0, (w[2] + w[3]) / 2, (w[0] + w[1]) / 2)
     for (z0, h0), (z1, h1) in zip(r, r[1:] + r[:1]):
         q = [sternat(z0, h0, False), sternat(z1, h1, False), sternat(z1, h1, True), sternat(z0, h0, True)]; n = Vector(newell(np.array(q))); m = sum(q, V(0, 0, 0)) / 4; f = [0, 1, 2, 3]
-        a.part(q, [f if n.dot(V(m.x, c.y, c.z) - m) > 0 else f[::-1]], 'cream', tone=1)
+        a.part(q, [f if n.dot(V(m.x, c.y, c.z) - m) > 0 else f[::-1]], 'cream' if w in WINDOWS else 'slate', tone=1)
 def onstern(z, h, out=.02):
     e = .05; dz = (sX(z + e, h) - sX(z - e, h)) / (2 * e); dh = (sX(z, h + e) - sX(z, h - e)) / (2 * e); n = V(-1, dh, dz).normalized(); r = V(0, 1, 0).cross(n).normalized(); u = n.cross(r); m = Matrix((r, u, n)).transposed().to_4x4(); m.translation = V(sX(z, h), h, z) + n * out; return m
 s0 = sheer(-28.5); dk = lambda n: DECK[n] + s0; PIER = C['STERN_PIER']; SASH = .07  # how deep the sashes stand in the wall

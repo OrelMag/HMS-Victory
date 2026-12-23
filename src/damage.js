@@ -82,7 +82,7 @@ export class Damage {
     this.holes.count = Math.round(HOLES * holes); this.holes.visible = holes > 0;
     wounds.uShot.value = holes;
     this.upper.visible = !mizzen; this.stump.visible = mizzen; this.wreck.visible = mizzen && wreck;
-    this.wheel.visible = !wheel; this.wheelLeft.visible = this.wheelGone.visible = wheel;
+    this.wheel.visible = !wheel; this.wheelLeft.visible = this.wheelGone.visible = wheel; this.ship.steering.relieve(wheel);
     for (const n of ['wheel_ropes_upper', 'wheel_ropes_middle']) this.ship.interior.getObjectByName(n).visible = !wheel; // (cut below the wheel; those on the tiller are left)
     const x = this.mz.x, y = this.cap + 0.2, gone = mizzen ? (a, b, tag) => /^mizzen (topmast|topgallant|royal|backstay)/.test(tag) || [a, b].some((p) => p.y > y && Math.abs(p.x - x) < 5.5) : null;
     this.ship.rigging.setGone(gone);

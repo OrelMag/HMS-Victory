@@ -47,7 +47,7 @@ for (const deck of Object.keys(BEAMS_AT)) {
   const all = timbers(`frame_${deck}`), low = (q, x) => q.hi[1] < deckY(deck, x) + 0.12, side = BEAM_SIDE[deck];
   const beams = BEAMS_AT[deck].flatMap(({ x, z0 }) => all.filter((q) => Math.abs((q.lo[0] + q.hi[0]) / 2 - x) < 0.02 && Math.abs(q.d[0] - side) < 0.02 && q.d[2] > 1 && low(q, x)).map((q) => Object.assign(q, { x, z0 })));
   const whole = beams.filter((q) => !q.z0), along = all.filter((q) => q.d[0] > 1 && q.d[2] < 0.5 && q.d[1] > 0.14 && low(q, (q.lo[0] + q.hi[0]) / 2) && !beams.includes(q) && q.d[0] < 14 && Math.abs(q.lo[2] + q.hi[2]) / 2 < 5.4), clamps = all.filter((q) => q.d[1] > 0.3 && q.d[0] > 1.5 && !along.includes(q) && !beams.includes(q));
-  const big = along.filter((q) => q.d[1] > 0.17 && Math.abs(q.lo[2] + q.hi[2]) / 2 < 1.8), edges = deck === 'qd' ? waist.filter((q) => q.d[0] > 14) : [];
+  const big = along.filter((q) => q.d[1] > 0.17 && Math.abs(q.lo[2] + q.hi[2]) / 2 < 1.8), edges = deck === 'qd' ? waist.filter((q) => q.d[0] > 12) : [];
   F[deck] = beams; count += beams.length + along.length;
   for (const { x, z0 } of BEAMS_AT[deck]) if (beams.filter((q) => q.x === x).length !== (z0 ? 2 : 1) && halfBreadth(x, deckY(deck, x) - 0.4) > 1.4) fail(`${deck}: no beam`, x);
   for (const b of beams) for (const s of [1, -1]) {

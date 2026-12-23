@@ -18,14 +18,14 @@ const out = await p.evaluate(() => {
     log.push(`${ok ? 'PASS' : 'FAIL'}  ${name}: level=${s.level} x=${s.x.toFixed(2)} z=${s.z.toFixed(2)}`);
   };
   // 1. Up the main ladderway from the middle deck to the upper deck.
-  at('middle', 5.4, 2.4); log.push(`start free: ${s.map.free('middle', 5.4, 2.4)}`);
-  walk(0, -1, 4.2); report('middle -> upper by main ladderway', 'upper');
+  at('middle', 3.55, -1.9); log.push(`start free: ${s.map.free('middle', 3.55, -1.9)}`);
+  walk(0, 1, 4.6); report('middle -> upper by main ladderway', 'upper');
   // 2. Step away, then walk back into the opening to go down again.
-  walk(0, -1, 0.8); walk(0, 1, 5); report('upper -> middle back down', 'middle');
+  walk(0, 1, 0.8); walk(0, -1, 5.4); report('upper -> middle back down', 'middle');
   // 3. Companion ladder from the waist up to the quarterdeck.
-  at('upper', 4.6, 2.6); walk(-1, 0, 4.5); report('waist -> quarterdeck by companion', 'qd');
+  at('upper', 2.7, 2.6); walk(-1, 0, 4.5); report('waist -> quarterdeck by companion', 'qd');
   // 4. Quarterdeck aft to the poop ladder, up to the poop.
-  at('qd', -13.6, 3.4); walk(-1, 0, 4.5); report('quarterdeck -> poop', 'poop');
+  at('qd', -13.0, 3.4); walk(-1, 0, 4.5); report('quarterdeck -> poop', 'poop');
   // 5. Collision: walk into a gun on the lower deck; must stop short of the side.
   at('lower', -9.0, 2.0); walk(0, 1, 4); report(`stopped by gun/side (z<6)`, s.z < 6 ? 'lower' : 'X');
   // 6. Doorway: from Nelson's dining cabin aft into the great cabin through the bulkhead door.
@@ -40,12 +40,12 @@ const out = await p.evaluate(() => {
       const open = Math.abs(d.turn); low = Math.min(low, open); run(3, []);
       if (open < 0.9 || d.turn !== 0) bad.push(`${d.level} ${d.mid.x.toFixed(1)},${d.mid.z.toFixed(1)} ${w > 0 ? '+' : '-'} opens ${(open * 57.3).toFixed(0)} deg`);
     }
-    log.push(`${bad.length || doors.list.length !== 40 ? 'FAIL' : 'PASS'}  ${doors.list.length} doors open for him both ways (the least ${(low * 57.3).toFixed(0)} deg) and shut again${bad.length ? ': ' + bad.join('; ') : ''}`); }
+    log.push(`${bad.length || doors.list.length !== 39 ? 'FAIL' : 'PASS'}  ${doors.list.length} doors open for him both ways (the least ${(low * 57.3).toFixed(0)} deg) and shut again${bad.length ? ': ' + bad.join('; ') : ''}`); }
   // 8. Down the long ladder into the hold, and back up.
-  at('orlop', 1.8, 2.4); walk(0, -1, 6); report('orlop -> hold', 'hold');
+  at('orlop', 0.8, 2.4); walk(0, -1, 6); report('orlop -> hold', 'hold');
   walk(0, -1, 0.8); walk(0, 1, 8); report('hold -> orlop', 'orlop');
   // 7. Orlop ladder up to the lower deck at the after ladderway.
-  at('orlop', -12.7, 2.2); walk(0, -1, 4.2); report('orlop -> lower', 'lower');
+  at('orlop', -15.57, -1.3); walk(0, 1, 4.2); report('orlop -> lower', 'lower');
   // 9. Every ladder, up and down: the foot that bears him is on its tread, and he passes through the opening of the
   // deck above, not through its planks (its edge is the coaming he steps over).
   const V = s.figure.position.constructor, v = new V(), { HATCHES } = window.__victory;
@@ -58,8 +58,8 @@ const out = await p.evaluate(() => {
       s.figure.updateMatrixWorld(true); const inv = s.figure.parent.matrixWorld.clone().invert(), m = Math.floor(c.b), k = ((m % 2) + 2) % 2 ? 0 : 1, t = c.steps[Math.min(c.steps.length - 1, Math.max(0, m + 1))];
       v.set(0.05, -0.07, 0).applyMatrix4(s.figure.userData.joints.ankles[k].matrixWorld).applyMatrix4(inv);
       if (T > 5 && t.on) { const off = Math.hypot(v.y - t.y, (v.x - t.x) * p.up.x + (v.z - t.z) * p.up.z); n++; if (off > worst) { worst = off; where[0] = `${p.lo} to ${p.hi} ${up ? 'up' : 'down'} at ${c.b.toFixed(1)}`; } }
-      const h = HATCHES.find((q) => Math.abs(q.x - p.b.x) < q.w / 2), edge = p.b.y - 0.31, y = s.figure.position.y;
-      if (h && p.lo !== 'qd' && p.a.x === p.b.x && y < edge - 0.1 && y + 1.65 > edge && (Math.abs(s.z) > h.d / 2 - 0.12 || Math.abs(s.x - h.x) > h.w / 2 - 0.2)) through++;
+      const h = HATCHES.find((q) => q.deck === p.hi && Math.abs(q.x - p.b.x) < q.w / 2), edge = p.b.y - 0.31, y = s.figure.position.y;
+      if (h && p.a.x === p.b.x && y < edge - 0.1 && y + 1.65 > edge && (Math.abs(s.z) > h.d / 2 - 0.12 || Math.abs(s.x - h.x) > h.w / 2 - 0.2)) through++;
     }
     if (s.climb || s.level !== (up ? p.hi : p.lo)) log.push(`FAIL  ladder ${i} (${p.lo} to ${p.hi}) ${up ? 'up' : 'down'} ends on ${s.level}`);
   } });
