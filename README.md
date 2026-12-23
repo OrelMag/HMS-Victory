@@ -125,6 +125,12 @@ writes in his great cabin by day, is on the quarterdeck with Hardy.
 - **Sound** is off until you turn it on: sea, wind in the rigging, rain, thunder, gulls, guns and the bell, muffled
   between decks, where the timbers creak as she rolls. All of it is made in the browser; nothing is loaded.
 
+### Sea life
+Common dolphins come to ride the bow wave when she has way on, leaping and rolling beside the stem. Gulls settle on the water, tip with the
+waves, and take off as they fall astern. Now and then a sperm whale lies blowing off the bow, then dives with its flukes in the air. They keep
+away in action and at night, and the gulls stay up in rain or a rough sea. The kinds suit the waters off Cadiz; when they show is invented
+(`src/sealife.js`). `?sealife=dolphins`, `gulls` or `whale` brings them on at once.
+
 ### Quality and phones
 High, Medium or Low quality (high on desktops, low on phones by default; remembered in the
 browser). On touch screens: pinch and drag in the free camera; in sailor mode an on-screen stick,
@@ -149,7 +155,7 @@ colours are baked in; the grain of wood, cloth, rope and metal is drawn by the p
 Everything is our own work; no third-party models or textures are used. Nelson's leather armchair
 and sideboard follow pieces shown by Royal Museums Greenwich.
 
-Still made by the page, because they move or change shape: sails, ropes, flags, sea, smoke, and
+Still made by the page, because they move or change shape: sails, ropes, flags, sea, dolphins and whale, resting gulls, smoke, and
 the surfaces of the planking, copper, decks and stern.
 
 ### Solid timber
@@ -209,6 +215,7 @@ Tools (need Microsoft Edge, or set `SHOT_CHANNEL=chrome`):
 - `node tools/tasks.mjs`: the wheel, the bell, a gun and the sailor's own eyes (`--phone`, `--shots`).
 - `node tools/rooms.mjs`: every room opens from the list and shuts again, and the sailor's opening follows him (`--phone`).
 - `node tools/ambient.mjs`: each kind of weather, and that the sounds follow the ship (`--shots`).
+- `node tools/sealife.mjs`: the dolphins keep clear of the hull, gulls sit on the water as drawn, and all of them keep away when they should (`--shots`).
 - `node tools/fps.mjs`: frame time at 1080p for a few views.
 - `node tools/cold.mjs`: load time for a first visitor, before the driver has any shader ready. Run it after changing a shader.
 - `node tools/clash.mjs`: checks that no rope or spar passes through a sail, every sail is sheeted home, and no sail through

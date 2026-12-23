@@ -22,6 +22,7 @@ import { Tour } from './tour.js';
 import { BATTLE } from './battle.js';
 import { Fleet } from './fleet.js';
 import { Weather } from './weather.js';
+import { SeaLife } from './sealife.js';
 import { Sound } from './sound.js';
 
 // Build everything once the loading screen has had a chance to paint.
@@ -66,6 +67,8 @@ function start() {
   scene.add(ship.root);
 
   const fleet = new Fleet(scene, sea, ship.effects);
+  const life = new SeaLife(scene, sea, ship.effects, autoQuality === 'low');
+  life.onBlow = (pos) => sound.blow(THREE.MathUtils.clamp(40 / camera.position.distanceTo(pos), 0.05, 1));
   ship.effects.onMusket = () => sound.musket();
   ship.fittings.onStroke = () => sound.bell();
   ship.effects.onShot = (pos) => sound.gun(iso.active ? 0.8 : THREE.MathUtils.clamp(60 / camera.position.distanceTo(pos), 0.06, 1));
@@ -280,6 +283,8 @@ function start() {
     ui?.setMode('sailor');
   }
 
+  if (params.has('sealife')) life.call(params.get('sealife')); // dolphins, gulls or whale, at once
+
   post = new Post(renderer, scene, camera);
   function setQuality(q) {
     quality = q;
@@ -348,6 +353,7 @@ function start() {
       doors.update(Math.min(dt, 0.1), me ? [me, ...crew] : crew, tour.active);
     }
     sea.update(t, ship.distance);
+    life.update(fixedT != null ? 0 : dt, { speed: ship.W.speed, waves: ship.W.waveScale, night: env.night, rain: weather.now.rain, far: weather.now.far, quiet: !ship.isCleared, battle: fleet.ships.length > 0 });
 
     if (camTween) {
       camTween.k = Math.min(1, camTween.k + dt / 1.6);
@@ -385,7 +391,7 @@ function start() {
   frame();
   const loading = document.getElementById('loading');
   if (loading) { loading.classList.add('done'); setTimeout(() => loading.remove(), 700); }
-  window.__victory = { HATCHES, doors, ship, camera, controls, scene, setView, cut, iso, tour, BATTLE, fleet, weather, sound, env, sea, setMode, ROOMS, post, clashes: () => findClashes(ship), clearance: () => yardClearance(ship) };
+  window.__victory = { HATCHES, doors, ship, camera, controls, scene, setView, cut, iso, tour, BATTLE, fleet, life, weather, sound, env, sea, setMode, ROOMS, post, clashes: () => findClashes(ship), clearance: () => yardClearance(ship) };
 }
 requestAnimationFrame(() => setTimeout(() => loadModels().then(start).catch((e) => {
   console.error(e);
