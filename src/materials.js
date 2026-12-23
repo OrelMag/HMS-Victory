@@ -1,5 +1,6 @@
 // Shared materials.
 import * as THREE from 'three';
+import { detailed } from './models.js';
 import { COLORS, deckTexture, woodTexture, sailTexture, hammockTexture, reefSailTexture, sailNormalTexture } from './textures.js';
 
 let cache = null;
@@ -38,14 +39,14 @@ export function mats() {
     iron: std('#26282a', 0.55, 0.6),
     brass: std('#b58d3e', 0.3, 0.9),
     copper: std(COLORS.copper, 0.45, 0.8),
-    deck: std('#ffffff', 0.85, 0, { map: deckMap }),
+    deck: detailed(std('#ffffff', 0.85, 0, { map: deckMap }), 'deck'),
     mast: std('#ffffff', 0.7, 0, { map: wood }),
     spar: std('#24211d', 0.78),
     darkWood: std('#ffffff', 0.75, 0, { map: darkWood }),
-    rope: std('#3b2f22', 0.9),
-    ropeLight: std('#8a7556', 0.9),
-    canvas: translucent(std('#f4efe4', 0.92, 0, { map: sailTexture(), normalMap: sailN, normalScale: new THREE.Vector2(0.5, 0.5), side: THREE.DoubleSide })),
-    canvasReef: translucent(std('#f4efe4', 0.92, 0, { map: reefSailTexture(), normalMap: sailN, normalScale: new THREE.Vector2(0.5, 0.5), side: THREE.DoubleSide })),
+    rope: detailed(std('#4a3b2b', 0.9), 'rope'),
+    ropeLight: detailed(std('#a48c68', 0.9), 'rope'),
+    canvas: detailed(translucent(std('#f4efe4', 0.92, 0, { map: sailTexture(), normalMap: sailN, normalScale: new THREE.Vector2(0.5, 0.5), side: THREE.DoubleSide })), 'sail'),
+    canvasReef: detailed(translucent(std('#f4efe4', 0.92, 0, { map: reefSailTexture(), normalMap: sailN, normalScale: new THREE.Vector2(0.5, 0.5), side: THREE.DoubleSide })), 'sail'),
     furl: std('#c4b99c', 0.95),
     hammock: std('#ffffff', 0.95, 0, { map: hammockTexture() }),
     glass: std('#2b3a48', 0.15, 0.4, { emissive: '#000000' }),

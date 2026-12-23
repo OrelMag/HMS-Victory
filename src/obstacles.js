@@ -1,0 +1,96 @@
+// Everything fixed that stands on a deck, as flat shapes: used both by the layout (nothing may be
+// put where something already stands) and by the sailor's walk map.
+import {
+  HATCHES, COMPANIONS, MASTS, FC_AFT, POOP_FWD, portList, ladderwayLadder, holdLadder, halfBreadth, deckY,
+} from './config.js';
+import { mastSpec } from './rigspec.js';
+import { roomWallSegments, SKIN, DOOR } from './walls.js';
+
+export const LEVEL_ORDER = ['hold', 'orlop', 'lower', 'middle', 'upper', 'qd', 'poop'];
+export const SCREEN_X = POOP_FWD - 4.6; // the captain's screen under the poop
+export const holesFor = (l) => (l === 'qd' || l === 'poop' || l === 'hold' ? [] : l === 'orlop' ? HATCHES.filter((h) => h.x > -14 && h.x < 15) : HATCHES);
+
+const box = (cx, cz, hx, hz, rot = 0, tag = '') => ({ cx, cz, hx, hz, c: Math.cos(rot), s: Math.sin(rot), tag });
+
+// Square-to-the-side direction at a port.
+function outAt(x, y) {
+  const e = 0.05, d = (halfBreadth(x + e, y) - halfBreadth(x - e, y)) / (2 * e), l = Math.hypot(d, 1);
+  return { x: -d / l, z: 1 / l };
+}
+// A gun's footprint; run: 0 run in, 1 run out, null for the room it needs in both.
+export function gunBox(p, side, run = null) {
+  const t = p.tier, o = outAt(p.x, p.y), ox = o.x, oz = o.z * side;
+  const lo = (run ?? 0) * 1.6 - 0.9 - t.len - 0.42, hi = Math.min((run ?? 1) * 1.6 - 0.9, 0);
+  const mid = (lo + hi) / 2;
+  return { ...box(p.x + ox * mid, side * halfBreadth(p.x, p.y) + oz * mid, (hi - lo) / 2, t.carronade ? 0.42 : Math.min(0.62, t.bore * 1.62 * 1.09 + t.bore * 1.75 + 0.02), Math.atan2(oz, ox), 'gun'), gun: true };
+}
+
+// { level: { fixed: [...], walls: [...], keep: [...] } }. walls come down when clearing for action
+// (gun decks); keep: places to leave free (doorways, the ends of ladders), not obstacles themselves.
+let memo = null;
+export function obstacles() {
+  if (memo) return memo;
+  const out = Object.fromEntries(LEVEL_ORDER.map((l) => [l, { fixed: [], walls: [], keep: [] }]));
+  const tierLevel = (t) => (t.deck === 'qd' ? 'qd' : t.deck);
+  for (const l of LEVEL_ORDER) for (const h of holesFor(l)) out[l].fixed.push(box(h.x, 0, h.w / 2 + 0.2, h.d / 2 + 0.2, 0, h.name));
+  for (const p of portList()) for (const s of [1, -1]) out[tierLevel(p.tier)].fixed.push(gunBox(p, s));
+  for (const [n, m] of Object.entries(MASTS)) {
+    const r = mastSpec(n).rl0 + 0.04;
+    for (const l of LEVEL_ORDER) if (!(l === 'poop' && m.x > POOP_FWD) && !(l === 'hold' && n === 'mizzen')) out[l].fixed.push(box(m.x, 0, r, r, 0, `${n} mast`));
+  }
+  for (const l of ['orlop', 'lower', 'middle']) for (let x = -20; x < 20; x += 2.5) {
+    if (HATCHES.some((h) => Math.abs(x - h.x) < h.w / 2 + 0.3) || (l === 'orlop' && (x < -14 || x > 15)) || Object.values(MASTS).some((m) => Math.abs(x - m.x) < 0.75)) continue;
+    out[l].fixed.push(box(x, 0, 0.11, 0.11, 0, 'pillar'));
+  }
+  const cap = { middle: [0.92, 0.7], lower: [0.79, 0.61] };
+  for (const [l, [a, b]] of Object.entries(cap)) out[l].fixed.push(box(-6.4, 0, a * 0.93, a * 0.93, 0, 'capstan'), box(3.7, 0, b * 0.93, b * 0.93, 0, 'capstan'));
+  // Quarterdeck and forecastle fittings.
+  const Q = out.qd.fixed;
+  Q.push(box(POOP_FWD - 1, 0, 0.98, 0.68, 0, 'wheel'), box(POOP_FWD + 1, 0, 0.32, 0.68, 0, 'binnacle'), box(-8.8, 0, 1.35, 1.05, 0, 'skylight'),
+    box(FC_AFT + 0.8, 0, 0.55, 0.55, 0, 'belfry'), box(20.3, 1.6, 0.36, 0.36, 0, 'chimney'), box(MASTS.main.x, 0, 1.12, 1.12, 0, 'fife rail'), box(MASTS.fore.x, 0, 1.12, 1.12, 0, 'fife rail'));
+  for (const sx of [1, -1]) Q.push(box(21.2, 0, 1.6, 0.5, 0, 'bowsprit heel'));
+  // Ladders: their footprint is solid, both ends must stay clear.
+  const ladder = (lo, hi, a, b, foot, top) => {
+    const along = a.x === b.x;
+    out[lo].fixed.push(box((a.x + b.x) / 2, (a.z + b.z) / 2, Math.abs(b.x - a.x) / 2 + (along ? 0.47 : 0.05), Math.abs(b.z - a.z) / 2 + (along ? 0.05 : 0.47), 0, 'ladder'));
+    out[lo].keep.push(box(foot.x, foot.z, 0.5, 0.5, 0, 'ladder foot')); out[hi].keep.push(box(top.x, top.z, 0.5, 0.5, 0, 'ladder head'));
+  };
+  const stack = ['orlop', 'lower', 'middle', 'upper'];
+  for (let i = 0; i < 3; i++) for (const h of HATCHES.filter((q) => q.ladder)) {
+    if (i === 0 && !(h.x > -14 && h.x < 15)) continue;
+    const L = ladderwayLadder(h, i % 2 ? -1 : 1), sd = L.side;
+    ladder(stack[i], stack[i + 1], { x: L.x, z: L.zFoot }, { x: L.x, z: L.zTop }, { x: L.x, z: L.zFoot + sd * 0.5 }, { x: L.x, z: sd * (h.d / 2 + 0.68) });
+  }
+  { const L = holdLadder(), h = L.hatch; ladder('hold', 'orlop', { x: L.x, z: L.zFoot }, { x: L.x, z: L.zTop }, { x: L.x, z: L.zFoot - 0.5 }, { x: L.x, z: -(h.d / 2 + 0.68) }); }
+  for (const c of COMPANIONS) for (const s of [1, -1]) {
+    const d = Math.sign(c.run), z = s * c.z;
+    ladder(c.from, c.to, { x: c.x, z }, { x: c.x + c.run, z }, { x: c.x - d * 0.6, z }, { x: c.x + c.run + d * 0.6, z });
+  }
+  // Bulkheads, with the doorway open and room either side of it.
+  const wall = (l, a, b, door) => {
+    const L = Math.hypot(b.x - a.x, b.z - a.z);
+    if (L < 0.05) return;
+    const ux = (b.x - a.x) / L, uz = (b.z - a.z) / L, rot = Math.atan2(uz, ux);
+    const seg = (d0, d1) => { if (d1 - d0 > 0.05) out[l].walls.push({ ...box(a.x + ux * (d0 + d1) / 2, a.z + uz * (d0 + d1) / 2, (d1 - d0) / 2, 0.06, rot, 'bulkhead'), wall: true }); };
+    if (door == null) seg(0, L);
+    else {
+      seg(0, door - DOOR); seg(door + DOOR, L);
+      out[l].keep.push({ ...box(a.x + ux * door, a.z + uz * door, DOOR, 0.75, rot, 'doorway'), wall: true });
+    }
+  };
+  for (const w of roomWallSegments()) wall(w.deck, w.a, w.b, w.door);
+  const hw = halfBreadth(SCREEN_X, deckY('qd', SCREEN_X) + 1) - SKIN;
+  wall('qd', { x: SCREEN_X, z: -hw }, { x: SCREEN_X, z: hw }, hw);
+  return (memo = out);
+}
+
+// Do two flat boxes overlap by more than `slack`?
+export function overlap(a, b, slack = 0) {
+  const dx = b.cx - a.cx, dz = b.cz - a.cz;
+  for (const q of [a, b]) for (const [x, z] of [[q.c, q.s], [-q.s, q.c]]) {
+    const ra = a.hx * Math.abs(a.c * x + a.s * z) + a.hz * Math.abs(-a.s * x + a.c * z);
+    const rb = b.hx * Math.abs(b.c * x + b.s * z) + b.hz * Math.abs(-b.s * x + b.c * z);
+    if (Math.abs(dx * x + dz * z) > ra + rb - slack) return false;
+  }
+  return true;
+}

@@ -4,3 +4,7 @@ Thumbs.db
 *.log
 screenshots/tmp/
 dist/*.map
+assets/
+__pycache__/
+*.blend1
+blender/.cache/

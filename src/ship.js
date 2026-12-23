@@ -2,8 +2,11 @@
 import * as THREE from 'three';
 import { buildHull } from './hull.js';
 import { buildInterior } from './interior.js';
-import { buildFurnishing } from './furnish.js';
-import { buildDeckGear } from './deckgear.js';
+import { Stage } from './stage.js';
+import { stock } from './stock.js';
+import { WalkMap } from './sailor.js';
+import { Strollers, Gulls, menAloft } from './figures.js';
+import { surfaces, life } from './models.js';
 import { TRIM } from './config.js';
 import { Rig } from './masts.js';
 import { buildSails, xform } from './sails.js';
@@ -12,7 +15,6 @@ import { Guns } from './guns.js';
 import { Fittings } from './fittings.js';
 import { Flag } from './flags.js';
 import { Effects, Wake } from './effects.js';
-import { mats } from './materials.js';
 
 const SAIL_KEYS = ['course', 'topsail', 'topgallant', 'royal', 'sprit',
   'foreTopmastStaysail', 'jib', 'flyingJib', 'mainTopmastStaysail', 'mizzenStaysail', 'spanker',
@@ -120,13 +122,8 @@ export class Ship {
     this.root.add(this.body);
     const hull = buildHull();
     this.body.add(hull);
-    this.body.add(buildInterior());
-    // The shell (made see-through by the X-ray view).
-    hull.traverse((o) => {
-      if (o.isMesh && ['planking', 'innerPlanking', 'stern', 'bulwark'].includes(o.name)) o.userData.shell = true;
-    });
-    hull.getObjectByName('quarterGalleries')?.traverse((o) => { if (o.isMesh) o.userData.shell = true; });
-
+    this.interior = buildInterior();
+    this.body.add(this.interior);
     this.rig = new Rig();
     this.body.add(this.rig.group);
     this.root.updateMatrixWorld(true);
@@ -134,22 +131,26 @@ export class Ship {
     this.rigging = new Rigging(this.rig);
     this.guns = new Guns(this.body);
     this.fittings = new Fittings(this.body, this.rig);
-    this.furnishing = buildFurnishing(this.fittings);
+    const stage = new Stage();
+    stock(stage);
+    this.furnishing = stage.build();
+    this.stock = this.furnishing.userData;
     this.body.add(this.furnishing);
-    // Deck gear lives in the furnishing group so the sailor's walk map sees it (not struck down).
-    this.furnishing.add(buildDeckGear());
+    menAloft(this.rig, this.rigging);
+    this.walkMap = new WalkMap();
+    this.strollers = new Strollers(this.body, this.walkMap);
+    this.gulls = new Gulls(this.root);
+    this.night = 0;
     // After dark: what glows (material, day intensity, night intensity) and where the lanterns hang.
-    const M = mats();
-    this.nightMaterials = [[this.furnishing.userData.glow, 0.9, 3.0], [M.lantern, 0, 3.5]];
-    hull.traverse((o) => { if (o.userData.glow) for (const m of o.userData.glow) this.nightMaterials.push([m, 0, 0.75]); });
-    this.lanterns = this.furnishing.userData.lanterns.map((p) => ({ p }));
+    this.nightMaterials = [...surfaces().map((m) => [m, 1.1, 3.2]), ...hull.userData.glow.map((m) => [m, 0, 0.75])];
+    this.lanterns = this.stock.lanterns.map((p) => ({ p }));
     this.root.updateMatrixWorld(true);
     for (const glass of this.fittings.lanterns) {
       const p = glass.getWorldPosition(new THREE.Vector3());
       this.lanterns.push({ p: this.body.worldToLocal(p) });
     }
     // Things that are struck down when clearing for action (rooms register here too).
-    this.clearables = [{ setCleared: (c) => this.furnishing.userData.setCleared(c) }];
+    this.clearables = [{ setCleared: (c) => this.stock.setCleared(c) }];
     this.isCleared = null;
     this.layoutVersion = 0; // bumps whenever what stands on the decks changes
     // Sails press against (and drape round) the standing rigging of their own mast.
@@ -321,6 +322,13 @@ export class Ship {
       for (const c of this.clearables) c.setCleared(cleared);
       this.layoutVersion++;
     }
+
+    // Life aboard: lamps and hammocks hang plumb as she rolls, the crew walk about, gulls wheel.
+    life.uTime.value = t;
+    life.uSway.value.set(-Math.tan(this.root.rotation.x + W.heel), Math.tan(this.root.rotation.z + TRIM));
+    this.walkMap.sync(this);
+    this.strollers.update(dt, (level) => this.furnishing.userData.levels[level].visible);
+    this.gulls.update(t, this.night);
 
     // Flags stream along the apparent wind.
     const rig = this.rig;

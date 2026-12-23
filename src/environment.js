@@ -5,8 +5,8 @@ import { sheer } from './config.js';
 
 const TIMES = {
   day: {
-    elev: 28, az: 215, color: '#fff1dc', intensity: 3.2, hemi: ['#cfe0f0', '#30404a', 0.5],
-    exposure: 0.55, fog: '#b9c8d2', env: 0.7, sky: [2.2, 2.2, 0.003, 0.82], night: 0, light: 1,
+    elev: 28, az: 215, color: '#ffe9c8', intensity: 3.6, hemi: ['#e6e2d6', '#4a4238', 0.55],
+    exposure: 0.6, fog: '#b9c8d2', env: 0.4, sky: [2.2, 2.2, 0.003, 0.82], night: 0, light: 1,
   },
   dusk: {
     elev: 2.5, az: 255, color: '#ffb27a', intensity: 1.9, hemi: ['#e0b8a0', '#302830', 0.32],

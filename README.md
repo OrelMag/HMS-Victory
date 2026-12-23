@@ -65,6 +65,24 @@ tap to walk, pinch to zoom and buttons to turn the view. The control panel colla
   and the near hull side cut away automatically when he goes below, blocking walls fade
 - **Free camera** with deck peel, cutaway slider, X-ray hull, and clickable room labels
 
+## Models
+Every object is modelled in Blender by the scripts in `blender/libs/` (402 models: hull,
+decks, rig, guns, stores, furniture, trades, people, animals and the chess sets). Each library is
+also saved as a `.blend` file in `blender/`, to open and look at. Shapes, ambient occlusion and
+colours are baked into the mesh; the grain of wood, cloth, rope and metal is drawn by one shader.
+Everything is our own work; no third-party models or textures are used. Nelson's leather armchair
+and sideboard follow pieces shown by Royal Museums Greenwich.
+
+Still made by the page, because they move or change shape: sails, ropes, flags, sea, smoke, and
+the painted textures for planking and the stern.
+
+- `npm run blend -- cabin mess` rebuilds the named libraries (needs Blender 5.2; add `--preview`
+  for contact sheets, `--fresh` when many models are new)
+- `npm run assets` packs them into `dist/assets.js`, then `npm run build`
+- `index.html?models=^chess` opens the model room: any models by name, close up (`&turn=90` turns them)
+- `src/stock.js` says where everything stands. It refuses to put one thing inside another;
+  `node tools/report.mjs` lists what was refused, `node tools/where.mjs <name>` where a model stands
+
 ## Historical basis
 No survey of Victory's own spars survives that we could find, so the rig follows David Steel's
 *Elements and Practice of Rigging and Seamanship* (1794): his table for a 100-gun ship of 2,164 tons
@@ -82,6 +100,7 @@ Tools (need Microsoft Edge, or set `SHOT_CHANNEL=chrome`):
   `node tools/shot.mjs bow "view=bow&pose=action&wind=90&windStr=0.8"`
 - `node tools/walk.mjs`: walks the sailor up and down ladders, through doorways and into guns,
   and flood-fills every deck to check each room can be reached on foot (normal and cleared).
+  A room fails if less than half a square metre, or a quarter of its floor, is in reach.
 - `node tools/phone.mjs`: phone emulation test of touch controls and quality switching.
 - `node tools/fps.mjs`: frame time at 1080p for a few views.
 - `node tools/clash.mjs`: checks that no rope or spar passes through a sail, and no sail through
@@ -92,3 +111,4 @@ Tools (need Microsoft Edge, or set `SHOT_CHANNEL=chrome`):
 2. Deck structure and room layout (done: decks, hatchways, ladders, beams, bulkheads, 46 labelled rooms and features with notes)
 3. Interior furnishing (done)
 4. Isometric character mode (done)
+5. Every model rebuilt in Blender, all decks stocked and manned (done)

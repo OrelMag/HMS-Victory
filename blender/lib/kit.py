@@ -1,0 +1,193 @@
+"""Recipes shared by the libraries: small things drawn into an asset at the current place.
+Each stands on y = 0 (hung things hang from y = 0)."""
+from .core import *
+TAU = 2 * pi
+
+# --- cooperage
+def cask(a, L=1.0, R=.36, hoop='iron', wood='oak', seg=14, bung=True):
+    """Lying along x, on y = 0."""
+    prof = [(R * (.80 + .20 * math.sin(pi * i / 8)), (i / 8 - .5) * L) for i in range(9)]
+    a.lathe(prof, seg, 0, R, 0, wood, 'x', tone=.9 + a.r.random() * .2)
+    for s in (1, -1): a.lathe([(0, 0), (R * .74, 0)] if s > 0 else [(R * .74, 0), (0, 0)], seg, s * (L / 2 - .035), R, 0, wood, 'x', tone=.72) if False else a.cyl(R * .77, .02, s * (L / 2 - .04), R, 0, wood, axis='x', seg=seg, tone=.75)
+    for t in (.045, .14, .3, .7, .86, .955):
+        r = R * (.80 + .20 * math.sin(pi * t)) + .006; a.cyl(r, .045 if L > .7 else .03, (t - .5) * L, R, 0, hoop, axis='x', seg=seg, caps=False)
+    if bung: a.cyl(.03, .03, 0, 2 * R, 0, 'dark', seg=8)
+def barrel(a, L=.9, R=.32, hoop='iron', wood='oak', seg=14, open_=None):
+    """Standing on end; open_ names a material it is filled with."""
+    prof = [(R * (.80 + .20 * math.sin(pi * i / 8)), i / 8 * L) for i in range(9)]
+    a.lathe(prof, seg, mat=wood, tone=.9 + a.r.random() * .2)
+    for t in (.045, .14, .3, .7, .86, .955): a.cyl(R * (.80 + .20 * math.sin(pi * t)) + .006, .04, 0, t * L, 0, hoop, seg=seg, caps=False)
+    if open_: a.torus(R * .8, .016, 0, L, 0, wood, seg, 4); a.lathe([(R * .775, L), (R * .80, L * .84)], seg, mat=wood, tone=.8); a.cyl(R * .77, .02, 0, L * .86, 0, open_, seg=seg)
+    else: a.cyl(R * .77, .02, 0, L - .035, 0, wood, seg=seg, tone=.8)
+def tub(a, R=.3, H=.32, fill=None, wood='oak', taper=.86, hoop='iron', seg=14, handles=True):
+    a.lathe([(0, .02), (R * taper, .02), (R * taper, 0), (R, H), (R - .025, H), (R * taper - .02, .05), (0, .05)], seg, mat=wood, smooth=30)
+    for t in (.18, .78): a.cyl(R * (taper + (1 - taper) * t) + .005, .03, 0, H * t, 0, hoop, seg=seg, caps=False)
+    if fill: a.cyl(R * .92, .02, 0, H * .78, 0, fill, seg=seg)
+    if handles:
+        for s in (1, -1): a.torus(.05, .01, s * R, H * .82, 0, 'rope', 8, 4, axis='z')
+def bucket(a, R=.15, H=.3, mat='oak', hoop='iron', fill=None, bail=True, lean=.5):
+    a.lathe([(0, .012), (R * .78, .012), (R * .78, 0), (R, H), (R - .016, H), (R * .76, .03), (0, .03)], 12, mat=mat, smooth=30)
+    if hoop:
+        for t in (.2, .8): a.cyl(R * (.78 + .22 * t) + .004, .022, 0, H * t, 0, hoop, seg=12, caps=False)
+    if fill: a.cyl(R * .9, .012, 0, H * .75, 0, fill, seg=12)
+    if bail: a.tube([(R * math.cos(t), H - .02 + R * .95 * math.sin(t) * math.cos(lean), R * .95 * math.sin(t) * math.sin(lean)) for t in np.linspace(0, pi, 9)], .008, 'rope', 4)
+def lbucket(a, bail=True): # leather fire bucket
+    bucket(a, .13, .29, 'bleather', None, bail=bail); a.torus(.13, .009, 0, .29, 0, 'bleather', 12, 4); a.cyl(.05, .004, .108, .16, 0, 'ochre', axis='x', seg=8)
+
+# --- boxes, bags
+def chest(a, w=.9, h=.44, d=.45, paint='oak', becket=True, initials=True, open_=False):
+    a.box(w, .05, d + .03, 0, .025, 0, 'dark'); a.box(w - .02, h - .1, d, 0, .05 + (h - .1) / 2, 0, paint)
+    if open_: a.box(w - .08, .01, d - .08, 0, h - .06, 0, 'ink'); a.box(w + .02, .045, d + .03, 0, h - .05 + d * .5, -d / 2 - .02, paint, rx=-1.45)
+    else: a.box(w + .02, .055, d + .035, 0, h - .025, 0, paint, tone=.9); a.box(.09, .1, .012, 0, h - .08, d / 2 + .012, 'iron', c=.002)
+    for s in (1, -1):
+        a.box(.05, h - .08, .012, s * w * .33, h / 2 - .02, d / 2 + .004, 'iron', c=0)
+        if becket: a.tube([(s * w / 2, h * .72, -.09), (s * (w / 2 + .03), h * .56, -.05), (s * (w / 2 + .035), h * .54, .05), (s * w / 2, h * .72, .09)], .014, 'rope', 5, res=3); a.box(.03, .07, .24, s * (w / 2 + .006), h * .74, 0, 'dark')
+    if initials and not open_: a.box(.16, .003, .07, w * .2, h + .003, 0, 'cream', c=0)
+def crate(a, w=.7, h=.45, d=.5, fill=None, wood='pine'):
+    n = max(2, round(h / .14))
+    for i in range(n):
+        y = (i + .5) * h / n
+        for s in (1, -1): a.box(w, h / n - .012, .018, 0, y, s * d / 2, wood, c=.003); a.box(.018, h / n - .012, d, s * w / 2, y, 0, wood, c=.003)
+    for sx in (1, -1):
+        for sz in (1, -1): a.box(.045, h, .045, sx * (w / 2 - .03), h / 2, sz * (d / 2 - .03), wood, c=.003)
+    a.box(w - .02, .02, d - .02, 0, .012, 0, wood)
+    if fill: a.box(w - .05, .02, d - .05, 0, h * .72, 0, fill)
+    else:
+        for i in range(3): a.box(w + .02, .02, d / 3 - .01, 0, h + .01, (i - 1) * d / 3, wood, c=.003)
+def sack(a, h=.62, r=.24, mat='burlap', tied=True, lean=0):
+    prof = [(r * .75, 0), (r * 1.02, .06), (r * 1.06, h * .28), (r * .98, h * .55), (r * .7, h * .74), (r * .3, h * .83)]
+    n = 14; rings = []; o = a.r.random() * 9
+    for rr, y in prof: rings.append([((rr * (1 + .06 * math.sin(3 * t + y * 7 + o) + .03 * math.sin(7 * t + o))) * math.cos(t) + lean * y * y, y, -rr * (1 + .06 * math.sin(3 * t + y * 7 + o)) * math.sin(t) * .86) for t in np.linspace(0, TAU, n, endpoint=False)])
+    if tied:
+        for rr, y in ((r * .22, h * .86), (r * .42, h * .98), (r * .30, h * 1.0)): rings.append([(rr * (1 + .16 * math.sin(5 * t)) * math.cos(t) + lean * y * y, y, -rr * (1 + .16 * math.sin(5 * t)) * math.sin(t)) for t in np.linspace(0, TAU, n, endpoint=False)])
+    a.loft(rings, mat)
+    if tied: a.torus(r * .27, .014, lean * (h * .85) ** 2, h * .845, 0, 'rope', 10, 4)
+def lsack(a, L=.8, r=.2, mat='burlap'): # lying flat, slumped
+    a.blob(1, 0, r * .72, 0, mat, (L / 2, r * .82, r * 1.35), .10, 1.6, flat=-r * .7)
+    for s in (1, -1): a.blob(.07, s * L * .46, r * .8, r * .7, mat, sub=1)
+def basket(a, R=.26, H=.24, fill=None, n=14, handle=False):
+    a.lathe([(0, .01), (R * .75, .01), (R, H), (R - .02, H), (R * .74, .03), (0, .03)], 14, mat='straw', smooth=30)
+    for k in range(5): a.torus(R * (.77 + .23 * k / 4) + .004, .012, 0, H * (.1 + .22 * k), 0, 'straw', 14, 4)
+    if handle: a.torus(R * .95, .014, 0, H, 0, 'straw', 12, 5, axis='z', arc=pi)
+    if fill: heap(a, fill, R * .78, n, H * .72)
+def heap(a, what, R, n, y=0, r=.045):
+    """A pile of small round things (fruit, shot, potatoes)."""
+    for i in range(n):
+        q = math.sqrt((i + .5) / n) * R; t = i * 2.4; rr = r * (.85 + a.r.random() * .3)
+        a.ball(rr, q * math.cos(t), y + rr * .5 + (R - q) * .35, q * math.sin(t), what, 7, 5, s=(1, .9, 1), rz=a.r.random())
+
+# --- tables ware
+def plate(a, r=.11, mat='pewter', food=None):
+    a.lathe([(0, .004), (r * .62, .004), (r, .018), (r, .022), (r * .62, .009), (0, .009)][::1], 12, mat=mat)
+    if food == 'stew': a.cyl(r * .58, .01, 0, .014, 0, 'meat', seg=8); a.ball(.024, .02, .022, .02, 'potato', 6, 4); a.ball(.02, -.03, .02, -.01, 'pease', 6, 4)
+    elif food == 'meat': a.blob(.055, 0, .022, 0, 'meat', (1.1, .5, .8), sub=1); a.ball(.022, .05, .02, .03, 'potato', 6, 4); a.ball(.022, .03, .02, -.045, 'potato', 6, 4)
+    elif food == 'fruit': heap(a, 'fruit', .07, 5, .01, .032)
+    elif food: a.ball(.035, 0, .025, 0, food, 7, 4, s=(1.2, .7, 1))
+def trencher(a, food=None): # square wooden plate
+    a.box(.24, .018, .24, 0, .009, 0, 'scrub', c=.004); a.cyl(.088, .003, 0, .0185, 0, 'pine', seg=12, tone=.85)
+    if food:
+        a.blob(.05, 0, .02, 0, food, (1.1, .5, .8), sub=1); a.ball(.02, .05, .014, .03, 'pease', 6, 4)
+def mug(a, r=.04, h=.105, mat='pewter', x=0, z=0):
+    a.lathe([(0, .003), (r * 1.08, .003), (r, h), (r - .005, h), (r * .95, .012), (0, .012)], 10, x, 0, z, mat, smooth=30); a.torus(.028, .006, x + r + .012, h * .5, z, mat, 16, 7, axis='z'); a.cyl(r * .9, .004, x, h * .8, z, 'dark', seg=8)
+def bottle(a, mat='gglass', h=.28, r=.043): a.lathe([(0, 0), (r, 0), (r, h * .56), (r * .8, h * .68), (r * .34, h * .78), (r * .32, h * .96), (r * .42, h * .97), (r * .42, h), (0, h)], 10, mat=mat, smooth=50); a.cyl(r * .28, .02, 0, h + .008, 0, 'tallow', seg=6)
+def decanter(a, fill='wine'): a.lathe([(0, 0), (.055, 0), (.06, .06), (.052, .12), (.02, .17), (.018, .21), (.03, .225), (0, .225)], 12, mat=fill, smooth=60); a.ball(.02, 0, .245, 0, 'glass', 8, 5)
+def wglass(a, fill='wine'): a.lathe([(0, 0), (.03, 0), (.03, .004), (.005, .01), (.005, .07), (.022, .09), (.028, .125), (0, .118)], 8, mat='glass', smooth=50); a.lathe([(0, .078), (.02, .092), (.025, .112), (0, .112)], 8, mat=fill)
+def jug(a, r=.07, h=.2, mat='stonew'): a.lathe([(0, 0), (r * .75, 0), (r, h * .35), (r * .9, h * .6), (r * .5, h * .82), (r * .56, h), (r * .44, h), (0, h * .9)], 12, mat=mat, smooth=60); a.torus(h * .24, .009, r * .78, h * .6, 0, mat, 10, 5, axis='z')
+def bowl(a, r=.12, h=.07, mat='china', fill=None, n=6): 
+    a.lathe([(0, .006), (r * .4, .006), (r * .45, 0), (r * .8, h * .5), (r, h), (r * .95, h), (r * .72, h * .5), (0, h * .25)], 12, mat=mat, smooth=60)
+    if fill: heap(a, fill, r * .7, n, h * .5, r * .28)
+def cutlery(a, x=.15): a.box(.012, .004, .17, x, .003, 0, 'pewter', c=0); a.box(.018, .004, .06, x, .003, -.09, 'pewter', c=0); a.box(.014, .004, .1, -x, .003, -.06, 'steel', c=0); a.box(.016, .01, .08, -x, .005, .04, 'horn' if False else 'dark', c=.002)
+def loaf(a, L=.22): a.blob(L / 2, 0, .045, 0, 'bread', (1, .5, .6), .06, sub=2)
+def biscuits(a, n=5):
+    for i in range(n): a.cyl(.05, .014, a.r.uniform(-.01, .01), .008 + i * .0145, a.r.uniform(-.01, .01), 'biscuit', seg=9)
+def cheese(a, r=.13): a.cyl(r, .1, 0, .05, 0, 'cheese', seg=16, c=.012, arc=TAU) 
+def candle(a, stick='brass', h=.12): a.lathe([(0, 0), (.05, 0), (.05, .008), (.012, .02), (.012, .07), (.02, .08), (0, .08)], 10, mat=stick, smooth=50); a.cyl(.011, h, 0, .08 + h / 2, 0, 'wax', seg=6); a.ball(.012, 0, .098 + h, 0, 'flame', 6, 5, s=(.7, 1.9, .7))
+def candelabra(a):
+    a.lathe([(0, 0), (.075, 0), (.07, .015), (.018, .04), (.014, .2), (.022, .22), (0, .24)], 12, mat='silver', smooth=50)
+    for s in (0, 1, -1):
+        if s: a.tube([(0, .2, 0), (s * .07, .19, 0), (s * .13, .23, 0), (s * .13, .25, 0)], .007, 'silver', 5, res=3)
+        y = .26 if s else .24; a.cyl(.02, .02, s * .13, y, 0, 'silver', seg=8); a.cyl(.01, .12, s * .13, y + .07, 0, 'wax', seg=6); a.ball(.011, s * .13, y + .15, 0, 'flame', 6, 5, s=(.7, 1.9, .7))
+def lantern(a, h=.34, r=.085, frame='dark', y=0, hook=True):
+    """Horn lantern, hung from y (its ring)."""
+    with a.at(0, y, 0):
+        a.torus(.03, .006, 0, -.03, 0, 'iron', 10, 4, axis='z'); a.lathe([(r * 1.2, -h * .32), (r * .5, -h * .2), (r * .4, -.06), (0, -.055)], 8, mat='iron' if frame != 'brass' else 'brass', smooth=20)
+        a.cyl(r, h * .6, 0, -h * .62, 0, 'horn', seg=8, caps=False); a.cyl(r * 1.15, .025, 0, -h * .93, 0, frame, seg=8); a.cyl(r * 1.12, .015, 0, -h * .33, 0, frame, seg=8)
+        for k in range(4): t = pi / 8 + k * pi / 2; a.rod((r * 1.03 * math.cos(t), -h * .93, r * 1.03 * math.sin(t)), (r * 1.03 * math.cos(t), -h * .33, r * 1.03 * math.sin(t)), .007, mat=frame, seg=4, caps=False)
+        a.ball(.014, 0, -h * .7, 0, 'flame', 6, 4, s=(.8, 2, .8))
+
+# --- rope and rigging
+def coil(a, R=.34, r=.022, turns=4, layers=3, mat='rope', seg=18):
+    for l in range(layers):
+        for k in range(turns if l == 0 else 1): a.torus(R - k * r * 2.05, r, .008 * math.sin(l * 2), r + l * r * 1.8, .008 * math.cos(l * 3), mat, seg, 5)
+def hangcoil(a, R=.16, r=.014, n=5, mat='rope', L=1.5):
+    for k in range(n): a.torus(R, r, (k - n / 2) * r * 1.4, -R * L - .01 * (k % 2), 0, mat, 14, 4, axis='x', s=(1, L * (1 - .03 * (k % 3)), .8))
+    a.tube([(0, 0, .02), (.03, -R * .7, .01), (.02, -R * L * 1.1, -.02), (-.03, -R * .8, 0)], r, mat, 4, res=2)
+def block(a, size=.2, sheaves=1, mat='elm'):
+    """A block lying on its cheek centre, length along y."""
+    s = size; w = s * (.32 + .14 * sheaves)
+    a.ball(s / 2, 0, s / 2, 0, mat, 10, 6, s=(.78, 1, w / s * 1.2)); a.torus(s * .43, s * .05, 0, s / 2, 0, 'tar', 14, 4, axis='z', s=(.92, 1.16, 1)); a.cyl(s * .05, w * 1.25, 0, s / 2, 0, 'iron', axis='z', seg=8)
+def deadeye(a, r=.12):
+    a.lathe([(0, -.04), (r * .8, -.045), (r, -.02), (r, .02), (r * .8, .045), (0, .04)], 12, 0, r, 0, 'elm', 'z')
+    for t in (.5, 2.6, 4.71): a.cyl(r * .14, .096, r * .42 * math.cos(t), r + r * .42 * math.sin(t), 0, 'ink', axis='z', seg=6)
+    a.torus(r * 1.02, .018, 0, r, 0, 'tar', 14, 4, axis='z')
+def shot(a, r=.08, x=0, y=0, z=0): a.ball(r, x, y + r, z, 'iron', 8, 6)
+def shotpile(a, r=.08, n=4):
+    for l in range(n):
+        for i in range(n - l):
+            for j in range(n - l): shot(a, r, (i - (n - l - 1) / 2) * r * 2, l * r * 1.42, (j - (n - l - 1) / 2) * r * 2)
+
+# --- books and papers
+def book(a, w=.15, h=.035, d=.22, mat='leather', open_=False):
+    if open_:
+        for s in (1, -1): a.box(w, .008, d, s * w / 2, .006, 0, mat, c=.002); a.box(w * .94, .02, d * .95, s * w * .49, .018, 0, 'paper', c=.004, rz=s * .06)
+        for s in (1, -1):
+            for k in range(5): a.box(w * .7, .001, .006, s * w * .5, .031, (k - 2) * d * .15, 'ink', c=0)
+    else: a.box(w, h, d, 0, h / 2, 0, mat, c=.004); a.box(w * .97, h * .76, d * .97, .006, h / 2, 0, 'paper', c=0); a.box(.004, h * 1.01, d * .3, -w / 2, h / 2, 0, 'gold', c=0)
+def books(a, L=.6, mats=('leather', 'bleather', 'red', 'greenc', 'navy')):
+    x = 0
+    while x < L: 
+        w = a.r.uniform(.025, .05); h = a.r.uniform(.17, .24)
+        if x + w > L: break
+        a.box(w - .002, h, .15, x + w / 2 - L / 2, h / 2, 0, a.r.choice(mats), c=.004); a.box(w * .8, .008, .002, x + w / 2 - L / 2, h * .75, .0755, 'gold', c=0); x += w
+def paper(a, w=.2, d=.28, lines=7, mat='paper', ry=0):
+    with a.at(0, 0, 0, ry=ry):
+        a.box(w, .002, d, 0, .002, 0, mat, c=0)
+        for i in range(lines): a.box(w * a.r.uniform(.55, .8), .001, .004, -w * .05, .0035, -d * .38 + i * d * .76 / lines, 'ink', c=0, tone=2)
+def scroll(a, L=.4, r=.025, mat='map'): a.cyl(r, L, 0, r, 0, mat, axis='x', seg=8); a.cyl(r * .7, L + .004, 0, r, 0, 'canvasd', axis='x', seg=6); a.torus(r * 1.05, .004, 0, r, 0, 'kerch', 8, 3, axis='x')
+def chart(a, w=.9, d=.62):
+    a.grid(9, 3, lambda i, j: ((i / 8 - .5) * w, .004 + .035 * max(0, abs(i / 4 - 1) - .75) ** 1 * 4 * .4, (j / 2 - .5) * d), 'map', flip=True)
+    for k in range(6): t = k * pi / 6; a.box(w * .8, .001, .0025, 0, .006, 0, 'ink', c=0, ry=t, tone=4) if abs(math.sin(t)) < .7 else a.box(d * .85, .001, .0025, 0, .006, 0, 'ink', c=0, ry=t, tone=4)
+    pts = [(-.3, .007, -.2), (-.22, .007, -.05), (-.28, .007, .08), (-.12, .007, .2), (.05, .007, .24)]; a.tube(pts, .005, 'soil', 3, res=4, flat=.2); a.ball(.14, w * .3, .004, -d * .22, 'cabbage', 9, 4, s=(1, .015, .6), tone=1.3)
+def inkstand(a): a.box(.2, .02, .12, 0, .01, 0, 'mahog', c=.004); [a.cyl(.022, .045, x, .042, 0, 'glass' if x else 'pewter', seg=8) for x in (-.05, 0, .05)]; a.tube([(.05, .06, 0), (.08, .15, .02), (.14, .24, .02)], [.002, .012, .001], 'linen', 4, res=3, flat=.25)
+def hourglass(a, h=.2):
+    for y in (.008, h - .008): a.cyl(h * .3, .016, 0, y, 0, 'mahog', seg=10)
+    a.lathe([(h * .2, .016), (h * .22, h * .25), (h * .03, h * .5), (h * .22, h * .75), (h * .2, h - .016)], 10, mat='glass', smooth=60); a.lathe([(0, .018), (h * .18, .018), (0, h * .28)], 8, mat='flour')
+    for k in range(3): t = k * TAU / 3; a.rod((h * .26 * math.cos(t), .01, h * .26 * math.sin(t)), (h * .26 * math.cos(t), h - .01, h * .26 * math.sin(t)), .006, mat='mahog', seg=5)
+def hat(a, kind='round'):
+    """Hats: round (tarpaulin), bicorne."""
+    if kind == 'round': a.lathe([(0, .0), (.17, .0), (.175, .012), (.1, .02), (.095, .1), (.085, .112), (0, .115)], 14, mat='black', smooth=50); a.cyl(.1, .02, 0, .03, 0, 'navy', seg=14, caps=False)
+    else:
+        a.extrude([(-.24, 0), (.24, 0), (.2, .05), (.1, .13), (0, .165), (-.1, .13), (-.2, .05)], .13, 0, 0, 0, 'black', c=.05); a.tube([(-.24, .01, .07), (-.1, .13, .075), (0, .165, .07), (.1, .13, .075), (.24, .01, .07)], .008, 'gold', 4, res=3); a.box(.04, .09, .01, .06, .1, .072, 'gold', c=.002); a.cyl(.022, .01, .06, .13, .078, 'black', axis='z', seg=8)
+def musket(a, bay=True):
+    """Standing on its butt, barrel up +y."""
+    a.extrude([(0, 0), (.12, 0), (.105, .2), (.06, .36), (.055, .5), (.03, .52), (.03, 1.25), (0, 1.25), (0, .4), (-.01, .3)], .045, mat='mahog', c=.008); a.cyl(.011, 1.05, -.004 + .015, .98, 0, 'steel', seg=6); a.box(.05, .1, .055, .03, .46, 0, 'steel', c=.004); a.torus(.028, .004, .065, .42, 0, 'brass', 8, 3, axis='z')
+    if bay: a.extrude([(0, 0), (.02, 0), (.01, .42)], .008, .012, 1.5, 0, 'steel', c=.002)
+def cutlass(a): # hilt at y=0 pointing up +y blade
+    a.tube([(0, 0, 0), (.01, .3, 0), (.035, .68, 0)], [.022, .02, .003], 'steel', 4, res=3, flat=.25); a.cyl(.016, .12, 0, -.06, 0, 'bleather', seg=6); a.lathe([(0, 0), (.055, -.006), (.05, -.02), (0, -.012)], 10, mat='iron'); a.torus(.055, .006, .02, -.06, 0, 'iron', 8, 4, axis='z', arc=pi, rz=-pi / 2)
+def pistol(a): a.tube([(-.1, -.09, 0), (-.05, -.01, 0), (.02, .01, 0), (.2, .012, 0)], [.02, .017, .018, .012], 'mahog', 6, res=3); a.cyl(.01, .24, .14, .028, 0, 'steel', axis='x', seg=6); a.box(.05, .03, .03, .01, .035, .012, 'brass', c=.004)
+def pike(a, L=2.4): a.cyl(.017, L, 0, L / 2, 0, 'pine', seg=6); a.lathe([(.018, 0), (.02, .03), (.006, .09), (.018, .14), (0, .3)], 5, 0, L, 0, 'steel')
+
+# --- cloth lying about
+def bundle(a, L=1.0, r=.14, mat='canvasd', ties=5):
+    pts = [(L * (i / 8 - .5), r, .02 * math.sin(i * 2)) for i in range(9)]; a.tube(pts, [r * v for v in (.45, .85, 1, .97, 1.02, .98, 1, .86, .45)], mat, 10)
+    for k in range(ties): x = L * ((k + .5) / ties - .5); a.torus(r * 1.0, .009, x, r, 0, 'rope', 12, 4, axis='x')
+def pillow(a, w=.5, d=.32, h=.12, mat='linen'): a.blob(1, 0, h * .5, 0, mat, (w / 2, h / 2, d / 2), .05, 1.4)
+def blanket(a, w=.5, d=.4, h=.1, mat='wool'):
+    for i in range(3): a.box(w - i * .01, h / 3, d, a.r.uniform(-.01, .01), h * (i + .5) / 3, 0, mat, c=.015)
+def coat(a, mat='navy', trim='gold', L=.85):
+    """Hung from a peg at y = 0, against a wall at -z."""
+    ring = lambda y, w, d, k: [(w * math.cos(t) * (1 + .05 * math.sin(6 * t + k)), y, d * math.sin(t) * (1 + .12 * math.sin(5 * t + k))) for t in np.linspace(0, TAU, 14, endpoint=False)]
+    a.loft([ring(-.02, .05, .04, 0), ring(-.08, .2, .07, 0), ring(-.35, .17, .08, 1), ring(-L * .75, .2, .09, 2), ring(-L, .24, .1, 3)], mat)
+    for s in (1, -1): a.tube([(s * .17, -.1, 0), (s * .23, -.35, .03), (s * .22, -.62, .05)], [.05, .05, .055], mat, 7, res=2); a.cyl(.058, .06, s * .22, -.6, .05, trim or mat, seg=8)
+    if trim: 
+        for k in range(5): a.ball(.011, .05, -.16 - k * .09, .085, trim, 5, 4)

@@ -1,7 +1,8 @@
 // Ways of looking inside: peel the decks away down to a level, cut the near side open,
 // or make the hull see-through. Cuts are done in the ship's own frame, following the sheer.
 import * as THREE from 'three';
-import { DECK } from './config.js';
+import { DECK, deckY, halfBreadth, railTop } from './config.js';
+import { LEVEL_ORDER } from './obstacles.js';
 
 // Cut height for each level: just under the beams of the deck above.
 export const LEVELS = {
@@ -17,9 +18,10 @@ export const LEVELS = {
 export const SAILOR_LEVELS = { poop: DECK.poop + 2.1 };
 
 export class Cutaway {
-  constructor(ship, sun) {
+  constructor(ship, sun, rooms) {
     this.ship = ship;
     this.sun = sun;
+    this.rooms = rooms;
     this.uniforms = {
       uShipInv: { value: new THREE.Matrix4() },
       uCutY: { value: 1e5 },
@@ -30,6 +32,8 @@ export class Cutaway {
     this.rigCutZ = { value: 1e5 };
     // The shell is never peeled below the waterline (there would be no water to hold back).
     this.shellCutY = { value: 1e5 };
+    // Tall men stood taller than the beams: people are cut a head higher than the ship.
+    this.headCutY = { value: 1e5 };
     this.level = 'all';
     this.cutZ = 1e5;
     this.xray = false;
@@ -44,21 +48,31 @@ export class Cutaway {
     const pass = (rig) => this.ship.body.traverse((o) => {
       if (!o.material || inRig(o) !== rig) return;
       for (const m of Array.isArray(o.material) ? o.material : [o.material]) this.inject(m, rig, !!o.userData.shell);
+      // Shadows are cut along with the thing that casts them.
+      if (o.castShadow) o.customDepthMaterial = this.depth(rig, !!o.userData.shell, !!o.material.userData?.people);
     });
     pass(false);
     pass(true);
   }
 
+  depth(rig, shell, people) {
+    const k = (rig ? 'R' : '') + (shell ? 'S' : '') + (people ? 'P' : '');
+    this.depths ||= {};
+    if (!this.depths[k]) { this.depths[k] = new THREE.MeshDepthMaterial(); this.depths[k].userData.people = people; this.inject(this.depths[k], rig, shell); }
+    return this.depths[k];
+  }
+
   inject(mat, rig = false, shell = false) {
     if (this.applied.has(mat)) return;
     this.applied.add(mat);
+    const people = !!mat.userData.people;
     const U = this.uniforms;
     const prev = mat.onBeforeCompile;
     const prevKey = mat.customProgramCacheKey ? mat.customProgramCacheKey() : '';
     mat.onBeforeCompile = (sh, r) => {
       if (prev) prev.call(mat, sh, r);
       sh.uniforms.uShipInv = U.uShipInv;
-      sh.uniforms.uCutY = shell ? this.shellCutY : U.uCutY;
+      sh.uniforms.uCutY = shell ? this.shellCutY : people ? this.headCutY : U.uCutY;
       sh.uniforms.uCutZ = rig ? this.rigCutZ : U.uCutZ;
       sh.uniforms.uCutSide = U.uCutSide;
       sh.vertexShader = sh.vertexShader
@@ -75,7 +89,7 @@ vCutPos = (uShipInv * modelMatrix * cutP).xyz;`);
 { float cutSheer = 0.85 * pow((vCutPos.x - 2.0) / 28.0, 2.0);
   if (vCutPos.y > uCutY + cutSheer || vCutPos.z * uCutSide > uCutZ) discard; }`);
     };
-    mat.customProgramCacheKey = () => `${prevKey}|cut${rig ? 'R' : ''}${shell ? 'S' : ''}`;
+    mat.customProgramCacheKey = () => `${prevKey}|cut${rig ? 'R' : ''}${shell ? 'S' : ''}${people ? 'P' : ''}`;
     mat.needsUpdate = true;
   }
 
@@ -86,6 +100,7 @@ vCutPos = (uShipInv * modelMatrix * cutP).xyz;`);
     const y = LEVELS[name] ?? SAILOR_LEVELS[name];
     this.uniforms.uCutY.value = Number.isFinite(y) ? y : 1e5;
     this.shellCutY.value = Math.max(this.uniforms.uCutY.value, 0.6);
+    this.headCutY.value = this.uniforms.uCutY.value + 0.62;
     this.refresh();
   }
 
@@ -120,12 +135,32 @@ vCutPos = (uShipInv * modelMatrix * cutP).xyz;`);
   }
 
   refresh() {
-    // Shadows from the parts cut away would still fall inside, so drop them while cutting.
-    const want = !this.active;
-    if (this.sun.castShadow !== want) this.sun.castShadow = want;
+    this.culled = null;
   }
 
-  update() {
+  // Which decks are worth drawing: those peeled away are not, nor those hidden under a deck.
+  shown(level, inboard) {
+    const i = LEVEL_ORDER.indexOf(level);
+    if (this.level === 'all') {
+      if (this.cutZ < 50 || this.xray || inboard) return true;
+      return i >= 3 || (i === 2 && this.ship.cur.ports > 0.02); // through the hatches; through open ports
+    }
+    const top = LEVEL_ORDER.indexOf({ quarterdeck: 'qd' }[this.level] ?? this.level);
+    return i <= top && (i >= top - 1 || this.cutZ < 50);
+  }
+
+  update(camera) {
     this.uniforms.uShipInv.value.copy(this.ship.body.matrixWorld).invert();
+    const p = this.ship.body.worldToLocal(camera.position.clone());
+    const inboard = this.level === 'all' && p.x > -29 && p.x < 29 && p.y < Math.min(railTop(p.x), deckY('qd', p.x) + 1.4) && Math.abs(p.z) < halfBreadth(p.x, p.y);
+    const key = `${this.level}|${this.cutZ < 50}|${this.xray}|${inboard}|${this.ship.cur.ports > 0.02}`;
+    if (key === this.culled) return;
+    this.culled = key;
+    const S = this.ship;
+    for (const l of LEVEL_ORDER) {
+      const on = this.shown(l, inboard);
+      for (const o of [S.interior.userData.levels[l], S.stock.levels[l], this.rooms.levels[l], S.fittings.levels[l]]) if (o) o.visible = on;
+    }
+    for (const { mesh, list } of [...S.guns.barrels, ...S.guns.carriages]) mesh.visible = this.shown(list[0].tier.deck, inboard) || (this.level === 'all' && this.ship.cur.runOut > 0.02);
   }
 }

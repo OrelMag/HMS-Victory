@@ -291,38 +291,43 @@ export function ballastTexture() {
 
 // ---------- Deck planking (tiles every 8 m) ----------
 export function deckTexture() {
-  const S = 1024, c = canvas(S, S), g = c.getContext('2d');
-  const rand = rng(3);
-  const plank = S / 8 * 0.28;
-  for (let y = 0, row = 0; y < S; y += plank, row++) {
+  // 8 m square: planks 28 cm wide, payed seams, butts on the beams and plugged fastenings.
+  const S = 2048, U = S / 8, c = canvas(S, S), g = c.getContext('2d');
+  const rand = rng(3), rows = 28, plank = S / rows;
+  for (let row = 0; row < rows; row++) {
+    const y = row * plank;
     let x = -rand() * S * 0.5;
     while (x < S) {
-      const len = S / 8 * (5 + rand() * 3);
-      const v = rand();
-      g.fillStyle = `rgb(${(168 + v * 26) | 0},${(146 + v * 22) | 0},${(108 + v * 18) | 0})`;
+      const len = U * (5 + rand() * 3), v = rand();
+      g.fillStyle = `rgb(${(160 + v * 32) | 0},${(138 + v * 27) | 0},${(100 + v * 22) | 0})`;
       g.fillRect(x, y, len, plank);
-      for (let k = 0; k < 14; k++) {
-        g.fillStyle = `rgba(90,60,30,${rand() * 0.08})`;
-        g.fillRect(x, y + rand() * plank, len, 1);
+      for (let k = 0; k < 26; k++) { g.fillStyle = `rgba(${rand() < 0.3 ? '225,200,160' : '80,52,26'},${rand() * 0.09})`; g.fillRect(x + rand() * len * 0.4, y + rand() * plank, len * (0.3 + rand() * 0.7), 1 + rand() * 1.5); }
+      if (rand() < 0.35) { // a knot, with the grain parting round it
+        const kx = x + rand() * len, ky = y + plank * (0.25 + rand() * 0.5);
+        for (let q = 4; q; q--) { g.strokeStyle = `rgba(80,48,22,${0.07 + 0.05 * (4 - q)})`; g.lineWidth = 1.2; g.beginPath(); g.ellipse(kx, ky, 5 * q, 2.4 * q, 0, 0, 7); g.stroke(); }
+        g.fillStyle = 'rgba(70,40,20,0.5)'; g.beginPath(); g.ellipse(kx, ky, 4, 2.6, 0, 0, 7); g.fill();
       }
-      g.fillStyle = 'rgba(40,25,10,0.7)';
-      g.fillRect(x, y, 2, plank);
-      g.fillStyle = 'rgba(60,40,20,0.55)';
-      g.fillRect(x + 6, y + plank * 0.3, 3, 3);
-      g.fillRect(x + 6, y + plank * 0.65, 3, 3);
+      for (const [dx, dy] of [[10, 0.28], [10, 0.7], [-10, 0.28], [-10, 0.7]]) { g.fillStyle = 'rgba(62,40,20,0.6)'; g.beginPath(); g.arc(x + (dx > 0 ? dx : len + dx), y + plank * dy, 3.4, 0, 7); g.fill(); g.fillStyle = 'rgba(190,160,115,0.55)'; g.beginPath(); g.arc(x + (dx > 0 ? dx : len + dx), y + plank * dy, 2.3, 0, 7); g.fill(); }
+      g.fillStyle = 'rgba(32,20,9,0.85)'; g.fillRect(x - 1, y, 2.2, plank);
       x += len;
     }
-    g.fillStyle = 'rgba(25,18,10,0.85)';
-    g.fillRect(0, y, S, 2);
+    g.fillStyle = 'rgba(80,60,35,0.25)'; g.fillRect(0, y - 2.5, S, 6);
+    g.fillStyle = 'rgba(20,15,9,0.92)'; g.fillRect(0, y - 1, S, 2.6);
   }
-  const t = toTexture(c, { repeat: true, aniso: 16 });
-  return t;
+  return toTexture(c, { repeat: true, aniso: 16 });
 }
 
 // ---------- Stern face ----------
 // u: 0..1 across (port..starboard), v: height from h0..h1.
 export const STERN_H0 = -2.4, STERN_H1 = 13.6;
-export function sternTexture(widthAt) {
+// The same face seen from the cabins: no ship's name, at half the size.
+export function sternInsideTexture(widthAt) {
+  const full = sternTexture(widthAt, false), c = canvas(1024, 1024);
+  c.getContext('2d').drawImage(full.image, 0, 0, 1024, 1024);
+  full.dispose(); full.userData.glow.dispose();
+  return toTexture(c);
+}
+export function sternTexture(widthAt, named = true) {
   const W = 2048, H = 2048, c = canvas(W, H), g = c.getContext('2d');
   const gc = canvas(512, 512), gg = gc.getContext('2d'); // lit windows after dark
   gg.fillStyle = '#000';
@@ -344,7 +349,7 @@ export function sternTexture(widthAt) {
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   g.fillStyle = COLORS.gold;
-  g.fillText('V I C T O R Y', W / 2, py(deck('middle') - 0.75));
+  if (named) g.fillText('V I C T O R Y', W / 2, py(deck('middle') - 0.75));
 
   // Three tiers of stern windows with balustrade bands.
   const tiers = [
@@ -434,11 +439,7 @@ export function sailTexture() {
     g.fillStyle = `rgba(70,75,60,${rand() * 0.1})`;
     g.fillRect(rand() * W, rand() * H, 1 + rand() * 2, 1 + rand() * 2);
   }
-  {
-    const px = Math.floor(rand() * 3) * (W / 3), py = rand() * (H - 120);
-    g.fillStyle = 'rgba(255,252,240,0.35)';
-    g.fillRect(px + 3, py, W / 3 - 3, 90 + rand() * 50);
-  }
+  for (let k = 0; k < 3; k++) { g.fillStyle = `rgba(${rand() < 0.5 ? '120,100,65' : '255,250,235'},${0.03 + rand() * 0.05})`; g.fillRect(k / 3 * W, 0, W / 3, H); } // no two bolts bleach alike
   // Cloth seams every ~0.6 m.
   for (let k = 0; k < 3; k++) {
     const x = (k / 3) * W;
@@ -456,10 +457,10 @@ export function sailNormalTexture() {
   const rand = rng(12);
   g.fillStyle = 'rgb(128,128,128)';
   g.fillRect(0, 0, W, H);
-  for (let i = 0; i < 260; i++) {
-    const v = 105 + rand() * 46;
-    g.fillStyle = `rgba(${v | 0},${v | 0},${v | 0},0.5)`;
-    g.fillRect(rand() * W, rand() * H, 2 + rand() * 6, 20 + rand() * 90);
+  for (let i = 0; i < 420; i++) { // puckers drawn in along the seams
+    const v = 112 + rand() * 32, k = (rand() * 3) | 0, L = 8 + rand() * 16;
+    g.fillStyle = `rgba(${v | 0},${v | 0},${v | 0},0.45)`;
+    g.fillRect(k / 3 * W + (rand() < 0.5 ? 6 : W / 3 - L - 2), rand() * H, L, 3 + rand() * 5);
   }
   for (let k = 0; k < 3; k++) {
     const x = (k / 3) * W;
@@ -618,4 +619,113 @@ export function woodTexture(base = '#9a7448') {
     g.fillRect(rand() * 64, 0, 1 + rand() * 2, 512);
   }
   return toTexture(c, { repeat: true });
+}
+
+// ---------- Carved and painted work ----------
+// Victory's figurehead: the royal arms, crowned, supported by two cherubs.
+export function shieldTexture() {
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 600;
+  const g = c.getContext('2d');
+  const GOLD = '#e2b33c', RED = '#b8202a', BLUE = '#1f3c8c';
+  // A lion silhouette: passant (walking) or rampant (rearing), facing left, unit size.
+  const lion = (x, y, s, rampant, col) => {
+    g.save();
+    g.translate(x, y);
+    g.scale(s, s);
+    if (rampant) g.rotate(-0.9);
+    g.fillStyle = col;
+    g.beginPath(); g.ellipse(0, 0, 0.42, 0.17, 0, 0, Math.PI * 2); g.fill();            // body
+    g.beginPath(); g.arc(-0.45, -0.12, 0.15, 0, Math.PI * 2); g.fill();                  // head and mane
+    g.beginPath(); g.moveTo(-0.6, -0.12); g.lineTo(-0.72, -0.05); g.lineTo(-0.58, -0.02); g.fill(); // muzzle
+    g.lineWidth = 0.07; g.strokeStyle = col; g.lineCap = 'round';
+    for (const [x0, x1] of [[-0.28, -0.4], [-0.15, -0.05], [0.2, 0.12], [0.32, 0.45]]) {
+      g.beginPath(); g.moveTo(x0, 0.08); g.lineTo(x1, rampant ? 0.42 : 0.38); g.stroke();
+    }
+    g.beginPath(); g.moveTo(0.4, -0.05); g.quadraticCurveTo(0.75, -0.2, 0.62, -0.5); g.stroke();  // tail
+    g.beginPath(); g.arc(0.6, -0.52, 0.06, 0, Math.PI * 2); g.fill();
+    g.restore();
+  };
+  const W = 256, H = 300;
+  // England (1st and 4th): three gold lions passant on red.
+  for (const [x, y] of [[0, 0], [W, H]]) {
+    g.fillStyle = RED; g.fillRect(x, y, W, H);
+    for (let k = 0; k < 3; k++) lion(x + W / 2, y + 60 + k * 85, 120, false, GOLD);
+  }
+  // Scotland (2nd): red lion rampant on gold within a double tressure.
+  g.fillStyle = GOLD; g.fillRect(W, 0, W, H);
+  g.strokeStyle = RED; g.lineWidth = 5;
+  g.strokeRect(W + 18, 18, W - 36, H - 36); g.strokeRect(W + 30, 30, W - 60, H - 60);
+  lion(W + W / 2, H / 2 + 10, 170, true, RED);
+  // Ireland (3rd): a gold harp on blue.
+  g.fillStyle = BLUE; g.fillRect(0, H, W, H);
+  g.strokeStyle = GOLD; g.lineWidth = 12; g.lineCap = 'round';
+  g.beginPath(); g.moveTo(80, H + 240); g.lineTo(80, H + 70); g.quadraticCurveTo(150, H + 40, 190, H + 90); g.lineTo(80, H + 240); g.stroke();
+  g.lineWidth = 3;
+  for (let k = 1; k < 6; k++) { g.beginPath(); g.moveTo(80 + k * 17, H + 70 + k * 5); g.lineTo(80 + k * 17, H + 240 - k * 25); g.stroke(); }
+  // Hanover in pretence, crowned (small red escutcheon with a white horse).
+  g.fillStyle = RED;
+  g.beginPath(); g.moveTo(206, 250); g.lineTo(306, 250); g.lineTo(306, 320); g.quadraticCurveTo(256, 370, 206, 320); g.closePath(); g.fill();
+  g.fillStyle = '#f0ece0';
+  g.beginPath(); g.ellipse(256, 300, 26, 12, -0.3, 0, Math.PI * 2); g.fill();
+  g.beginPath(); g.ellipse(234, 282, 8, 14, 0.5, 0, Math.PI * 2); g.fill();
+  g.fillStyle = GOLD; g.fillRect(226, 232, 60, 14);
+  g.strokeStyle = '#d4a640'; g.lineWidth = 24; g.strokeRect(0, 0, 512, 600);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  return t;
+}
+
+
+// Quarter galleries: painted ground for the modelled sashes, and the same windows lit after dark.
+export function galleryTexture() {
+  const hs = sheer(-25);
+  const hBot = DECK.middle + hs + 0.15, hTop = DECK.qd + hs - 0.1;
+  const hDrop = hBot - 2.6, hDome = hTop + 0.9;
+  // Texture: two tiers of windows between ochre bands, carved drop and dome.
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 512;
+  const cx = c.getContext('2d');
+  const V = (h) => (hDome - h) / (hDome - hDrop) * 512;
+  cx.fillStyle = COLORS.ochre;
+  cx.fillRect(0, 0, 512, 512);
+  cx.fillStyle = COLORS.black;
+  cx.fillRect(0, V(hBot - 0.3), 512, V(hDrop) - V(hBot - 0.3));
+  for (const [a, b] of [[DECK.middle + hs + 0.45, DECK.middle + hs + 1.6], [DECK.upper + hs + 0.45, DECK.upper + hs + 1.6]]) {
+    for (let i = 0; i < 5; i++) {
+      const x = 20 + i * 98;
+      cx.fillStyle = '#e7dcc0';
+      cx.fillRect(x, V(b), 78, V(a) - V(b));
+      cx.fillStyle = '#26323e';
+      for (let r = 0; r < 3; r++) for (let q = 0; q < 2; q++) {
+        cx.fillRect(x + 5 + q * 36, V(b) + 5 + r * (V(a) - V(b) - 10) / 3, 32, (V(a) - V(b) - 10) / 3 - 5);
+      }
+    }
+  }
+  cx.strokeStyle = COLORS.gold;
+  cx.lineWidth = 4;
+  for (let k = 0; k < 6; k++) {
+    cx.beginPath();
+    cx.arc(256, V(hDrop + 0.6) - k * 20, 40 + k * 18, 0, Math.PI, true);
+    cx.stroke();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  // Lit windows after dark.
+  const gc = document.createElement('canvas');
+  gc.width = gc.height = 512;
+  const gx = gc.getContext('2d');
+  gx.fillStyle = '#000';
+  gx.fillRect(0, 0, 512, 512);
+  for (const [a, b] of [[DECK.middle + hs + 0.45, DECK.middle + hs + 1.6], [DECK.upper + hs + 0.45, DECK.upper + hs + 1.6]]) {
+    for (let i = 0; i < 5; i++) {
+      gx.fillStyle = '#ffc883';
+      gx.fillRect(25 + i * 98, V(b) + 5, 68, V(a) - V(b) - 10);
+    }
+  }
+  const glow = new THREE.CanvasTexture(gc);
+  glow.colorSpace = THREE.SRGBColorSpace;
+  tex.userData.glow = glow;
+  return tex;
 }

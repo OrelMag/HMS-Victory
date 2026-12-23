@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import { mats } from './materials.js';
 import { deckY, railTop, halfBreadth, TIERS } from './config.js';
-import { beamBetween, merge, mergeGeometries } from './geom.js';
+import { beamBetween, merge } from './geom.js';
+import { geo, surface } from './models.js';
 import { xform } from './sails.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
@@ -55,11 +56,7 @@ export class Ropes {
 // Wooden blocks placed along ropes (instanced), oriented along the rope.
 export class Blocks {
   constructor(parent, capacity) {
-    const M = mats();
-    const g = new THREE.SphereGeometry(1, 8, 6).scale(0.11, 0.17, 0.075);
-    const strop = new THREE.TorusGeometry(0.085, 0.018, 4, 10).scale(1, 1.6, 1);
-    const geo = mergeGeometries([g, strop.translate(0, 0, 0)].map((q) => q.toNonIndexed()));
-    this.mesh = new THREE.InstancedMesh(geo, M.darkWood, capacity);
+    this.mesh = new THREE.InstancedMesh(geo('rig_block'), surface(), capacity);
     this.mesh.count = 0;
     this.mesh.frustumCulled = false;
     this.mesh.castShadow = true;
@@ -250,10 +247,10 @@ export class Rigging {
     R.add(bs.P(13.5, -0.3), knee(3.4), 0.08);
     for (const side of [1, -1]) {
       R.tag = 'bowsprit shroud';
-      R.add(bs.P(12, 0), V(28.2, 4.5, side * 2.0), 0.06);
-      R.add(bs.P(16, 0), V(28.4, 5.0, side * 2.1), 0.06);
+      R.add(bs.P(12, 0), V(28.3, 4.5, side * halfBreadth(28.3, 4.5)), 0.06);
+      R.add(bs.P(16, 0), V(28.5, 5.0, side * halfBreadth(28.5, 5.0)), 0.06);
       R.tag = 'martingale back rope';
-      R.add(bs.striker, V(27.5, deckY('qd', 27) - 0.6, side * 2.2), 0.04);
+      R.add(bs.striker, V(27.5, deckY('qd', 27) - 0.6, side * halfBreadth(27.5, deckY('qd', 27) - 0.6)), 0.04);
     }
     R.tag = 'martingale stay';
     R.add(bs.jibEnd, bs.striker, 0.04);
@@ -270,9 +267,7 @@ export class Rigging {
     chMesh.castShadow = true;
     this.fittings.add(chMesh);
 
-    const dg = new THREE.CylinderGeometry(0.17, 0.17, 0.12, 10);
-    dg.rotateX(Math.PI / 2);
-    const de = new THREE.InstancedMesh(dg, M.darkWood, deadeyes.length);
+    const de = new THREE.InstancedMesh(geo('rig_deadeye'), surface(), deadeyes.length);
     const mm = new THREE.Matrix4();
     deadeyes.forEach((p, i) => { mm.makeTranslation(p.x, p.y, p.z); de.setMatrixAt(i, mm); });
     this.fittings.add(de);

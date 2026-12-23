@@ -11,6 +11,8 @@ import { DECK_NAMES, ROOMS } from './roomData.js';
 import { IsoMode } from './iso.js';
 import { Post } from './post.js';
 import { sailLight } from './materials.js';
+import { loadModels } from './models.js';
+import { studio } from './studio.js';
 
 // Build everything once the loading screen has had a chance to paint.
 function start() {
@@ -23,14 +25,16 @@ function start() {
   const renderer = new THREE.WebGLRenderer({ antialias: quality !== 'low', preserveDrawingBuffer: params.has('shot') });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, quality === 'high' ? 2 : quality === 'medium' ? 1.5 : 1));
   renderer.setSize(window.innerWidth, window.innerHeight);
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.toneMappingExposure = 0.55;
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
   document.getElementById('app').appendChild(renderer.domElement);
 
+  if (params.has('models')) { studio(params, renderer); return; }
+
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.2, 9000);
+  const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.15, 9000);
   scene.userData.camera = camera;
 
   // Sky, light and time of day.
@@ -56,13 +60,13 @@ function start() {
   const rooms = new Rooms(ship.body, document.body, showRoom);
   ship.clearables.push(rooms);
   rooms.setCleared(ship.isCleared);
-  const cut = new Cutaway(ship, sunLight);
+  const cut = new Cutaway(ship, sunLight, rooms);
 
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
   controls.dampingFactor = 0.08;
   controls.maxPolarAngle = Math.PI * 0.495;
-  controls.minDistance = 4;
+  controls.minDistance = 0.8;
   controls.maxDistance = 600;
 
   // Camera presets: [position, target] in ship coordinates.
@@ -121,6 +125,7 @@ function start() {
     env.setTime(name, sea);
     ship.wake.uniforms.uLight.value = env.light * (env.night > 0.9 ? 0.45 : 1);
     ship.effects.light = env.light;
+    ship.night = env.night;
     sea.uniforms.uLight.value = env.light;
     ui?.setTime(name);
     if (post) tuneBloom();
@@ -171,6 +176,7 @@ function start() {
       if (rt.samples !== samples) { rt.samples = samples; rt.dispose(); }
     }
     renderer.shadowMap.enabled = q !== 'low';
+    ship.stock.setSparse(q === 'low');
     const ms = q === 'high' ? 4096 : 2048;
     if (env.sun.shadow.mapSize.x !== ms) {
       env.sun.shadow.mapSize.set(ms, ms);
@@ -205,7 +211,7 @@ function start() {
     const dt = Math.min(clock.getDelta(), 0.05);
     t = fixedT ?? t + dt;
     ship.update(t, fixedT != null ? 1 / 30 : dt);
-    cut.update();
+    cut.update(iso.active ? iso.camera : camera);
     sea.update(t, ship.distance);
 
     if (camTween) {
@@ -235,4 +241,8 @@ function start() {
   if (loading) { loading.classList.add('done'); setTimeout(() => loading.remove(), 700); }
   window.__victory = { ship, camera, controls, scene, setView, cut, iso, setMode, ROOMS, post, clashes: () => findClashes(ship) };
 }
-requestAnimationFrame(() => setTimeout(start, 30));
+requestAnimationFrame(() => setTimeout(() => loadModels().then(start).catch((e) => {
+  console.error(e);
+  const l = document.getElementById('loading');
+  if (l) l.innerHTML = `The ship could not be loaded<small>${e.message}</small>`;
+}), 30));

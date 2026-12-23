@@ -1,0 +1,154 @@
+// The layout engine: puts models about the ship, refuses anything that would stand in a gun, a
+// bulkhead, a hatchway, the ship's side or something else, and draws them as instances per deck.
+import * as THREE from 'three';
+import { DECK, deckY, halfBreadth, xBow, xStern, HOLD_FLOOR } from './config.js';
+import { model, copies, surface } from './models.js';
+import { obstacles, overlap, LEVEL_ORDER } from './obstacles.js';
+import { SKIN } from './walls.js';
+import { rng } from './textures.js';
+
+const GUN_DECKS = new Set(['lower', 'middle', 'upper', 'qd']);
+export const ABOVE = { hold: 'orlop', orlop: 'lower', lower: 'middle', middle: 'upper', upper: 'qd', qd: 'poop' };
+const UP = new THREE.Vector3(0, 1, 0);
+
+// Height of a deck at (x, z), with its camber.
+export function floor(deck, x, z) {
+  if (deck === 'hold') return HOLD_FLOOR;
+  const y = deckY(deck, x), w = Math.max(0.5, halfBreadth(x, y + 0.25) - 0.1);
+  return y + 0.1 * (1 - Math.min(1, (z / w) ** 2));
+}
+export const inside = (x, y) => halfBreadth(x, y) - SKIN; // inner face of the ship's side
+export const beamUnder = (deck, x) => deckY(ABOVE[deck], x) - 0.44;
+
+// When something is there: 'all' always, 'day' until the ship clears for action, 'battle' only then.
+const together = (a, b) => a === 'all' || b === 'all' || a === b;
+
+export class Stage {
+  constructor() {
+    this.batches = new Map();
+    this.solids = [];
+    this.refused = [];
+    this.lanterns = [];
+    this.count = 0;
+    this.r = rng(1805);
+  }
+
+  footprint(name, m, s) {
+    const { lo, sc } = model(name).meta, e = m.elements;
+    const cx = lo[0] + sc[0] / 2, cz = lo[2] + sc[2] / 2;
+    return { cx: e[12] + e[0] * cx + e[8] * cz, cz: e[14] + e[2] * cx + e[10] * cz, hx: sc[0] / 2 * s, hz: sc[2] / 2 * s, c: e[0] / s, s: e[2] / s, y0: e[13] + lo[1] * s, y1: e[13] + (lo[1] + sc[1]) * s };
+  }
+
+  // What a footprint would run into on a level, or null.
+  clash(level, f, state, slack = 0.03) {
+    const O = obstacles()[level];
+    const open = state === 'battle' && GUN_DECKS.has(level); // the bulkheads are down
+    for (const b of O.fixed) if (overlap(f, b, slack)) return b.tag;
+    for (const b of O.keep) if (!(open && b.wall) && overlap(f, b, slack)) return b.tag;
+    if (!open) for (const b of O.walls) if (overlap(f, b, slack)) return b.tag;
+    for (const b of this.solids) if (b.level === level && together(b.state, state) && overlap(f, b, slack)) return b.name;
+    for (const sx of [1, -1]) for (const sz of [1, -1]) {
+      const x = f.cx + f.c * f.hx * sx - f.s * f.hz * sz, z = f.cz + f.s * f.hx * sx + f.c * f.hz * sz;
+      const y = level === 'hold' ? HOLD_FLOOR : deckY(level, x);
+      if (x > xBow(y + 0.5) - 0.6 || x < xStern(y + 0.5) + 0.5) return 'end of the ship';
+      const w = Math.min(inside(x, y + 0.25) - 0.16, inside(x, y + Math.min(1.9, Math.max(0.3, f.y1 - f.y0))));
+      if (Math.abs(z) > w + 0.05) return "ship's side";
+    }
+    return null;
+  }
+
+  matrix(x, y, z, ry = 0, s = 1) {
+    return new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(UP, ry), new THREE.Vector3(s, s, s));
+  }
+
+  push(name, level, m, state, o = {}) {
+    const key = `${name}|${level}|${state}|${o.minor ? 1 : 0}`;
+    if (!this.batches.has(key)) this.batches.set(key, []);
+    this.batches.get(key).push({ m, color: o.color });
+    this.count++;
+    if (name.startsWith('lantern') && name !== 'lantern_deck') this.lanterns.push(new THREE.Vector3().setFromMatrixPosition(m));
+    return { name, level, m, state, x: m.elements[12], y: m.elements[13], z: m.elements[14] };
+  }
+
+  // Stand a model on a deck. If the exact spot is taken, the nearest free one within `nudge` is used.
+  put(name, level, x, z, ry = 0, o = {}) {
+    const meta = model(name).meta, s = o.s ?? 1;
+    const state = o.state ?? (meta.clear && GUN_DECKS.has(level) ? 'day' : 'all');
+    const at = (px, pz) => this.matrix(px, floor(level, px, pz) + (o.lift ?? 0), pz, ry, s);
+    const solid = o.solid ?? meta.solid;
+    if (!solid && !o.check) return this.push(name, level, at(x, z), state, { minor: true, ...o });
+    let why = null;
+    const spots = [[0, 0]];
+    for (let r = 0.08; r <= (o.nudge ?? 0.4); r += 0.08) for (let a = 0; a < 8; a++) spots.push([Math.cos(a * Math.PI / 4) * r, Math.sin(a * Math.PI / 4) * r]);
+    for (const [dx, dz] of spots) {
+      const m = at(x + dx, z + dz), f = this.footprint(name, m, s);
+      if (o.body) { f.hx = f.hz = o.body; f.cx = x + dx; f.cz = z + dz; f.c = 1; f.s = 0; }
+      const w = this.clash(level, f, state);
+      why ??= w;
+      if (w) continue;
+      if (solid || o.body) this.solids.push({ ...f, level, state, name });
+      return this.push(name, level, m, state, o);
+    }
+    if (!o.quiet) this.refused.push(`${name} on ${level} at ${x.toFixed(1)}, ${z.toFixed(1)}: ${why}`);
+    return null;
+  }
+
+  // Hang a model from the beams over a deck.
+  hang(name, level, x, z, ry = 0, o = {}) {
+    const state = o.state ?? (model(name).meta.clear && GUN_DECKS.has(level) ? 'day' : 'all');
+    return this.push(name, level, this.matrix(x, beamUnder(level, x) - (o.drop ?? 0), z, ry, o.s ?? 1), state, o);
+  }
+
+  // Fix a model at height h: free-standing coordinates, or on the ship's side (its back to the planking).
+  fix(name, level, x, z, h, ry = 0, o = {}) {
+    const state = o.state ?? (model(name).meta.clear && GUN_DECKS.has(level) ? 'day' : 'all');
+    return this.push(name, level, this.matrix(x, floor(level, x, z) + h, z, ry, o.s ?? 1), state, { minor: true, ...o });
+  }
+  side(name, level, x, s, h, out = 0.1, o = {}) {
+    const y = level === 'hold' ? HOLD_FLOOR : deckY(level, x);
+    const z = inside(x, y + h) - out;
+    const slope = Math.atan2(halfBreadth(x + 0.3, y + h) - halfBreadth(x - 0.3, y + h), 0.6);
+    return this.fix(name, level, x, s * z, h, s > 0 ? Math.PI + slope : -slope, o);
+  }
+
+  // Something on, or sitting at, another thing: position in that thing's own axes.
+  on(base, name, x, y, z, ry = 0, o = {}) {
+    if (!base) return null;
+    const m = base.m.clone().multiply(this.matrix(x, y, z, ry, o.s ?? 1));
+    return this.push(name, base.level, m, o.state ?? base.state, { minor: true, ...o });
+  }
+
+  // One instanced mesh per model, deck and state.
+  build() {
+    const group = new THREE.Group();
+    group.name = 'furnishing';
+    const levels = Object.fromEntries(LEVEL_ORDER.map((l) => { const g = new THREE.Group(); g.name = `stock-${l}`; group.add(g); return [l, g]; }));
+    const timed = [], minor = [];
+    const grey = new THREE.Color('#d8d2c4');
+    for (const [key, list] of this.batches) {
+      const [name, level, state, small] = key.split('|');
+      const meta = model(name).meta, tiny = Math.max(...meta.sc) < 0.35;
+      const mesh = copies(name, list.map((i) => i.m), {
+        material: surface(meta.alive ? 'alive' : meta.hang ? 'hang' : 'still'),
+        colors: list.some((i) => i.color) ? list.map((i) => i.color || grey) : null,
+        shadow: !tiny && !name.startsWith('lantern') && name !== 'carpet' && name !== 'floorcloth',
+      });
+      if (state !== 'all') timed.push([mesh, state]);
+      if (small === '1') minor.push(mesh);
+      levels[level].add(mesh);
+    }
+    let cleared = false, sparse = false;
+    const refresh = () => {
+      for (const [m] of timed) m.visible = true;
+      for (const m of minor) m.visible = !sparse;
+      for (const [m, st] of timed) if ((st === 'battle') !== cleared) m.visible = false;
+    };
+    Object.assign(group.userData, {
+      levels, lanterns: this.lanterns, solids: this.solids, refused: this.refused, count: this.count,
+      setCleared: (c) => { cleared = c; refresh(); },
+      setSparse: (s) => { sparse = s; refresh(); }, // small extras are left out on slow devices
+    });
+    refresh();
+    return group;
+  }
+}
