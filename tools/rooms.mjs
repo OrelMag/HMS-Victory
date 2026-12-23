@@ -71,5 +71,32 @@ await p.evaluate(() => { document.getElementById('whole').click(); [...document.
 await p.waitForTimeout(150);
 s = await state();
 check(s.box === null && s.level === 'all' && s.cutZ > 50, 'back in the free camera she is whole');
+
+// The side section: one press opens it, and whatever else is chosen puts back the sea and the ship.
+const press = (group, name) => p.evaluate(([g, n]) => [...document.querySelectorAll(`#${g} button`)].find((q) => q.textContent === n).click(), [group, name]);
+const sea = () => p.evaluate(() => { const V = window.__victory; return { on: V.cut.sectioned, wall: V.cut.water.visible, cutZ: V.cut.cutZ, level: V.cut.level, slider: +document.getElementById('cut').value }; });
+await press('views', 'Side section');
+let q = await sea();
+check(q.on && q.wall && q.cutZ < 0.1 && q.slider === 100, 'the side section opens her to the middle and takes the near sea away');
+for (const [what, go] of [['another view', () => press('views', 'Broadside')], ['a deck', () => press('levels', 'All')], ['a room', async () => { await p.selectOption('#room', 'Wardroom'); await p.selectOption('#room', ''); }],
+  ['the sailor', async () => { await press('modes', 'Sailor (isometric)'); await press('modes', 'Free camera'); }]]) {
+  await press('views', 'Side section'); await go(); q = await sea();
+  check(!q.on && !q.wall && q.cutZ > 50 && q.slider === 0, `${what} ends it, and she is whole`);
+}
+await press('levels', 'Orlop'); await press('views', 'Side section'); await press('views', 'Quarter'); q = await sea();
+check(q.level === 'orlop' && !q.on, 'a deck peeled before it is peeled again after');
+await press('levels', 'All'); await press('views', 'Side section');
+await p.evaluate(() => { const e = document.getElementById('cut'); e.value = 50; e.oninput(); }); q = await sea();
+check(!q.on && !q.wall && q.cutZ > 1 && q.cutZ < 9, 'the slider takes over from it');
+await p.evaluate(() => { const e = document.getElementById('cut'); e.value = 0; e.oninput(); });
+await press('views', 'Side section'); await p.evaluate(() => document.getElementById('startTour').click()); await p.waitForTimeout(300);
+check(!(await sea()).on, 'the tour starts without it'); await p.evaluate(() => window.__victory.tour.end()); await p.waitForTimeout(300);
+check((await sea()).on, 'and gives it back'); await press('views', 'Quarter');
+// Places in the open air: a look and a note, nothing cut.
+const places = await p.evaluate(() => [...document.querySelectorAll('#room optgroup')].at(-1).innerText !== null && [...[...document.querySelectorAll('#room optgroup')].at(-1).children].map((o) => o.value));
+for (const n of places) { await p.selectOption('#room', n); const t = await p.evaluate(() => ({ title: document.querySelector('#info h2')?.textContent, shown: document.getElementById('info').style.display, box: window.__victory.cut.box })); check(t.title === n && t.shown === 'block' && !t.box, `shown with its story: ${n}`); }
+await press('levels', 'Orlop'); await p.selectOption('#room', "The ship's boats");
+check((await sea()).level === 'all', 'she is made whole to look at the boats');
+await p.selectOption('#room', ''); check((await sea()).level === 'orlop', 'and peeled again after'); await press('levels', 'All');
 await b.close();
 process.exit(failed ? 1 : 0);

@@ -170,6 +170,18 @@ export const HATCHES = [
   { name: 'after ladderway', x: -12.2, w: 2.0, d: 1.6, ladder: true },
 ];
 
+// Her six boats, by length L, breadth B and depth D in metres (34, 32, 28, 25, 25 and 18 ft long). The lengths are recorded; breadths and
+// depths are judged from the usual proportions of such boats. x, z: where they stand on the skid beams; y: gunwale over the beams.
+export const BOAT_KEEL = 0.07; // how far a boat's keel stands below her planking
+export const SKIDS = [3.6, 7.0, 10.4, 13.8], SKID_TOP = 0.34;
+export const BOATS = {
+  launch: { L: 10.36, B: 3.0, D: 1.15, x: 8.8, z: 0 },
+  barge: { L: 9.75, B: 2.15, D: 0.92, x: 8.5, z: 2.83 },
+  pinnace: { L: 8.53, B: 2.05, D: 0.88, x: 8.8, z: -2.8 },
+  cutter: { L: 7.62, B: 2.05, D: 0.8 },
+  jolly: { L: 5.49, B: 1.75, D: 0.68, x: 8.8, z: 0 }, // the 18 ft cutter, stowed inside the launch
+};
+
 // The light that the skylight on the quarterdeck lets down to the deck below.
 export const SKYLIGHT = { name: 'skylight', x: -8.8, w: 2.2, d: 1.6 };
 

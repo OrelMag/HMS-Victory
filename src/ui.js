@@ -5,7 +5,7 @@ import { windSpeed, beaufort, FORCE_NAMES, KNOT } from './sailing.js';
 const LABELS = {
   sail: 'Full sail', trafalgar: 'Trafalgar, 1805', action: 'Cleared for action', anchor: 'At anchor',
   quarter: 'Quarter', broadside: 'Broadside', bow: 'Bow', stern: 'Stern', deck: 'Deck',
-  aloft: 'Aloft', galleries: 'Galleries', head: 'Figurehead', inside: 'Inside',
+  aloft: 'Aloft', galleries: 'Galleries', head: 'Figurehead', inside: 'Inside', section: 'Side section',
   all: 'All', quarterdeck: 'Quarterdeck', upper: 'Upper deck', middle: 'Middle deck', lower: 'Lower deck', orlop: 'Orlop', hold: 'Hold',
 };
 
@@ -114,6 +114,7 @@ export class UI {
       b.textContent = LABELS[v] || v;
       b.onclick = () => onView(v);
       ve.appendChild(b);
+      if (v === 'section') this.setSection = (on) => b.classList.toggle('active', on);
     }
     this.levelButtons = {};
     const le = el.querySelector('#levels');
@@ -135,7 +136,10 @@ export class UI {
     pick.onchange = () => { pick.blur(); onRoom(pick.value); };
     this.setRoom = (name) => { pick.value = name || ''; };
     el.querySelector('#whole').onchange = (e) => { e.target.blur(); onWhole(e.target.checked); };
-    el.querySelector('#cut').oninput = (e) => onCut(+e.target.value / 100);
+    const cutEl = el.querySelector('#cut'), xrayEl = el.querySelector('#xray');
+    cutEl.oninput = () => onCut(+cutEl.value / 100);
+    this.setCut = (f) => { cutEl.value = Math.round(f * 100); };
+    this.setXray = (on) => { xrayEl.checked = on; };
     el.querySelector('#xray').onchange = (e) => onXray(e.target.checked);
     el.querySelector('#labels').onchange = (e) => onLabels(e.target.checked);
     this.fireGroup = el.querySelector('#fireGroup');

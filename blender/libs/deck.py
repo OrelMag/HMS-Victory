@@ -2,31 +2,82 @@
 from lib.kit import *
 from lib.ship import *
 A = Asset
-def boat(name, L, B, D, paint, trim='cream', oars=6, gear=True):
-    """Clinker boat: gunwale amidships at y = 0, bow to +x."""
-    a = A(name, FREE, aod=.6)
-    half = lambda xn: (B / 2) * max(0, 1 - abs(xn) ** (1.7 if xn > 0 else 3.4)) ** .55
-    def pt(xn, th, k): d = D * (.75 + .25 * (1 - xn * xn)); return V(xn * L / 2 * (1 - (1 - k) * .03), -d * math.cos(th) * (1 - .1 * abs(xn)) * k + .25 * xn * xn * D, half(xn) * math.sin(th) * k)
-    NU, NS = 21, 7; xs = [math.sin((i / (NU - 1) - .5) * pi) * .4 + (i / (NU - 1) * 2 - 1) * .6 for i in range(NU)]
+def boat(name, kind, paint, trim='cream', oars=6, clinker=False, stern=False, nest=False, gripes=True, masts=1):
+    """Gunwale amidships at y = 0, bow to +x. clinker: overlapping strakes; carvel boats have theirs edge to edge. stern: cushioned
+    benches and a backboard, for officers. nest: the middle thwarts are out, and a smaller boat stands inside."""
+    b = BOATS[kind]; L, B, D = b['L'], b['B'], b['D']; H = L / 2
+    a = A(name, FREE, aod=.6); half = lambda xn: boatHalf(b, xn); pt = lambda xn, th, k=1: V(*boatAt(b, xn, th, k)); rim = lambda xn: .25 * xn * xn * D
+    NU, NS = 25, 9 if clinker else 10; xs = [math.sin((i / (NU - 1) - .5) * pi) * .4 + (i / (NU - 1) * 2 - 1) * .6 for i in range(NU)]; lap = 1.13 if clinker else .985
     for s in (1, -1):
-        for j in range(NS):  # overlapping strakes
-            t0, t1 = .06 + (pi / 2 - .06) * j / NS, .06 + (pi / 2 - .06) * (j + 1.12) / NS; t1 = min(t1, pi / 2)
-            face = lambda i, q, k=1: tuple((lambda p: (p.x, p.y, p.z * s + s * (.022 if q == 0 else .0)))(pt(xs[i], t0 if q == 0 else t1, k)))
+        for j in range(NS):
+            t0, t1 = .05 + (pi / 2 - .05) * j / NS, min(pi / 2, .05 + (pi / 2 - .05) * (j + lap) / NS)
+            face = lambda i, q, k=1: tuple((lambda p: (p.x, p.y, p.z * s + s * (.02 if q == 0 and clinker else 0)))(pt(xs[i], t0 if q == 0 else t1, k)))
             a.slab(NU, 2, face, lambda i, q: face(i, q, .97), paint if j < NS - 1 else trim, flip=s < 0, smooth=30)
-        lin = lambda i, j, k=.95: tuple((lambda p: (p.x, p.y, p.z * s))(pt(xs[i], .04 + (pi / 2 - .04) * j / 6, k)))
-        a.slab(NU, 7, lin, lambda i, j: lin(i, j, .968), 'cream' if trim != 'cream' else 'oak', flip=s > 0)
-    a.tube([(xn * L / 2, .25 * xn * xn * D + .01, s * half(xn)) for s, r in ((1, xs), (-1, xs[::-1])) for xn in r[(0 if s > 0 else 1):(NU if s > 0 else NU - 1)]], .045, trim, 5, closed=True)
-    a.extrude([(-L * .47, -D * .82), (L * .4, -D * .84), (L * .505, .27 * D), (L * .47, .27 * D), (L * .38, -D * .74), (-L * .47, -D * .72)], .07, mat=paint, c=.01); a.box(.05, D * .95, B * .42, -L / 2 + .06, -D * .22, 0, trim, c=.01)
-    a.extrude([(0, 0), (-.28, .05), (-.2, D * 1.15), (0, D * 1.2)], .04, -L / 2 - .01, -D * .8, 0, paint, c=.006)
-    n = max(4, round(L / 1.5))
-    for k in range(1, n): xn = -.8 + 1.55 * k / n; a.box(.24, .045, half(xn) * 1.88, xn * L / 2, -D * .26, 0, 'scrub'); [a.box(.05, .02, .02, xn * L / 2 + .25, .05 + .25 * xn * xn * D, s * half(xn), 'dark') for s in (1, -1)]
-    for k in range(13): xn = -.84 + k * .135; a.tube([pt(xn, t, .94) for t in np.linspace(-1.5, 1.5, 9)], .018, 'oak', 4)
-    a.box(L * .7, .025, B * .32, -L * .02, -D * .7, 0, 'scrub')
-    if gear:
-        for i in range(oars): z = (i - (oars - 1) / 2) * .09 + (B * .16); a.rod((-L * .36, -D * .18 + .03 * (i % 2), z), (L * .3, -D * .18 + .03 * (i % 2), z), .024, mat='pine', seg=6); a.box(.7, .02, .12, -L * .36 - .3, -D * .18 + .03 * (i % 2), z, 'pine', c=.005)
-        a.rod((-L * .4, -D * .16, -B * .2), (L * .38, -D * .1, -B * .2), .055, .035, 'pine', 8); a.tube([(L * (i / 9 - .5) * .62, -D * .06 + .03 * math.sin(i * 3), -B * .2) for i in range(10)], [.05] + [.09] * 8 + [.05], 'canvas', 8)
-        a.use(cask, -L * .12, -D * .68, B * .02, L=.6, R=.2); a.use(coil, L * .27, -D * .22, 0, R=.22, layers=2); a.use(bucket, -L * .3, -D * .68, -.1)
-boat('boat_launch', 10.2, 3.0, 1.15, 'white', 'slate', 8); boat('boat_barge', 9.4, 2.4, .95, 'greenc' if False else 'green', 'ochre', 10); boat('boat_pinnace', 8.6, 2.3, .9, 'slate', 'cream', 8); boat('boat_cutter', 7.4, 2.0, .8, 'slate', 'white', 6)
+        lin = lambda i, j, k=.955: tuple((lambda p: (p.x, p.y, p.z * s))(pt(xs[i], .04 + (pi / 2 - .04) * j / 8, k)))
+        a.slab(NU, 9, lin, lambda i, j: lin(i, j, .97), 'cream' if trim != 'cream' else 'oak', flip=s > 0)
+    a.tube([(xn * H, rim(xn) + .01, s * half(xn)) for s, r in ((1, xs), (-1, xs[-2::-1])) for xn in r], .04, trim, 6, closed=True)
+    a.loft([[tuple(pt(-1, t) + V(o, 0, 0)) for t in np.linspace(-pi / 2, pi / 2, 19)] for o in (-.02, .035)], paint, smooth=20)  # the transom
+    # keel, deadwood and stem in one, under her planking
+    kb = -D - BOAT_KEEL; low = [(xn * H, pt(xn, 0).y + .02) for xn in np.linspace(.95, -.99, 24)]
+    a.extrude([(-H - .02, kb), (H * .6, kb), (H * .78, kb + .06), (H * .9, -D * .74), (H * .975, -D * .36), (H * 1.012, .27 * D), (H * 1.03, .4 * D), (H * .985, .4 * D), (H * .965, -.1 * D)] + low, .075, mat=paint, c=.008)
+    rh = .36 * D - kb; a.extrude([(0, 0), (-.3, .03), (-.27, rh * .45), (-.14, rh * .7), (-.14, rh), (0, rh)], .04, -H - .045, kb + .01, 0, paint, c=.006)  # rudder, on two irons, and her tiller
+    for y in (kb + .2, -.1 * D): a.box(.16, .035, .06, -H - .06, y, 0, 'iron', c=.004)
+    a.beam((-H - .16, .33 * D, 0), (-H + .62, .36 * D, 0), .04, .045, 'oak', c=.01)
+    yt = -D * .27; span = lambda xn, y: next(p.z for p in (pt(xn, t, .955) for t in np.linspace(pi / 2, 0, 60)) if p.y <= y)  # the thwarts, each let down on a rising and held by knees
+    n = max(4, round(L / 1.15)); T_ = [-.62 + 1.38 * k / (n - 1) for k in range(n)]
+    for k, xn in enumerate(T_):
+        w = span(xn, yt)
+        for s in (1, -1):  # tholes for the oars, a pair to each man
+            for d in (.14, .3): x = xn * H + d; q = x / H; q < .9 and a.cyl(.013, .11, x, rim(q) + .085, s * half(q), 'dark', seg=6)
+        if nest and abs(xn * H) < BOATS['jolly']['L'] / 2 + .3: continue
+        a.box(.23, .042, 2 * w, xn * H, yt, 0, 'scrub', c=.006)
+        for s in (1, -1): z = span(xn, yt + .16); a.extrude([(0, 0), (-.2, 0), (-.16, .035), (-.045, .06), (0, .2)] if s > 0 else [(0, 0), (.2, 0), (.16, .035), (.045, .06), (0, .2)], .035, xn * H, yt + .02, s * min(z, w + .02), 'oak', ry=-pi / 2, c=.004)
+    for s in (1, -1): a.tube([(xn * H, yt - .04, s * (span(xn, yt - .04) - .012)) for xn in np.linspace(-.93, .86, 20)], .022, 'oak', 5)  # the risings
+    for k in range(17): xn = -.9 + k * .108; a.tube([pt(xn, t, .945) for t in np.linspace(-1.52, 1.52, 13)], .016, 'oak', 5)
+    ys = -D * .74; wb = B * .15
+    for i in range(3): a.box(L * .5, .024, wb - .012, -L * .02, ys, (i - 1) * wb, 'scrub', c=.004)  # bottom boards
+    yb = -D * .3; xb = -H * .66  # stern sheets: a bench on either side and one across
+    for s in (1, -1): r = [(xn * H, span(xn, yb)) for xn in np.linspace(-.97, -.68, 6)]; a.loft([[(x, yb - .02, s * z), (x, yb + .02, s * z), (x, yb + .02, s * max(.08, z - .34)), (x, yb - .02, s * max(.08, z - .34))] for x, z in r], 'scrub', smooth=20)
+    a.box(.32, .042, 2 * span(-.93, yb) - .04, -H * .93, yb + .002, 0, 'scrub', c=.006)
+    if stern:
+        for s in (1, -1): a.box(.95, .05, .26, -H * .8, yb + .045, s * (span(-.8, yb) - .2), 'bluec', c=.018)
+        w = 2 * span(-.86, .0) - .02; a.extrude([(-w / 2, -.16), (w / 2, -.16), (w / 2, .08), (w * .3, .2), (0, .25), (-w * .3, .2), (-w / 2, .08)], .03, -H * .86, 0, 0, trim, ry=pi / 2, c=.006)  # the backboard
+    for x, y in ((H * .86, rim(.86) - .14), (-H * .95, rim(.95) - .1)): a.torus(.045, .01, x, y, 0, 'iron', 12, 5, axis='x'); a.box(.05, .05, .09, x, y + .05, 0, 'oak', c=.006)
+    a.tube([(H * .86, rim(.86) - .18, 0), (H * .78, yt + .02, .05), (H * .7, yt + .035, .12)], .013, 'rope', 6, res=3); a.use(coil, H * T_[-1] + .02, yt + .022, .02, R=.17, r=.013, turns=4, layers=2)  # her painter
+    oar = lambda x0, l, y, z: (a.rod((x0 + .7, y, z), (x0 + l, y, z), .024, mat='pine', seg=7), a.rod((x0 + l - .02, y, z), (x0 + l + .16, y, z), .017, mat='pine', seg=7), a.box(.72, .016, .12, x0 + .36, y, z, 'pine', c=.005))
+    if nest:  # her own oars along her sides on short bearers, and chocks for the boat within
+        j = BOATS['jolly']; yj = ys + .012 + .05 + BOAT_KEEL + j['D']
+        for s in (1, -1):
+            for x in (-1.7, 1.5): w = span(x / H, yt); a.box(.14, .05, w - .98, x, yt - .02, s * (w + .98) / 2, 'oak', c=.006)
+            for i in range(oars // 2): oar(-2.35, 4.5, yt + .03 + .05 * (i // 3), s * (1.05 + .1 * (i % 3)))
+        for x in (-1.45, 1.35): chock(a, j, x, ys + .014, yj, 0, x, .52)
+    else:
+        Lo = min(4.6, L * .62); x0 = -Lo * .5 - .1; z0 = -.1 - B * .1
+        for i in range(oars): oar(x0, Lo, yt + .046 + .05 * (i // 5), -(z0 - .1 * (i % 5)) if B > 1.9 or i % 5 < 3 else -z0)
+        zm = -B * .22; a.rod((-L * .32, yt + .075, zm), (L * .33, yt + .075, zm), .05, .034, 'pine', 9); masts > 1 and a.rod((-L * .3, yt + .068, zm + .13), (L * .24, yt + .068, zm + .13), .043, .03, 'pine', 9)  # mast, with her sail rolled on its yard
+        a.tube([(L * (i / 11 - .5) * .56, yt + .19 + .006 * (i % 2), zm + .02) for i in range(12)], [.045, .066] + [.078 + .006 * (i % 2) for i in range(8)] + [.066, .04], 'canvas', 9)
+        for i in range(7): a.torus(.084, .008, L * (i / 6 - .5) * .48, yt + .19, zm + .02, 'rope', 12, 5, axis='x')
+        a.use(cask, -L * .1, ys + .014, B * .04, L=.8, R=.17); a.use(bucket, L * .2, ys + .014, -.05, fill=None)
+        a.tube([(-L * .27, ys + .05, -.12), (-L * .27 + .95, ys + .05, -.1)], .02, 'oak', 6); a.box(.12, .03, .03, -L * .27 + .98, ys + .05, -.1, 'iron', c=.004)  # boathook
+    if gripes and 'x' in b:  # lashed down to the skid beams
+        for xw in SKIDS[1:3]:
+            x = xw - b['x']; xn = x / H; w = half(xn); g = rim(xn) + .06; foot = kb + .03; j = BOATS['jolly']
+            top = [(x, max(g, yj + .055), s * (boatHalf(j, x / (j['L'] / 2)) + .02)) for s in (-1, 1)] if nest else [(x, g - .012, 0)]
+            a.tube([(x, foot, -w - .07), (x, g - .1, -w - .05), (x, g, -w)] + top + [(x, g, w), (x, g - .1, w + .05), (x, foot, w + .07)], .015, 'tar', 6)
+            for s in (1, -1): a.torus(.045, .011, x, foot + .01, s * (w + .07), 'iron', 12, 5, axis='x'); a.cyl(.05, .035, x, foot + .24, s * (w + .06), 'elm', axis='x', seg=12); [a.tube([(x + o, foot + .02, s * (w + .07)), (x - o, foot + .22, s * (w + .06))], .008, 'rope', 5) for o in (-.025, .025)]
+# The three big boats carvel, the cutters clinker, as such boats were commonly built.
+boat('boat_launch', 'launch', 'white', 'slate', 12, nest=True); boat('boat_barge', 'barge', 'green', 'ochre', 10, stern=True); boat('boat_pinnace', 'pinnace', 'slate', 'cream', 8, stern=True)
+boat('boat_cutter', 'cutter', 'slate', 'white', 6, clinker=True, masts=2); boat('boat_jolly', 'jolly', 'slate', 'white', 4, clinker=True, gripes=False)
+# --- where the watch washes: a cask sawn in half, buckets on lanyards to draw with, a bench
+a = A('wash_place'); tub(a, .43, .46, 'water', seg=20)
+with a.at(-.92, 0, .03):  # the bench, on two splayed trestles
+    a.box(.92, .04, .3, 0, .46, 0, 'scrub', c=.008); [a.beam((x, .45, z * .09), (x + .05 * (1 if x > 0 else -1), .0, z * .16), .045, .045, 'oak', c=.006) for x in (-.34, .34) for z in (1, -1)]; [a.box(.03, .05, .22, x * 1.05, .2, 0, 'oak', c=.005) for x in (-.36, .36)]
+    a.lathe([(0, .012), (.09, .012), (.1, 0), (.12, .01), (.17, .085), (.162, .09), (.112, .024), (0, .02)], 20, .16, .48, .01, 'elm', smooth=40); a.lathe([(0, .019), (.115, .019), (.142, .055), (0, .056)], 20, .16, .48, .01, 'water', smooth=20)  # a turned bowl of water
+    a.box(.1, .035, .06, -.08, .498, .07, 'tallow', c=.012, ry=.3); a.box(.13, .008, .035, -.09, .484, -.06, 'ivory', c=.003, ry=-.25); [a.box(.003, .007, .03, -.145 + .009 * i, .484, -.03 - .002 * i, 'ivory', c=0, ry=-.25) for i in range(13)]  # soap and a comb
+    TW = ((.2, .166, 0, .012), (.34, .165, 0, .013), (.475, .162, .008, .01), (.492, .13, .012, 0), (.489, .0, .012, 0), (.489, -.13, .012, 0), (.47, -.162, .006, -.012), (.3, -.166, 0, -.012)); DX = (0, .06, .13, .2, .26)
+    a.slab(5, 8, lambda i, j: (-.42 + DX[i], TW[j][0] + TW[j][2], TW[j][1] + TW[j][3]), lambda i, j: (-.42 + DX[i], TW[j][0], TW[j][1]), 'linen', smooth=60)  # a towel over its end
+for x, z, r, f in ((.62, .2, .5, 'water'), (.6, -.2, 2.0, None)): a.use(bucket, x, 0, z, ry=r, R=.15, H=.3, fill=f)
+a.tube([(.6, .43, -.2), (.72, .33, -.24), (.79, .014, -.2), (.84, .014, -.08), (.8, .014, .0)], .01, 'rope', 6, res=4); a.use(coil, .92, 0, -.02, R=.12, r=.01, turns=4, layers=1)
 # anchor: crown at the origin, shank up y, arms in x, stock along z
 a = A('anchor', FREE, aod=.8)
 a.lathe([(.2, -.02), (.19, .5), (.14, 3), (.115, 5.2), (.13, 5.25), (.13, 5.5), (0, 5.52)], 8, mat='iron', smooth=20)

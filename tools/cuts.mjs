@@ -4,7 +4,7 @@ import { chromium } from 'playwright-core';
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-const FINE = [[/glass$/, 'clear panes'], [/^(m_|w_|gull_|rat$|cat|pig|hen(_white)?$|dog$|goat|sheep|parrot|cow)/, 'people and animals: whole or not at all'], [/^(rope|rope block)$/, 'ropes, a hand thick at most'], [/^(shot_hole|flag)/, 'a mark on the side, or a flag']];
+const FINE = [[/glass$/, 'clear panes'], [/^water-wall$/, 'the sea behind the side section, not part of the ship'], [/^(m_|w_|gull_|rat$|cat|pig|hen(_white)?$|dog$|goat|sheep|parrot|cow)/, 'people and animals: whole or not at all'], [/^(rope|rope block)$/, 'ropes, a hand thick at most'], [/^(shot_hole|flag)/, 'a mark on the side, or a flag']];
 const b = await chromium.launch({ channel: process.env.SHOT_CHANNEL || 'msedge', headless: true, args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
 const url = pathToFileURL(resolve('index.html')).href, open = async (q, w = 200, h = 120) => { const p = await b.newPage({ viewport: { width: w, height: h } }); p.on('pageerror', (e) => { console.log('pageerror:', e.message); process.exitCode = 1; }); await p.goto(`${url}?shot=1&ui=0&t=12&${q}`); await p.waitForFunction(() => window.__ready === true, null, { timeout: 120000 }); return p; };
 const check = async () => {

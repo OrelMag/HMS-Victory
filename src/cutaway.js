@@ -6,6 +6,7 @@ import { SKIN } from './walls.js';
 import { LEVEL_ORDER } from './obstacles.js';
 import { detail, DETAIL_GLSL } from './detail.js';
 import { life, SWAY } from './models.js';
+import { WATER_Z } from './sea.js';
 import { reveal, roomEye, roomSun, REVEAL_GLSL } from './reveal.js';
 
 // Cut height for each level: just under the beams of the deck above.
@@ -81,6 +82,7 @@ export class Cutaway {
     this.level = 'all';
     this.cutZ = 1e5;
     this.xray = false;
+    this.sectioned = false;
     this.box = null; // the one room opened in the whole ship (see reveal.js)
     this.applied = new WeakSet();
     this.sections = [];
@@ -247,6 +249,14 @@ if (uRoomK > 0.01) {
     this.uniforms.uCutZ.value = this.cutZ;
     this.uniforms.uCutSide.value = 1;
     this.refresh();
+  }
+
+  // The whole ship sawn down the middle and seen from the side, keel and all: the near half and the sea before her taken away.
+  setSection(on) {
+    this.sectioned = on;
+    reveal.uSeaCut.value = on ? WATER_Z : 1e5;
+    if (this.water) this.water.visible = on;
+    this.setCut(on ? 1 : 0);
   }
 
   // Cut away everything beyond z = c on one side (side +1 starboard, -1 larboard).
