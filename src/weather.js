@@ -6,8 +6,8 @@ import * as THREE from 'three';
 const KINDS = {
   fair: { cover: 0.36, thick: 0.4, grey: 0, sun: 1, sky: 1, far: 3800, rain: 0, storm: 0 },
   cloudy: { cover: 0.62, thick: 0.8, grey: 0.12, sun: 0.85, sky: 1.05, far: 3600, rain: 0, storm: 0 },
-  overcast: { cover: 0.9, thick: 1, grey: 0.93, sun: 0.2, sky: 2.8, far: 2800, rain: 0, storm: 0 },
-  rain: { cover: 0.95, thick: 1, grey: 0.985, sun: 0.08, sky: 3, far: 1300, rain: 0.65, storm: 0 },
+  overcast: { cover: 0.9, thick: 1, grey: 0.99, sun: 0.2, sky: 2.8, far: 2800, rain: 0, storm: 0 },
+  rain: { cover: 0.95, thick: 1, grey: 0.995, sun: 0.08, sky: 3, far: 1300, rain: 0.65, storm: 0 },
   squall: { cover: 1, thick: 1, grey: 1, sun: 0.04, sky: 2.5, far: 700, rain: 1, storm: 1 },
   fog: { cover: 0.8, thick: 1, grey: 1, sun: 0.06, sky: 2.5, far: 170, rain: 0, storm: 0 },
 };
