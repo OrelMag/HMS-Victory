@@ -3,7 +3,8 @@ import * as THREE from 'three';
 import { portList, halfBreadth, deckY } from './config.js';
 import { mats } from './materials.js';
 import { copies } from './models.js';
-import { Ropes } from './rigging.js';
+import { Ropes, Blocks } from './rigging.js';
+import { SKIN } from './walls.js';
 
 // Outward hull basis at a point on the side (side = +1 starboard, -1 port).
 export function sideBasis(x, y, side) {
@@ -60,8 +61,11 @@ export class Guns {
       this.group.add(mesh);
       this.lids[k] = mesh;
     }
-    // Port tackles: the lids are hauled up by ropes led through the side above the port.
-    this.lidRopes = new Ropes(this.group, M.rope, this.lidPorts.length * 2);
+    // Port tackles: the lids are hauled up by ropes led through the side above the port, and joined
+    // inboard to a tackle under the beams.
+    this.lidRopes = new Ropes(this.group, M.rope, this.lidPorts.length * 7);
+    this.lidBlocks = new Blocks(this.group, this.lidPorts.length * 2);
+    this.lidBlocks.mesh.castShadow = false;
     this.lidRopes.mesh.castShadow = false;
     // Breeching ropes: from ringbolts either side of each port to the cascabel of the gun.
     this.breeching = new Ropes(this.group, M.rope, this.ports.length * 6);
@@ -92,21 +96,27 @@ export class Guns {
     });
     for (const mesh of Object.values(this.lids)) mesh.instanceMatrix.needsUpdate = true;
     const LR = this.lidRopes;
-    LR.begin();
-    if (open > 0.05) {
+    LR.begin(); this.lidBlocks.begin();
+    {
       const corner = new THREE.Vector3();
       this.lidPorts.forEach((p) => {
-        if (p.open < 0.05) return;
         p.lid.mesh.getMatrixAt(p.lid.i, m);
         const { a, up, n, p: c } = p.basis;
         for (const s of [-0.32, 0.32]) {
           corner.set(s * p.tier.w, -p.tier.h * 0.94, 0.1).applyMatrix4(m);
           const hole = c.clone().addScaledVector(up, p.tier.h / 2 + 0.42).addScaledVector(a, s * p.tier.w).addScaledVector(n, 0.03);
-          LR.add(corner, hole, 0.018);
+          if (p.open > 0.05) LR.add(corner, hole, 0.018);
+          const inner = hole.clone().addScaledVector(p.out, -SKIN - 0.05), join = c.clone().addScaledVector(p.out, -SKIN - 0.4 - 0.55 * p.open).setY(hole.y - 0.05);
+          LR.add(hole, inner, 0.018); LR.add(inner, join, 0.016);
+          if (s > 0) {
+            const eye = c.clone().addScaledVector(p.out, -SKIN - 1.75).setY(hole.y - 0.02), fall = eye.clone().addScaledVector(p.out, 0.12).addScaledVector(a, 0.1).setY(hole.y - 0.42);
+            LR.add(join, eye, 0.012); LR.add(eye, fall, 0.012); LR.add(fall, eye.clone().addScaledVector(a, 0.16), 0.012);
+            this.lidBlocks.add(join, eye, 0.06, 0.55); this.lidBlocks.add(eye, join, 0.06, 0.55);
+          }
         }
       });
     }
-    LR.end();
+    LR.end(); this.lidBlocks.end();
 
     const q = new THREE.Quaternion(), pos = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
     const fwd = new THREE.Vector3(0, 0, 1);

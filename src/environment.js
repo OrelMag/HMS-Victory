@@ -203,7 +203,7 @@ export class LanternLights {
       });
     }
     // Seen from close to, a lantern needs far less (and the night exposure doubles what there is).
-    const k = 16 * night * (1 - below) * (1 - 0.6 * room) + (5 - 2.9 * night) * below;
+    const k = 16 * night * (1 - below) * (1 - 0.6 * room) + (5 - 2.9 * night) * below * (1 - 0.7 * (this.day ?? 0)); // (by daylight through open ports a lantern hardly shows)
     for (const l of this.lights) l.intensity = l.userData.on ? k : 0;
   }
 }

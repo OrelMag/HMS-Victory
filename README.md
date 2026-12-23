@@ -40,6 +40,8 @@ built with Three.js. Opens as a static page, no install needed.
   recoil to their breechings and stay in while they are loaded again: about a minute and a half.
 - Tampions come out when the guns are run out. In a strong breeze or more the lowest tier stays shut:
   its ports are barely 1.4 m above the water.
+- At anchor the ports are triced up by day to air the decks, and shut for rain and the night. Each open port lights the deck
+  before it with its patch of sky (`PORTS_GLSL` in `src/cutaway.js`), and its lid hangs from a tackle under the beams.
 
 ### Rigging
 - Standing rigging: shrouds and ratlines, futtock, topmast and topgallant shrouds, backstays,
