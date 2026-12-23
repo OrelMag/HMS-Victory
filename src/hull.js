@@ -28,18 +28,18 @@ export function buildHull() {
   add('hull_ports', { shadow: false });
   for (const m of ['hull_trim', 'hull_nettings', 'hull_hammocks', 'hull_keel', 'hull_head', 'figurehead', 'stern_carving', 'gallery_carving']) add(m);
 
-  // Stern and quarter galleries, whose windows glow after dark. The stern's are openings, glazed.
-  const lit = (map, glow) => std({ map, roughness: 0.45, emissiveMap: glow, emissive: '#ffffff', emissiveIntensity: 0 });
+  // Stern and quarter galleries, whose windows glow after dark. They are openings, glazed.
   add('hull_stern_tex', { material: detailed(std({ map: sternTexture((h) => bSec(h) * wEnd(h)), roughness: 0.45 }), 'stern') }, 'stern', true);
   add('hull_stern_in_tex', { material: detailed(std({ color: '#cdb98c', roughness: 0.7 }), 'transom'), shadow: false }, 'innerPlanking', true);
   const glass = windowGlass(), g = add('stern_glass', { material: glass, shadow: false }, 'stern_glass', true);
   g.receiveShadow = false; g.userData.noAO = true;
-  const gal = galleryTexture();
-  const galMat = detailed(lit(gal, gal.userData.glow), 'gallery');
-  add('gallery_tex', { material: galMat }, 'quarterGalleries', true);
+  add('gallery_tex', { material: detailed(std({ map: galleryTexture(), roughness: 0.45 }), 'gallery') }, 'quarterGalleries', true);
+  add('gallery_room'); add('gallery_lining', { shadow: false });
+  const gg = add('gallery_glass', { material: glass, shadow: false }, 'gallery_glass', true);
+  gg.receiveShadow = false; gg.userData.noAO = true;
   const arms = std({ map: shieldTexture(), roughness: 0.45, metalness: 0.2 });
   add('fig_shield_tex', { material: arms });
   add('stern_shield_tex', { material: arms });
-  group.userData.glow = [glass, galMat];
+  group.userData.glow = [glass];
     return group;
 }

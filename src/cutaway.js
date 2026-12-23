@@ -93,7 +93,7 @@ export class Cutaway {
     for (const o of all) {
       if (masts.includes(o)) add(o, 'timber'); // (cut with the hull: they share its material)
       else if (within(o, S.rig.group)) continue;
-      else if (within(o, hull) || within(o, S.interior)) { if (!/hammocks|nettings|shield|glass|carving|figurehead/.test(o.name)) add(o, o.name === 'ballast' ? 'stone' : /^(planking|innerPlanking|bulwark|hull_ports|stern)$/.test(o.name) ? 'wall' : /^hull_(keel|head)$/.test(o.name) ? 'prop' : 'timber'); } else if (o.geometry.userData.closed) add(o, 'prop'); // furniture and guns
+      else if (within(o, hull) || within(o, S.interior)) { if (!/hammocks|nettings|shield|glass|lining|carving|figurehead/.test(o.name)) add(o, o.name === 'ballast' ? 'stone' : /^(planking|innerPlanking|bulwark|hull_ports|stern)$/.test(o.name) ? 'wall' : /^hull_(keel|head)$/.test(o.name) ? 'prop' : 'timber'); } else if (o.geometry.userData.closed) add(o, 'prop'); // furniture and guns
     }
   }
 

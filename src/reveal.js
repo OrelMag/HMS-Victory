@@ -2,7 +2,7 @@
 // the eye and that box is left out: decks above, the near side, the near bulkheads, even the sea.
 // The cut runs along the lines of sight, so its own faces are never seen, and the rest stays whole.
 import * as THREE from 'three';
-import { DECK, HOLD_FLOOR, sheer, deckY, halfBreadth, xBow, xStern } from './config.js';
+import { DECK, GALLERY, HOLD_FLOOR, sheer, deckY, halfBreadth, xBow, xStern } from './config.js';
 import { SKIN } from './walls.js';
 
 const TOP = { hold: DECK.orlop, orlop: DECK.lower, lower: DECK.middle, middle: DECK.upper, upper: DECK.qd, qd: DECK.poop };
@@ -65,6 +65,11 @@ export function boxFor(level, x0, x1, z0, z1) {
 // Rooms without bulkheads, and single things such as the capstan, are shown with some deck about them.
 export function boxForRoom(r) {
   let { x0, x1, z0, z1 } = r;
+  if (r.out) { // a quarter gallery: outside the ship's side, its own outer wall left out toward the eye
+    const box = boxFor(r.deck, x0 - 0.6, x1 + 0.4, -9, 9), at = (x) => halfBreadth(x, deckY(r.deck, x) + 1), xc = (x0 + x1) / 2, slope = (at(x1) - at(x0)) / (x1 - x0), z = [at(x0 - 0.6) - 0.05, at(xc) + GALLERY.out + 0.1];
+    box.lo.z = r.out > 0 ? z[0] : -z[1]; box.hi.z = r.out > 0 ? z[1] : -z[0]; box.side.set(at(xc) - slope * xc + GALLERY.out * 0.72, slope);
+    return box;
+  }
   if (!r.walls) {
     const xc = (x0 + x1) / 2, zc = (z0 + z1) / 2, hx = Math.max(3.5, (x1 - x0) / 2), hz = Math.max(3.5, (z1 - z0) / 2);
     x0 = xc - hx; x1 = xc + hx; z0 = zc - hz; z1 = zc + hz;

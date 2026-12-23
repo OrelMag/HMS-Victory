@@ -77,7 +77,7 @@ export function touches(S) {
   // ================= Upper gun deck =================
   sternCurtains('upper', 'day');
   { const t = near('table_round', 'upper', -25.6, 4.3); if (t) S.on(t, 'decanter_tray', -0.12, 0.755, -0.28, 0.5); }
-  put('charts_floor', 'upper', -24.6, -3.6, 0.5, small); S.fix('chart_wall', 'upper', -23.69, -3.6, 1.3, -H); S.fix('chart_rack', 'upper', -23.5, -4.2, 1.35, H); put('parrot', 'upper', -24.3, 1.5, 0.6, { state: 'day', nudge: 0.3 });
+  put('charts_floor', 'upper', -25.3, -3.2, 0.5, small); S.fix('chart_wall', 'upper', -23.69, -3.6, 1.3, -H); S.fix('chart_rack', 'upper', -23.5, -4.2, 1.35, H); put('parrot', 'upper', -24.3, 1.5, 0.6, { state: 'day', nudge: 0.3 });
   put('sea_boots', 'upper', -17.2, 6.2, 1, small); put('shaving_stand', 'upper', -17.9, 5.4, 2, { nudge: 0.9 }); S.fix('sword_rack', 'upper', -18.5, 5.0, 1.35, H); lay('letters', 'upper', -15.4, -2.2, 0.4); put('charts_floor', 'upper', -15.2, -1.0, 1.0, { ...small, nudge: 1.2 });
   // The waist: the carpenter's, cooper's and butcher's mess, and the cow that keeps the officers in milk.
   lay('sawdust', 'upper', 1.6, -3.0, 0.2); lay('sawdust', 'upper', 2.5, -3.1, 1.4); lay('shavings', 'upper', 0.9, -3.5); lay('oak_chips', 'upper', 11.6, 3.3); lay('shavings', 'upper', 12.4, 2.7); put('hewn_spar', 'upper', -7.9, -2.5, 0.05); man('m_hammer', 'upper', -7.7, -1.8, H); lay('oak_chips', 'upper', -8.4, -2.4); lay('oak_chips', 'upper', -7.3, -2.6);

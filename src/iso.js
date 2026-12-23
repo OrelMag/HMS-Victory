@@ -175,7 +175,7 @@ export class IsoMode {
   // The room he is in, or the stretch of open deck about him.
   opening() {
     const s = this.sailor, down = this.ship.isCleared && s.level !== 'orlop' && s.level !== 'hold';
-    const r = down ? null : ROOMS.find((q) => q.walls && q.deck === s.level && s.x > q.x0 && s.x < q.x1 && s.z > q.z0 && s.z < q.z1);
+    const r = down ? null : ROOMS.find((q) => (q.walls || q.out) && q.deck === s.level && s.x > q.x0 && s.x < q.x1 && s.z > q.z0 && s.z < q.z1);
     this.rooms.setHere(r?.name ?? null);
     if (r) return boxForRoom(r);
     const box = boxFor(s.level, s.x - 6, s.x + 6, -9, 9);

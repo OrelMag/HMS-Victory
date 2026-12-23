@@ -65,7 +65,8 @@ def framing(lo, y_of, hs, spans, name):
                 else: timber(x, -w, w)
                 if w > 1.6:
                     k = .78 if name in ('middle', 'upper', 'lower') else .5; yb = y - .2; wl = inner(x, yb - k) - 0
-                    for s in (1, -1): a.extrude([(w + .02, 0), (w - .62, 0), (w - .56, -.13), (w - .28, -.2), (min(w, wl) - .13, -.42 * k / .5 * .8), (min(w, wl) - .1, -k), (wl + .03, -k)] if s > 0 else [(-(w + .02), 0), (-(w - .62), 0), (-(w - .56), -.13), (-(w - .28), -.2), (-(min(w, wl) - .13), -.42 * k / .5 * .8), (-(min(w, wl) - .1), -k), (-(wl + .03), -k)], .16, x + .17, yb + .06, 0, 'cream', ry=-pi / 2, c=.014)
+                    gd = C['GALLERY']['door']; k0 = name in ('upper', 'qd') and abs(x + .17 - gd['x']) < gd['w'] / 2 + .1  # no knee in the door of a quarter gallery
+                    for s in () if k0 else (1, -1): a.extrude([(w + .02, 0), (w - .62, 0), (w - .56, -.13), (w - .28, -.2), (min(w, wl) - .13, -.42 * k / .5 * .8), (min(w, wl) - .1, -k), (wl + .03, -k)] if s > 0 else [(-(w + .02), 0), (-(w - .62), 0), (-(w - .56), -.13), (-(w - .28), -.2), (-(min(w, wl) - .13), -.42 * k / .5 * .8), (-(min(w, wl) - .1), -k), (-(wl + .03), -k)], .16, x + .17, yb + .06, 0, 'cream', ry=-pi / 2, c=.014)
             x += 1.25
     # waterway: a heavy timber in the angle of deck and side
     if name != 'poop':

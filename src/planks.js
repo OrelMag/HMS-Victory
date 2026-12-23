@@ -85,11 +85,8 @@ painted(c, m, 0.24, 0.85); gRough += 0.15; diffuseColor.rgb = c;`,
 vec2 m = vec2(vDet.z, vDet.y); vec3 c = diffuseColor.rgb;
 if (vDet.y < ${f(COPPER_TOP)}) coppered(c, m - vec2(0.0, ${f(COPPER_TOP)}));
 else {
-  float glass = GLASS; vec3 b = c; painted(c, m, 0.24, vDet.y < 3.6 || vDet.y > 11.2 ? 0.8 : 0.12);
+  painted(c, m, 0.24, vDet.y < 3.6 || vDet.y > 11.2 ? 0.8 : 0.12);
   c *= 0.8 + 0.4 * mottle(vec2(m.x * 1.6, m.y * 0.22)); // rain has washed the dirt down
-  // Crown glass: no pane quite flat, none quite clean.
-  c = mix(c, b * 0.75 + 0.07 * mottle(m * 0.2), glass); gMetal = 0.45 * glass; gRough = mix(gRough, 0.07 + 0.12 * mottle(m * 1.7), glass);
-  gSlope = mix(gSlope, vec2(mottle(m * 0.33) - 0.5, mottle(m * 0.33 + 0.5) - 0.5) * 0.22 + (vec2(hash1(floor(m * 3.4)), hash1(floor(m * 3.4) + 9.0)) - 0.5) * 0.05, glass);
 }
 diffuseColor.rgb = c;`,
   },
@@ -146,9 +143,7 @@ c = mix(c, vec3(0.26, 0.16, 0.09) * (0.3 + 1.3 * g.z), step(0.86, g.w) * 0.7); c
 diffuseColor.rgb = c; gFine = g.z; gAt = m; gSlope = g.xy * 1.2; gRough = 0.75;`,
   },
 };
-// Only the quarter galleries still have painted panes.
-KINDS.gallery = { pars: KINDS.stern.pars, body: KINDS.stern.body.replace('GLASS', 'smoothstep(0.2, 0.6, texture2D(emissiveMap, vMapUv).r)').replace('vec2(vDet.z, vDet.y)', 'vec2(vDet.x, vDet.y)').replace(/vDet\.y < 3\.6 \|\| vDet\.y > 11\.2 \? 0\.8 : 0\.12/, '0.12') };
-KINDS.stern.body = KINDS.stern.body.replace('GLASS', '0.0');
+KINDS.gallery = { pars: KINDS.stern.pars, body: KINDS.stern.body.replace('vec2(vDet.z, vDet.y)', 'vec2(vDet.x, vDet.y)').replace(/vDet\.y < 3\.6 \|\| vDet\.y > 11\.2 \? 0\.8 : 0\.12/, '0.12') };
 
 // Draws a material as one of these. Coordinates come from the mesh itself, in metres.
 export function detailed(mat, kind, o = {}) {
