@@ -92,13 +92,13 @@ export function touches(S) {
   // ================= Quarterdeck, forecastle and poop =================
   sternCurtains('qd', 'day');
   put('watch_stand', 'qd', POOP_FWD + 0.62, 1.2, 1.3, { nudge: 0.4 }); for (const [m, l] of [['mizzen', 'poop'], ['main', 'upper']]) { const { x, rake } = MASTS[m], y = deckY(l, x) + 1.1; S.fix('pikes_mast', l, x - Math.tan(rake) * y, 0, 0, 0, { s: l === 'upper' ? 0.74 : 1 }); } // the masts lean aft
-  S.fix('chart_wall', 'qd', -23.29, -4.6, 1.25, -H, { s: 0.9 }); S.fix('chart_rack', 'qd', -17.9, -4.3, 1.3, H); put('charts_floor', 'qd', -27.2, 2.2, 0.3, small); lay('letters', 'qd', -16.2, -3.2, 1.2); put('sea_boots', 'qd', -20.4, 4.25, 2, small); put('shaving_stand', 'qd', -20.2, 3.4, 0, { nudge: 0.7 }); lay('letters', 'qd', -15.0, 3.7, 0.5);
-  { const t = near('table_round', 'qd', -21.9, -3.0); if (t) S.on(t, 'decanter_tray', -0.12, 0.755, -0.28, 0.2); }
+  S.fix('chart_wall', 'qd', -25.29, -4.6, 1.25, -H, { s: 0.9 }); S.fix('chart_rack', 'qd', -25.1, -1.2, 1.3, H); put('charts_floor', 'qd', -27.2, 2.2, 0.3, small); lay('letters', 'qd', -20.4, -3.3, 1.2); put('sea_boots', 'qd', -24.8, 4.6, 2, small); put('shaving_stand', 'qd', -22.3, 3.5, 0, { nudge: 0.7 }); lay('letters', 'qd', -20.4, 3.3, 0.5);
+  { const t = near('table_round', 'qd', -23.4, -3.0); if (t) S.on(t, 'decanter_tray', -0.12, 0.755, -0.28, 0.2); }
   put('deck_buckets', 'qd', -4.6, 2.9, 0.1, small); put('deck_buckets', 'qd', -8.6, -1.6, 0, small); put('signal_open', 'qd', -2.2, 3.1, 0.2, { ...small, lift: 0.05 }); lay('rope_ends', 'qd', -1.4, -2.4);
   put('wash_place', 'qd', 23.05, 3.0, H, { nudge: 0.5 });
   both((s) => put('anchor_buoy', 'qd', s > 0 ? 24.4 : 23.6, s * (s > 0 ? 4.0 : 3.4), s * 0.3, { nudge: 1.2, lift: 0.02 })); put('fish_tub', 'qd', 20.6, 3.0, 0.4, { nudge: 0.9 }); man('m_sit_deck', 'qd', 21.7, 2.8, 2.9); put('laundry', 'qd', 25.2, 2.7, 1.1, { nudge: 0.6 }); put('deck_buckets', 'qd', 18.2, -3.3, 0.4, { ...small, nudge: 1.1 }); lay('rope_ends', 'qd', 24.3, -2.6); lay('oak_chips', 'qd', 17.6, 2.4); put('oakum_pile', 'qd', 19.4, 0.4, 0.6, small); put('dice_game', 'qd', 22.7, -2.6, 0.7, small);
   put('hewn_spar', 'qd', 16.9, -2.0, H, { nudge: 1.0 });
-  put('signal_open', 'poop', -25.5, 0.9, 0.3, { ...small, lift: 0.05 }); put('signal_open', 'poop', -22.8, -2.0, 2.2, { ...small, lift: 0.05 }); put('deck_buckets', 'poop', -15.4, 3.4, 0.2, small); put('deck_buckets', 'poop', -27.9, -2.6, 1.2, small); put('mop_bucket', 'poop', -14.4, -4.2, 1, small); put('hen_ladder', 'poop', -23.7, -0.3, 1.0, small); lay('straw_litter', 'poop', -24.3, 0.4, 0, { s: 0.7 }); lay('rope_ends', 'poop', -19.6, -2.8); put('kit_heap', 'poop', -17.6, 2.6, 0.7, small); put('dice_game', 'poop', -17.6, 3.5, 0.5, small);
+  put('signal_open', 'poop', -25.5, 0.9, 0.3, { ...small, lift: 0.05 }); put('signal_open', 'poop', -22.8, -2.0, 2.2, { ...small, lift: 0.05 }); put('deck_buckets', 'poop', -18.0, 2.7, 0.2, small); put('deck_buckets', 'poop', -27.9, -2.6, 1.2, small); put('mop_bucket', 'poop', -18.0, -4.2, 1, small); put('hen_ladder', 'poop', -23.7, -0.3, 1.0, small); lay('straw_litter', 'poop', -24.3, 0.4, 0, { s: 0.7 }); lay('rope_ends', 'poop', -19.6, -2.8); put('kit_heap', 'poop', -20.8, 2.6, 0.7, small); put('dice_game', 'poop', -18.9, 3.6, 0.5, small);
   both((s) => { for (const x of [-26.0, -23.0]) S.fix('swivel', 'poop', x, s * (inside(x, deckY('poop', x) + 1.4) + 0.1), 1.2, s > 0 ? -H : H, { s: 0.8 }); });
 
   // ================= Orlop =================
@@ -127,7 +127,7 @@ export function touches(S) {
 
   // ================= Before breakfast =================
   // The decks are washed: men on their knees with holystones in lines across her, others with swabs behind them.
-  for (const [l, xs] of [['qd', [-9.6, -4.2, -0.6, 17.4, 21.6]], ['poop', [-23.3, -19.4, -16.0]], ['upper', [-11.4, -7.6, 2.5, 4.2, 9.6, 13.2]], ['middle', [-12.2, -8.6, -1.4, 6.6, 10.6]], ['lower', [-19.6, -8.6, 6.8, 10.4, 14.2]]])
+  for (const [l, xs] of [['qd', [-9.6, -4.2, -0.6, 17.4, 21.6, -12.9]], ['poop', [-26.7, -23.3, -18.5]], ['upper', [-11.4, -7.6, 2.5, 4.2, 9.6, 13.2]], ['middle', [-12.2, -8.6, -1.4, 6.6, 10.6]], ['lower', [-16.4, -8.6, 6.8, 10.4, 14.2]]])
     for (const [i, x] of xs.entries()) { const w = inside(x, deckY(l, x) + 0.4) - 1.2; for (let z = 0.9, k = 0; z < Math.min(w, l === 'qd' || l === 'poop' ? w : 3.6); z += 1.0, k++) both((s) => S.put((k + i) % 3 === 2 ? 'm_swab' : 'm_scrub', l, x, s * z, i % 2 ? PI : 0, { state: 'wash', body: 0.2, nudge: 0.5, spare: true })); }
 
   // ================= After dark =================

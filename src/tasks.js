@@ -4,7 +4,7 @@ import { FC_AFT, POOP_FWD } from './config.js';
 import { gunBox, overlap } from './obstacles.js';
 import { KNOT } from './sailing.js';
 
-const HELM = { x: POOP_FWD - 0.45, z: 0.98 }; // starboard side of the foremost wheel
+const HELM = { x: POOP_FWD - 0.66, z: 0.98 }; // starboard side of the foremost wheel
 const BELL = { x: FC_AFT + 0.8, z: 0 };
 const NUMBERS = ['One bell', 'Two bells', 'Three bells', 'Four bells', 'Five bells', 'Six bells', 'Seven bells', 'Eight bells'];
 const PAST = ['half an hour', 'an hour', 'an hour and a half', 'two hours', 'two and a half hours', 'three hours', 'three and a half hours'];
@@ -88,7 +88,7 @@ export class Tasks {
 
   look() {
     const { ship, sailor: s } = this;
-    if (s.level === 'qd' && Math.hypot(s.x - HELM.x, s.z - HELM.z) < 1.1) {
+    if (s.level === 'qd' && Math.hypot(s.x - HELM.x, s.z - HELM.z) < 1.4) {
       this.offer = ship.cur.anchor > 0.5 ? { text: 'At anchor: nothing to steer', off: true } : { text: 'Take the wheel', act: () => { this.mode = 'helm'; s.target = null; } };
       return;
     }
