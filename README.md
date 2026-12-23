@@ -52,6 +52,8 @@ built with Three.js. Opens as a static page, no install needed.
 ### Rigging
 - Standing rigging: shrouds and ratlines, futtock, topmast and topgallant shrouds, backstays,
   stays, bobstays, bowsprit shrouds and martingale; chainplates between the gunports.
+- Steering and ground tackle: tiller ropes from the wheel down through two decks to the tiller (their route is assumed), and, at anchor, the
+  messenger from the main capstan to the bow and back, nipped to the cable. An elm-tree pump brings up sea water to wash the decks.
 - Running rigging: lifts, braces, ties, halyards, course sheets and tacks, headsail sheets,
   buntlines, leechlines, clewlines, spanker brails, boom lifts, gaff vangs; footropes and stirrups,
   studding-sail booms, reef bands on the topsails.
@@ -168,7 +170,7 @@ tap to walk, pinch to zoom and buttons to turn the view. The control panel colla
 - **In the open** (in the room list): the heads, roundhouses, washing place and boats, each with its story (`PLACES` in `src/roomData.js`)
 
 ## Models
-Every object is modelled in Blender by the scripts in `blender/libs/` (467 models: hull,
+Every object is modelled in Blender by the scripts in `blender/libs/` (474 models: hull,
 decks, rig, guns, stores, furniture, trades, people, animals, chess sets, and the small touches of
 daily life). Each library is
 also saved as a `.blend` file in `blender/`, to open and look at. People wear garments cut as one
@@ -243,7 +245,8 @@ Timbers and lanterns follow Falconer's *Universal Dictionary of the Marine* (176
 is the figure commonly given, and how it, the decks and the beams grow lighter upward is judged. Falconer puts the mizzen's step "usually" on the lower deck; here it is on the keelson, as the plan in the
 museum's conservation plan suggests, which is assumed for 1805. The hold is 6.7 m deep against 6.55 recorded. The ballast is about 240 cubic metres; one account gives 257 tons of iron, the shingle is not recorded. Riders stop under the orlop
 (Falconer takes them to the lower deck), and she has fewer pillars than the museum's 173.
-Not modelled: Popham's signal flags (sources disagree on their colours).
+Not modelled: Popham's signal flags (sources disagree on their colours); entry ports on the middle deck (the National Museum of the Royal Navy
+marks hers as not there at Trafalgar); stern chase ports (nothing was found on how they were in 1805).
 
 ## Running it
 Open `index.html` in a browser (the built bundle is in `dist/`). To rebuild after changing

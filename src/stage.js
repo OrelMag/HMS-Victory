@@ -112,6 +112,12 @@ export class Stage {
     return null;
   }
 
+  // Keep a strip of deck from (x0, z0) to (x1, z1) free of things and of men who stand, though anybody may step over it.
+  strip(level, x0, z0, x1, z1, w, state, name) {
+    const L = Math.hypot(x1 - x0, z1 - z0), y = floor(level, (x0 + x1) / 2, (z0 + z1) / 2);
+    this.solids.push({ cx: (x0 + x1) / 2, cz: (z0 + z1) / 2, hx: L / 2, hz: w, c: (x1 - x0) / L, s: (z1 - z0) / L, y0: y, y1: y + 0.15, level, state, name, low: true });
+  }
+
   matrix(x, y, z, ry = 0, s = 1) {
     return new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(UP, ry), new THREE.Vector3(s, s, s));
   }
@@ -258,7 +264,7 @@ export class Stage {
       for (const [m, st] of timed) if (!present(st, when)) m.visible = false;
     };
     Object.assign(group.userData, {
-      levels, lanterns: this.lanterns, solids: this.solids, refused: this.refused, crowded: this.crowded, count: this.count, hung: this.hung, posts: this.posts, seats: this.seats, berths: this.berths,
+      levels, lanterns: this.lanterns, solids: this.solids.filter((b) => !b.low), refused: this.refused, crowded: this.crowded, count: this.count, hung: this.hung, posts: this.posts, seats: this.seats, berths: this.berths,
       setWhen: (w) => { group.userData.when = when = w; refresh(); },
       setSparse: (s) => { group.userData.sparse = sparse = s; refresh(); }, // small extras are left out on slow devices...
       setWhole: (level) => { if (level !== whole) { group.userData.whole = whole = level; refresh(); } }, // ...except on this deck

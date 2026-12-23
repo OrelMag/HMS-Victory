@@ -232,6 +232,8 @@ export const COPPER_TOP = 0.45; // absolute height of the copper sheathing
 // Deck beams, which carry each deck: rounded up like the deck itself. The first of them, their spacing, and how far
 // their under side lies below the top of the deck (the poop is a light deck, on lighter beams).
 export const BEAMS = { orlop: [-26.2, 26.8], lower: [-26.5, 27.3], middle: [-26.8, 27.4], upper: [-27, 26.7], qd: [-27.5, 26.7], poop: [-28.2, POOP_FWD] };
+// Where the tiller ropes come down from the wheel (+-z), and the elm-tree pump stands on the lower deck, its pipe going on down.
+export const WHEEL_ROPES = { x: POOP_FWD - 0.95, z: 0.2 }, ELM_PUMP = { x: -4.15, z: -0.9 };
 export const BEAM_STEP = 1.25;
 export const BEAM_FOOT = { orlop: 0.415, lower: 0.46, middle: 0.42, upper: 0.38, qd: 0.32, poop: 0.25 };
 // How broad they are, and how thick the planks upon them: heaviest under the 32-pounders, lighter the higher they lie. No table of

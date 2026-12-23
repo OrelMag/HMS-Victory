@@ -24,6 +24,13 @@ export function stock(S) {
   const seated = (n, level, x, z, ry) => at(S.put('stool', level, x, z, ry, { nudge: 0.8 }), n, 0, 0, 0, 0, { state: 'day' });
   const both = (f) => { f(1); f(-1); };
 
+  // The messenger (blender/libs/gear.py) lies along both sides of the lower deck while she rides to her anchor; at sea it is coiled
+  // down among the cables. It passes under the pump winches and
+  // between the legs of the pump dale, so its track is only kept clear forward of them.
+  S.push('messenger', 'lower', new THREE.Matrix4(), 'riding'); S.put('cable_coil', 'orlop', -1.5, -2.5, 0, { state: 'passage', s: 0.45, nudge: 0 });
+  both((s) => { const near = s > 0 ? 1.9 : 2.1, way = [[-2, 2.61], [-0.2, 2.61], [2, 2.5], [13.2, 2.5], [14.6, 2.3], [15.8, near], [19.4, near], [20.3, 2.1], [22.1, 2.12]];
+    way.slice(1).forEach(([x, z], i) => { const [u, v] = way[i]; if (s < 0 || u > -2) S.strip('lower', u, s * v, x, s * z, 0.075, 'day', 'messenger'); }); });
+
   // ================= Lower gun deck: the people's home =================
   const gunDeckMess = (level, x0, x1, busy) => {
     const xs = portsOf(level);
@@ -62,7 +69,7 @@ export function stock(S) {
   gunDeckMess('upper', -12, 0.5, 0.2);
   for (const l of ['lower', 'middle', 'upper']) hatchGear(l);
   // Sea chests and bags against the pillars and capstan.
-  for (const [x, z, n] of [[-17.5, 1.5, 'chest'], [-17.5, -1.5, 'chest_cards'], [-15.2, 1.3, 'chest_green'], [-14.8, -1.4, 'chest_blue'], [-10, 1.7, 'chest'], [-10.1, -1.8, 'chest_open'], [-4.6, 2.7, 'chest_blue'], [-4.5, -2.7, 'chest'], [4.4, 2.1, 'chest'], [4.2, -2.2, 'chest_green'], [8.2, -2.1, 'chest_cards'], [11.9, 2.1, 'chest'], [15.4, -1.6, 'chest_blue'], [15.4, 1.6, 'chest_open'], [16.4, -2.4, 'chest']]) S.put(n, 'lower', x, z, S.r() < 0.5 ? 0 : PI);
+  for (const [x, z, n] of [[-17.5, 1.5, 'chest'], [-17.5, -1.5, 'chest_cards'], [-15.2, 1.3, 'chest_green'], [-14.8, -1.4, 'chest_blue'], [-10, 1.7, 'chest'], [-10.1, -1.8, 'chest_open'], [-4.6, 2.7, 'chest_blue'], [-4.5, -2.7, 'chest'], [4.4, 2.1, 'chest'], [4.2, -2.0, 'chest_green'], [8.2, -2.1, 'chest_cards'], [11.9, 2.1, 'chest'], [15.4, -1.6, 'chest_blue'], [15.4, 1.6, 'chest_open'], [16.4, -2.4, 'chest']]) S.put(n, 'lower', x, z, S.r() < 0.5 ? 0 : PI);
   seated('m_sit_cards', 'lower', -17.5, -2.15, -H); seated('m_sit_drink', 'lower', -18.75, -1.5, 0);
   man('m_talk', 'lower', -16.4, -2.1, 2.4); man('m_arms', 'lower', -16.3, 1.8, 2.8);
   // The long game: chess by lantern light, with the whole mess giving advice.
@@ -73,7 +80,7 @@ export function stock(S) {
   S.put('grog_tub', 'lower', -11, 2.6, 0); seated('m_sit_drink', 'lower', -12.15, 2.7, 0);
   // Pumps by the mainmast.
   const mx = MASTS.main.x;
-  S.put('scuttlebutt', 'lower', 0.35, -2.6, 0); both((s) => { S.put('pump_case', 'lower', mx + 1.25, s * 1.55); S.put('pump_case', 'lower', mx - 1.3, s * 1.55); S.put('pump_winch', 'lower', mx, s * 1.95, H, { nudge: 0.3 }); });
+  S.put('scuttlebutt', 'lower', 0.4, -1.95, 0); both((s) => { S.put('pump_case', 'lower', mx + 1.25, s * 1.55); S.put('pump_case', 'lower', mx - 1.3, s * 1.55); S.put('pump_winch', 'lower', mx, s * 1.95, H, { nudge: 0.3 }); });
   S.put('pump_dale', 'lower', mx + 1.6, 3.2, 0, { quiet: true });
   S.put('bitts', 'lower', 20.9, 0); S.put('cable_coil', 'lower', 23.8, 2.0, 1, { s: 0.75 }); S.put('hawser_heap', 'lower', 23.6, -1.9, 0);
   // The manger, right forward: livestock behind boards.
@@ -240,7 +247,7 @@ export function stock(S) {
     const spot = (n, back, off, turn = 0, k = {}) => { const x = p.x + o.x * -back + a.x * off, z = s * base + o.z * -back + a.z * off; man(n, level, x, z, ry + turn, 'battle', { nudge: 0.35, ...k }); };
     const idx = Math.round((p.x - t.x0) / t.dx);
     if ((idx + (s > 0 ? 0 : 1)) % 2) { spot('m_spike', t.len * 0.8, -1.05, -0.5); return; }
-    spot('m_lanyard', t.len + (t.name === 'lower' ? 1.86 : 1.8), 0.1); /* clear of the recoil */ if (level !== 'qd' || p.x < 19) spot('m_tackle', t.len * 0.7, 1.15, PI); /* (forward the side is in the way: one hand less) */ spot('m_tackle', t.len * 0.7, -1.15, PI); spot('m_shot', 1.45, 1.6, -0.6); spot('m_ram', 2.3, -1.95, 0.0);
+    spot('m_lanyard', t.len + 1.8, 0.1); /* clear of the recoil */ if (level !== 'qd' || p.x < 19) spot('m_tackle', t.len * 0.7, 1.15, PI); /* (forward the side is in the way: one hand less) */ spot('m_tackle', t.len * 0.7, -1.15, PI); spot('m_shot', 1.45, 1.6, -0.6); spot('m_ram', 2.3, -1.95, 0.0);
     if (idx % 4 === 0) spot('m_boy', t.len + 1.8, 1.0, 0.4);
   });
   both((s) => { for (let x = -23.4; x < -14.5; x += 1.5) man('m_marine_fire', 'poop', x, s * (inside(x, deckY('poop', x) + 1) - 0.78), s > 0 ? -H : H, 'battle', { nudge: 0.2 }); for (let x = 2.4; x < 15; x += 1.7) man('m_marine_fire', 'qd', x, s * (inside(x, deckY('qd', x) + 1) - 0.78), s > 0 ? -H : H, 'battle', { nudge: 0.2 }); });
