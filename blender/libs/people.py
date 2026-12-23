@@ -145,7 +145,7 @@ def parts(tag, kit):
     e = Asset(f'w_{tag}_shin', FREE); e.ball(.073 if sl else .061, mat=K['legs'], seg=10, rings=7, **C1)
     if sl: e.tube([(0, 0, 0), (0, -.2, 0), (0, -.37, 0)], [.073, .069, .077], K['legs'], 14, res=5, wob=.09, **C1); e.rod((0, -.34, 0), (0, -SH, 0), .036, mat='skin', seg=9)
     else: e.tube([(0, 0, 0), (0, -.05, 0)], [.061, .055], K['legs'], 14, **C1); e.lathe([(0, -.05), (.05, -.05), (.057, -.046), (.057, -.03), (.05, -.026), (0, -.026)], 14, mat='bleather', smooth=60); e.tube([(0, -.03, 0), (0, -.13, 0), (0, -.3, 0), (0, -SH, 0)], [.05, .054, .038, .035], 'linen', 13, res=3, **C1)
-    if K.get('peg'): g = Asset(f'w_{tag}_shin_l', FREE); g.lathe([(0, .02), (.05, .02), (.07, -.02), (.066, -.1), (.034, -.16), (.024, -.3), (.021, -.46), (.028, -.468), (.028, -.48), (0, -.48)], 14, mat='elm', smooth=60); g.torus(.068, .006, 0, -.05, 0, 'bleather', 16, 5)  # his wooden leg
+    if K.get('peg'): g = Asset(f'w_{tag}_shin_l', FREE); g.lathe([(0, -.48), (.028, -.48), (.028, -.468), (.021, -.46), (.024, -.3), (.034, -.16), (.066, -.1), (.07, -.02), (.05, .02), (0, .02)], 14, mat='elm', smooth=60); g.torus(.068, .006, 0, -.05, 0, 'bleather', 16, 5)  # his wooden leg
     f = Asset(f'w_{tag}_foot', FREE); f.ball(.036, mat='skin' if sl else 'linen', seg=9, rings=6); shoe(f, (0, -.02, 0), (1, 0, 0), K['shoe'])
 for tag in ('sailor', 'bare', 'cap', 'gun', 'marine', 'officer', 'captain', 'admiral', 'mid', 'surgeon', 'cook', 'artisan'): parts(tag, tag)
 parts('purser', dict(KIT['officer'], hat=None, tails=None, short=True))

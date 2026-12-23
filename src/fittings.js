@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { BOATS, BOAT_KEEL, SKIDS, SKID_TOP, deckY, railTop, halfBreadth, xStern, FC_AFT, POOP_FWD, SKYLIGHT, CHIMNEY, MAST_FOOT, lerp } from './config.js';
 import { onDeck } from './stage.js';
-import { cylBetween, merge } from './geom.js';
+import { cylBetween, merge, parted } from './geom.js';
 import { mats } from './materials.js';
 import { single } from './models.js';
 import { windowGlass } from './glass.js';
@@ -16,9 +16,8 @@ function loosen(mesh, pivot, test) {
     const c = [0, 1, 2].map((k) => (P.array[I[t] * 3 + k] + P.array[I[t + 1] * 3 + k] + P.array[I[t + 2] * 3 + k]) / 3);
     (test(...c) ? go : stay).push(I[t], I[t + 1], I[t + 2]);
   }
-  const part = (idx) => { const q = new THREE.BufferGeometry(); for (const [k, a] of Object.entries(g.attributes)) q.setAttribute(k, a); q.setIndex(idx); q.boundingSphere = g.boundingSphere; q.boundingBox = g.boundingBox; q.userData.closed = g.userData.closed; return q; };
-  const turning = new THREE.Group(), m = new THREE.Mesh(part(go), mesh.material);
-  mesh.geometry = part(stay);
+  const turning = new THREE.Group(), m = new THREE.Mesh(parted(g, go), mesh.material);
+  mesh.geometry = parted(g, stay);
   m.name = `${mesh.name}_moving`; m.castShadow = m.receiveShadow = true;
   m.position.copy(pivot).negate();
   turning.position.copy(pivot);
