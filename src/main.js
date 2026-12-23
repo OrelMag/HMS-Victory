@@ -7,7 +7,8 @@ import { UI } from './ui.js';
 import { findClashes, yardClearance } from './clash.js';
 import { Cutaway, LEVELS } from './cutaway.js';
 import { Rooms } from './rooms.js';
-import { DECK_NAMES, ROOMS } from './roomData.js';
+import { DECK_NAMES, ROOMS, LEVEL_OF } from './roomData.js';
+import { reveal, boxForRoom } from './reveal.js';
 import { IsoMode } from './iso.js';
 import { Post } from './post.js';
 import { sailLight } from './materials.js';
@@ -73,7 +74,7 @@ function start() {
     info.style.display = 'block';
     info.querySelector('.close').onclick = () => { info.style.display = 'none'; };
   }
-  const rooms = new Rooms(ship.body, document.body, showRoom);
+  const rooms = new Rooms(ship.body, document.body, (r) => (iso.active ? showRoom(r) : openRoom(r)));
   ship.clearables.push(rooms);
   rooms.setCleared(ship.isCleared);
   const cut = new Cutaway(ship, sunLight, rooms);
@@ -127,9 +128,12 @@ function start() {
     onWind: (dir, str) => ship.setWind(dir, str),
     wind: { dir: +(params.get('wind') ?? -135), str: +(params.get('windStr') ?? 0.6) },
     levels: Object.keys(LEVELS),
-    onLevel: (l) => setLevel(l),
+    onLevel: (l) => { shutRoom(false); setLevel(l); },
+    rooms: Object.entries(DECK_NAMES).map(([d, name]) => [name, ROOMS.filter((r) => r.deck === d).map((r) => r.name)]),
+    onRoom: (name) => { const r = ROOMS.find((q) => q.name === name); if (r) openRoom(r); else shutRoom(); },
+    onWhole: (on) => iso.setWhole(on),
     onLabels: (on) => rooms.setEnabled(on),
-    onCut: (f) => cut.setCut(f),
+    onCut: (f) => { shutRoom(false); cut.setCut(f); },
     onXray: (on) => cut.setXray(on),
     onMode: (m) => setMode(m),
     onTime: (tm) => setTime(tm),
@@ -140,6 +144,38 @@ function start() {
   });
   function setWind(dir, str, instant = false) { ship.setWind(dir, str, instant); ui?.windSet(dir, str); }
   function setLevel(l) { cut.setLevel(l); rooms.setLevel(l); ui?.setLevel(l); }
+  // Open one room and leave the ship whole. The camera comes round to it from the side it is on.
+  let before = null; // how she was cut before a room was opened
+  function openRoom(r, instant = false) {
+    showRoom(r);
+    if (iso.active) { iso.goTo(r); ui?.setRoom(''); return; }
+    before ??= { level: cut.level, cutZ: cut.cutZ };
+    if (cut.xray) cut.setXray(false);
+    cut.setCutPlane(1e5, 1);
+    const box = boxForRoom(r), at = box.lo.clone().add(box.hi).multiplyScalar(0.5);
+    at.y += box.deck.x + box.deck.y * at.x;
+    cut.setLevel('all'); cut.openBox(box); ui?.setLevel('all');
+    rooms.setLevel(LEVEL_OF[r.deck]); rooms.setHere(r.name);
+    ship.stock.setWhole(r.deck);
+    ui?.setRoom(r.name);
+    const away = camera.position.clone().sub(controls.target).setY(0);
+    // Look across the ship, not along her, and from a little abaft or before the beam.
+    const a = (away.z < 0 ? -1 : 1) * THREE.MathUtils.degToRad(away.x < 0 ? 125 : 55);
+    const far = THREE.MathUtils.clamp(Math.max(box.hi.x - box.lo.x, box.hi.z - box.lo.z) * 2.6, 24, 44), up = 0.7;
+    const p = new THREE.Vector3(Math.cos(a) * Math.cos(up), Math.sin(up), Math.sin(a) * Math.cos(up)).multiplyScalar(far).add(at);
+    if (instant) { camera.position.copy(p); controls.target.copy(at); } else camTween = { p0: camera.position.clone(), t0: controls.target.clone(), p1: p, t1: at, k: 0 };
+  }
+  function shutRoom(restore = true) {
+    if (!before) return;
+    cut.openBox(null);
+    rooms.setHere(null);
+    ship.stock.setWhole(null);
+    ui?.setRoom('');
+    info.style.display = 'none';
+    if (restore) { setLevel(before.level); cut.setCutPlane(before.cutZ, 1); }
+    before = null;
+  }
+  window.addEventListener('keydown', (e) => { if (e.code === 'Escape' && !iso.active && !tour.active) shutRoom(); });
   function setWeather(w, instant = false) { weather.set(w, instant); ui?.setWeather(weather.name); }
   const iso = new IsoMode({ ship, cut, rooms, renderer, ui, onWind: (dir, str) => setWind(dir, str) });
   // Things that glow after dark, and lantern light below decks.
@@ -158,7 +194,7 @@ function start() {
     if (post) tuneBloom();
   }
   function setMode(m) {
-    if (m === 'sailor' && !iso.active) { iso.enter(); controls.enabled = false; }
+    if (m === 'sailor' && !iso.active) { shutRoom(); iso.enter(); controls.enabled = false; }
     if (m === 'free' && iso.active) { iso.exit(); controls.enabled = true; }
   }
   ui?.setMode('free');
@@ -169,6 +205,7 @@ function start() {
     save() {
       const sailor = iso.active;
       setMode('free');
+      shutRoom();
       camTween = null;
       const was = { weather: weather.name, pose: ship.pose, wind: { ...ship.windTarget }, time: timeName, level: cut.level, cutZ: cut.cutZ, xray: cut.xray, p: camera.position.clone(), t: controls.target.clone(), fov: camera.fov };
       info.style.display = 'none';
@@ -226,9 +263,11 @@ function start() {
   setWeather(params.get('weather') || 'auto', true);
   if (params.has('level')) { cut.setLevel(params.get('level')); rooms.setLevel(params.get('level')); ui?.setLevel(params.get('level')); }
   if (params.has('cut')) cut.setCut(+params.get('cut'));
+  if (params.has('room')) { const r = ROOMS.find((q) => q.name.toLowerCase().startsWith(params.get('room').toLowerCase())); if (r) openRoom(r, true); }
   if (params.has('xray')) cut.setXray(true);
   if (params.has('fire')) setTimeout(() => ship.fireBroadside(params.get('fire') === 'port' ? -1 : 1), 300);
   if (params.get('mode') === 'sailor') {
+    if (params.has('peel')) iso.setWhole(false);
     if (params.has('sx')) { iso.sailor.x = +params.get('sx'); iso.sailor.z = +params.get('sz'); iso.sailor.level = params.get('sl') || 'qd'; }
     if (params.has('zoom')) iso.zoom = +params.get('zoom');
     setMode('sailor');
@@ -250,6 +289,7 @@ function start() {
     }
     renderer.shadowMap.enabled = q !== 'low';
     ship.stock.setSparse(q === 'low');
+    reveal.uRoomDither.value = q === 'low' ? 1 : 0;
     const ms = q === 'high' ? 4096 : 2048;
     if (env.sun.shadow.mapSize.x !== ms) {
       env.sun.shadow.mapSize.set(ms, ms);
@@ -316,12 +356,13 @@ function start() {
     // Between decks with the ship whole the eye loses the sky, and the lanterns do the work.
     const shut = cut.inboard && !cut.active && !cut.xray && (!iso.active || iso.eyes) ? 1 : 0, B = cut.uniforms.uBelow;
     B.value += (1 - shut - B.value) * (fixedT != null ? 1 : 1 - Math.exp(-dt * 3));
-    lanternLights.update(dt, shut ? cut.eye : focus, env.night, cut.uniforms.uCutY.value, 1 - B.value, !cut.active && !cut.xray && !cut.inboard && (!iso.active || iso.eyes));
+    lanternLights.update(dt, shut ? cut.eye : focus, env.night, cut.uniforms.uCutY.value, 1 - B.value, !cut.active && !cut.xray && !cut.inboard && (!iso.active || iso.eyes), cut.opened * reveal.uRoomLit.value);
     let cam = camera;
     if (iso.active) { iso.update(fixedT != null ? 1 / 30 : dt); cam = iso.camera; } else if (!tour.active) controls.update();
     // Sun direction in view space, for light through the sails.
     sailLight.uSunView.value.copy(env.sun.position).normalize().transformDirection(cam.matrixWorldInverse);
     sailLight.uSunCol.value.copy(env.sun.color).multiplyScalar(env.sun.intensity / 3.2);
+    cut.look(cam, env.sun.position.clone().sub(env.sun.target.position), fixedT != null ? 1 / 30 : dt);
     post.setCamera(cam);
     post.render(cut.active || cut.xray, cut.inboard, Math.min(1, Math.max(0, ship.effects.smoke.list.length - 150) / 300 + Math.max(0, 1 - weather.now.far / 1300) * (cut.inboard ? 0 : 1)));
     rooms.render(scene, cam, window.innerWidth, window.innerHeight);

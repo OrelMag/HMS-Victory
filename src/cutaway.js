@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { DECK, deckY, halfBreadth, railTop } from './config.js';
 import { LEVEL_ORDER } from './obstacles.js';
+import { reveal, roomEye, roomSun, REVEAL_GLSL } from './reveal.js';
 
 // Cut height for each level: just under the beams of the deck above.
 export const LEVELS = {
@@ -40,6 +41,7 @@ export class Cutaway {
     this.level = 'all';
     this.cutZ = 1e5;
     this.xray = false;
+    this.box = null; // the one room opened in the whole ship (see reveal.js)
     this.applied = new WeakSet();
     this.applyAll();
   }
@@ -61,20 +63,23 @@ export class Cutaway {
   depth(rig, shell, people) {
     const k = (rig ? 'R' : '') + (shell ? 'S' : '') + (people ? 'P' : '');
     this.depths ||= {};
-    if (!this.depths[k]) { this.depths[k] = new THREE.MeshDepthMaterial(); this.depths[k].userData.people = people; this.inject(this.depths[k], rig, shell); }
+    if (!this.depths[k]) { this.depths[k] = new THREE.MeshDepthMaterial(); Object.assign(this.depths[k].userData, { people, depth: true }); this.inject(this.depths[k], rig, shell); }
     return this.depths[k];
   }
 
   inject(mat, rig = false, shell = false) {
     if (this.applied.has(mat)) return;
     this.applied.add(mat);
-    const people = !!mat.userData.people;
+    const people = !!mat.userData.people, depth = !!mat.userData.depth;
+    const cloth = rig && mat.side === THREE.DoubleSide; // sails and flags veil more than ropes do
+    if (rig && !depth) mat.alphaToCoverage = true; // lets sails and ropes before an open room turn ghostly
     const U = this.uniforms;
     const prev = mat.onBeforeCompile;
     const prevKey = mat.customProgramCacheKey ? mat.customProgramCacheKey() : '';
     mat.onBeforeCompile = (sh, r) => {
       if (prev) prev.call(mat, sh, r);
       sh.uniforms.uShipInv = U.uShipInv;
+      Object.assign(sh.uniforms, reveal, { uRoomEye: depth ? roomSun : roomEye });
       sh.uniforms.uCutY = shell ? this.shellCutY : people ? this.headCutY : U.uCutY;
       sh.uniforms.uCutZ = rig ? this.rigCutZ : U.uCutZ;
       sh.uniforms.uCutSide = U.uCutSide;
@@ -89,10 +94,20 @@ cutP = instanceMatrix * cutP;
 #endif
 vCutPos = (uShipInv * modelMatrix * cutP).xyz;`);
       sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', '#include <common>\nuniform float uCutY, uCutZ, uCutSide, uBelow, uWet;\nvarying vec3 vCutPos;')
+        .replace('#include <common>', '#include <common>\nuniform float uCutY, uCutZ, uCutSide, uBelow, uWet;\nvarying vec3 vCutPos;' + REVEAL_GLSL)
         .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
 { float cutSheer = 0.85 * pow((vCutPos.x - 2.0) / 28.0, 2.0);
-  if (vCutPos.y > uCutY + cutSheer || vCutPos.z * uCutSide > uCutZ) discard; }`)
+  if (vCutPos.y > uCutY + cutSheer || vCutPos.z * uCutSide > uCutZ) discard; }
+int inWay = roomCut(vCutPos, ${people ? '0.62' : '0.0'});
+${rig && !depth ? 'if (inWay == 1 && uRoomDither > 0.5 && mod(floor(gl_FragCoord.x) + 2.0 * floor(gl_FragCoord.y), 5.0) > 0.5) discard;' + (cloth ? '\nif (inWay == 1 && uRoomDither < 0.5 && uRoomK > 0.5 && mod(floor(gl_FragCoord.x) + floor(gl_FragCoord.y), 2.0) > 0.5) discard;' : '') : 'if (inWay == 1) discard;'}`)
+        // The room stands out a little from the rest of the ship, and its edge is drawn as sawn timber.
+        .replace('#include <opaque_fragment>', `#include <opaque_fragment>
+if (uRoomK > 0.01) {
+  vec3 q = roomSpace(vCutPos);
+  bool within = all(greaterThan(q, uRoomLo - 0.4)) && all(lessThan(q, uRoomHi + vec3(0.4, 0.7, 0.4)));
+  gl_FragColor.rgb *= mix(vec3(1.0), within ? vec3(1.08, 1.02, 0.93) : vec3(0.7, 0.72, 0.76), uRoomK * uRoomLit);
+  ${rig ? 'if (inWay == 1) gl_FragColor.a = mix(1.0, 0.25, uRoomK);' : 'if (inWay == 2) gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.62, 0.4, 0.17), 0.85 * uRoomLit);'}
+}`)
         // Wet wood and iron are darker and shine; the poop, quarterdeck, forecastle and waist lie open.
         .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
 { float up = vCutPos.y - 0.85 * pow((vCutPos.x - 2.0) / 28.0, 2.0), waist = step(1.4, vCutPos.x) * step(vCutPos.x, 15.4) * step(abs(vCutPos.z), 4.6);
@@ -108,11 +123,43 @@ vCutPos = (uShipInv * modelMatrix * cutP).xyz;`);
   k = mix(1.0, mix(k, 1.0, smoothstep(6.7, 7.2, up)), 1.0 - uBelow);
   reflectedLight.indirectDiffuse *= k; reflectedLight.indirectSpecular *= k; }`);
     };
-    mat.customProgramCacheKey = () => `${prevKey}|cut${rig ? 'R' : ''}${shell ? 'S' : ''}${people ? 'P' : ''}`;
+    mat.customProgramCacheKey = () => `${prevKey}|cut${rig ? 'R' : ''}${cloth ? 'C' : ''}${shell ? 'S' : ''}${people ? 'P' : ''}`;
     mat.needsUpdate = true;
   }
 
-  get active() { return this.level !== 'all' || this.cutZ < 50; }
+  get active() { return this.level !== 'all' || this.cutZ < 50 || !!this.box; }
+
+  get opened() { return reveal.uRoomK.value; }
+
+  // Open one room (a box from reveal.js) and leave the ship whole about it; null shuts it again.
+  openBox(box) {
+    if (box?.level !== this.box?.level) this.culled = null;
+    this.box = box;
+  }
+
+  // Ease the opening toward the room wanted, seen from where the camera stands now.
+  look(camera, sunDir, dt) {
+    const R = reveal, b = this.box, e = 1 - Math.exp(-dt * 7), was = R.uRoomK.value;
+    if (b) {
+      const k = was < 0.02 ? 1 : e; // opens where it is wanted; from room to room it slides
+      R.uRoomLo.value.lerp(b.lo, k); R.uRoomHi.value.lerp(b.hi, k);
+      R.uRoomDeck.value.lerp(b.deck, k); R.uRoomSide.value.lerp(b.side, k);
+      R.uRoomLit.value += (b.lit - R.uRoomLit.value) * k;
+    }
+    R.uRoomK.value = b ? Math.min(1, was + (1.001 - was) * e) : was < 0.02 ? 0 : was * (1 - e);
+    if (!R.uRoomK.value) return;
+    const inv = this.uniforms.uShipInv.value, d = R.uRoomDeck.value, v = new THREE.Vector3();
+    camera.updateMatrixWorld();
+    if (camera.isPerspectiveCamera) {
+      v.setFromMatrixPosition(camera.matrixWorld).applyMatrix4(inv);
+      roomEye.value.set(v.x, v.y - d.x - d.y * v.x, v.z, 1);
+    } else {
+      v.setFromMatrixColumn(camera.matrixWorld, 2).transformDirection(inv);
+      roomEye.value.set(v.x, v.y - d.y * v.x, v.z, 0);
+    }
+    v.copy(sunDir).transformDirection(inv);
+    roomSun.value.set(v.x, v.y - d.y * v.x, v.z, 0);
+  }
 
   setLevel(name) {
     this.level = name;
@@ -162,6 +209,7 @@ vCutPos = (uShipInv * modelMatrix * cutP).xyz;`);
   // Which decks are worth drawing: those peeled away are not, nor those hidden under a deck.
   shown(level, inboard) {
     const i = LEVEL_ORDER.indexOf(level);
+    if (this.box) { const b = LEVEL_ORDER.indexOf(this.box.level); if (i === b || i === b - 1) return true; }
     if (this.level === 'all') {
       if (this.cutZ < 50 || this.xray || inboard) return true;
       return i >= 3 || (i === 2 && this.ship.cur.ports > 0.02); // through the hatches; through open ports
@@ -175,7 +223,7 @@ vCutPos = (uShipInv * modelMatrix * cutP).xyz;`);
     const p = this.ship.body.worldToLocal(camera.position.clone());
     const inboard = this.level === 'all' && p.x > -29 && p.x < 29 && p.y < Math.min(railTop(p.x), deckY('qd', p.x) + 1.4) && Math.abs(p.z) < halfBreadth(p.x, p.y);
     this.inboard = inboard; this.eye = p;
-    const key = `${this.level}|${this.cutZ < 50}|${this.xray}|${inboard}|${this.ship.cur.ports > 0.02}`;
+    const key = `${this.box?.level}|${this.level}|${this.cutZ < 50}|${this.xray}|${inboard}|${this.ship.cur.ports > 0.02}`;
     if (key === this.culled) return;
     this.culled = key;
     const S = this.ship;

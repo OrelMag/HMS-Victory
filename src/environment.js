@@ -185,9 +185,10 @@ export class LanternLights {
   }
 
   // below: 0..1, how far the eye is shut in between decks, where lanterns are needed at noon too.
+  // room: 0..1, how far a single room stands open; its walls are close and need less light.
   // outside: seen whole from outside, only the lanterns in the open air throw light (the rest would
   // shine through her side on to the water).
-  update(dt, focus, night, maxY = Infinity, below = 0, outside = false) {
+  update(dt, focus, night, maxY = Infinity, below = 0, outside = false, room = 0) {
     this.timer -= dt;
     if (this.timer <= 0) {
       this.timer = 0.3;
@@ -202,7 +203,7 @@ export class LanternLights {
       });
     }
     // Seen from close to, a lantern needs far less (and the night exposure doubles what there is).
-    const k = 16 * night * (1 - below) + (5 - 2.9 * night) * below;
+    const k = 16 * night * (1 - below) * (1 - 0.6 * room) + (5 - 2.9 * night) * below;
     for (const l of this.lights) l.intensity = l.userData.on ? k : 0;
   }
 }

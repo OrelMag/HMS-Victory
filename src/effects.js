@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { puffTexture, rng } from './textures.js';
 import { halfBreadth, xStern, xBow } from './config.js';
+import { reveal } from './reveal.js';
 import { SEA_HEIGHT_GLSL, HULL_MASK_GLSL } from './sea.js';
 
 const VS = `
@@ -275,7 +276,7 @@ export class Wake {
       polygonOffset: true, polygonOffsetFactor: -2,
     });
     mat.uniforms.uFoam.value = tex;
-    for (const k of ['uWaveDir', 'uWaveAmp', 'uWavePhase', 'uShipInv', 'uHB0', 'uHB1', 'uHB2']) mat.uniforms[k] = seaUniforms[k];
+    for (const k of ['uWaveDir', 'uWaveAmp', 'uWavePhase', 'uShipInv', 'uHB0', 'uHB1', 'uHB2', ...Object.keys(reveal), 'uRoomEye']) mat.uniforms[k] = seaUniforms[k];
     this.uniforms = mat.uniforms;
     this.mesh = new THREE.Mesh(geo, mat);
     this.mesh.renderOrder = 2;
