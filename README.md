@@ -186,8 +186,8 @@ Her 27 stern windows are openings through the stern, with sashes and clear glass
 `src/config.js`): you see into the cabins from outside and the sea from within. The skylight on the quarterdeck is open to the deck
 below. The quarter galleries are rooms too: a door through the side on the middle and the upper deck leads to each, and the storey above them is blind (`GALLERY`).
 
-The ship is built of closed bodies, not sheets: a side 36 cm thick from the ports to the rail and solid at the keel, a stern
-of 25 cm, four-inch decks on beams rounded up like them, boats with planking and lining, casks of whole staves with what is in them. A cut
+The ship is built of closed bodies, not sheets: a side of nearly 60 cm at the water (wale and all) that tapers
+to 36 cm from the upper deck up, a stern of 25 cm, decks of 10 cm under the heaviest guns down to 6.5 cm on the poop, on beams rounded up like them, boats with planking and lining, casks of whole staves with what is in them. A cut
 through her (the slider, a peeled deck, the sailor's view of the hold) shows the sawn faces: see `section()` in `src/cutaway.js`.
 Everything else is closed too, down to cloth and paper (`blender/lib/close.py` shuts whatever a model leaves open); only panes of glass
 are sheets. People and animals are never sawn through: they are there or they are not. `node tools/solid.mjs` lists open models, and
@@ -197,6 +197,15 @@ Nothing goes through anything else by more than 2.5 cm, unless it is meant to (a
 `node tools/through.mjs` tests the real meshes of everything aboard against each other, every man at his place among it, at eight times and states: by day, by night, washing the decks, in the forenoon, in the dog watch, at sea, and with the guns out and
 recoiled, and says what may touch and why. Things stand square to the sloping, cambered decks, and what hangs, hangs from a beam.
 The wheel is drawn at 83% of the size first modelled, to turn under the low poop; no survey of its size was found.
+
+Her timbers hang together (`blender/libs/structure.py`; sizes in `src/config.js`). The keelson lies on the floor timbers and all three masts stand in
+steps upon it. Where a mast goes through a deck, the beams stop at carlings either side of it, with chocks before and abaft and partners round it on the planks. The beams
+rest on clamps along her side, with a hanging knee each; breast hooks bind the bow, crutches the stern, riders stiffen the hold, and pillars on the keelson
+carry the orlop. The ballast is iron pigs under shingle between two boardings; the filling room and the magazine stand on a platform of their own.
+Her frames are not modelled one by one: planking, frames and lining are one solid side.
+
+Lanterns hang along the decks, in the cabins and by the carpenter's walks, a few in the hold, and none in the magazines, which a light-room serves. In action more are hung between the guns.
+Three stand on the taffrail, and one at the after edge of the main top, which showed that an admiral was aboard.
 
 ### Textures
 Nothing is loaded from image files. At start-up the graphics card draws a small library of tiling
@@ -230,6 +239,10 @@ swell, wind and course at Trafalgar the ships' logs. How far the yards brace is 
 model's own rigging. The shapes of the head, galleries, davits and rudder irons were read off photographs of the ship (Wikimedia Commons),
 by eye, not from a survey; the galleries are about a metre and a half longer than hers, to keep the doors and closets where they are. Striking the colours at sunset is assumed from later custom; no 1805 rule was found.
 The crew's day follows the usual routine of the service in these years, simplified; how the men were told off to it here is made up.
+Timbers and lanterns follow Falconer's *Universal Dictionary of the Marine* (1769) for what there was and where. No table of timber sizes for a ship of her rate was found: the side's 60 cm
+is the figure commonly given, and how it, the decks and the beams grow lighter upward is judged. Falconer puts the mizzen's step "usually" on the lower deck; here it is on the keelson, as the plan in the
+museum's conservation plan suggests, which is assumed for 1805. The hold is 6.7 m deep against 6.55 recorded. The ballast is about 240 cubic metres; one account gives 257 tons of iron, the shingle is not recorded. Riders stop under the orlop
+(Falconer takes them to the lower deck), and she has fewer pillars than the museum's 173.
 Not modelled: Popham's signal flags (sources disagree on their colours).
 
 ## Running it

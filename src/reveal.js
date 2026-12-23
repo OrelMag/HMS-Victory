@@ -3,7 +3,7 @@
 // The cut runs along the lines of sight, so its own faces are never seen, and the rest stays whole.
 import * as THREE from 'three';
 import { BEAK, DECK, GALLERY, HOLD_FLOOR, sheer, deckY, halfBreadth, xBow, xStern } from './config.js';
-import { SKIN } from './walls.js';
+import { skin } from './walls.js';
 
 const TOP = { hold: DECK.orlop, orlop: DECK.lower, lower: DECK.middle, middle: DECK.upper, upper: DECK.qd, qd: DECK.poop };
 const INSET = 0.15; // the bulkheads themselves lie outside the box
@@ -46,7 +46,8 @@ int roomCut(vec3 p, float head) {
 
 const inner = (level, x) => {
   const y = level === 'hold' ? HOLD_FLOOR : deckY(level, x);
-  return Math.min(halfBreadth(x, y + 0.5), halfBreadth(x, y + 1.7)) - SKIN;
+  const e = level === 'hold' ? 0.12 : 0.5; // (in the hold the bilge comes in fast)
+  return Math.min(halfBreadth(x, y + e) - skin(x, y + e), halfBreadth(x, y + 1.7) - skin(x, y + 1.7));
 };
 
 // The box for part of a deck.

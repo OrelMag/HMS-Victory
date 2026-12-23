@@ -5,7 +5,7 @@ import { beamUnder, floor, onDeck } from './stage.js';
 import { mats } from './materials.js';
 import { copies } from './models.js';
 import { Ropes, Blocks } from './rigging.js';
-import { SKIN } from './walls.js';
+import { skin } from './walls.js';
 
 // Outward hull basis at a point on the side (side = +1 starboard, -1 port).
 export function sideBasis(x, y, side) {
@@ -105,7 +105,7 @@ export class Guns {
       const corner = new THREE.Vector3();
       this.lidPorts.forEach((p) => {
         p.lid.mesh.getMatrixAt(p.lid.i, m);
-        const { a, up, n, p: c } = p.basis;
+        const { a, up, n, p: c } = p.basis, SKIN = skin(p.x, p.y);
         for (const s of [-0.32, 0.32]) {
           corner.set(s * p.tier.w, -p.tier.h * 0.94, 0.1).applyMatrix4(m);
           const hole = c.clone().addScaledVector(up, p.tier.h / 2 + 0.42).addScaledVector(a, s * p.tier.w).addScaledVector(n, 0.03);

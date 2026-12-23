@@ -7,7 +7,7 @@ import { single } from './models.js';
 
 // What belongs to each level. A deck's beams go with the deck they carry.
 const PARTS = {
-  hold: ['ballast', 'hold_frame', 'ladders_hold'],
+  hold: ['ballast', 'hold_frame', 'hold_platform', 'ladders_hold', 'pillars_hold'],
   orlop: ['deck_orlop', 'frame_orlop', 'ladders_orlop', 'pillars_orlop'],
   lower: ['deck_lower', 'frame_lower', 'ladders_lower', 'pillars_lower', 'tiller'],
   middle: ['deck_middle', 'frame_middle', 'ladders_middle', 'pillars_middle', 'stove_flue'],
