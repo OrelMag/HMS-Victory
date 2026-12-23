@@ -15,6 +15,8 @@ import { loadModels } from './models.js';
 import { studio } from './studio.js';
 import { drawDetail } from './detail.js';
 import { Tour } from './tour.js';
+import { Weather } from './weather.js';
+import { Sound } from './sound.js';
 
 // Build everything once the loading screen has had a chance to paint.
 function start() {
@@ -47,11 +49,18 @@ function start() {
   env.setTime('day');
   const envMap = scene.environment;
 
-  const sea = new Sea(envMap);
+  const sea = new Sea(envMap, autoQuality === 'low');
   scene.add(sea.mesh);
+
+  const weather = new Weather(scene, env, autoQuality === 'low');
+  const sound = new Sound();
+  weather.onThunder = (delay, near) => sound.thunder(delay, near);
 
   const ship = new Ship(scene, sea, autoQuality === 'low');
   scene.add(ship.root);
+
+  ship.fittings.onStroke = () => sound.bell();
+  ship.effects.onShot = () => sound.gun(iso.active ? 0.8 : THREE.MathUtils.clamp(60 / camera.position.length(), 0.2, 1));
 
   const info = document.getElementById('info');
   function showRoom(r) {
@@ -106,6 +115,8 @@ function start() {
       if (w) setWind(w.dir, w.str);
     },
     onTour: () => tour.start(),
+    onWeather: (w) => setWeather(w),
+    onSound: (on) => sound.setOn(on),
     onView: (v) => setView(v),
     onFire: (side) => ship.fireBroadside(side),
     onWind: (dir, str) => ship.setWind(dir, str),
@@ -124,6 +135,7 @@ function start() {
   });
   function setWind(dir, str, instant = false) { ship.setWind(dir, str, instant); ui?.windSet(dir, str); }
   function setLevel(l) { cut.setLevel(l); rooms.setLevel(l); ui?.setLevel(l); }
+  function setWeather(w, instant = false) { weather.set(w, instant); ui?.setWeather(weather.name); }
   const iso = new IsoMode({ ship, cut, rooms, renderer, ui, onWind: (dir, str) => setWind(dir, str) });
   // Things that glow after dark, and lantern light below decks.
   env.nightMaterials.push(...ship.nightMaterials);
@@ -153,13 +165,15 @@ function start() {
       const sailor = iso.active;
       setMode('free');
       camTween = null;
-      const was = { pose: ship.pose, wind: { ...ship.windTarget }, time: timeName, level: cut.level, cutZ: cut.cutZ, xray: cut.xray, p: camera.position.clone(), t: controls.target.clone(), fov: camera.fov };
+      const was = { weather: weather.name, pose: ship.pose, wind: { ...ship.windTarget }, time: timeName, level: cut.level, cutZ: cut.cutZ, xray: cut.xray, p: camera.position.clone(), t: controls.target.clone(), fov: camera.fov };
       info.style.display = 'none';
       controls.enabled = false;
       if (was.xray) cut.setXray(false);
       cut.setCutPlane(1e5, 1);
       setLevel('all');
+      setWeather('auto', true);
       return () => {
+        setWeather(was.weather, true);
         ship.stock.setWhole(null);
         ship.readyGuns();
         ship.setPose(was.pose, true);
@@ -202,6 +216,7 @@ function start() {
     controls.target.set(c[3], c[4], c[5]);
   }
   ui?.setPose(ship.pose);
+  setWeather(params.get('weather') || 'auto', true);
   if (params.has('level')) { cut.setLevel(params.get('level')); rooms.setLevel(params.get('level')); ui?.setLevel(params.get('level')); }
   if (params.has('cut')) cut.setCut(+params.get('cut'));
   if (params.has('xray')) cut.setXray(true);
@@ -276,6 +291,12 @@ function start() {
       controls.target.lerpVectors(camTween.t0, camTween.t1, e);
       if (camTween.k >= 1) camTween = null;
     }
+    // Weather, and what is heard of it. The eye is under cover between decks or in the cabins.
+    const view = iso.active ? iso.camera : camera, belowDeck = cut.inboard || (iso.active && !['qd', 'poop'].includes(iso.sailor.level));
+    weather.update(fixedT != null ? 1 / 30 : dt, { wind: ship.windNow.str, windVec: ship.W.apparent, eye: iso.active && !iso.eyes ? iso.focus : view.position, under: belowDeck });
+    env.sky.material.uniforms.time.value = t * 6;
+    cut.uniforms.uWet.value = sea.uniforms.uRain.value = Math.min(1, weather.now.rain * 1.5);
+    sound.update(dt, { wind: ship.W.U, speed: ship.W.speed, waves: ship.W.waveScale, rain: weather.now.rain, roll: ship.root.rotation.x, under: belowDeck, night: env.night > 0.9, crest: Math.sin(t * 0.8) * 0.5 + Math.sin(t * 0.53) * 0.5 });
     // Lanterns nearest what you are looking at light up after dark.
     const focus = iso.active ? iso.sailor.figure.position.clone() : ship.body.worldToLocal(controls.target.clone());
     // Between decks with the ship whole the eye loses the sky, and the lanterns do the work.
@@ -288,7 +309,7 @@ function start() {
     sailLight.uSunView.value.copy(env.sun.position).normalize().transformDirection(cam.matrixWorldInverse);
     sailLight.uSunCol.value.copy(env.sun.color).multiplyScalar(env.sun.intensity / 3.2);
     post.setCamera(cam);
-    post.render(cut.active || cut.xray, cut.inboard, Math.min(1, Math.max(0, ship.effects.smoke.list.length - 150) / 300));
+    post.render(cut.active || cut.xray, cut.inboard, Math.min(1, Math.max(0, ship.effects.smoke.list.length - 150) / 300 + Math.max(0, 1 - weather.now.far / 1300) * (cut.inboard ? 0 : 1)));
     rooms.render(scene, cam, window.innerWidth, window.innerHeight);
     if (frames++ % 15 === 0) ui?.report(ship);
     if (frames === 3) window.__ready = true;
@@ -297,7 +318,7 @@ function start() {
   frame();
   const loading = document.getElementById('loading');
   if (loading) { loading.classList.add('done'); setTimeout(() => loading.remove(), 700); }
-  window.__victory = { ship, camera, controls, scene, setView, cut, iso, tour, setMode, ROOMS, post, clashes: () => findClashes(ship), clearance: () => yardClearance(ship) };
+  window.__victory = { ship, camera, controls, scene, setView, cut, iso, tour, weather, sound, env, sea, setMode, ROOMS, post, clashes: () => findClashes(ship), clearance: () => yardClearance(ship) };
 }
 requestAnimationFrame(() => setTimeout(() => loadModels().then(start).catch((e) => {
   console.error(e);

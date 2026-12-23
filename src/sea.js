@@ -85,8 +85,21 @@ function foamNoiseTexture() {
   return t;
 }
 
+// The chop the wind raises, too short for the grid: worked out for each pixel. Lengths in metres, spread
+// either side of the wind; each runs at its own natural speed.
+function chopWaves(n) {
+  let seed = 11;
+  const r = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  return Array.from({ length: n }, (_, i) => {
+    const L = 13 * Math.pow(0.55 / 13, (i + r() * 0.6) / n), k = 2 * Math.PI / L;
+    return { off: (r() - 0.5) * 2 * (0.55 + 0.6 * i / n), k, w: Math.sqrt(G * k), ph: r() * 6.28 };
+  });
+}
+
 export class Sea {
-  constructor(envMap) {
+  constructor(envMap, small = false) {
+    this.chop = chopWaves(small ? 9 : 18);
+    const NC = this.chop.length;
     this.time = 0;
     this.offset = new THREE.Vector2();
     const N = 420, R = 4000;
@@ -128,6 +141,9 @@ export class Sea {
       uCaps: { value: 0 },
       uFoamTex: { value: foamNoiseTexture() },
       uLight: { value: 1 },
+      uChop: { value: this.chop.map(() => new THREE.Vector4()) }, // direction x k, phase, slope
+      uSlope: { value: 0.03 }, uRain: { value: 0 }, uWindTo: { value: new THREE.Vector2(1, 0) },
+      uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uSunCol: { value: new THREE.Color() },
       ...hullMaskUniforms(),
     };
     const U = this.uniforms;
@@ -166,6 +182,7 @@ vSeaWorld = transformed;`);
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', `#include <common>
 varying float vCrest; varying vec3 vSeaWorld; varying float vSteep;
+uniform vec4 uChop[${NC}]; uniform float uSlope, uRain; uniform vec2 uWindTo; uniform vec3 uSunDir, uSunCol;
 uniform float uCaps, uTime, uLight; uniform vec2 uOffset; uniform sampler2D uFoamTex;
 ${HULL_MASK_GLSL}`)
         .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
@@ -175,11 +192,14 @@ float crest = smoothstep(0.95, 1.6, vCrest);
 diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.05, 0.2, 0.24), smoothstep(-0.8, 1.4, vCrest) * 0.22);
 diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.75, 0.8, 0.8), crest * 0.18);
 // Whitecaps: broken foam on the steepest crests, breaking up as it drifts.
-vec2 fp = (vSeaWorld.xz + uOffset) / 9.0;
-float n = texture2D(uFoamTex, fp).r * 0.6 + texture2D(uFoamTex, fp * 2.7 + uTime * 0.02).r * 0.4;
+vec2 along = vec2(dot(vSeaWorld.xz + uOffset, uWindTo), dot(vSeaWorld.xz + uOffset, vec2(-uWindTo.y, uWindTo.x)));
+vec2 fp = along / vec2(5.5, 4.0);
+float lace = texture2D(uFoamTex, fp * 4.3 + uTime * 0.02).r, n = texture2D(uFoamTex, fp).r * 0.5 + texture2D(uFoamTex, fp * 2.3 - uTime * 0.013).r * 0.3 + lace * 0.2;
 // The pinch of the waves only reaches about 0.45, so caps start well below that in a strong wind.
-float capMask = smoothstep(0.55 - 0.5 * uCaps, 0.75 - 0.45 * uCaps, vSteep + vCrest * 0.2);
-float cap = capMask * smoothstep(0.3, 0.6, n) * (0.4 + 0.6 * uCaps) * step(0.01, uCaps);
+float capMask = smoothstep(0.5 - 0.45 * uCaps, 0.78 - 0.42 * uCaps, vSteep + vCrest * 0.2);
+float cap = smoothstep(0.7 - 0.42 * capMask, 0.88 - 0.4 * capMask, n * 0.75 + lace * 0.3) * smoothstep(0.02, 0.3, capMask) * (0.35 + 0.75 * lace) * (0.4 + 0.6 * uCaps) * step(0.01, uCaps);
+// In a gale the foam is blown out in long streaks down the wind.
+cap += smoothstep(0.55, 1.0, uCaps) * smoothstep(0.55, 0.9, texture2D(uFoamTex, along / vec2(60.0, 4.5)).r * 0.7 + lace * 0.35) * 0.28;
 cap *= 1.0 - smoothstep(500.0, 1500.0, length(vSeaWorld.xz));
 diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.92) * uLight, clamp(cap * 1.4, 0.0, 0.9));`);
     };
@@ -187,13 +207,34 @@ diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.92) * uLight, clamp(cap * 1.4, 0
     const swellShader = mat.onBeforeCompile;
     mat.onBeforeCompile = (sh, r) => {
       swellShader(sh, r);
+      // Light through the thin of a crest, seen looking toward the sun.
+      sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', `
+{ vec3 ray = normalize(vSeaWorld - cameraPosition); float into = max(0.0, dot(normalize(ray.xz + 1e-4), normalize(uSunDir.xz + 1e-4)));
+  float thin = smoothstep(-0.2, 1.8, vCrest) * (0.35 + 0.65 * smoothstep(0.05, 0.4, vSteep));
+  totalEmissiveRadiance += uSunCol * vec3(0.012, 0.075, 0.062) * thin * (0.3 + 0.9 * into * into) * (1.0 - smoothstep(200.0, 900.0, length(vSeaWorld.xz))) * (1.0 - clamp(cap, 0.0, 1.0)); }`);
       sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-{ vec2 w = vSeaWorld.xz + uOffset; const mat2 A = mat2(0.80, 0.60, -0.60, 0.80), B = mat2(0.45, -0.89, 0.89, 0.45);
-  float far = length(vViewPosition), calm = 0.2 + 1.2 * texture2D(uFoamTex, w / 41.0).r; // catspaws: rough here, smooth there
-  vec2 s = (texture2D(normalMap, w / 27.0 + uTime * vec2(0.011, 0.006)).xy - 0.5) * 0.10
-    + (texture2D(normalMap, A * w / 11.3 + uTime * vec2(-0.017, 0.022)).xy - 0.5) * A * 0.09 * smoothstep(150.0, 30.0, far) * calm
-    + ((texture2D(normalMap, B * w / 4.3 + uTime * vec2(0.031, -0.022)).xy - 0.5) * B * 0.09 + (texture2D(normalMap, w.yx / 2.37 + uTime * vec2(-0.05, 0.037)).yx - 0.5) * 0.05) * smoothstep(60.0, 10.0, far) * calm;
-  normal = normalize(normal + mat3(viewMatrix) * vec3(s.x, 0.0, s.y)); }`);
+{ vec2 w = vSeaWorld.xz + uOffset, q = vSeaWorld.xz;
+  float far = length(vViewPosition), px = max(length(dFdx(q)), length(dFdy(q)));
+  // Catspaws and gusts: rough here, smooth there; and a little wander, so that no crest runs ruler-straight.
+  float gust = texture2D(uFoamTex, w / 97.0 + uTime * 0.003).r, calm = 0.45 + 0.75 * gust + 0.35 * texture2D(uFoamTex, w / 23.0).r;
+  q += 0.8 * vec2(sin(w.y * 0.19 + 0.7 * sin(w.x * 0.07)), sin(w.x * 0.17 + 0.8 * sin(w.y * 0.09)));
+  vec2 s = vec2(0.0); float lost = 0.0;
+  for (int i = 0; i < ${NC}; i++) {
+    vec4 c = uChop[i]; float k = length(c.xy), seen = 1.0 - smoothstep(0.7, 2.4, px * k);
+    float f = dot(c.xy, q) - c.z, sf = sin(f);
+    // Crests narrower than the troughs.
+    s += c.xy / k * c.w * cos(f) * (0.75 + 0.5 * sf) * seen; lost += c.w * c.w * 0.5 * (1.0 - seen * seen);
+  }
+  s *= calm;
+  // Ripples between those, down to a hand's breadth.
+  const mat2 B = mat2(0.45, -0.89, 0.89, 0.45);
+  s += ((texture2D(normalMap, B * w / 3.1 + uTime * vec2(0.031, -0.022)).xy - 0.5) * B + (texture2D(normalMap, w.yx / 1.7 + uTime * vec2(-0.05, 0.037)).yx - 0.5) * 0.7) * (0.1 + uSlope * 0.5 + uRain * 0.12) * calm * smoothstep(70.0, 8.0, far);
+  vec3 V = normalize(cameraPosition - vSeaWorld);
+  if (isOrthographic) V = normalize(vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]));
+  // Far off, only the faces turned toward you are seen; what is too small to draw makes it rougher.
+  s -= normalize(V.xz + 1e-5) * sqrt(lost) * 0.9 * (1.0 - V.y);
+  normal = normalize(normal + mat3(viewMatrix) * vec3(-s.x, 0.0, -s.y));
+  roughnessFactor = clamp(sqrt(sqrt(pow(roughnessFactor, 4.0) + 2.0 * lost * calm + 0.012 * uRain)) + 0.4 * clamp(cap, 0.0, 1.0), 0.08, 1.0); }`);
     };
     // Normal map uv needs the scrolling offset too.
     this.normalMap = normalMap;
@@ -219,7 +260,11 @@ diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.92) * uLight, clamp(cap * 1.4, 0
 
   // The state of the sea. windTo / swellTo: the ways the wind sea and the swell run (radians, from +x
   // toward +z); scale: of the wind sea; swell: amplitude of the swell in metres.
-  setState({ windTo, scale, swellTo, swell }) {
+  // wind: its speed (m/s), which roughens the water (after Cox and Munk's measurements of sun glitter).
+  setState({ windTo, scale, swellTo, swell, wind = 5 }) {
+    this.uniforms.uWindTo.value.set(Math.cos(windTo), Math.sin(windTo));
+    this.uniforms.uSlope.value = Math.sqrt(0.003 + 0.00512 * wind);
+    this.chopTo = windTo;
     const U = this.uniforms, base = Math.atan2(waveData[0].dz, waveData[0].dx);
     waveData.forEach((w, i) => {
       const a = i < WIND_SEA ? Math.atan2(w.dz, w.dx) + windTo - base : swellTo;
@@ -234,6 +279,12 @@ diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.92) * uLight, clamp(cap * 1.4, 0
   advance(t, distance) {
     const dt = t - (this.lastT ?? 0), run = distance - (this.lastRun ?? 0), U = this.uniforms;
     this.lastT = t; this.lastRun = distance;
+    const each = U.uSlope.value * Math.sqrt(1.3 / this.chop.length); // about two thirds of the roughness is drawn
+    this.chop.forEach((c, i) => {
+      const a = (this.chopTo ?? 0) + c.off, x = Math.cos(a), z = Math.sin(a);
+      c.ph = (c.ph + c.w * dt - c.k * x * run) % (2 * Math.PI);
+      U.uChop.value[i].set(x * c.k, z * c.k, c.ph, each);
+    });
     waveData.forEach((w, i) => {
       U.uWavePhase.value[i] = (U.uWavePhase.value[i] + w.k * (w.c * dt - U.uWaveDir.value[i].x * run)) % (2 * Math.PI);
     });
@@ -253,6 +304,11 @@ diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.92) * uLight, clamp(cap * 1.4, 0
       out.roll += A * w.k * d.y * sinc(ux) * slopeAvg(uz) * gain * Math.cos(ph - lag);
     });
     return out;
+  }
+
+  setLight(sun, k) {
+    this.uniforms.uSunDir.value.copy(sun.position).normalize();
+    this.uniforms.uSunCol.value.copy(sun.color).multiplyScalar(sun.intensity * k);
   }
 
   // Whitecaps: none in light airs, scattered in a fresh breeze, many near a gale.

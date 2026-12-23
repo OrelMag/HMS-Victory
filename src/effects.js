@@ -101,6 +101,7 @@ export class Effects {
 
   // World-space muzzle position and outward direction.
   gunshot(pos, dir, wind) {
+    this.onShot?.(pos);
     const r = this.rand;
     for (let k = 0; k < 3; k++) {
       this.flash.spawn({
