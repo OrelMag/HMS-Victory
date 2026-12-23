@@ -98,6 +98,11 @@ export class Sound {
     const t = this.ctx.currentTime, n = 2 + Math.floor(rand(0, 4)), p = rand(0.9, 1.2), v = rand(0.008, 0.028);
     for (let i = 0; i < n; i++) { const at = t + i * rand(0.33, 0.42); this.tone('triangle', 1500 * p, 850 * p, 0.28, [[0.05, v], [0.16, v * 0.7], [0.28, 0.0001]], this.air, at); this.tone('sawtooth', 1480 * p, 860 * p, 0.26, [[0.05, v * 0.25], [0.26, 0.0001]], this.air, at); }
   }
+  blow(near) { // a whale's breath, from far off
+    if (!this.on) return;
+    const v = 0.16 * near;
+    this.burst(this.white, 'bandpass', 900, 420, 1.3, [[0.09, v], [0.5, v * 0.45], [1.3, 0.0001]], this.air);
+  }
   gun(near = 1) {
     if (!this.on) return;
     const v = 0.55 * near;
