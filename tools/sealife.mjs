@@ -22,14 +22,16 @@ await p.evaluate(() => {
   window.__live = (on) => { life.update = on ? live : () => {}; };
   window.__run = (secs, over = {}) => {
     const s = { speed: ship.W.speed, waves: ship.W.waveScale, night: 0, rain: 0, far: 3800, quiet: true, battle: false, ...over }, dt = 1 / 30;
-    const out = { leaps: 0, high: 0, ashore: 0, sat: 0, off: 0, tilt: 0, landed: 0, measured: 0, whale: 0, dived: 0, near: 1e9, bad: 0, jump: 0 };
-    const seen = new Set(), was = life.flock.map((g) => [g.state, g.pos.clone()]);
+    const out = { leaps: 0, high: 0, ashore: 0, sat: 0, off: 0, tilt: 0, landed: 0, measured: 0, whale: 0, dived: 0, near: 1e9, bad: 0, jump: 0, ahead: 1e9, puffs: 0 };
+    const seen = new Set(), xs = new Map(), smoke = ship.effects.smoke, was = life.flock.map((g) => [g.state, g.pos.clone()]);
     let diving = false;
     sea.advance(t, run);
     for (let k = 0; k < secs / dt; k++) {
       t += dt; run += s.speed * dt; sea.advance(t, run); live(dt, s);
       if (life.dolphins.visible) for (const d of life.pod.members) {
-        if (!d.leap || !d.shown) continue;
+        if (!d.leap || !d.shown) { xs.delete(d); continue; }
+        if (xs.has(d)) out.ahead = Math.min(out.ahead, (d.pos.x - xs.get(d)) / dt + s.speed);
+        xs.set(d, d.pos.x);
         if (!seen.has(d.leap)) { seen.add(d.leap); out.leaps++; }
         const up = d.pos.y - sea.surfaceAt(d.pos.x, d.pos.z); out.high = Math.max(out.high, up);
         for (const e of [-1, 0, 1]) if (Math.abs(d.pos.z) < window.__half(d.pos.x + e, 0.5) + 0.35) out.ashore++;
@@ -46,6 +48,7 @@ await p.evaluate(() => {
         if (!Number.isFinite(g.pos.x + g.pos.y + g.pos.z)) out.bad++;
         was[i] = [g.state, g.pos.clone()];
       });
+      smoke.list.forEach((q) => { q.age += dt; }); smoke.list = smoke.list.filter((q) => q.age < q.life); out.puffs = Math.max(out.puffs, smoke.list.length);
       if (life.whale.visible) { out.whale++; if (Math.abs(life.sight.z) < 60) out.ashore++; if (life.sight.state === 'dive' && !diving) out.dived++; }
       diving = life.sight.state === 'dive';
     }
@@ -83,6 +86,8 @@ check(sail.measured > 100 && sail.off < 0.05, `and sit on the water as drawn (${
 check(sail.near > 1e8, 'and keep outside the yards and shrouds');
 check(sail.jump < 1, `nothing leaps from place to place (${sail.jump.toFixed(2)} m in a frame at most)`);
 check(sail.whale > 0 && sail.dived > 0, `the whale came up and dived (${sail.dived})`);
+check(sail.ahead > 0, `the dolphins always swim forward (${sail.ahead.toFixed(1)} m/s through the water at least)`);
+check(sail.puffs < 150, `spray and breath leave the ship's shading alone (${sail.puffs} puffs at most)`);
 const anchor = await run(150, { speed: 0, waves: 0.4 });
 const still = await run(60, { speed: 0, waves: 0.4 });
 check(still.leaps === 0 && still.whale === 0, 'at anchor there is no bow wave to ride');
@@ -90,6 +95,8 @@ check(still.sat > 0 && still.measured > 0 && still.off < 0.05, 'but gulls lie ab
 await run(40, { quiet: false });
 const action = await run(60, { quiet: false }); check(action.leaps + action.sat + action.whale === 0, 'all keep away when she is cleared for action');
 await run(60, {});
+await p.evaluate(() => window.__victory.life.call('whale'));
+await run(8, {});
 await run(40, { night: 1 });
 const night = await run(60, { night: 1 }); check(night.leaps + night.sat + night.whale === 0, 'and by night');
 await run(90, {});

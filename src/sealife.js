@@ -242,15 +242,16 @@ export class SeaLife {
     if (P.state === 'away' && P.until <= 0 && happy) { P.state = 'come'; P.k = 0; P.side = r() < 0.5 ? 1 : -1; for (const d of P.members) d.next = 0.3 + r() * 2; }
     else if (P.state === 'come') { P.k = Math.min(1, P.k + dt / 13); if (P.k === 1) { P.state = 'ride'; P.until = 45 + r() * 45; } }
     else if (P.state === 'ride' && (P.until <= 0 || !happy)) { P.state = 'leave'; }
-    else if (P.state === 'leave') { P.k = Math.max(0, P.k - dt / 11); if (P.k === 0) { P.state = 'away'; P.until = 50 + r() * 70; } }
+    else if (P.state === 'leave') { P.k = Math.max(0, P.k - dt / 14); if (P.k === 0) { P.state = 'away'; P.until = 50 + r() * 70; } }
     const M = this.dolphins;
     M.visible = P.state !== 'away';
     if (!M.visible) return;
 
-    const e = P.k * P.k * (3 - 2 * P.k), ek = 6 * P.k * (1 - P.k) * (P.state === 'come' ? 1 / 13 : P.state === 'leave' ? -1 / 11 : 0);
+    const e = P.k * P.k * (3 - 2 * P.k), ek = 6 * P.k * (1 - P.k) * (P.state === 'come' ? 1 / 13 : P.state === 'leave' ? -1 / 14 : 0);
+    const back = P.state === 'leave' ? 10 : 46; // they come up from astern, but peel off to the side: she would have to stop for them to drop back far
     P.members.forEach((d, i) => {
       d.next -= dt;
-      if (!d.leap && d.next <= 0) {
+      if (!d.leap && d.next <= 0 && !(P.state === 'leave' && P.k < 0.25)) { // (the last they do is under water)
         const mate = P.members[i - 2]; // two of them often go together
         if (mate?.leap && mate.leap.t < 0 && r() < 0.6) d.leap = { ...mate.leap, t: mate.leap.t - 0.12 };
         else if (r() < clamp((s.speed - 2) / 3, 0.15, 0.6)) { const v = 4.1 + r() * 1.5; d.leap = { T: v / G, v, high: true, t: 0 }; }
@@ -271,13 +272,13 @@ export class SeaLife {
         if (t > L.lead) { d.leap = null; d.next = 0.6 + r() * 3.2; }
       }
       const side = Math.sign(d.z), off = 1 - e, out = P.side === side ? 1 : 0.35; // each keeps to its own side of her
-      d.pos.x = d.x - 46 * off + surge + 0.7 * Math.sin(this.beat * 0.31 + d.seed);
+      d.pos.x = d.x - back * off + surge + 0.7 * Math.sin(this.beat * 0.31 + d.seed);
       d.pos.z = d.z + side * ((26 + 34 * out) * off + 0.45 + 0.45 * Math.sin(this.beat * 0.23 + d.seed * 2));
-      const u = Math.max(3.5, s.speed + 46 * ek), w = -side * (26 + 34 * out) * ek; // through the water
+      const u = Math.max(0.5, s.speed + back * ek), w = -side * (26 + 34 * out) * ek; // through the water
       d.pos.y = this.sea.surfaceAt(d.pos.x, d.pos.z) + y;
       d.shown = y > -0.95;
       if (!d.shown) { M.setMatrixAt(i, NOWHERE); return; }
-      const o = this.o, along = Math.hypot(u, w) + (L.high ? 1.4 : 0);
+      const o = this.o, along = Math.max(3.5, Math.hypot(u, w)) + (L.high ? 1.4 : 0);
       o.position.copy(d.pos); o.scale.setScalar(d.size);
       o.rotation.set(0.12 * Math.sin(this.beat * 0.9 + d.seed), Math.atan2(-w, u), Math.atan2(vy, along));
       o.updateMatrixWorld(true);
@@ -311,7 +312,7 @@ export class SeaLife {
         if (W.blows-- > 0) { W.blow = 9 + r() * 3; W.breath = 1; this.onBlow?.(W.pos); }
         else { W.state = 'dive'; W.d = 0; }
       }
-      if (W.x < -190 || !s.quiet) { W.state = 'dive'; W.d = 0; }
+      if (W.x < -190 || !s.quiet || s.night >= 0.9) { W.state = 'dive'; W.d = 0; }
     }
     if (W.state === 'dive') {
       const d = W.d += dt;
@@ -326,7 +327,7 @@ export class SeaLife {
     W.pos.set(W.x, W.level + y, W.z);
     if (W.breath > 0) { // forward and to the left, as no other whale's
       W.breath -= dt / 1.1;
-      for (let k = 0; k < 3; k++) this.puff(W.x + 7, W.pos.y + 1.6, W.z - 0.4, 2.6 + r() * 1.6 - s.speed * 0.6, 5 + r() * 2.6, -1.6 - r() * 1.2, 1.1 + r() * 0.8, 1.7 + r() * 0.9, 0.4, -3.2);
+      for (W.due = (W.due ?? 0) + dt * 45; W.due >= 1; W.due--) this.puff(W.x + 7, W.pos.y + 1.6, W.z - 0.4, 2.6 + r() * 1.6 - s.speed * 0.6, 5 + r() * 2.6, -1.6 - r() * 1.2, 1.5 + r() * 1.0, 1.7 + r() * 0.9, 0.5, -3.2);
     }
     const o = this.o;
     o.position.copy(W.pos); o.rotation.set(0, 0, pitch); o.scale.setScalar(1); o.updateMatrixWorld(true);
