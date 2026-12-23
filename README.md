@@ -29,9 +29,9 @@ built with Three.js. Opens as a static page, no install needed.
 - Four switchable poses with animated transitions:
   - **Full sail**: all plain sail set
   - **Trafalgar, 1805**: very light wind from astern, studding sails set, ports open and guns run out,
-    Union flags on the fore topgallant and main topmast stays (Nelson's order of 10 October 1805)
+    Union flags on the fore topgallant stay (Nelson's order of 10 October 1805) and the main topmast stay
   - **Cleared for action**: fighting sail, ports open, guns run out, broadside
-  - **At anchor**: sails furled, topsail yards lowered, bower let go, union jack at the jackstaff
+  - **At anchor**: sails furled, topsail yards lowered, bower let go, ensign and union jack on their staffs, which are down under sail
 
 ### How she sails
 - Wind from a light air to a gale (Beaufort force and knots shown), from any side. She lies no closer than
@@ -268,6 +268,12 @@ museum's conservation plan suggests, which is assumed for 1805. The hold is 6.7 
 against the museum's 173. The slanting riders between her gun decks, 35 a side on a plan of about 1787, are not modelled, nor are the transoms of the stern.
 Nelson's signal is flown in its twelve hoists with the numeral flags of 1803-1810 as W. G. Perrin gives them (*British Flags*, 1922, plate XIII);
 the mast and the diagonal of the telegraph flag are uncertain (`src/signal.js`).
+The other flags follow Perrin too: the union of 1801 in the navy's proportions, the red of its saltire set off to one side; the ensign's halyards from the poop to a
+block at the peak; sizes by the breadth of bunting (10 inches, with 18 of fly to each). The ensign's 24 breadths (11 by 6.1 m) and the admiral's 10 are judged,
+between his figures for 1742 and for modern times. The unions are the size of the one Spartiate flew at Trafalgar (2.32 by 3.52 m). Nelson's order names only the fore topgallant stay;
+William James (*Naval History of Great Britain*) gives the second union, at the main topmast stay, while Beatty writes "the fore-topmast and top-gallant-stays". The staffs, a third of the mainmast and
+half that, follow a rule found only at second hand. Assumed: how the unions hang from their stays, that the ensign staff stands to starboard of the boom, and the sizes of the French ensign and of the British 74s'.
+The Spanish one is San Ildefonso's, at Greenwich. Not flown: signal No. 16, "Engage the enemy more closely", which James has at Victory's main topgallant masthead all through the action.
 Not modelled: entry ports on the middle deck (the National Museum of the Royal Navy
 marks hers as not there at Trafalgar); stern chase ports (nothing was found on how they were in 1805).
 
@@ -296,7 +302,7 @@ Tools (need Microsoft Edge, or set `SHOT_CHANNEL=chrome`):
 - `node tools/proud.mjs`: whether any deck, beam, knee or bulkhead comes through the ship's side.
 - `node tools/fps.mjs`: frame time at 1080p for a few views.
 - `node tools/cold.mjs`: load time for a first visitor, before the driver has any shader ready. Run it after changing a shader.
-- `node tools/clash.mjs`: checks that no rope or spar passes through a sail, every sail is sheeted home, and no sail through
+- `node tools/clash.mjs`: checks that no rope, spar or flag passes through a sail, every sail is sheeted home, and no sail through
   another, and that no yard is braced through the shrouds or stays, in every pose, across wind directions and strengths, and through every pose change.
 
 ## Phases

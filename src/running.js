@@ -51,7 +51,7 @@ export function layRunning(G, sails, state, W) {
   const quarter = (tag, r, s, foot, start = [], size) => {
     const p0 = peak(s * 0.14), sail = pk.z * (foot.x - Mz.x) / (pk.x - Mz.x), bow = s === W.lee && Math.abs(sail) < Math.abs(foot.z) + 0.3 ? belly + 0.4 : 0, p = [...start, p0];
     for (let k = 1; k <= 8; k++) { const t = k / 8, q = p0.clone().lerp(foot, t); q.z += s * bow * Math.sin(Math.PI * Math.min(1, t * 1.15)) ** 0.7; p.push(q); }
-    p[p.length - 1] = foot; lead(tag, r, p, start.length ? [start.length] : [], size);
+    p[p.length - 1] = foot; lead(tag, r, p, start.length ? [start.length] : [], size); return p;
   };
   for (const m of [F, Mn, Mz]) for (const y of Object.values(m.yards)) {
     if (!y.group.visible) continue; // sent down
@@ -186,6 +186,22 @@ export function layRunning(G, sails, state, W) {
       lead(`${s.name} sheet`, 0.018, [corner(s, N - s.NU), rail(18.6, sd)]);
       lead(`${s.name} tack`, 0.018, [out, outside(9.8, deckY('upper', 9.8) + 1.7, sd, 0)]);
     }
+  }
+
+  // --- the halyards of the colours. G.colours: the line each flag flies on, from its head down.
+  // The ensign's from the poop through a small block at the peak (Perrin, British Flags), on the lee side of the spanker; at anchor, on its staff.
+  const flies = G.colours = {}, { ensign, jack } = G.staffs ?? {}, x = -28.9;
+  const staffed = (tag, q) => { const o = q.r + 0.012, up = V(0, 1, 0), n = V(-1, 0, 0), p = [q.head.clone().addScaledVector(n, o * 0.6).addScaledVector(up, -0.15), q.foot.clone().lerp(q.head, 0.12).addScaledVector(n, o)]; lead(tag, 0.008, p); return p; };
+  if (state.gaffEnsign > 0.5) { flies.ensign = quarter('ensign halyard', 0.01, W.lee, rail(x, W.lee), [], 0.4); B.add(flies.ensign[0], flies.ensign[1], 0, 0.4); }
+  else if (ensign) flies.ensign = staffed('ensign staff halyard', ensign);
+  if (jack && state.jack > 0.5) flies.jack = staffed('jack halyard', jack);
+  // The admiral's through the truck at the fore, down abaft the mast and into the top.
+  flies.admiral = [at(F, F.dTg - F.r.tg * 0.6, F.h.poleHead - 0.03), at(F, F.dTop - F.r.top - 0.1, F.h.crossY + 0.7, -0.14), at(F, -F.h.topLen * 0.36, F.h.topY + 0.27, -0.4)];
+  lead('admiral halyard', 0.01, flies.admiral);
+  // The two unions, each hung from a block on the stay, above the heads of the sails that are set there, its tack line made fast at the foot of the stay (assumed).
+  if (state.unionStays > 0.5) for (const [k, stay, d] of [['unionFore', 'fore topgallant stay', 5], ['unionMain', 'main topmast stay', 4.5]]) {
+    const p = on(stay, d).add(V(0, -0.06, 0)); flies[k] = [p, p.clone().add(V(0, -2.4, 0)), rig.stays[stay][1].clone().add(V(0, -0.06, 0))];
+    lead('union halyard', 0.01, flies[k], [0], 0.4);
   }
   R.end(); B.end(); C.end();
 }

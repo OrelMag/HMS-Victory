@@ -1,7 +1,7 @@
 // Fittings of the weather decks: where the boats, anchors, wheel, lanterns and the rest stand.
 // The models are made in blender/libs/deck.py.
 import * as THREE from 'three';
-import { BOATS, BOAT_KEEL, SKIDS, SKID_TOP, deckY, railTop, halfBreadth, xStern, FC_AFT, POOP_FWD, SKYLIGHT, CHIMNEY, lerp } from './config.js';
+import { BOATS, BOAT_KEEL, SKIDS, SKID_TOP, deckY, railTop, halfBreadth, xStern, FC_AFT, POOP_FWD, SKYLIGHT, CHIMNEY, MAST_FOOT, lerp } from './config.js';
 import { onDeck } from './stage.js';
 import { cylBetween, merge } from './geom.js';
 import { mats } from './materials.js';
@@ -110,20 +110,23 @@ export class Fittings {
       }
     }
 
-    // Ensign staff at the taffrail, jackstaff on the bowsprit cap.
-    const staff = (a, b, thin) => {
-      const m = single('staff'), d = b.clone().sub(a), L = d.length();
+    // Ensign staff at the taffrail, jackstaff on the bowsprit cap: up only while she lies at anchor, for under sail they stood in the way of the
+    // spanker boom and the jib (Perrin, British Flags). A third of the mainmast, and half that: the rule of the time, found only at second hand,
+    // but an American table of 1794 agrees. The ensign staff stands clear of the boom and of the middle lantern (assumed).
+    const staff = (a, d, L, thin) => {
+      const m = single('staff'), b = a.clone().addScaledVector(d.normalize(), L);
       m.position.copy(a);
-      m.quaternion.setFromUnitVectors(V(0, 1, 0), d.divideScalar(L));
+      m.quaternion.setFromUnitVectors(V(0, 1, 0), d);
       m.scale.set(thin, L / 6.7, thin);
       G.add(m);
-      return b;
+      return { mesh: m, foot: a, head: b, r: 0.085 * thin };
     };
     {
+      const long = (rig.masts.main.h.lowerHead - MAST_FOOT.main) / 3;
       const xt = xStern(railTop(-29.4)) + 0.6;
-      this.ensignStaff = staff(V(xt, railTop(-29.4) - 0.5), V(xt - 2.2, railTop(-29.4) + 6.5), 1);
+      this.ensignStaff = staff(V(xt, railTop(-29.4) - 0.5, 0.85), V(-0.27, 1, 0), long + 0.5, 1.35);
       const c = rig.bowsprit.cap.clone().add(V(0, 0.4, 0));
-      this.jackStaff = staff(c, c.clone().add(V(0.6, 4.2, 0)), 0.75);
+      this.jackStaff = staff(c, V(0.14, 1, 0), long / 2, 0.8);
     }
 
     // Anchors: bowers catted at the catheads, sheet anchors on the sides.

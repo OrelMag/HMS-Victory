@@ -19,8 +19,8 @@ const ease = (t) => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t
 export class Signal {
   constructor(ship) {
     this.ship = ship; this.on = false; this.t = 0;
-    this.flags = [0, 1, 2].map(() => new Flag('0', W, H, ship.body, 0, signalTexture('0')));
-    this.telegraph = new Flag('telegraph', W, H, ship.body, 0, signalTexture('telegraph'));
+    this.flags = [0, 1, 2].map(() => new Flag('signal', [W, H], ship.body, signalTexture('0')));
+    this.telegraph = new Flag('telegraph', [W, H], ship.body, signalTexture('telegraph'));
     this.ropes = new Ropes(ship.body, mats().ropeLight, 4); this.maps = {};
     this.show(false);
   }
@@ -37,10 +37,10 @@ export class Signal {
     this.flags.forEach((f, n) => {
       f.mesh.visible = n < hoist.length; if (!f.mesh.visible) return;
       f.mesh.material.map = this.maps[hoist[n]] ??= signalTexture(hoist[n]);
-      f.place(head.clone().addScaledVector(down, Math.min(L - 0.3, L * (0.3 + 0.62 * (1 - up)) + n * (H + GAP))), dir);
+      const at = Math.min(L - H - 0.1, L * (0.3 + 0.62 * (1 - up)) + n * (H + GAP)); f.place([head.clone().addScaledVector(down, at), foot], dir); // toggled to the halyard
     });
     this.telegraph.mesh.visible = !!hoist;
-    this.telegraph.place(head.clone().lerp(foot2, 0.2), dir);
+    this.telegraph.place([head.clone().lerp(foot2, 0.2), foot2], dir);
     const R = this.ropes; R.begin(); R.add(head, foot, 0.012); R.add(head, foot2, 0.012); R.end();
   }
 }
