@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { GALLERY, HOLD_FLOOR, POOP_FWD, deckY, halfBreadth } from './config.js';
 import { copies } from './models.js';
-import { roomWallSegments, SKIN } from './walls.js';
+import { roomWallSegments, skin } from './walls.js';
 import { LEVEL_ORDER } from './obstacles.js';
 import { floor } from './stage.js';
 
@@ -24,10 +24,10 @@ export class Doors {
     for (const w of [...roomWallSegments(), { deck: 'qd', a: { x: POOP_FWD - 4.6, z: -3 }, b: { x: POOP_FWD - 4.6, z: 3 }, door: 3, stays: true }]) {
       if (w.door == null) continue;
       const L = Math.hypot(w.b.x - w.a.x, w.b.z - w.a.z), ux = (w.b.x - w.a.x) / L, uz = (w.b.z - w.a.z) / L, at = (d) => ({ x: w.a.x + ux * d, z: w.a.z + uz * d }), h = at(w.door - WIDE / 2);
-      add(w.deck, rough(w.deck) ? 'door_rough' : w.deck === 'qd' ? 'door_low' : 'door_fine', h.x, h.z, ux, uz, at(w.door), { lift: w.deck === 'hold' ? 0.15 : 0, stays: w.stays || w.deck === 'orlop' || w.deck === 'hold' });
+      add(w.deck, rough(w.deck) ? 'door_rough' : w.deck === 'qd' ? 'door_low' : 'door_fine', h.x, h.z, ux, uz, at(w.door), { lift: w.deck === 'hold' ? 0.03 : 0, stays: w.stays || w.deck === 'orlop' || w.deck === 'hold' });
     }
     for (const l of GALLERY.decks) for (const s of [1, -1]) for (const e of [1, -1]) {
-      const { x, w, lo } = GALLERY.door, hx = x - e * (w / 2 - 0.005), z = halfBreadth(hx, deckY(l, hx) + 0.9) - SKIN - 0.075;
+      const { x, w, lo } = GALLERY.door, hx = x - e * (w / 2 - 0.005), z = halfBreadth(hx, deckY(l, hx) + 0.9) - skin(hx, deckY(l, hx) + 0.9) - 0.085;
       add(l, 'door_leaf', hx, s * z, e, 0, { x, z: s * z }, { lift: lo + 0.015, stays: true, only: -s * e }); // only: the way it swings (sign along its n)
     }
     this.meshes = [];

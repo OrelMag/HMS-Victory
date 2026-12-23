@@ -45,11 +45,18 @@ def halfBreadthRaw(x, h):
     if x < a or x > b: return 0.0
     return bSec(h) * wShape((x - a) / (b - a), h)
 SKIN = C['SKIN']
+def skin(x, h):
+    """How thick the side is here: thicker low down (see src/walls.js)."""
+    q = h - sheer(x); S = C['SKINS']
+    if q <= S[0][0]: return S[0][1]
+    for (a, u), (b, v) in zip(S, S[1:]):
+        if q < b: return u + (v - u) * (q - a) / (b - a)
+    return S[-1][1]
 def inward(x, h):
     """The inner face of the side: set in by its thickness, square to the planking (and no thinner under the bottom)."""
-    e = .04; z = halfBreadthRaw(x, h); dx = (halfBreadthRaw(min(x + e, xBow(h) - 1e-4), h) - halfBreadthRaw(max(x - e, xStern(h) + 1e-4), h)) / (2 * e); l = math.hypot(dx, 1); zi = z - SKIN / l
-    if h < -5.2: zi = min(zi, halfBreadthRaw(x, h - SKIN))
-    return x + dx / l * SKIN, max(0., zi) if zi > .02 else 0.
+    e = .04; T = skin(x, h); z = halfBreadthRaw(x, h); dx = (halfBreadthRaw(min(x + e, xBow(h) - 1e-4), h) - halfBreadthRaw(max(x - e, xStern(h) + 1e-4), h)) / (2 * e); l = math.hypot(dx, 1); zi = z - T / l
+    if h < -5.2: zi = min(zi, halfBreadthRaw(x, h - T))
+    return x + dx / l * T, max(0., zi) if zi > .02 else 0.
 def liner(x, h):
     """Half-breadth between the inner faces, just here."""
     q = x

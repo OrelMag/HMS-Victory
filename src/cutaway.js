@@ -2,7 +2,7 @@
 // or make the hull see-through. Cuts are done in the ship's own frame, following the sheer.
 import * as THREE from 'three';
 import { DECK, HOLD_FLOOR, TIERS, deckY, halfBreadth, railTop, sheer } from './config.js';
-import { SKIN } from './walls.js';
+import { skin } from './walls.js';
 import { LEVEL_ORDER } from './obstacles.js';
 import { detail, DETAIL_GLSL } from './detail.js';
 import { life, SWAY } from './models.js';
@@ -25,7 +25,7 @@ export const SAILOR_LEVELS = { poop: DECK.poop + 2.1 };
 // Daylight through the open ports: each is a pane of sky in the ship's side, and lights what stands before it.
 // Worked out at the points of each mesh, for it changes slowly. The three ports nearest along each side are summed; tiers 0 lower, 1 middle, 2 upper.
 const GUNDECKS = TIERS.slice(0, 3), num = (v) => v.toFixed(3);
-const PORT_Z = GUNDECKS.flatMap((t) => Array.from({ length: t.count }, (_, i) => { const x = t.x0 + i * t.dx; return halfBreadth(x, DECK[t.deck] + t.cy + sheer(x)) - SKIN; }));
+const PORT_Z = GUNDECKS.flatMap((t) => Array.from({ length: t.count }, (_, i) => { const x = t.x0 + i * t.dx; const y = DECK[t.deck] + t.cy + sheer(x); return halfBreadth(x, y) - skin(x, y); }));
 const PORTS_GLSL = `
 uniform vec3 uPortSky, uPortOpen; uniform float uBelow; varying vec3 vPortLight;
 uniform float uPortZ[${PORT_Z.length}]; // the inner face of the side at each port
@@ -292,7 +292,7 @@ if (uRoomK > 0.01) {
     for (const m of this.sections) m.visible = this.ship.cutOpen && !this.xray;
     if (this.shellCutY.value < 100) { // where the ship's side lies at the height of the cut
       const d = this.side.image.data, y = (x) => this.shellCutY.value + sheer(x);
-      for (let i = 0; i < SIDE_N; i++) { const x = -31 + 62 * i / (SIDE_N - 1), z = halfBreadth(x, y(x)), s = (halfBreadth(x + 0.05, y(x)) - halfBreadth(x - 0.05, y(x))) * 10; d[i * 4] = z; d[i * 4 + 1] = z - SKIN * Math.hypot(1, s); }
+      for (let i = 0; i < SIDE_N; i++) { const x = -31 + 62 * i / (SIDE_N - 1), z = halfBreadth(x, y(x)), s = (halfBreadth(x + 0.05, y(x)) - halfBreadth(x - 0.05, y(x))) * 10; d[i * 4] = z; d[i * 4 + 1] = z - skin(x, y(x)) * Math.hypot(1, s); }
       this.side.needsUpdate = true;
     }
     this.culled = null;
@@ -347,7 +347,7 @@ if (level) { // mouldings and racks let into the side must not show through its 
 }` : stone ? `gl_FragDepth = gl_FragCoord.z; if (sawnAt.y < ${(HOLD_FLOOR + 0.03).toFixed(2)}) atCut(); // it lies in the hold's lining, which must not show before it` : ''}
 { vec2 m = level ? sawnAt.xz : sawnAt.xy; float tone = hash1(vec2(floor(sawnAt.x / 0.55), 3.0));
   vec4 g = fine(${stone ? 6 : 0}, ${stone ? 'm' : 'm * vec2(1.0, 1.6) + tone * 5.0'}); float saw = 0.5 + 0.5 * sin((m.x + m.y * 0.35) * 190.0), near = smoothstep(0.02, 0.004, length(fwidth(m)));
-  diffuseColor.rgb = ${stone ? 'vec3(0.20, 0.19, 0.17) * (0.35 + 1.3 * g.z)' : prop ? 'vec3(0.75 + 0.5 * g.z) * (1.0 - 0.10 * saw * near)' : 'vec3(0.47, 0.30, 0.145) * (0.80 + 0.34 * tone) * (0.62 + 0.76 * g.z) * (1.0 - 0.10 * saw * near)'}; }`)
+  diffuseColor.rgb = ${stone ? '(!level && sawnAt.y < -6.32 ? vec3(0.17, 0.115, 0.085) * (0.6 + 0.5 * hash1(floor(vec2(sawnAt.x / 0.9 + 0.5 * floor(sawnAt.y / 0.15), sawnAt.y / 0.15)))) * step(0.03, fract(sawnAt.y / 0.15)) * step(0.012, fract(sawnAt.x / 0.9 + 0.5 * floor(sawnAt.y / 0.15))) : vec3(0.20, 0.19, 0.17) * (0.35 + 1.3 * g.z))' /* pigs of iron, with shingle over them */ : prop ? 'vec3(0.75 + 0.5 * g.z) * (1.0 - 0.10 * saw * near)' : 'vec3(0.47, 0.30, 0.145) * (0.80 + 0.34 * tone) * (0.62 + 0.76 * g.z) * (1.0 - 0.10 * saw * near)'}; }`)
       .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize((viewMatrix * vec4(transpose(mat3(uShipInv)) * sawnTo, 0.0)).xyz);');
   };
   mat.customProgramCacheKey = () => `sawn-${kind}${hang ? '-hang' : ''}`;

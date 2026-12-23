@@ -51,7 +51,7 @@ def shell(name, pts, keep, mat, flip, uv=True, smooth=50):
 shell('hull_outer_tex', G, lambda i, j: not PORT[j][i], 'plain', False)
 IN = [[(lambda x, z: (x, p[1], z))(*inward(p[0], p[1])) for p in r] for r in G]
 for r in IN: r[-1] = (*r[-1][:2], 0.)
-FLOOR = KEEL + .55  # the floor timbers: solid from the keel up to here
+FLOOR = C['FLOOR_TOP']  # the floor timbers: solid from the keel up to here
 for i in range(NI):
     k = next(j for j in range(NJ) if G[j][i][1] >= FLOOR); x, y, z = IN[k][i]
     for j in range(k): IN[j][i] = (x, y, z * j / k)
@@ -429,7 +429,7 @@ for s in (1, -1):
         fs = [[j * k + i, j * k + i + 1, (j + 1) * k + i + 1, (j + 1) * k + i] for j in range(4) for i in range(k - 1) if not (abs((XX[i] + XX[i + 1]) / 2 - GD['x']) < GD['w'] / 2 and 0 < j < 3)]
         lx = lambda x, h: max(x, xStern(h + sheer(x)) + .05); lining.part([(lx(x, h), h + sheer(x), s * (halfBreadth(lx(x, h), h + sheer(x)) + .02)) for h in HH for x in XX], [f[::-1] for f in fs] if s < 0 else fs, 'cream', smooth=60)  # (a face only: seen from the ship there is nothing before the room)
         q = lambda x, h, o: (x, d0 + h + sheer(x), s * (halfBreadth(x, d0 + h + sheer(x)) + o)); dl, dr = GD['x'] - GD['w'] / 2, GD['x'] + GD['w'] / 2
-        for o in (.03, -SKIN - .01):
+        for o in (.03, -skin(GD['x'], d0 + .9 + sheer(GD['x'])) - .01):
             for x in (dl - .04, dr + .04): a.beam(q(x, GD['lo'] - .08, o), q(x, GD['hi'] + .08, o), .035, .08, 'white', up=(1, 0, 0), c=.006)
             for h in (GD['lo'] - .04, GD['hi'] + .04): a.beam(q(dl, h, o), q(dr, h, o), .035, .08, 'white', c=.006)
         def fitted(xa, xb, y0, y1, m, o=.0):

@@ -1,10 +1,10 @@
 // The layout engine: puts models about the ship, refuses anything that would stand in a gun, a
 // bulkhead, a hatchway, the ship's side or something else, and draws them as instances per deck.
 import * as THREE from 'three';
-import { BEAK, GANGWAY, BEAM_FOOT, BEAM_STEP, FC_AFT, POOP_FWD, QD_FWD, beamNear, deckY, halfBreadth, xBow, xStern, HOLD_FLOOR } from './config.js';
+import { BEAK, GANGWAY, BEAM_FOOT, BEAM_STEP, FC_AFT, POOP_FWD, QD_FWD, BEAM_SIDE, CLAMP, beamNear, deckY, halfBreadth, xBow, xStern, HOLD_FLOOR } from './config.js';
 import { model, copies, surface } from './models.js';
 import { obstacles, overlap, LEVEL_ORDER } from './obstacles.js';
-import { SKIN } from './walls.js';
+import { skin } from './walls.js';
 import { rng } from './textures.js';
 import { isPose, pose, poseOf, tall } from './pose.js';
 
@@ -14,11 +14,11 @@ const UP = new THREE.Vector3(0, 1, 0);
 
 // Height of a deck at (x, z), with its camber.
 export function floor(deck, x, z) {
-  if (deck === 'hold') return HOLD_FLOOR + 0.135 * Math.min(1, Math.max(0, (0.5 - Math.abs(z)) / 0.05)); // (one steps up on the keelson)
+  if (deck === 'hold') return HOLD_FLOOR;
   const y = deckY(deck, x), w = Math.max(0.5, halfBreadth(x, y + 0.25) - 0.1);
   return y + 0.1 * (1 - Math.min(1, (z / w) ** 2));
 }
-export const inside = (x, y) => halfBreadth(x, y) - SKIN; // inner face of the ship's side
+export const inside = (x, y) => halfBreadth(x, y) - skin(x, y); // inner face of the ship's side
 // The under side of the beams over a deck (they are rounded up like the deck they carry).
 export const beamUnder = (deck, x, z = 9) => floor(ABOVE[deck], x, z) - BEAM_FOOT[ABOVE[deck]] - 0.005;
 // Is there a beam overhead within r of here, to hang things from or to knock a man's head on?
@@ -38,7 +38,6 @@ export function headroom(deck, x, z) {
 // How a thing stands on a deck: square to it, for the deck slopes with the sheer and is cambered. (cx, cz) is the middle of
 // what it stands on, if that is not its origin.
 export function onDeck(deck, x, z, ry = 0, s = 1, lift = 0, cx = x, cz = z) {
-  if (deck === 'hold' && Math.abs(cz) > 0.3) cz = Math.sign(cz) * Math.max(0.7, Math.abs(cz)); // (beside the keelson, not half upon it)
   const e = 0.15, dx = (floor(deck, cx + e, cz) - floor(deck, cx - e, cz)) / (2 * e), dz = (floor(deck, cx, cz + e) - floor(deck, cx, cz - e)) / (2 * e);
   const up = new THREE.Vector3(-dx, 1, -dz).normalize(), a = new THREE.Vector3(Math.cos(ry), 0, -Math.sin(ry)); a.addScaledVector(up, -a.dot(up)).normalize();
   const y = floor(deck, cx, cz) + (x - cx) * dx + (z - cz) * dz + lift;
@@ -138,7 +137,7 @@ export class Stage {
       else if (o.seat) this.seats.push({ ...at, ...o.seat });
       else this.posts.push({ ...at, sick: name === 'm_patient' });
     }
-    if (name.startsWith('lantern') && name !== 'lantern_deck') this.lanterns.push(new THREE.Vector3(0, 0, name === 'lantern_side' ? 0.3 : 0).applyMatrix4(m)); // that one hangs on a bracket
+    if (name.startsWith('lantern') && name !== 'lantern_deck') this.lanterns.push({ p: new THREE.Vector3(0, 0, name === 'lantern_side' ? 0.3 : 0).applyMatrix4(m), state }); // that one hangs on a bracket
     return { name, level, m, state, x: m.elements[12], y: m.elements[13], z: m.elements[14] };
   }
 
@@ -217,14 +216,15 @@ export class Stage {
       const over = beamUnder(level, x) - base(x), top = () => h + (lo[1] + sc[1]) * k;
       h = Math.min(h, over - 0.03 - (lo[1] + sc[1]) * k);
       if (top() > over - 0.8) { // beside the knees that hold the beams: it goes between two, if need be a little smaller
-        const from = 0.29, to = BEAM_STEP - 0.12, mid = (q) => (lo[0] + sc[0] / 2) * q * -s; k = Math.min(k, Math.max(0.5, (to - from) / sc[0])); const w = sc[0] * k / 2, c = x + mid(k), b = beamNear(up, c), d = c - b, bay = d > (from + to) / 2 - BEAM_STEP / 2 ? b : b - BEAM_STEP; // (each beam has its knee on the forward side)
+        const half = BEAM_SIDE[up] / 2, from = half + 0.16, to = BEAM_STEP - half + 0.01, mid = (q) => (lo[0] + sc[0] / 2) * q * -s; k = Math.min(k, Math.max(0.5, (to - from) / sc[0])); const w = sc[0] * k / 2, c = x + mid(k), b = beamNear(up, c), d = c - b, bay = d > (from + to) / 2 - BEAM_STEP / 2 ? b : b - BEAM_STEP; // (each beam has its knee on the forward side)
         x = Math.min(bay + to - w, Math.max(bay + from + w, c)) - mid(k);
       }
     }
+    const clamp = up ? beamUnder(level, x) - base(x) - CLAMP.deep - 0.02 : 99; // (above that the clamp under the beams stands out)
     const y = base(x), slope = Math.atan2(halfBreadth(x + 0.3, y + h) - halfBreadth(x - 0.3, y + h), 0.6), ry = s > 0 ? Math.PI + slope : -slope;
     let z = inside(x, y + h) - out;
     for (const a of [lo[0], lo[0] + sc[0] / 2, lo[0] + sc[0]]) for (const b of [lo[1], lo[1] + sc[1] / 2, lo[1] + sc[1]]) { // each corner of its back
-      const px = x + (Math.cos(ry) * a + Math.sin(ry) * lo[2]) * k, dz = (-Math.sin(ry) * a + Math.cos(ry) * lo[2]) * k * s; z = Math.min(z, inside(px, y + h + b * k) - 0.004 - dz);
+      const px = x + (Math.cos(ry) * a + Math.sin(ry) * lo[2]) * k, dz = (-Math.sin(ry) * a + Math.cos(ry) * lo[2]) * k * s; z = Math.min(z, inside(px, y + h + b * k) - (h + b * k > clamp ? CLAMP.proud : 0) - 0.004 - dz);
     }
     return this.fix(name, level, x, s * z, h, ry, { ...o, s: k, side: true });
   }

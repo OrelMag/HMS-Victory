@@ -6,7 +6,7 @@ import {
 import { floor, present } from './stage.js';
 import { obstacles, gunBox, LEVEL_ORDER } from './obstacles.js';
 import { buildFigure, stride } from './figures.js';
-import { SKIN } from './walls.js';
+import { skin } from './walls.js';
 import { flights, Climb } from './climb.js';
 
 const RADIUS = 0.24;            // the sailor's body
@@ -26,7 +26,7 @@ function deckRange(level) {
 // Where he can stand in a quarter gallery, or in the door to it.
 function inGallery(x, z, y) {
   const { door, floor: [a, b], wall } = GALLERY, hb = halfBreadth(x, y + 0.5);
-  return (x > a && x < b && z > hb + RADIUS + 0.02 && z < hb + galleryDepth(x) - wall - RADIUS) || (Math.abs(x - door.x) < door.w / 2 - RADIUS - 0.03 && z > hb - SKIN - 0.4 && z < hb + 0.4);
+  return (x > a && x < b && z > hb + RADIUS + 0.02 && z < hb + galleryDepth(x) - wall - RADIUS) || (Math.abs(x - door.x) < door.w / 2 - RADIUS - 0.03 && z > hb - skin(x, y + 0.5) - 0.4 && z < hb + 0.4);
 }
 const weather = (level) => level === 'qd' || level === 'poop';
 
@@ -76,7 +76,7 @@ export class WalkMap {
         const x = X0 + (i + 0.5) * CELL;
         const inX = x > xa && x < xb;
         const y = l === 'hold' ? HOLD_FLOOR : deckY(name, x);
-        const hw = halfBreadth(x, y + 0.5) - SKIN - 0.32;
+        const hw = Math.min(halfBreadth(x, y + 0.5) - skin(x, y + 0.5) - 0.32, l === 'hold' ? 99 : halfBreadth(x, y + 0.05) - skin(x, y + 0.05) - 0.24); // (right aft the side comes in at a man's feet)
         for (let j = 0; j < NZ; j++) {
           const z = Z0 + (j + 0.5) * CELL;
           let ok = inX && Math.abs(z) < hw;
