@@ -19,7 +19,6 @@
   #info { max-width: calc(100% - 64px); }
   @media (max-width: 700px) {
     #ui { top: 8px; left: 8px; width: calc(100% - 50px); max-width: 300px; padding: 10px 12px; }
-    #info { left: 8px; right: 8px; top: auto; bottom: 8px; width: auto; max-width: none; max-height: 45%; }
   }
   #loading { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: center;
              background: radial-gradient(ellipse at center, #1d2a36 0%, #0a1018 100%); color: #e7c079; font: 22px Georgia, serif;
@@ -82,7 +81,8 @@
   body.asking #ask-bar { display: flex; } body.asking #app canvas { cursor: help; }
   body.asking.sailor-mode #ask-bar { bottom: auto; top: 16px; }
   body.touring #ask-bar { display: none !important; }
-  @media (max-width: 700px) { body.asking #ask-bar { bottom: auto; top: 64px; width: calc(100% - 16px); max-width: none; justify-content: space-between; } #ask-bar button { min-height: 44px; } }
+  @media (max-width: 700px) { #info { left: 8px; right: 8px; top: auto; bottom: 8px; width: auto; max-width: none; max-height: 45%; }
+    body.asking #ask-bar, body.asking.sailor-mode #ask-bar { bottom: auto; top: 132px; width: calc(100% - 16px); max-width: none; justify-content: space-between; } #ask-bar button { min-height: 44px; } }
   #task, #eyes, #glass { display: none; }
   #task { flex-direction: column; align-items: center; position: fixed; z-index: 3; left: 50%; bottom: 26px; transform: translateX(-50%); width: min(460px, calc(100% - 32px)); text-align: center; pointer-events: none; }
   #task .note { display: inline-block; margin-bottom: 8px; padding: 6px 12px; color: #f3ead6; background: rgba(18, 16, 13, 0.78); border-radius: 6px; font: 14px/1.4 Georgia, serif; }
