@@ -7,18 +7,32 @@ built with Three.js. Opens as a static page, no install needed.
 
 ## Pictures
 
-[![HMS Victory under full sail, seen from the port quarter](screenshots/full-sail.jpg)](https://orelmag.github.io/HMS-Victory/)
+Click a picture to see it at 3840 x 2160.
+
+[![HMS Victory under full sail, seen from the port quarter](screenshots/full-sail.jpg)](screenshots/4k/full-sail.jpg)
+
+[![The whole ship cut open down the middle, from the poop to the keel](screenshots/section.jpg)](screenshots/4k/section.jpg)
+
+The whole ship cut open down the middle, from the poop to the keel, with the crew at dinner between the guns.
 
 | | |
 |---|---|
-| [![The stern and quarter galleries, at anchor](screenshots/stern.jpg)](screenshots/stern.jpg)<br>The stern and quarter galleries, at anchor | [![The bow, with sails furled](screenshots/bow.jpg)](screenshots/bow.jpg)<br>The bow, with sails furled |
-| [![The figurehead and the rails of the head](screenshots/figurehead.jpg)](screenshots/figurehead.jpg)<br>The figurehead and the rails of the head | [![The forecastle under sail](screenshots/forecastle.jpg)](screenshots/forecastle.jpg)<br>The forecastle under sail |
-| [![The quarterdeck, with the poop beyond](screenshots/quarterdeck.jpg)](screenshots/quarterdeck.jpg)<br>The quarterdeck, with the poop beyond | [![The wheel, binnacle and mizzen mast under the poop](screenshots/wheel.jpg)](screenshots/wheel.jpg)<br>The wheel, binnacle and mizzen mast under the poop |
-| [![Nelson at the desk in the great cabin](screenshots/great-cabin.jpg)](screenshots/great-cabin.jpg)<br>Nelson at the desk in the great cabin | [![The after part cut open, from the poop to the hold](screenshots/section-aft.jpg)](screenshots/section-aft.jpg)<br>The after part cut open, from the poop to the hold |
-| [![The upper gun deck, with the decks above lifted off](screenshots/upper-deck.jpg)](screenshots/upper-deck.jpg)<br>The upper gun deck, with the decks above lifted off | [![The gunroom: the tiller, which the wheel moves](screenshots/gunroom.jpg)](screenshots/gunroom.jpg)<br>The gunroom: the tiller, which the wheel moves |
-| [![Dinner between the guns](screenshots/crew-messes.jpg)](screenshots/crew-messes.jpg)<br>Dinner between the guns | [![The lower-deck guns run out for action](screenshots/great-guns.jpg)](screenshots/great-guns.jpg)<br>The lower-deck guns run out for action |
+| [![The after part cut open: the cabins, the wardroom and the gunroom](screenshots/section-aft.jpg)](screenshots/4k/section-aft.jpg)<br>The after part cut open: the cabins, the wardroom and the gunroom | [![The fore part cut open, from the belfry to the casks in the hold](screenshots/section-fore.jpg)](screenshots/4k/section-fore.jpg)<br>The fore part cut open, from the belfry to the casks in the hold |
+| [![The upper gun deck with the decks above lifted off, Nelson's cabins nearest](screenshots/upper-deck.jpg)](screenshots/4k/upper-deck.jpg)<br>The upper gun deck with the decks above lifted off, Nelson's cabins nearest | [![The stern and quarter galleries, at anchor](screenshots/stern.jpg)](screenshots/4k/stern.jpg)<br>The stern and quarter galleries, at anchor |
+| [![The figurehead and the rails of the head](screenshots/figurehead.jpg)](screenshots/4k/figurehead.jpg)<br>The figurehead and the rails of the head | [![Nelson at the desk in the great cabin](screenshots/great-cabin.jpg)](screenshots/4k/great-cabin.jpg)<br>Nelson at the desk in the great cabin |
+| [![The galley and its iron stove](screenshots/galley.jpg)](screenshots/4k/galley.jpg)<br>The galley and its iron stove | [![Trafalgar: "England expects" goes up, with the enemy along the horizon](screenshots/signal.jpg)](screenshots/4k/signal.jpg)<br>Trafalgar: "England expects" goes up, with the enemy along the horizon |
+| [![A rolling broadside, gun by gun from forward aft](screenshots/broadside.jpg)](screenshots/4k/broadside.jpg)<br>A rolling broadside, gun by gun from forward aft | [![Nelson and Hardy on the quarterdeck, alongside the Redoutable](screenshots/quarterdeck.jpg)](screenshots/4k/quarterdeck.jpg)<br>Nelson and Hardy on the quarterdeck, alongside the Redoutable |
+| [![Sailing into the sunset](screenshots/evening.jpg)](screenshots/4k/evening.jpg)<br>Sailing into the sunset | [![At anchor by night, with the stern lanterns lit](screenshots/night.jpg)](screenshots/4k/night.jpg)<br>At anchor by night, with the stern lanterns lit |
 
-![Sailing into the sunset](screenshots/evening.jpg)
+<details><summary>More pictures</summary>
+
+| | |
+|---|---|
+| [![The bow, with sails furled](screenshots/bow.jpg)](screenshots/bow.jpg)<br>The bow, with sails furled | [![The forecastle under sail](screenshots/forecastle.jpg)](screenshots/forecastle.jpg)<br>The forecastle under sail |
+| [![The wheel, binnacle and mizzen mast under the poop](screenshots/wheel.jpg)](screenshots/wheel.jpg)<br>The wheel, binnacle and mizzen mast under the poop | [![The crew at their mess tables, between the guns](screenshots/crew-messes.jpg)](screenshots/crew-messes.jpg)<br>The crew at their mess tables, between the guns |
+| [![The 32-pounders, cleared for action](screenshots/great-guns.jpg)](screenshots/great-guns.jpg)<br>The 32-pounders, cleared for action | [![The gunroom: the tiller, which the wheel moves](screenshots/gunroom.jpg)](screenshots/gunroom.jpg)<br>The gunroom: the tiller, which the wheel moves |
+
+</details>
 
 All of these are drawn by the page itself; `node tools/gallery.mjs` renders them again after the model changes.
 
