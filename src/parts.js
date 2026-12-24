@@ -38,14 +38,15 @@ function framing(deck) {
     const over = c.y - deckY(deck, c.x), m = mastAt(deck, c.x), mx = m.x - deckY(deck, m.x) * Math.sin(m.rake), out = Math.max(Math.abs(lo.z), Math.abs(hi.z));
     if (s.x > 1.4 && c.x > 24 && across && s.z > 1.5 && s.y > 0.25) return ['breastHook'];
     if (s.x > 5 && out > 5) return [lo.y - deckY(deck, Math.min(hi.x, Math.max(lo.x, 2))) > -0.12 ? 'waterway' : 'clamp'];
+    if (c.x > 23.5 && c.x < 26.2 && out < 0.75 && over > 0.05) return deck === 'qd' ? ['bowspritPartners', 'b'] : ['bowspritStep', 'b'];
     if (over > 0.05 && s.y < 0.4 && s.x < 6 && s.z < 6) {
       const h = holes.length && near(holes, c.x);
       if (h && Math.abs(c.x - h.x) < h.w / 2 + 0.25 && Math.abs(c.z) < h.d / 2 + 0.25 && (s.y > 0.25 || s.y < 0.03)) return ['coaming', h.name, h.name];
       if (Math.abs(c.x - mx) < 1.1 && out < 1.2) return ['partners', m.name, m.name];
     }
-    if (c.x > 22 && out < 0.9 && over > -0.1) return deck === 'qd' ? ['bowspritPartners', 'b'] : ['bowspritStep', 'b'];
-    if (s.x > 1.5 && s.z > 2.5 && !across) return ['forkBeam'];
+    if (s.x > 1.2 && s.z > 2.5 && !across) return ['forkBeam'];
     if (across) return s.z > 1.35 ? ['beam'] : ['mastChock', m.name, m.name];
+    if (s.x < 0.2 && s.y > 0.42) return ['hangingKnee']; // (right aft the side slopes, and the knee with it)
     if (s.x < 0.6 && s.z > 1.2) return [s.x < 0.16 ? 'ledge' : 'halfBeam'];
     if (s.y > 0.42 && s.x < 1.4 && s.z < 1.4) return ['hangingKnee'];
     if (s.x > 0.55 && s.z > 0.5 && s.z < 2) return ['lodgingKnee'];
@@ -59,10 +60,12 @@ function mast(name) {
   const S = mastSpec(name), h = S.h, k = S.scale;
   return ({ c, s }) => {
     if (s.y > 15 && c.y < h.topY) return ['lowerMast'];
-    if (c.y < h.topY - 2.3 * k) return s.y > 0.12 && s.y < 0.3 ? ['mastCoat'] : ['woolding'];
+    const ring = Math.abs(s.x - s.z) < 0.05 && s.y < 0.13 && Math.abs(c.x) < 0.1;
+    if (c.y < h.topY - 2.3 * k || (ring && c.y < h.topY - 0.3)) return s.y > 0.12 && s.y < 0.3 ? ['mastCoat'] : ['woolding'];
     if (c.y < h.topY - 0.3 && s.y > 1) return ['hounds'];
     if (s.y > 3) return [Math.abs(c.x) < 0.1 && c.y < h.lowerHead ? 'masthead' : c.y < h.crossY + 1 ? 'topmast' : 'topgallantMast'];
     if (s.y > 1.5 && Math.abs(c.x) < 0.2 && Math.abs(c.y - (h.topY + h.lowerHead) / 2) < 0.6) return ['masthead'];
+    if (c.y < h.topY + 0.3 && c.x > 0.3 && s.x < 1 && s.z < 1.2 && Math.abs(c.z) < 0.1) return ['topmastHeel', 'h'];
     if (c.y < h.topY + 0.23) return ['trestletrees', 't'];
     if (c.y < h.topY + 1.35) return s.x > 0.7 && s.x < 1.6 && Math.abs(s.x - s.z) < 0.1 && Math.abs(c.x) < 0.1 ? ['rigEyes', 'l'] : ['top', 't'];
     if (Math.abs(c.y - h.lowerHead) < 0.9 * k) return ['mastCap'];
@@ -91,7 +94,7 @@ function bowsprit({ c, s, across }) {
 }
 
 function head(b) {
-  const { c, s, lo, hi, across } = b, z = Math.max(Math.abs(lo.z), Math.abs(hi.z)), pin = Math.max(s.x, s.y, s.z) < 0.7;
+  const { c, s, lo, hi, across } = b, z = Math.max(Math.abs(lo.z), Math.abs(hi.z)), pin = Math.max(s.x, s.y, s.z) < 0.7, floor = 6.29 + 0.55 * Math.min(1, Math.max(0, (c.x - 29.2) / 3)); // (the gratings: see blender/libs/hull.py)
   if (c.x < 27.1 && c.x > 24.4 && z > 5 && c.y > 6.4 && c.y < 10 && Math.abs(c.x - 25.6) < 1.7 && z > halfBreadth(25.6, c.y) - 1.2 && (s.z > 1.2 || c.z * b.side > halfBreadth(25.6, c.y) + 0.4)) return ['cathead', 'c'];
   if (c.x < 29.2 && c.y < 3.4 && c.y > 2 && pin) return ['hawse', 'h'];
   if (pin && (c.y < 4 || (c.x < 27 && c.y < 6.9))) return ['headEyebolt', `${Math.round(c.y)}`];
@@ -103,15 +106,21 @@ function head(b) {
     if (Math.abs(Math.abs(c.z) - 0.66) < 0.05 && s.y > 2) return ['knighthead'];
     return ['beakBulkhead', 'b'];
   }
+  if (s.x > 0.5 && s.x < 0.7 && s.z < 0.05 && s.y < 0.12 && z < 0.4 && c.y > 6) return ['gammoning', 'g']; // (its plates on the knee)
+  if (c.x > 28.6 && c.x < 32 && z > 0.5 && s.x < 0.45 && s.z < 0.45 && ((s.y < 0.05 && c.y > 5.5 && c.y < floor - 0.08) || (s.y > 0.3 && s.y < 0.45 && c.y > floor && c.y < floor + 0.4))) return ['seatOfEase', `${Math.round(c.x * 1.2)}`];
+  if (c.x > 28.6 && c.x < 32 && s.x > 0.4 && s.z > 0.4 && s.z < 0.9 && s.y < 0.06 && c.y > floor + 0.25) return ['seatOfEase', `${Math.round(c.x * 1.2)}`]; // (its board)
+  if (c.x > 29 && c.x < 32 && s.z < 0.06 && Math.abs(c.y - floor) < 0.12 && s.y < 0.6) return ['headGrating', 'g'];
   if (c.x > 29 && c.x < 32 && c.y > 5 && c.y < 7.5 && s.x < 0.65 && s.z < 0.75 && s.y > 0.018) {
     if (s.y > 0.28 && s.x > 0.2 && s.z > 0.2) return ['seatOfEase', `${Math.round(c.x * 1.2)}`];
     if (s.y < 0.07 && s.z < 0.06 && s.x < 0.06) return ['headGrating', 'g'];
   }
   if (c.x > 29 && c.x < 32 && c.y > 5.2 && c.y < 7.4 && s.y < 0.75 && (s.y < 0.09 || (s.x < 0.2 && s.z > 0.5))) return ['headGrating', 'g'];
   if (s.x > 4 || (c.x > 32.3 && c.y > 8.4)) return [c.y > 5.8 && lo.y > 5.9 ? 'headRail' : hi.y > 8.9 ? 'headRail' : 'trailboard', c.y > 5.8 ? 'r' : 't'];
+  if (s.x > 3 && z < 0.4) return ['trailboard', 't'];
   if (s.y > 0.9) return ['headTimber', 't'];
   if (c.x > 29 && c.x < 32 && s.y > 0.25 && s.y < 0.8 && s.x < 0.55 && z > 0.8) return ['seatOfEase', `${Math.round(c.x * 1.2)}`];
-  return ['trailboard', 't'];
+  if (c.x > 29.2 && z < 0.55 && c.y > 3.8 && c.y < 8.3 && pin) return ['trailboard', 't'];
+  return null;
 }
 
 function keel({ c, s }) {
@@ -183,7 +192,7 @@ for (const m of Object.keys(MASTS)) { SPLIT[`mast_${m}`] = SPLIT[`mast_${m}_part
 
 const nameOf = (o) => (o.name === 'bulkheads' ? o.geometry.name : SPLIT[o.name] ? o.name : SPLIT[o.geometry.name] ? o.geometry.name : null);
 const facts = (box) => { const c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3()); return { c, s, lo: box.min, hi: box.max, side: c.z < 0 ? -1 : 1, across: box.min.z < -0.05 && box.max.z > 0.05 }; };
-const twin = new Set(['pillar', 'ladder', 'coaming', 'partners', 'mastChock', 'mastCarling', 'skidBeam', 'gammoning', 'top', 'trestletrees', 'crosstrees', 'rigEyes', 'yard', 'footrope', 'deckEdge', 'beakBulkhead', 'sternBalustrade', 'sternWindow', 'taffrail', 'bulkhead', 'bulkheadRough', 'breastRail', 'gudgeons', 'gunport', 'railCap', 'bowspritStep', 'bowspritPartners', 'boatFalls', 'anchorLashing']); // these go together across the middle line
+const twin = new Set(['pillar', 'ladder', 'coaming', 'partners', 'mastChock', 'mastCarling', 'topmastHeel', 'skidBeam', 'gammoning', 'top', 'trestletrees', 'crosstrees', 'rigEyes', 'yard', 'footrope', 'deckEdge', 'beakBulkhead', 'sternBalustrade', 'sternWindow', 'taffrail', 'bulkhead', 'bulkheadRough', 'breastRail', 'gudgeons', 'gunport', 'railCap', 'bowspritStep', 'bowspritPartners', 'boatFalls', 'anchorLashing']); // these go together across the middle line
 
 // Is this mesh one of those made of many parts? Then what the triangle belongs to: { id, name, triangles: which of them are of that part }.
 export const isSplit = (o) => !!nameOf(o);

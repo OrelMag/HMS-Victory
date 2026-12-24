@@ -5,11 +5,22 @@
 import { chromium } from 'playwright-core';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { BEAMS_AT, KNEES, FORKS, PILLARS, RIDERS, SKIDS, halfBreadth, deckY } from '../src/config.js';
+import { skin } from '../src/walls.js';
 
 const VIEWS = {
   whole: 'pose=sail&view=quarter', stern: 'pose=anchor&view=stern', bow: 'pose=sail&view=head', deck: 'pose=trafalgar&cam=8,14,9,16,7,0', peeled: 'pose=anchor&level=lower&cam=-4,15,13,0,2,0', cut: 'pose=anchor&cut=1&cam=4,6,26,4,2,0',
   framing: 'pose=anchor&cut=0.6&cam=-6,3,14,-7,2,0', section: 'pose=sail&view=section', room: 'pose=anchor&room=Great', xray: 'pose=sail&xray=1&cam=3,7,30,3,4,0', below: 'pose=anchor&cam=0,3,1.5,9,2.2,-2', sailor: 'pose=anchor&mode=sailor&sl=lower&sx=3&sz=0', hold: 'pose=anchor&mode=sailor&sl=hold&sx=-8&sz=-1',
 };
+// How many of each timber there must be, from the plan the models are built on: so that none goes by the name of another.
+const DUE = { hold_frame: { rider: RIDERS.length, mastStep: 3, breastHook: 3, crutch: 3, keelson: 1, ballastBoards: 2 }, waist: { skidBeam: SKIDS.length }, hull_keel_tex: { keel: 1, falseKeel: 1, stem: 1, sternpost: 1, kneeOfHead: 1 }, hull_head: { seatOfEase: 90 } };
+for (const [d, list] of Object.entries(BEAMS_AT)) {
+  const gun = ['lower', 'middle', 'upper'].includes(d), wide = (x) => { const y = deckY(d, x) - 0.39; return halfBreadth(x, y) - skin(x, y) + 0.03 >= 1.6; }; // (as in blender/libs/structure.py)
+  DUE[`frame_${d}`] = { beam: list.filter((q) => !q.z0).length, halfBeam: 2 * list.filter((q) => q.z0).length, forkBeam: gun ? 2 * FORKS.length : 0, hangingKnee: 2 * KNEES[d].filter((k, i) => k && wide(list[i].x)).length, waterway: d === 'poop' ? 0 : 2,
+    partners: d === 'poop' ? 4 : 12, mastCarling: d === 'poop' ? 2 : 6, mastChock: d === 'poop' ? 2 : 6, bowspritStep: d === 'upper' ? 4 : 0, bowspritPartners: d === 'qd' ? 4 : 0, breastHook: d === 'lower' || d === 'middle' ? 1 : 0 };
+}
+for (const [d, list] of Object.entries(PILLARS)) DUE[`pillars_${d}`] = { pillar: 3 * list.length };
+for (const m of ['fore', 'main', 'mizzen']) DUE[`mast_${m}`] = { lowerMast: 1, masthead: 1, mastCoat: 1, hounds: 2, trestletrees: 6 };
 const url = pathToFileURL(resolve('index.html')).href, want = process.argv.slice(2), b = await chromium.launch({ channel: process.env.SHOT_CHANNEL || 'msedge', headless: true, args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
 const say = []; let bad = 0; const fail = (t) => { bad++; say.push(`FAIL  ${t}`); };
 const open = async (q, w = 800, h = 500) => { const p = await b.newPage({ viewport: { width: w, height: h } }); p.on('pageerror', (e) => fail(`page error: ${e.message}`)); await p.goto(`${url}?shot=1&ui=0&t=12&${q}`); await p.waitForFunction(() => window.__ready === true, null, { timeout: 60000 }); return p; };
@@ -17,21 +28,23 @@ const open = async (q, w = 800, h = 500) => { const p = await b.newPage({ viewpo
 async function wording() {
   const p = await open('quality=low&pose=anchor', 200, 120);
   const r = await p.evaluate(() => {
-    const { ship: s, scene, labels: L } = window.__victory, none = new Set(), n = { things: 0, timbers: 0, ropes: new Set() }, seen = new Set();
+    const { ship: s, scene, labels: L } = window.__victory, none = new Set(), n = { things: 0, timbers: 0, ropes: new Set() }, many = {}, seen = new Set();
     const look = () => {
       s.body.traverse((o) => { if (o.userData.ropes) for (const g of o.userData.ropes.segs ?? []) if (!o.userData.part) n.ropes.add(g[2]); });
       scene.traverse((o) => {
         if (!o.isMesh || o.userData.section || o === s.crew.group || o.parent === s.crew.group || seen.has(o) || !L.picker.known(o)) return; seen.add(o);
-        if (L.isSplit(o)) for (const c of L.census(o)) { n.timbers++; if (!c.id || !L.words({ id: c.id, model: o.name })) none.add(`${o.name}: ${c.id} at ${c.c.map((v) => v.toFixed(1))} size ${c.s.map((v) => v.toFixed(2))}`); }
+        if (L.isSplit(o)) for (const c of L.census(o)) { n.timbers++; const T = many[o.name] ??= {}; T[c.id] = (T[c.id] ?? 0) + 1; if (!c.id || !L.words({ id: c.id, model: o.name })) none.add(`${o.name}: ${c.id} at ${c.c.map((v) => v.toFixed(1))} size ${c.s.map((v) => v.toFixed(2))}`); }
         else if (!o.userData.ropes || o.userData.part) { n.things++; const t = L.picker.tell({ o, q: { faceIndex: 0 }, p: { x: 0, y: 5, z: 7 } }); if (!t.id || !L.words({ ...t, model: o.name })) none.add(`mesh ${o.name || o.geometry.name || '(no name)'} under ${o.parent.name}: ${t.id}`); }
       });
     };
     for (const pose of ['anchor', 'sail', 'trafalgar', 'action']) for (const w of [[-135, 0.6], [-160, 0.2], [-70, 0.9], [90, 0.5]]) { s.setPose(pose, true); s.setWind(...w, true); if (pose === 'anchor') s.hoist.set(w[0] === 90, true); s.night = w[0] === 90 ? 1 : 0; s.update(1, 0.016); s.update(2, 0.016); look(); }
     s.damage.set({ holes: 1, wheel: true, mizzen: true, wreck: true }); s.signal.show(true); s.update(3, 0.016); look();
     for (const t of n.ropes) if (L.plainRope(t) || /undefined|\{/.test(L.words({ id: 'rope', tag: t }).name)) none.add(`rope "${t}"`);
-    return { none: [...none], things: n.things, timbers: n.timbers, ropes: n.ropes.size };
+    return { none: [...none], things: n.things, timbers: n.timbers, ropes: n.ropes.size, many };
   });
   for (const t of r.none) fail(`no words for ${t}`);
+  let right = 0; for (const [o, T] of Object.entries(DUE)) for (const [id, k] of Object.entries(T)) if ((r.many[o]?.[id] ?? 0) === k) right++; else fail(`${o}: ${r.many[o]?.[id] ?? 0} taken for ${id}, by the plan there are ${k}`);
+  say.push(`counts: ${right} kinds of timber as many as the plan has`);
   say.push(`words: ${r.things} meshes, ${r.timbers} separate timbers and ${r.ropes} ropes looked at, ${r.none.length} without words`); await p.close();
 }
 

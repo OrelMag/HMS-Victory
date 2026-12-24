@@ -4,8 +4,8 @@
 import { WORDS_ABOARD } from './labelStock.js';
 
 const GEN = 'general practice in ships of the period; details of the model are assumed';
-const PLAN = "framing plans in the museum's conservation plan; sizes partly judged";
-const STEEL = "Steel's Art of Rigging (1806)", LIVERY = "Goodwin's reading of the dockyard accounts, for the colours";
+const PLAN = "framing plans in the museum's conservation plan, for where the timbers lie; the rest general practice, sizes partly judged";
+const STEEL = "Steel's Art of Rigging (1806), for how the ropes lead; the rest general practice", LIVERY = "Goodwin's reading of the dockyard accounts, for the colours";
 const W = {};
 const add = (ids, name, what, use, how, src = GEN) => { for (const id of ids.split(' ')) W[id] = { name, what, use, how, src }; };
 
@@ -139,6 +139,7 @@ add('top', '{Mast}, the top', 'A platform round the head of the lower mast, plan
 add('trestletrees', 'Trestletrees and crosstrees', 'Two fore-and-aft timbers and several cross ones at the head of the lower mast.', 'They carry the top and the foot of the topmast.', 'They lie on the cheeks of the mast below them.');
 add('hounds', 'Cheeks of the mast', 'Long wooden brackets on both sides of the mast, below the top.', 'They carry the trestletrees, and with them the topmast, the top and the pull of the lower rigging.', 'They are bolted and hooped to the mast.');
 add('crosstrees', '{Mast}, topmast crosstrees', 'A light open frame at the head of the topmast.', 'It spreads the topgallant shrouds, and is the highest regular seat of a lookout.', 'From here he sees sails over the horizon many miles before the deck does.');
+add('topmastHeel', 'Heel and fid of the topmast', 'The squared foot of the topmast, with a bar called the fid through it.', 'The fid rests on the trestletrees and carries the whole topmast.', 'To lower the mast it is first lifted a little, so that the fid can be drawn out.');
 add('fid', 'Heel of the topgallant mast', 'The squared foot of the topgallant mast, held by a bar, the fid.', 'The fid goes through it and rests on the trestletrees, so that the mast stands on it.', 'Lift the mast a little, draw the fid, and it can be lowered.');
 add('truck', 'Truck', 'The wooden button on the very top of the mast.', 'It keeps the rain out of the end grain, and has small sheaves in it for flag halyards.', 'It is the highest point of the ship. Daring boys stood on it for a bet.');
 add('woolding', 'Woolding', 'Tight turns of rope round the lower mast, between two wooden hoops.', 'It binds together the many pieces the mast is made of.', 'The rope was put on under great strain. Iron hoops took its place in the years after.');
