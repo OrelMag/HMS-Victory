@@ -22,6 +22,7 @@ export class Ropes {
     this.mesh.count = 0;
     this.mesh.frustumCulled = false;
     this.mesh.castShadow = true;
+    this.mesh.userData.ropes = this; // (the label mode asks which rope is where)
     parent.add(this.mesh);
     this.capacity = capacity;
     this._m = new THREE.Matrix4();
@@ -71,6 +72,7 @@ export class Ropes {
 export class Blocks {
   constructor(parent, capacity) {
     this.mesh = new THREE.InstancedMesh(geo('rig_block'), surface(), capacity);
+    this.mesh.userData.part = 'block';
     this.mesh.count = 0;
     this.mesh.frustumCulled = false;
     this.mesh.castShadow = true;
@@ -99,7 +101,7 @@ class Cleats extends Blocks {
   constructor(parent, capacity) {
     super(parent, capacity);
     this.mesh.geometry = merge([new THREE.BoxGeometry(0.05, 0.34, 0.045).translate(0, 0, 0.065), new THREE.BoxGeometry(0.07, 0.13, 0.07).translate(0, 0, 0.02)]);
-    this.mesh.material = mats().black.clone(); this.mesh.name = 'cleats';
+    this.mesh.material = mats().black.clone(); this.mesh.name = this.mesh.userData.part = 'cleats';
     this._z = new THREE.Vector3(0, 0, 1);
   }
   // Its base at p, standing out along the unit vector n.
@@ -334,7 +336,7 @@ export class Rigging {
     chainR.end();
 
     const chMesh = new THREE.Mesh(merge(channels), M.black.clone());
-    chMesh.name = 'channels'; chainR.mesh.name = 'chainplates';
+    chMesh.name = 'channels'; chainR.mesh.name = chainR.mesh.userData.part = 'chainplates';
     chMesh.userData.side = chainR.mesh.userData.side = true; // they belong to the ship's side, and are cut away with it
     chMesh.castShadow = true;
     this.fittings.add(chMesh);
@@ -342,6 +344,7 @@ export class Rigging {
     const de = new THREE.InstancedMesh(geo('rig_deadeye'), surface(), deadeyes.length);
     const mm = new THREE.Matrix4();
     deadeyes.forEach((p, i) => { mm.makeTranslation(p.x, p.y, p.z); de.setMatrixAt(i, mm); });
+    de.userData.part = 'deadeye';
     this.fittings.add(de);
     // Eyebolts in her side: a ring in a plate.
     const ring = merge([new THREE.TorusGeometry(0.07, 0.02, 7, 14), new THREE.CylinderGeometry(0.1, 0.1, 0.03, 12).rotateX(Math.PI / 2).translate(0, 0, -0.06)]), er = new THREE.InstancedMesh(ring, chainR.mesh.material, eyes.length);

@@ -174,7 +174,7 @@ export class Fittings {
 
     // Anchor cable (shown when the bower is let go).
     this.cable = new THREE.Mesh(new THREE.BufferGeometry(), M.rope);
-    this.cable.castShadow = true;
+    this.cable.castShadow = true; this.cable.userData.part = 'anchorCable';
     G.add(this.cable);
     // Out through the after hawse hole on the lower deck (modelled in blender/libs/hull.py).
     this.hawse = V(28.58, 2.77, halfBreadth(28.58, 2.77) + 0.02);

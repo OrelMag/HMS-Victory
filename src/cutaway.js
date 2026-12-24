@@ -7,7 +7,7 @@ import { LEVEL_ORDER } from './obstacles.js';
 import { detail, DETAIL_GLSL } from './detail.js';
 import { life, SWAY } from './models.js';
 import { WATER_Z } from './sea.js';
-import { reveal, roomEye, roomSun, REVEAL_GLSL } from './reveal.js';
+import { reveal, roomEye, roomSun, roomCut, REVEAL_GLSL } from './reveal.js';
 
 // Cut height for each level: just under the beams of the deck above.
 export const LEVELS = {
@@ -77,7 +77,7 @@ function counted(far, hang) {
   mat.customProgramCacheKey = () => `counted${hang ? '-hang' : ''}`;
   return mat;
 }
-function swayed(sh) { sh.uniforms.uSway = life.uSway; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform vec2 uSway;').replace('#include <begin_vertex>', `#include <begin_vertex>\n${SWAY}`); }
+export function swayed(sh) { sh.uniforms.uSway = life.uSway; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform vec2 uSway;').replace('#include <begin_vertex>', `#include <begin_vertex>\n${SWAY}`); }
 
 export class Cutaway {
   constructor(ship, sun, rooms) {
@@ -106,6 +106,7 @@ export class Cutaway {
     this.sectioned = false;
     this.box = null; // the one room opened in the whole ship (see reveal.js)
     this.applied = new WeakSet();
+    this.limits = new WeakMap(); // by material, how it was cut: for the label mode, which must not find what is cut away (pick.js)
     this.sections = [];
     this.section();
     this.applyAll();
@@ -127,6 +128,12 @@ export class Cutaway {
 
   // Does the cut leave a man who stands with his middle here (ship's axes)?
   keeps(x, y, z) { return y <= this.headCutY.value + 0.85 * ((x - 2) / 28) ** 2 && z * this.uniforms.uCutSide.value <= this.uniforms.uCutZ.value; }
+
+  // Is this spot of a thing with such a material still there? (p in the ship's axes) The same sums as in the shaders below.
+  leaves(p, { rig = false, shell = false, people = false } = {}) {
+    const U = this.uniforms, y = shell ? this.shellCutY : people ? this.headCutY : U.uCutY, z = rig ? this.rigCutZ : U.uCutZ;
+    return p.y <= y.value + 0.85 * ((p.x - 2) / 28) ** 2 && p.z * U.uCutSide.value <= z.value && roomCut(p, people ? 0.62 : 0) !== 1;
+  }
 
   // A sawn face for everything built of solid timber: drawn only while she is cut.
   section() {
@@ -165,6 +172,7 @@ export class Cutaway {
   inject(mat, rig = false, shell = false) {
     if (this.applied.has(mat)) return;
     this.applied.add(mat);
+    this.limits.set(mat, { rig, shell, people: !!mat.userData.people });
     const people = !!mat.userData.people, crew = !!mat.userData.crew, depth = !!mat.userData.depth, ports = !depth && !rig && !!mat.isMeshStandardMaterial;
     const cloth = rig && mat.side === THREE.DoubleSide; // sails and flags veil more than ropes do
     if (rig && !depth) mat.alphaToCoverage = true; // lets sails and ropes before an open room turn ghostly

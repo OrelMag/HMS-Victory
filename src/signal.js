@@ -21,7 +21,7 @@ export class Signal {
     this.ship = ship; this.on = false; this.t = 0;
     this.flags = [0, 1, 2].map(() => new Flag('signal', [W, H], ship.body, signalTexture('0')));
     this.telegraph = new Flag('telegraph', [W, H], ship.body, signalTexture('telegraph'));
-    this.ropes = new Ropes(ship.body, mats().ropeLight, 4); this.maps = {};
+    this.ropes = new Ropes(ship.body, mats().ropeLight, 4); this.maps = {}; this.ropes.mesh.userData.part = 'signalHalyard';
     this.show(false);
   }
   show(on) { this.on = on; this.t = 0; for (const f of [...this.flags, this.telegraph]) f.mesh.visible = false; this.ropes.mesh.visible = on; }

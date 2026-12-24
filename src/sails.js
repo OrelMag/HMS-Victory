@@ -459,5 +459,12 @@ export function buildSails(rig, body) {
       }
     }
   }
+  // Which sail each piece of canvas is, for the label mode.
+  for (const s of [...sails.square, ...sails.stay, sails.spanker, ...sails.stun]) {
+    s.mesh.userData.part = 'sail'; s.mesh.userData.sail = s.name;
+    for (const m of [s.furl?.children[0], s.brail]) if (m) { m.userData.part = 'furledSail'; m.userData.sail = s.name; }
+    if (s.furl?.children[1]) { s.furl.children[1].userData.part = 'gasket'; s.furl.children[1].userData.sail = s.name; }
+    for (const m of [s.headYard, s.boom]) if (m?.isMesh) { m.userData.part = m === s.boom ? 'lowerStunBoom' : 'stunYard'; m.userData.sail = s.name; }
+  }
   return sails;
 }

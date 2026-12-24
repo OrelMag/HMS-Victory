@@ -126,6 +126,16 @@ Doors open as he, the crew or your own eye between decks come up to them, swingi
 
 The crew use the same ladders, all one way at a time and well spaced, in line at the foot of them, and none while you stand at one.
 
+### Label mode: what is this?
+Press **What is this?** (or L) and click anything: a deck beam, a knee, a rope, a sail, a gun, a cask, a rat. It lights up, faintly even through what
+stands before it, and a note says what it is, what it was for, and more that is good to know, with its source or that it is general practice. It works with the ship whole, peeled,
+cut open, X-rayed or with one room open, between decks, in the sailor view and on a phone; a click then asks and does not walk. Esc shuts the note, and again
+leaves the mode. `index.html?labels` opens in it.
+
+A click is followed through whatever the cuts have taken away (`src/pick.js`). Where many timbers are one model, as in the framing of a deck, they are
+told apart by shape and place (`src/parts.js`). The words are in `src/labelData.js` and `src/labelStock.js`; whoever adds a model adds its words, and
+`node tools/labels.mjs` fails if something aboard has none, or if a click finds what is not drawn there.
+
 ### The ship's company
 Every man aboard is on one roll of 426 (`src/crew.js`): 342 seamen, 37 marines, 23 boys, 7 officers, 6 midshipmen, 4 carpenters and coopers,
 2 surgeons, 2 cooks, the purser, Hardy and Nelson. (Victory had 821 at Trafalgar; here every other gun has a crew.) Each has a hammock or a cot of

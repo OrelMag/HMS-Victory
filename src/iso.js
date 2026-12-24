@@ -35,6 +35,7 @@ export class IsoMode {
     this.active = false;
     this.whole = true; // open only the room he is in; false peels the decks above him away
     this.level = null;
+    this.asking = false; // in the label mode a click asks what a thing is, and does not send him there
     this.ray = new THREE.Raycaster();
 
     window.addEventListener('keydown', (e) => {
@@ -114,7 +115,7 @@ export class IsoMode {
     });
     el.addEventListener('pointerup', (e) => {
       if (!this.active || !down) return;
-      if (Math.hypot(e.clientX - down.x, e.clientY - down.y) < 6 && !pinch0 && !this.eyes) this.clickTo(e.clientX, e.clientY);
+      if (Math.hypot(e.clientX - down.x, e.clientY - down.y) < 6 && !pinch0 && !this.eyes && !this.asking) this.clickTo(e.clientX, e.clientY);
       down = null;
     });
   }

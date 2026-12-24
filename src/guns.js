@@ -68,9 +68,11 @@ export class Guns {
     this.lidBlocks = new Blocks(this.group, this.lidPorts.length * 2);
     this.lidBlocks.mesh.castShadow = false;
     this.lidRopes.mesh.castShadow = false;
+    this.lidRopes.mesh.userData.part = this.lidBlocks.mesh.userData.part = 'portTackle';
     // Breeching ropes: from ringbolts either side of each port to the cascabel of the gun.
     this.breeching = new Ropes(this.group, M.rope, this.ports.length * 6);
     this.breeching.mesh.castShadow = false;
+    this.breeching.mesh.userData.part = 'breeching';
     this._m = new THREE.Matrix4();
     this._b = new THREE.Matrix4();
     this._r = new THREE.Matrix4();

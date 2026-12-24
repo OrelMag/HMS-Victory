@@ -49,7 +49,7 @@ export class Damage {
     spar.add(fallen, yard); spar.position.copy(from); spar.quaternion.setFromUnitVectors(V(0, 1, 0), dir);
     wreck.add(spar); rig.group.add(wreck);
     const R = new Ropes(wreck, mats().rope, 60), along = (d, o = 0) => from.clone().addScaledVector(dir, d).add(V(o, 0, 0));
-    R.begin();
+    R.begin(); R.mesh.userData.part = 'wreckRope';
     for (let k = 0; k < 7; k++) R.addSag(V(mz.x + (r() - 0.7) * 2.4, mz.h.topY + 0.3, (r() - 0.6) * 4), along(3 + r() * 10, (r() - 0.5) * 0.4), 0.03, 0.05 + r() * 0.1, 5);
     for (let k = 0; k < 4; k++) { const p = along(5 + k * 3.6, r() - 0.5); R.addSag(p, p.clone().add(V((r() - 0.5) * 2, -3 - r() * 4, -0.6)), 0.022, 0.03, 3); }
     R.end();
