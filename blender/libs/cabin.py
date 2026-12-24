@@ -60,10 +60,10 @@ a = A('commode', **C); a.box(.48, .42, .44, 0, .26, 0, 'mahog'); a.box(.52, .025
 a = A('cot', HANG, clear=True)  # an officer's hanging cot
 for z in (-.36, .36): a.box(1.85, .34, .025, 0, -.95, z, 'canvas', c=.01)
 for x in (-.93, .93): a.box(.025, .34, .72, x, -.95, 0, 'canvas', c=.01)
-a.box(1.86, .04, .74, 0, -1.1, 0, 'canvasd'); a.box(1.76, .12, .64, 0, -.93, 0, 'linen', c=.04); a.box(1.2, .05, .67, .25, -.86, 0, 'wool', c=.02); a.use(pillow, -.68, -.88, 0, w=.32, d=.55)
+a.box(1.86, .04, .74, 0, -1.1, 0, 'canvasd'); a.box(1.76, .23, .64, 0, -.985, 0, 'linen', c=.04); madebed(a, -.3, .875, .334, .3, -.87, 'wool'); a.use(pillow, -.7, -.876, 0, w=.32, d=.56)
 for x in (-.93, .93): [a.rod((x, -.78, z * .36), (x * 1.3, -.05, z * .05), .006, mat='rope', seg=3, caps=False) for z in (-1, -.33, .33, 1)]; a.torus(.035, .007, x * 1.3, -.03, 0, 'iron', 8, 3, axis='z')
 a = A('cot_nelson', HANG, clear=True)  # with embroidered hangings, as Nelson's cot had
-a.box(1.9, .36, .78, 0, -.95, 0, 'canvas', c=.02); a.box(1.8, .12, .68, 0, -.79, 0, 'linen', c=.04); a.box(1.15, .05, .72, .3, -.73, 0, 'bluec', c=.02); a.use(pillow, -.7, -.74, 0, w=.34, d=.58)
+a.box(1.9, .36, .78, 0, -.95, 0, 'canvas', c=.02); a.box(1.8, .12, .68, 0, -.79, 0, 'linen', c=.04); madebed(a, -.3, .91, .362, .32, -.73, 'bluec'); a.use(pillow, -.71, -.736, 0, w=.34, d=.6, h=.12)
 for s in (1, -1): a.grid(20, 5, lambda i, j, s=s: ((i / 19 - .5) * 1.94, -.15 - j * .19 + .0, s * (.12 + .078 * j + .014 * math.sin(i * 2.1) * (j / 4))), 'linen', flip=s > 0) if False else None
 [sheet(a, 13, 9, lambda i, j: (x0 + i * .035, -.045 - j * .088, s * (.08 + .043 * j + .022 * math.sin(i * 1.5) * (.3 + j / 9))), 'linen', .006, smooth=70) for s in (1, -1) for x0 in (-.97, .55)]; [a.tube([(x0 + .02 + i * .038, -.76, s * (.44 + .02 * math.sin(i * 1.6))) for i in range(11)], .01, 'bluec', 5) for s in (1, -1) for x0 in (-.97, .55)]
 a.box(2.0, .05, .16, 0, -.03, 0, 'mahog'); [a.rod((x, -.78, z * .38), (x, -.05, z * .05), .007, mat='rope', seg=3) for x in (-.95, .95) for z in (-1, 1)]

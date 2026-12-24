@@ -4,7 +4,7 @@ A = Asset; C = dict(solid=True, clear=True); S = dict(solid=True)
 # surgeon
 a = A('surgeon_table', **S)  # sea chests with a door or grating and canvas over them
 [a.use(chest, x, 0, 0, w=.8, h=.5, d=.62, paint=p) for x, p in ((-.52, 'oak'), (.5, 'blue'))]; a.box(2.05, .05, .75, 0, .54, 0, 'pine'); a.box(1.95, .012, .8, 0, .572, 0, 'canvas', c=0); [a.grid(18, 3, lambda i, j, s=s: ((i / 17 - .5) * 1.95, .578 - j * .11, s * (.4 + .012 * j * (1 + math.sin(i * 2.2)))), 'canvas', flip=s > 0) for s in (1, -1)]
-[a.blob(r, x, .578, z, 'blood', (1, .05, .8), .4, 3) for x, z, r in ((.2, .1, .2), (-.2, -.05, .13), (.5, -.15, .1))]; a.use(pillow, -.8, .575, 0, w=.28, d=.5, mat='canvasd')
+[a.blob(r, x, .578, z, 'blood', (1, .05, .8), .4, 3) for x, z, r in ((.2, .1, .2), (-.2, -.05, .13), (.5, -.15, .1))]; a.use(pillow, -.76, .575, 0, w=.32, d=.5, mat='canvasd')
 a = A('surgeon_tools', **S); a.box(.95, .04, .55, 0, .68, 0, 'oak'); [a.box(.05, .67, .05, x, .33, z, 'dark') for x in (-.42, .42) for z in (-.22, .22)]; a.box(.55, .05, .32, -.12, .725, 0, 'mahog'); a.box(.5, .006, .28, -.12, .752, 0, 'scarlet', c=0)
 for i in range(6): z = -.11 + i * .045; a.box(.17, .008, .012 if i % 2 else .02, -.2, .76, z, 'steel', c=0); a.box(.12, .018, .018, -.05, .762, z, 'bleather', c=.004)
 a.extrude([(0, 0), (.26, 0), (.26, .07), (0, .03)], .004, .08, .758, .02, 'steel', rx=-pi / 2, c=0); a.torus(.045, .01, .06, .76, 0, 'dark', 8, 4); a.use(bowl, .33, .7, .12, r=.1, h=.06, mat='pewter'); a.use(bottle, .38, .7, -.12, h=.2); a.use(bottle, .3, .7, -.18, h=.17, mat='glass'); a.blob(.07, .2, .73, -.2, 'linen', (1.3, .5, .9), .2)
@@ -14,7 +14,7 @@ a.box(.82, .8, .26, 0, .9, -.05, 'mahog'); a.box(.76, .74, .02, 0, .9, .085, 'ma
 for j in range(4): a.box(.76, .015, .12, 0, .58 + j * .18, .13, 'mahog', c=0); [a.lathe([(0, 0), (.026, 0), (.026, .07), (.012, .09), (.016, .1), (0, .1)], 7, -.31 + i * .078, .588 + j * .18, .14, ('glass', 'gglass', 'china', 'winglass')[(i + j * 3) % 4]) for i in range(9)]
 a = A('operating_tub', **S); tub(a, .32, .36, 'blood'); a.blob(.14, .1, .3, 0, 'linen', (1, .4, .8), .3)
 a = A('bandages'); [a.mat(T(x, y, z, rz=pi / 2)).__enter__() and (roll(a, .09, .05, 'linen', y=-.05), a.stack.pop()) for x, y, z in ((0, .045, 0), (.12, .045, .03), (.05, .045, .12), (.06, .135, .05))]; a.use(blanket, .28, 0, .08, w=.26, d=.2, h=.09, mat='linen', ry=.3)
-a = A('pallet', **C); a.box(1.8, .1, .62, 0, .06, 0, 'canvasd', c=.04); a.use(pillow, -.72, .1, 0, w=.3, d=.46); a.box(1.1, .05, .64, .3, .13, 0, 'wool', c=.02)
+a = A('pallet', **C); a.box(1.8, .1, .62, 0, .06, 0, 'canvasd', c=.04); a.use(pillow, -.72, .104, 0, w=.3, d=.48); madebed(a, -.3, .87, .33, .285, .11, 'wool', .07, None)
 # carpenter
 a = A('workbench', **S); a.box(2.3, .09, .7, 0, .82, 0, 'oak', c=.012); [a.box(.12, .78, .12, x, .39, z, 'oak') for x in (-.95, .95) for z in (-.24, .24)]; a.box(1.9, .035, .5, 0, .22, 0, 'pine'); a.box(.28, .22, .08, -.8, .76, .4, 'elm'); a.cyl(.02, .3, -.8, .72, .5, 'elm', axis='z', seg=8); a.cyl(.01, .28, -.8, .72, .62, 'elm', axis='x', seg=5)
 y = .866; a.box(1.3, .05, .16, .15, y + .025, -.1, 'pine'); a.box(.26, .06, .065, -.1, y + .08, -.1, 'elm', c=.01); a.box(.05, .07, .04, -.16, y + .13, -.1, 'elm'); a.box(.05, .08, .004, -.06, y + .12, -.1, 'steel', rz=-.6, c=0)

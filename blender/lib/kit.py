@@ -262,7 +262,34 @@ def moulding(a, w, h, mat='gold', d=.032):
 def picture(a, w, h, fn, z=.0, n=44):
     """A painted canvas: fn(u, v) -> colour, u and v from 0 to 1 (left to right, foot to head)."""
     m = max(8, round(n * h / w)); a.grid(n, m, lambda i, j: ((i / (n - 1) - .5) * w, (j / (m - 1) - .5) * h, z), 'oils', colf=lambda p: fn(p.x / w + .5, p.y / h + .5), tone=1)
-def pillow(a, w=.5, d=.32, h=.12, mat='linen'): cushion(a, w, h, d, 0, 0, 0, mat, .4, False)
+def pillow(a, w=.32, d=.52, h=.1, mat='linen', dent=.35, n=15, bed=lambda x, z: 0):
+    """A soft pillow lying on y = 0, w along x: plump in the middle, slack towards its corners, creased, with the hollow a head leaves (dent, a share of h).
+    bed(x, z): the shape of what it lies on."""
+    q = [math.sin(t) for t in np.linspace(-pi / 2, pi / 2, n)]; o = a.r.random() * 30
+    def at(i, j, up):
+        u, v = q[i], q[j]; x = u * w / 2 * (1 - .09 * (1 - v * v)); z = v * d / 2 * (1 - .06 * (1 - u * u)); f = max(0, (1 - u ** 4) * (1 - v ** 4)) ** .55  # the sides draw in, the corners stand out
+        if not up: return x, h * .3 * (1 - f) + bed(x, z), z
+        fold = noise.noise(Vector((x * 9 + o, z * 9, 0))) * .1 + noise.noise(Vector((x * 24, z * 15 + o, 1))) * .05 * (1 + abs(u * v))
+        return x, h * (.3 + f * (.7 + fold - dent * math.exp(-(u / .62) ** 2 - (v / .42) ** 2))) + bed(x, z), z
+    for up in (True, False): a.grid(n, n, lambda i, j: at(i, j, up), mat, flip=up, smooth=80, tone=1)
+def cover(a, x0, x1, W, top, foot, mat='wool', nx=16, nz=13, th=.014, fold=.0, foldmat=None, amp=.006):
+    """Bedclothes, one closed body: from x0 to x1 and W(x) to either side, their upper face at top(x, z), filled down to foot(x, z).
+    fold: so much of the head end is turned back over the rest."""
+    o = a.r.random() * 30; V_ = [math.sin(t) for t in np.linspace(-pi / 2, pi / 2, nz)]
+    def skin(x, z, lift): return top(x, z) + lift + amp * (noise.noise(Vector((x * 5 + o, z * 11, 0))) + .7 * noise.noise(Vector((x * 13, z * 9 + o, 3))) + .8 * math.sin(x * 17 + z * 23 + 5 * noise.noise(Vector((x * 3, z * 3, o)))) * min(1, abs(z) / W(x)))
+    def body(xa, xb, n, lift, out, m, tone):
+        rings = []
+        for i in range(n):
+            t = i / (n - 1); x = xa + (xb - xa) * t; e = min(1, min(t, 1 - t) * (xb - xa) / .02); ww = W(x) + out  # e: the hems are rounded off
+            zs = [v * ww for v in V_]; up = [(x, skin(x, z, lift - (1 - e) * .5 * th - (th * .5 if abs(z) > ww * .999 else 0)), z) for z in zs]
+            rings.append(up + [(x, min(y - th * .3, foot(x, z)), z) for _, y, z in reversed(up)])
+        a.loft(rings, m, smooth=70, tone=tone)
+    body(x0 + fold * .5, x1, nx, 0, 0, mat, 1)
+    if fold: body(x0, x0 + fold, 6, th, .004, foldmat or mat, 1 if foldmat else 1.12)
+def madebed(a, x0, x1, W, edge, y, mat='wool', drop=.06, foldmat='linen'):
+    """The bedclothes of an empty bed whose mattress lies at y, falling over its edge to either side."""
+    def top(x, z): q = max(0, (abs(z) - edge) / (W - edge)); return y + .032 + .01 * math.cos(z / W * 1.5) - drop * q ** 2
+    cover(a, x0, x1, lambda x: W, top, lambda x, z: y - .02 if abs(z) < edge else y - .02 - drop, mat, fold=.17, foldmat=foldmat)
 def blanket(a, w=.5, d=.4, h=.1, mat='wool'):
     """Folded in three, the folds to the front."""
     n = max(3, min(5, round(h / .035))); t = h / n

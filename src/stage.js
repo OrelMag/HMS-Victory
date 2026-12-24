@@ -139,7 +139,7 @@ export class Stage {
     if (/^(dog|goat|sheep|hen|cat|cow|pig|grating_|chair|stool|windsor|armchair)/.test(name) || o.small) this.hung.push({ ...this.footprint(name, m, o.s ?? 1), level, state, name, room: 0.24 });
     if (CREW.test(name) || name.startsWith('cot')) {
       const e = m.elements, at = { name, level, state, m, x: e[12], y: e[13], z: e[14], ry: Math.atan2(-e[2], e[0]) };
-      if (name.startsWith('cot')) this.berths.push({ ...at, cot: name === 'cot_nelson' ? 'admiral' : level === 'upper' && at.x > 20 ? 'sick' : 'cabin', lie: m.clone().multiply(this.matrix(0.02, 0, 0, Math.PI)) });
+      if (name.startsWith('cot')) this.berths.push({ ...at, cot: name === 'cot_nelson' ? 'admiral' : level === 'upper' && at.x > 20 ? 'sick' : 'cabin', lie: m.clone().multiply(this.matrix(0, name === 'cot_nelson' ? 0.14 : 0, 0)) });
       else if (/hammock/.test(name)) this.berths.push({ ...at, low: /low/.test(name) });
       else if (o.seat) this.seats.push({ ...at, ...o.seat });
       else this.posts.push({ ...at, sick: name === 'm_patient' });

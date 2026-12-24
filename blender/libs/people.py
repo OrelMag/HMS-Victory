@@ -69,25 +69,37 @@ man('m_chess_watch', 'sailor', pelvis=(-.12, .84, 0), lean=.68, hands=((.2, .62,
 # --- asleep and hurt
 DROP = .29  # every other man slings his on longer clews, for there are fourteen inches to a man and his shoulders are broader
 def sleeper(name, drop=0, full=True):
+    """A man asleep in his hammock: the canvas cradles him, his head in the hollow of the pillow and the blanket drawn up to his chest."""
     a = Asset(name, HANG, clear=True); n = 15; rings_ = []
+    wide = lambda t: ((.30 if full else .15) * (1 - abs(t) ** 2.6) ** .7 + .03) * .8; edge = lambda t: -.38 + .14 * t * t; deep = lambda t: (.16 if full else .1) * (1 - abs(t) ** 2.4) + .025
+    bed = lambda x, z: edge(x / .98) - .62 * deep(x / .98) * max(0, 1 - (z / wide(x / .98)) ** 2) ** .5  # the inside of the canvas
     for s in (1, -1):
         for k in (-2, 0, 2): a.rod((s * .97, -.245 - drop, k * .012), (s * 1.2, -.02, k * .004), .005, mat='rope', seg=3, caps=False)
     with a.at(0, -drop, 0):
-        for i in range(n): t = i / (n - 1) * 2 - 1; w = (.30 if full else .15) * (1 - abs(t) ** 2.6) ** .7 + .03; y = -.38 + .14 * t * t; d = (.16 if full else .1) * (1 - abs(t) ** 2.4) + .025; rings_.append([(t * .98, y - d * math.sin(q) * (1 if math.sin(q) > 0 else .3), w * math.cos(q) * .8) for q in np.linspace(0, TAU, 12, endpoint=False)])
+        for i in range(n): t = i / (n - 1) * 2 - 1; rings_.append([(t * .98, edge(t) - deep(t) * math.sin(q) * (1 if math.sin(q) > 0 else -.62), wide(t) * math.cos(q)) for q in np.linspace(0, TAU, 16, endpoint=False)])
         a.loft(rings_, 'canvas')
-        if not full: a.blob(1, .05, -.42, 0, 'wool', (.5, .06, .1), .1, 1.6); return
-        a.blob(1, .12, -.36, 0, 'wool', (.68, .12, .2), .12, 1.6); a.blob(1, -.52, -.34, 0, 'linen', (.16, .08, .17), .1)
-        headshape(a, T(-.36, -.32, 0, ry=pi) @ rot(0, 0, 1.2), dict(KIT['bare'], hat='cap'), a.r)
-        a.tube([(-.28, -.29, .17), (-.05, -.23, .2), (.1, -.23, .05)], [.05, .046, .035], 'shirt', 7, res=3); a.ball(.035, .13, -.23, .03, 'skin', 7, 5)
-sleeper('m_hammock'); sleeper('m_hammock_low', DROP); sleeper('hammock_low_empty', DROP, False)
-def lying(name, y, blanketm='wool', blood=False, kit='bare', kind=GROUND, **m):
+        lie = (lambda x: np.interp(x, (-.3, -.1, .1, .45, .66, .74, .82), (.2, .2, .175, .14, .15, .17, .05))) if full else (lambda x: np.interp(x, (.4, .7), (.03, .004)))
+        W = lambda x: wide(x / .98) * .88
+        def top(x, z): v = abs(z) / W(x); return bed(x, z) + .012 + lie(x) * (1 - v ** 2.4) - (.022 * math.exp(-(z / .035) ** 2) * min(1, max(0, (x - .05) / .2)) if full else 0)
+        cover(a, -.2 if full else -.45, .82 if full else .7, W, top, lambda x, z: bed(x, z) - .003, 'wool', 14, 11, fold=.12)
+        with a.at(-.59, 0, 0): pillow(a, .28, .31 if full else .17, .085 if full else .07, n=11, bed=lambda x, z: bed(x - .59, z) + .003)
+        if not full: return
+        a.tube([(-.42, -.335, 0), (-.36, -.345, 0), (-.28, -.36, 0), (-.1, -.37, 0)], [.05, .1, .125, .12], 'shirt', 14, flat=.8, up=(0, 1, 0)); a.tube([(-.31, -.35, -.13), (-.31, -.34, 0), (-.31, -.35, .13)], [.055, .075, .055], 'shirt', 12); a.ball(.056, -.31, -.35, -.13, 'shirt', 12, 8)
+        headshape(a, T(-.43, -.315, 0) @ rot(0, 0, 1.3) @ rot(0, .35, 0), dict(KIT['bare'], hat='cap'), a.r)
+        a.tube([(-.31, -.33, .14), (-.1, top(-.1, .15) + .035, .15), (.06, top(.06, .03) + .05, .03)], [.052, .046, .036], 'shirt', 9, res=3); a.ball(.036, .09, top(.09, 0) + .045, .01, 'skin', 9, 6, s=(1.3, .7, 1))
+sleeper('m_hammock'); sleeper('m_hammock_low', DROP); sleeper('hammock_empty', 0, False); sleeper('hammock_low_empty', DROP, False)
+def lying(name, y, bed, mat='wool', turned='linen', blood=False, kit='bare', kind=GROUND, **m):
+    """On his back, his head on the pillow at -x; bed: how far the mattress is below the middle of him."""
     a = Asset(name, kind, alive=False, **m)
-    with a.at(-.05, y, 0, rz=pi / 2): figure(a, kit, pelvis=(0, 0, 0), hands=((.13, .22, .1), (.02, -.02, -.26)), feet=((.02, -.83, .1), (.0, -.83, -.1)), head=(-.1, .2), toes=((1, -.2, .2), (1, -.2, -.2)))
-    a.blob(1, .42, y + .07, 0, blanketm, (.62, .13, .3), .08, 1.8)
-    if blood: a.torus(.105, .017, -.76, y + .02, 0, 'linen', 10, 5, axis='x'); a.ball(.04, -.72, y + .11, .03, 'blood', 7, 4, s=(1, .3, 1)); a.blob(.07, -.32, y + .13, .05, 'blood', (1.2, .15, 1), .3)
+    with a.at(-.05, y, 0, rz=pi / 2): figure(a, kit, pelvis=(0, 0, 0), hands=((.13, .22, .1), (.02, -.05, -.235)), feet=((.02, -.83, .1), (.0, -.83, -.1)), head=(.35, .2), toes=((1, -.2, .2), (1, -.2, -.2)))
+    lie = lambda x: np.interp(x, (-.2, .0, .15, .4, .55, .66, .76, .82, .875, .912), (.15, .165, .205, .205, .17, .18, .255, .265, .25, .12)); f = y - bed
+    W = lambda x: np.interp(x, (.7, .875, .912), (.33, .322, .3))
+    def top(x, z): v = abs(z) / W(x); k = np.interp(x, (-.17, .12), (1, 0)); return f + .018 + (bed + lie(x)) * ((1 - k) * (1 - v ** np.interp(x, (.5, .85), (3, 2.2))) + k * max(1 - min(1, abs(z) / .215) ** 2.6, .75 * (1 - v ** 6))) - .03 * math.exp(-(z / .045) ** 2) * min(1, max(0, (x - .05) / .2))
+    cover(a, -.17, .912, W, top, lambda x, z: f - .01, mat, 24, 19, fold=.13, foldmat=turned)
+    if blood: a.torus(.105, .017, -.76, y + .06, 0, 'linen', 10, 5, axis='x'); a.ball(.04, -.72, y + .15, .03, 'blood', 7, 4, s=(1, .3, 1)); a.blob(.07, -.32, y + .13, .05, 'blood', (1.2, .15, 1), .3)
     return a
-lying('m_wounded', .14, blood=True); lying('m_patient', -.84, 'linen', kind=HANG)
-lying('m_operated', .7, 'canvas', blood=True)
+lying('m_wounded', .14, .09, turned=None, blood=True); lying('m_patient', -.78, .09, kind=HANG)
+lying('m_operated', .7, .13, 'canvas', None, blood=True)
 # --- gun crew
 a = man('m_ram', 'gun', pelvis=(-.1, .86, 0), lean=.35, hands=((.62, 1.02, .06), (.3, 1.05, .02)), feet=((.32, .07, .1), (-.36, .07, -.14)), twist=.1); a.rod((-.5, 1.08, .05), (1.55, .95, .05), .018, mat='pine'); a.cyl(.06, .16, -.55, 1.08, .05, 'elm', axis='x', seg=8)
 a = man('m_lanyard', 'gun', pelvis=(-.2, .5, 0), lean=.15, hands=((.3, .86, .12), (.2, .55, -.2)), feet=((.3, .07, .14), (-.42, .1, -.12)), knee=((1, .5, 0), (.5, -1, 0)), toes=((1, 0, .1), (.3, -1, 0)), head=(.05, 0)); a.tube([(.32, .88, .1), (.6, .82, .05), (.95, .92, 0)], .006, 'rope', 4)

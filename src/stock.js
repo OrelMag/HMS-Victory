@@ -163,7 +163,7 @@ export function stock(S) {
   for (const [n, x, z] of [['coop', 16.8, -3.1], ['barrel_stack', 20.15, 3.2], ['crates', 20.3, -2.2], ['rope_coil', 18.9, 2.6], ['rope_coil_tar', 19.6, 2.9], ['chest_cards', -10.2, 1.8], ['chest_blue', -10.4, -1.7], ['fire_bucket', -3.9, 1.7], ['mop_bucket', -3.5, -2.0], ['hammock_rolls', -6.4, 1.9], ['scuttlebutt', -7.0, -1.3], ['shot_pile', -7.0, 1.4]]) S.put(n, 'upper', x, z, 0);
   man('m_stand', 'upper', -9.5, 2.5, -2); man('m_talk', 'upper', -10.3, 2.6, 0.2); man('m_basket', 'upper', 17.6, 2.3, 2.9);
   // Sick berth.
-  for (const [x, z, full] of [[24.15, 1.3, 1], [24.15, 2.18, 1], [24.15, 3.06, 1]]) { S.hang('cot', 'upper', x, z, 0, { minor: false }); if (full) S.hang('m_patient', 'upper', x + 0.02, z, PI, { state: 'day' }); }
+  for (const [x, z, full] of [[24.15, 1.3, 1], [24.15, 2.18, 1], [24.15, 3.06, 1]]) { S.hang('cot', 'upper', x, z, PI, { minor: false }); if (full) S.hang('m_patient', 'upper', x, z, PI, { state: 'day' }); }
   S.put('medicine_chest', 'upper', 23.0, 4.6, H, { nudge: 0.7 }); S.put('table_small', 'upper', 24.4, 4.2, 0, { nudge: 0.6 }); S.put('bandages', 'upper', 25.6, 3.4); S.put('bucket_water', 'upper', 25.2, 0.95); man('m_surgeon', 'upper', 24.5, 3.62, H, 'day', { nudge: 0.4 });
   S.put('stool', 'upper', 25.4, 4.0); S.put('hawser_heap', 'upper', 22.9, -4.6, 0.5); S.put('sail_bundle', 'upper', 24.0, -2.7, 0.3); S.put('blocks', 'upper', 24.6, -1.1);
 
