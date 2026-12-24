@@ -25,6 +25,7 @@ import { Fleet } from './fleet.js';
 import { Weather } from './weather.js';
 import { SeaLife } from './sealife.js';
 import { Sound } from './sound.js';
+import { Labels } from './labels.js';
 
 // Build everything once the loading screen has had a chance to paint.
 function start() {
@@ -82,9 +83,9 @@ function start() {
     info.querySelector('.close').onclick = () => { info.style.display = 'none'; };
   }
   // Click a man to see who he is and how he spends his day.
-  function showMan(m) {
+  function showMan(m, duty = '') {
     const c = ship.crew.card(m), hh = (h) => `${String(Math.floor(h)).padStart(2, '0')}:${h % 1 ? '30' : '00'}`;
-    info.innerHTML = `<span class="close">×</span><h2>${c.name}</h2><div class="deck">${[c.watch, c.mess].filter(Boolean).join(' · ')}</div>
+    info.innerHTML = `<span class="close">×</span><h2>${c.name}</h2><div class="deck">${[c.watch, c.mess].filter(Boolean).join(' · ')}</div>${duty && `<p>${duty}</p>`}
       <div><b>Now:</b> ${c.now}.<br><b>Sleeps:</b> ${c.berth}.<br><b>In action:</b> ${c.action}.</div>
       <table class="day">${c.day.map(([h, n, w], k) => `<tr${k === ship.crew.slot ? ' class="now"' : ''}><td>${hh(h)}</td><td>${n}<br><i>${w}</i></td></tr>`).join('')}</table>`;
     info.style.display = 'block'; info.querySelector('.close').onclick = () => { info.style.display = 'none'; };
@@ -93,7 +94,7 @@ function start() {
     let from = null; const el = renderer.domElement, ray = new THREE.Raycaster();
     el.addEventListener('pointerdown', (e) => { from = e.button === 0 ? [e.clientX, e.clientY] : null; });
     el.addEventListener('pointerup', (e) => {
-      if (!from || iso.active || tour.active || Math.hypot(e.clientX - from[0], e.clientY - from[1]) > 5) return;
+      if (!from || iso.active || tour.active || labels.on || Math.hypot(e.clientX - from[0], e.clientY - from[1]) > 5) return;
       ray.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2), camera);
       const m = ship.crew.pick(ray.ray.clone().applyMatrix4(ship.body.matrixWorld.clone().invert()), (x, y, z) => cut.keeps(x, y, z)); if (m) showMan(m);
     });
@@ -184,7 +185,7 @@ function start() {
     rooms: Object.entries(DECK_NAMES).map(([d, name]) => [name, ROOMS.filter((r) => r.deck === d).map((r) => r.name)]).concat([['In the open', PLACES.map((p) => p.name)]]),
     onRoom: (name) => { const r = ROOMS.find((q) => q.name === name), p = PLACES.find((q) => q.name === name); if (r) openRoom(r); else if (p) showPlace(p); else { shutRoom(); info.style.display = 'none'; } },
     onWhole: (on) => iso.setWhole(on),
-    onLabels: (on) => rooms.setEnabled(on),
+    onLabels: (on) => rooms.setEnabled(on), onAsk: () => labels.set(!labels.on),
     onCut: (f) => { setSection(false, false); shutRoom(false); cut.setCut(f); ui?.setCut(f); },
     onXray: (on) => { setSection(false); cut.setXray(on); ui?.setXray(on); },
     onMode: (m) => setMode(m),
@@ -242,9 +243,10 @@ function start() {
     if (restore) { setLevel(before.level); cut.setCutPlane(before.cutZ, 1); }
     before = null;
   }
-  window.addEventListener('keydown', (e) => { if (e.code === 'Escape' && !iso.active && !tour.active) shutRoom(); });
+  window.addEventListener('keydown', (e) => { if (e.code === 'Escape' && !iso.active && !tour.active && !labels.on) shutRoom(); });
   function setWeather(w, instant = false) { weather.set(w, instant); ui?.setWeather(weather.name); }
   const iso = new IsoMode({ ship, cut, rooms, renderer, ui, onWind: (dir, str) => setWind(dir, str) });
+  const labels = new Labels({ ship, cut, scene, sea, iso, camera, info, canvas: renderer.domElement, showMan, onChange: (on) => { iso.asking = on; ui?.setAsk(on); } });
   // Things that glow after dark, and lantern light below decks.
   env.nightMaterials.push(...ship.nightMaterials);
   const lanternLights = new LanternLights(ship, ship.lanterns);
@@ -278,6 +280,7 @@ function start() {
     // Remember how the visitor had things, and give back a way to restore it.
     save() {
       const sailor = iso.active, section = cut.sectioned;
+      labels.set(false);
       setSection(false);
       setMode('free');
       shutRoom();
@@ -354,6 +357,7 @@ function start() {
     ui?.setMode('sailor');
   }
 
+  if (params.has('labels')) labels.set(true); // ?labels, or ?labels=x,y to ask about a spot too (in hundredths of the window)
   if (params.has('sealife')) life.call(params.get('sealife')); // dolphins, gulls or whale, at once
 
   post = new Post(renderer, scene, camera);
@@ -456,18 +460,20 @@ function start() {
     // Sun direction in view space, for light through the sails.
     sailLight.uSunView.value.copy(env.sun.position).normalize().transformDirection(cam.matrixWorldInverse);
     sailLight.uSunCol.value.copy(env.sun.color).multiplyScalar(env.sun.intensity / 3.2);
+    labels.update();
     cut.look(cam, env.sun.position.clone().sub(env.sun.target.position), fixedT != null ? 1 / 30 : dt);
     post.setCamera(cam);
     post.render(cut.active || cut.xray, cut.inboard, Math.min(1, Math.max(0, ship.effects.smoke.list.length - 150) / 300 + Math.max(0, 1 - weather.now.far / 1300) * (cut.inboard ? 0 : 1)));
     rooms.render(scene, cam, window.innerWidth, window.innerHeight);
     if (frames++ % 15 === 0) { ui?.report(ship); ui?.setHour(ship.hour, ship.isCleared); }
+    if (frames === 3 && /,/.test(params.get('labels'))) { const [x, y] = params.get('labels').split(',').map(Number); labels.ask(x / 100 * innerWidth, y / 100 * innerHeight); }
     if (frames === 3) window.__ready = true;
     requestAnimationFrame(frame);
   }
   frame();
   const loading = document.getElementById('loading');
   if (loading) { loading.classList.add('done'); setTimeout(() => loading.remove(), 700); }
-  window.__victory = { setHour, setTime, HATCHES, doors, rooms, ship, camera, controls, scene, setView, cut, iso, tour, BATTLE, fleet, life, weather, sound, env, sea, setMode, ROOMS, post, clashes: () => findClashes(ship), clearance: () => yardClearance(ship) };
+  window.__victory = { labels, setHour, setTime, HATCHES, doors, rooms, ship, camera, controls, scene, setView, cut, iso, tour, BATTLE, fleet, life, weather, sound, env, sea, setMode, ROOMS, post, clashes: () => findClashes(ship), clearance: () => yardClearance(ship) };
 }
 requestAnimationFrame(() => setTimeout(() => loadModels().then(start).catch((e) => {
   console.error(e);

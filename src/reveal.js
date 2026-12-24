@@ -44,6 +44,20 @@ int roomCut(vec3 p, float head) {
   return roomBehind(q, 0.0) ? 1 : roomBehind(q, 0.07) ? 2 : 0;
 }`;
 
+// The same as roomCut() above, for the label mode, which looks along the same lines of sight.
+export function roomCut(p, head = 0) {
+  const R = reveal, K = R.uRoomK.value; if (K < 0.01) return 0;
+  const q = [p.x, p.y - R.uRoomDeck.value.x - R.uRoomDeck.value.y * p.x, p.z], lo = R.uRoomLo.value.toArray(), hi = R.uRoomHi.value.toArray(), e = roomEye.value, E = [e.x, e.y, e.z], S = R.uRoomSide.value;
+  if (q.every((v, i) => v >= lo[i] && v <= hi[i] + (i === 1 ? head : 0)) && !(q[2] * (e.w > 0.5 ? E[2] - q[2] : E[2]) > 0 && Math.abs(q[2]) > S.x + S.y * q[0])) return 0;
+  lo[1] += 0.35;
+  const behind = (grow) => {
+    let into = 0, out = Infinity;
+    for (let i = 0; i < 3; i++) { const mid = (lo[i] + hi[i]) / 2, h = (hi[i] - lo[i]) / 2 * K + grow, d = (e.w > 0.5 ? q[i] - E[i] : -E[i]) + 1e-5, a = (mid - h - q[i]) / d, b = (mid + h - q[i]) / d; into = Math.max(into, Math.min(a, b)); out = Math.min(out, Math.max(a, b)); }
+    return out > into;
+  };
+  return behind(0) ? 1 : behind(0.07) ? 2 : 0;
+}
+
 const inner = (level, x) => {
   const y = level === 'hold' ? HOLD_FLOOR : deckY(level, x);
   const e = level === 'hold' ? 0.12 : 0.5; // (in the hold the bilge comes in fast)

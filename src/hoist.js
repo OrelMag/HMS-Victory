@@ -15,7 +15,7 @@ export class Hoist {
     this.ship = ship; this.boat = ship.fittings.pinnaceOut; // (with her lashings cast off)
     this.home = this.boat.position.clone();
     this.k = 0; this.out = false; this.air = false;
-    this.ropes = new Ropes(ship.rig.group, mats().rope, 40); this.blocks = new Blocks(ship.rig.group, 12);
+    this.ropes = new Ropes(ship.rig.group, mats().rope, 40); this.blocks = new Blocks(ship.rig.group, 12); this.ropes.mesh.userData.part = this.blocks.mesh.userData.part = 'boatTackle';
   }
   // Out (true) or in again. She only does it at anchor.
   set(out, instant = false) { this.out = out && this.ship.pose === 'anchor'; if (instant) this.k = this.out ? 1 : 0; this.stale = true; }
@@ -38,7 +38,7 @@ export class Hoist {
         B.add(head, hook, 0.3, 1.2); B.add(hook, head, 0.3, 1.2);
       }
     }
-    if (air) { const [a, b] = g.stayLines['main stay']; for (const w of WINDSAILS) R.add(V(w.x, WINDSAIL_TOP, w.z), a.clone().lerp(b, (w.x - a.x) / (b.x - a.x)), 0.018); }
+    if (air) { const [a, b] = g.stayLines['main stay']; for (const w of WINDSAILS) R.tag = 'windsail line', R.add(V(w.x, WINDSAIL_TOP, w.z), a.clone().lerp(b, (w.x - a.x) / (b.x - a.x)), 0.018); }
     R.end(); B.end(); this.drawn = R.n;
   }
 }
