@@ -1,15 +1,17 @@
-// The sailor you steer in the isometric view: figure, walkability map of every deck, ladders.
+// The sailor you steer, from above or through his own eyes: figure, walk map of every deck, ladders; how he runs, jumps and crouches.
 import {
   BEAK, DECK, GALLERY, galleryDepth, GANGWAY, QD_FWD, FC_AFT, POOP_FWD, HOLD_FLOOR,
   deckY, halfBreadth, xStern, xBow,
 } from './config.js';
-import { floor, present } from './stage.js';
+import { present } from './stage.js';
+import { STEP, GRAB, TALL, LOW, Things, stand, deckAt, overhead, openHead, atHead, headThings } from './ground.js';
 import { obstacles, gunBox, LEVEL_ORDER } from './obstacles.js';
-import { buildFigure, stride } from './figures.js';
+import { buildFigure, stride, squat } from './figures.js';
 import { skin } from './walls.js';
 import { flights, Climb } from './climb.js';
 
-const RADIUS = 0.24;            // the sailor's body
+export const EYE = 1.58;        // his eyes over his feet
+const RADIUS = 0.24;            // a man's body, on the walk map
 const X0 = -31, Z0 = -8.6, CELL = 0.1, NX = 620, NZ = 172;
 
 // ---------- Walkability map ----------
@@ -33,6 +35,8 @@ const weather = (level) => level === 'qd' || level === 'poop';
 export class WalkMap {
   constructor() {
     this.grids = Object.fromEntries(LEVEL_ORDER.map((l) => [l, new Uint8Array(NX * NZ)]));
+    // For the player: the bare decks, and the head beyond them, with the things on each by their heights (ground.js).
+    this.open = Object.fromEntries(LEVEL_ORDER.map((l) => [l, new Uint8Array(NX * NZ)])); this.things = {};
     this.portals = [];
     this.version = -1;
   }
@@ -63,6 +67,7 @@ export class WalkMap {
       shapes[l] = [...O[l].fixed.filter((b) => !b.gun), ...(down ? [] : O[l].walls)];
     }
     for (const p of ship.guns.ports) shapes[p.tier.deck].push(gunBox(p, p.side, (ship.guns.out(p) + 0.9) / p.reach));
+    shapes.upper.push(...headThings());
     for (const b of ship.stock.solids) if (present(b.state, ship.when)) shapes[b.level].push(b);
     this.portals = flights();
 
@@ -82,10 +87,11 @@ export class WalkMap {
           let ok = inX && Math.abs(z) < hw;
           if (ok && l === 'qd' && x > QD_FWD && x < FC_AFT) ok = Math.abs(z) > hw + 0.32 - GANGWAY + 0.25;
           if (!ok && GALLERY.decks.includes(l)) ok = inGallery(x, Math.abs(z), y);
-          G[j * NX + i] = ok ? 1 : 0;
+          G[j * NX + i] = ok ? 1 : 0; this.open[l][j * NX + i] = ok || (l === 'upper' && openHead(x, z)) ? 1 : 0;
         }
       }
       for (const sh of shapes[l]) this.stamp(G, sh);
+      this.things[l] = new Things(shapes[l]);
     }
   }
 
@@ -122,6 +128,11 @@ export class Sailor {
     this.blocked = 0;
     this.lastPortal = null;
     this.version = -1;
+    // Up and down: his feet (y, and seen: the same, eased over a step), how fast he falls, and how far his knees bend.
+    this.y = null; this.seen = 0; this.vy = 0; this.grounded = true; this.jumped = -Infinity;
+    this.crouch = false; this.drop = 0; this.dip = 0; this.was = {};
+    // Through his own eyes: the way he faces (a heading, or null when he turns to where he walks).
+    this.face = null; this.lag = null;
   }
 
   setActive(on, ship) {
@@ -132,7 +143,8 @@ export class Sailor {
   rebuild(ship) {
     this.map.sync(ship);
     this.version = ship.layoutVersion;
-    if (!this.map.free(this.level, this.x, this.z)) this.respawn();
+    this.settle();
+    if (this.stand(this.x, this.z) == null) { this.respawn(); this.settle(); }
   }
 
   respawn() {
@@ -147,60 +159,109 @@ export class Sailor {
     }
   }
 
-  floorY(level = this.level, x = this.x, z = this.z) { return floor(level, x, z); }
+  floorY(level = this.level, x = this.x, z = this.z) { return deckAt(level, x, z); }
+  get outside() { return weather(this.level) || atHead(this.level, this.x); }
+
+  // Put down somewhere else (a room chosen by name, a test): onto the deck there, or whatever low thing covers it.
+  settle() {
+    const w = this.was; if (this.y != null && w.level === this.level && w.x === this.x && w.z === this.z) return;
+    this.y = this.stand(this.x, this.z, -Infinity) ?? this.floorY(); this.seen = this.y; this.vy = 0; this.grounded = true; this.jumped = -Infinity; this.mark();
+  }
+  mark() { Object.assign(this.was, { level: this.level, x: this.x, z: this.z }); }
+  stand(x, z, reach = this.grounded ? this.y + STEP : Math.max(this.y + STEP, this.jumped + GRAB)) { return stand(this.map, this.level, x, z, reach, this.low ? LOW : TALL); }
+  can(level, x, z, reach, low) { return stand(this.map, level, x, z, reach, low ? LOW : TALL); } // (tools/reach.mjs looks for its way with it)
+  // Crouching, or still under something that keeps him down.
+  get low() { return this.crouch || this.held; }
+
+  jump() {
+    if (!this.grounded || this.climb || this.pose) return;
+    this.crouch = false; this.target = null; this.grounded = false; this.jumped = this.y; this.vy = 3.2;
+  }
+  setCrouch(on) { this.crouch = on; }
 
   walkTo(x, z) { this.target = { x, z }; this.blocked = 0; }
 
   // move: {x, z} desired direction (ship frame), run: bool.
   update(dt, move, run, ship) {
     if (ship.layoutVersion !== this.version) this.rebuild(ship);
-    const J = this.figure.userData.joints;
+    const J = this.figure.userData.joints, hips = this.figure.userData.hips.rotation;
     if (this.climb) {
       const c = this.climb, p = c.move(dt, run, J, this.figure.rotation.y);
-      this.x = p.x; this.z = p.z;
+      this.x = p.x; this.z = p.z; this.y = this.seen = p.y; this.drop = this.dip = 0; this.lag = null; hips.y = 0;
       this.figure.position.set(p.x, p.y, p.z);
       this.heading = this.figure.rotation.y = p.yaw;
       if (c.done) {
-        this.x = c.end.x; this.z = c.end.z; this.level = c.to; this.climb = null; this.lastPortal = c.portalKey; this.amp = 0;
+        this.x = c.end.x; this.z = c.end.z; this.level = c.to; this.climb = null; this.lastPortal = c.portalKey; this.amp = 0; this.was = {};
         for (const i of [0, 1]) { J.shoulders[i].rotation.x = 0; J.ankles[i].rotation.z = 0; }
       }
       return;
     }
+    this.settle();
+    // Standing up again, if there is room to.
+    this.held = false; if (!this.crouch && this.wasLow && stand(this.map, this.level, this.x, this.z, this.y + STEP, TALL) == null && stand(this.map, this.level, this.x, this.z, this.y + STEP, LOW) != null) this.held = true;
+    this.wasLow = this.low;
     let mx = move.x, mz = move.z;
     if (this.target && !mx && !mz) {
       const dx = this.target.x - this.x, dz = this.target.z - this.z, d = Math.hypot(dx, dz);
       if (d < 0.12) this.target = null; else { mx = dx / d; mz = dz / d; }
     } else if (mx || mz) this.target = null;
-    const len = Math.hypot(mx, mz);
+    const len = Math.hypot(mx, mz), own = this.face != null && !this.pose;
     let speed = 0;
     if (len > 0.01) {
       mx /= len; mz /= len;
-      speed = run ? 3.2 : 1.5;
-      const step = speed * dt;
-      const nx = this.x + mx * step, nz = this.z + mz * step;
-      let moved = false;
-      if (this.map.free(this.level, nx, nz)) { this.x = nx; this.z = nz; moved = true; }
-      else if (this.map.free(this.level, nx, this.z)) { this.x = nx; moved = true; }
-      else if (this.map.free(this.level, this.x, nz)) { this.z = nz; moved = true; }
+      speed = this.low ? 0.9 : run ? (own ? 3.7 : 3.2) : own ? 1.9 : 1.5; // (from above he strolls; through his own eyes that would seem slow)
+      const n = Math.ceil(speed * dt / 0.03), step = speed * dt / n; // (by little and little, or at a run he would stop a stride short of what is in his way)
+      let moved = false; const to = (x, z) => { if (this.stand(x, z) == null) return false; this.x = x; this.z = z; return (moved = true); };
+      for (let i = 0; i < n; i++) { const nx = this.x + mx * step, nz = this.z + mz * step; if (!(to(nx, nz) || to(nx, this.z) || to(this.x, nz))) break; if (this.grounded) this.y = this.stand(this.x, this.z) ?? this.y; }
       if (!moved && this.target && (this.blocked += dt) > 0.5) this.target = null;
       this.heading = Math.atan2(-mz, mx);
-      this.checkPortals(mx, mz);
+      if (this.grounded && this.y < this.floorY() + STEP) this.checkPortals(mx, mz);
     }
-    // Walk cycle.
-    const amp = Math.min(1, speed / 1.5) * (speed > 2 ? 0.75 : 0.55);
-    if (speed > 0) this.phase += dt * (speed > 2 ? 11 : 7.5);
-    this.amp = (this.amp || 0) + (amp - (this.amp || 0)) * Math.min(1, dt * 10);
+    this.rise(dt);
+    this.mark();
+    // Walk cycle. Through his own eyes he looks one way and may walk another: the hips turn to it, and he can go backwards.
+    let back = 1, turn = 0;
+    if (own && speed > 0) { turn = Math.atan2(Math.sin(this.heading - this.face), Math.cos(this.heading - this.face)); if (Math.abs(turn) > 1.8) { back = -1; turn -= Math.sign(turn) * Math.PI; } turn = Math.min(0.9, Math.max(-0.9, turn)); }
+    hips.y += (turn - hips.y) * Math.min(1, dt * 10);
+    const amp = this.grounded ? Math.min(1, speed / 1.5) * (speed > 2.5 ? 0.75 : 0.55) : 0.3;
+    if (speed > 0 && this.grounded) this.phase += back * dt * (speed > 2.5 ? 11 : speed > 1.6 ? 8.6 : speed < 1 ? 5.5 : 7.5);
+    this.amp = (this.amp || 0) + (amp - (this.amp || 0)) * Math.min(1, dt * 10); if (!speed && this.grounded && this.amp < 0.004) this.amp = 0;
     stride(J, this.phase, this.amp);
     if (this.pose && this.amp < 0.2) { // hands on the wheel, or at a gun
       this.phase += dt * (this.pose === 'work' ? 4 : 0);
       const push = this.pose === 'work' ? Math.sin(this.phase) * 0.35 : 0;
       for (const i of [0, 1]) { J.shoulders[i].rotation.z = 1.25 + push + (this.pose === 'helm' ? (i ? 0.25 : -0.25) : 0); J.elbows[i].rotation.z = 0.35 - push * 0.8; }
     }
-    const rot = this.figure.rotation.y;
-    let d = this.heading - rot;
-    d = Math.atan2(Math.sin(d), Math.cos(d));
-    this.figure.rotation.y = rot + d * Math.min(1, dt * 12);
-    this.figure.position.set(this.x, this.floorY(), this.z);
+    // His knees bend as he crouches, stoops under a beam, or lands.
+    this.dip *= Math.exp(-dt * 7);
+    const want = Math.max(this.low ? EYE - 0.94 : 0, this.room()) + this.dip;
+    this.drop += (want - this.drop) * Math.min(1, dt * 12); if (this.drop < 1e-3) this.drop = 0;
+    squat(J, this.drop, this.grounded ? 0 : 0.18);
+    // Which way he faces: where he looks, or where he goes.
+    const rot = this.figure.rotation.y, wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+    if (own) {
+      this.lag = (this.lag ?? wrap(rot - this.face)) * Math.exp(-dt * 9); // (from the ladder or the wheel he comes round to it)
+      this.figure.rotation.y = this.face + this.lag;
+    } else { this.lag = null; this.figure.rotation.y = rot + wrap(this.heading - rot) * Math.min(1, dt * 12); }
+    this.figure.position.set(this.x, this.seen - this.drop, this.z);
+  }
+
+  // How far he must stoop for what is overhead, where he is and a little ahead.
+  room() {
+    const h = this.heading, over = Math.min(...[0, 0.3].map((d) => overhead(this.level, this.x + Math.cos(h) * d, this.z - Math.sin(h) * d)));
+    return Math.min(EYE - 0.7, Math.max(0, this.seen + EYE + 0.14 - over));
+  }
+
+  // Up, down, and onto things.
+  rise(dt) {
+    const under = this.stand(this.x, this.z) ?? this.floorY();
+    if (this.grounded) { if (under >= this.y - STEP - 0.01) this.y = under; else { this.grounded = false; this.vy = 0; this.jumped = -Infinity; } }
+    if (!this.grounded) {
+      this.vy -= 9.81 * dt; this.y += this.vy * dt;
+      const top = overhead(this.level, this.x, this.z) - LOW; if (this.y > top && this.vy > 0 && top > under) { this.y = top; this.vy = 0; }
+      if (this.y <= under) { this.dip = Math.max(this.dip, Math.min(0.2, Math.max(0, -this.vy - 1.5) * 0.045)); this.y = under; this.vy = 0; this.grounded = true; this.jumped = -Infinity; }
+    }
+    this.seen = this.grounded ? this.seen + (this.y - this.seen) * Math.min(1, dt * 11) : Math.max(this.y, this.seen + (this.y - this.seen) * Math.min(1, dt * 25));
   }
 
   // Walking into a ladder he stands before takes him up or down it.
@@ -216,6 +277,7 @@ export class Sailor {
       }
     });
     if (!best) return;
+    this.crouch = this.held = false;
     this.climb = Object.assign(new Climb(best.p, best.up, { x: this.x, y: this.floorY(), z: this.z }), { to: best.up ? best.p.hi : best.p.lo, portalKey: `${best.i}${best.up ? 'top' : 'foot'}` });
     this.target = null;
   }

@@ -116,8 +116,8 @@ The planking shows its use: truck tracks behind the guns, trodden ways, damp by 
 soot where they belong. Go between decks with the free camera and the daylight falls away, leaving
 the lanterns to do the work.
 
-### Sailor mode (isometric)
-Press **Sailor (isometric)**. WASD or arrows to walk, Shift to run, click to walk to a spot,
+### Walking the ship as Captain Hardy
+Press **Captain Hardy (from above)**. WASD or arrows to walk, Shift to run, click to walk to a spot,
 walk into a ladder to climb it, Q / E to turn the view, scroll to zoom. The decks above him are
 peeled away automatically, and the room labels for his deck appear. He can go all the way down
 to the hold by the long ladder at the main hatch; on the orlop and in the hold the near side of
@@ -129,8 +129,23 @@ He can lend a hand too: **F** (or tap the prompt) when he stands by
 - any **gun**, once she is cleared for action: stand clear of the recoil, fire, then sponge, ram, load and
   prime. Walk away and the crew finish it.
 
-**First person** is a mode of its own (the button, or **V** from anywhere): you stand on deck and see through his eyes. Click the view and
-the mouse turns your head (Esc lets it go), or drag; WASD walks, Shift runs, and on the open decks scroll or pinch for the spyglass.
+**First person** is a mode of its own (the button, or **V** from anywhere): you are Captain Thomas Hardy on his own ship, and when you look down you
+see your body and legs. (The crew's own Hardy is away while you are he.) The mouse turns your head, and your body with it; Esc lets it go, a click takes
+it again, and dragging works too.
+
+| Key | |
+|---|---|
+| W A S D, Shift | walk, run |
+| Space | jump; onto casks, chests and tables too, up to about 1.15 m |
+| C | crouch, and up again |
+| Left button or F | lend a hand |
+| Right button (held), or scroll | the spyglass, on the open decks |
+| Q, E | turn without the mouse |
+| V | look from above |
+
+On a touch screen there are Jump and Crouch buttons over the stick. He steps up kerbs by himself, stoops under the beams, and his legs go the way he walks while he
+looks elsewhere. What he can stand on and pass under is worked out from the real heights of things (`src/ground.js`); the crew keep to the flat walk map.
+The two doors in the beakhead bulkhead lead out to the head. He cannot go aloft, nor into the well, which is boarded up all round.
 
 He goes up and down facing the ladder, a foot on every tread and his hands on the man-ropes. Each ladderway has two lanes: one lies
 open for the ladder coming up, the other has a grating on which the next ladder stands (`flights()` in `src/climb.js` lists every
@@ -349,10 +364,12 @@ Tools (need Microsoft Edge, or set `SHOT_CHANNEL=chrome`):
 - `node tools/walk.mjs`: walks the sailor up and down every ladder (feet on the treads, body through the opening), through doorways and into guns,
   and flood-fills every deck to check each room can be reached on foot (by day, by night, at sea and cleared).
   A room fails if less than half a square metre, or a quarter of its floor, is in reach.
+- `node tools/reach.mjs`: plays the first person with the keys, from the quarterdeck to every room, every place in the open and every patch of floor over a
+  square metre, by the ladders, jumping and crouching where he must, at anchor, by night, at sea and in action; fails on whatever he does not reach.
 - `node tools/sailing.mjs`: checks speed, bracing, heel and sail carried for every wind (`--table` prints them).
 - `node tools/phone.mjs`: phone emulation test of touch controls and quality switching.
 - `node tools/tour.mjs`: every stop of the tour, its controls, and that ending it puts everything back; and every scene of the battle (`--phone`, `--shots`).
-- `node tools/tasks.mjs`: the wheel, the bell, a gun and the sailor's own eyes (`--phone`, `--shots`).
+- `node tools/tasks.mjs`: the wheel, the bell, a gun, and the first person: his body, jumping, crouching, ladders, the head (`--phone`, `--shots`).
 - `node tools/rooms.mjs`: every room opens from the list and shuts again, and the sailor's opening follows him (`--phone`).
 - `node tools/ambient.mjs`: each kind of weather, and that the sounds follow the ship (`--shots`).
 - `node tools/moor.mjs`: checks that every rope is made fast at both ends and at each block, to what it belongs to (the table in it), and every corner of every sail (`--all` lists what each is fast to).

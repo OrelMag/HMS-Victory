@@ -28,7 +28,7 @@ export const TOUR = [
   { room: 'Cockpit', at: [-10.6, 1.5, 0.3], to: [-13.5, 0.85, 0], drift: [-0.7, 0, -0.2], ...IN_ACTION },
   { room: "Midshipmen's berth (where Nelson died)", title: 'Where Nelson died', at: [-12, 1.45, -2.4], to: [-15, 0.6, -4.8], drift: [-0.5, 0, -0.2], ...IN_ACTION },
   { title: 'Evening', at: [84, 12, 44], to: [0, 21, 0], drift: [-6, 2, -16], fov: 40, ...UNDER_WAY, time: 'dusk',
-    text: 'That is the round of the ship. End the tour to look about for yourself: peel back her decks, set her sails to any wind, or walk her as one of the crew in sailor mode.' },
+    text: 'That is the round of the ship. End the tour to look about for yourself: peel back her decks, set her sails to any wind, or walk her decks as Captain Hardy.' },
 ].map((s) => {
   if (!s.room) return s;
   const r = ROOMS.find((q) => q.name === s.room);

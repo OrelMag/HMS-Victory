@@ -35,7 +35,7 @@ export function flights() {
 
 const THIGH = 0.415, SHIN = 0.40, SOLE = 0.07, UPPER = 0.28, FORE = 0.29, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 // Two bones to a point (forward, down): the angle of the first, and how far the second folds.
-function reach(f, d, A, B) {
+export function reach(f, d, A, B) {
   const r = clamp(Math.hypot(f, d), 0.12, A + B - 1e-3), t = Math.atan2(f, d);
   return [t, Math.acos(clamp((A * A + r * r - B * B) / (2 * A * r), -1, 1)), Math.PI - Math.acos(clamp((A * A + B * B - r * r) / (2 * A * B), -1, 1))];
 }

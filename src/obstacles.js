@@ -1,7 +1,7 @@
 // Everything fixed that stands on a deck, as flat shapes: used both by the layout (nothing may be
 // put where something already stands) and by the sailor's walk map.
 import {
-  ELM_PUMP, WHEEL_ROPES, holesIn, SKYLIGHT, POOP_LIGHT, CAPSTANS, GALLERY, HOLD_FLOOR, MASTS, PILLARS, PILLAR_R, CHIMNEY, FLUE, QD_FWD, FC_AFT, POOP_FWD, portList, halfBreadth, deckY,
+  BEAK, HEAD_DOOR, ELM_PUMP, WHEEL_ROPES, holesIn, SKYLIGHT, POOP_LIGHT, CAPSTANS, GALLERY, HOLD_FLOOR, MASTS, PILLARS, PILLAR_R, CHIMNEY, FLUE, QD_FWD, FC_AFT, POOP_FWD, portList, halfBreadth, deckY,
 } from './config.js';
 import { flights } from './climb.js';
 import { mastSpec } from './rigspec.js';
@@ -64,6 +64,8 @@ export function obstacles() {
     out[l].keep.push(box(x, s * (z - 0.55), w / 2, 0.55, 0, 'gallery door'));
     for (const e of [1, -1]) out[l].fixed.push(box(x + e * (w / 2 + 0.02), s * (z - 0.2), 0.02, 0.2, 0, 'gallery door'));
   }
+  // The doors to the head, through the beakhead bulkhead: room to come up to them.
+  for (const s of [1, -1]) out.upper.keep.push(box(BEAK.x - 0.55, s * HEAD_DOOR.z, 0.4, HEAD_DOOR.w / 2, 0, 'door to the head'));
   // Ladders: their footprint is solid (in the ladderways the hatch is that already), both ends must stay clear.
   for (const { lo, hi, a, b, foot, top } of flights()) {
     const along = a.x === b.x;

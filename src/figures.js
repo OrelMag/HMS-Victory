@@ -1,10 +1,12 @@
-// The sailor you steer, the gulls round the masts, and the men aloft. (The rest of the crew: crew.js.)
+// Captain Hardy, whom you steer, the gulls round the masts, and the men aloft. (The rest of the crew: crew.js.)
 import * as THREE from 'three';
 import { copies, single, surface } from './models.js';
+import { reach } from './climb.js';
 import { rng } from './textures.js';
 
 // The skeleton: hips, knees, shoulders and elbows as pivots. make(part) fills in what hangs on each.
 function skeleton(make) {
+  const left = (s, part) => (s < 0 ? `${part}_l` : part);
   const root = new THREE.Group(), joints = { hips: [], knees: [], shoulders: [], elbows: [] };
   const hung = (parent, list, x, y, z, part) => {
     const g = new THREE.Group();
@@ -17,11 +19,12 @@ function skeleton(make) {
   };
   const b = make('body');
   if (b) { b.position.y = 0.92; root.add(b); }
+  const hips = new THREE.Group(); root.add(hips); // (they may turn to where he walks while he looks elsewhere)
   for (const s of [1, -1]) {
-    hung(hung(root, joints.shoulders, 0, 1.375, s * 0.2, 'uarm'), joints.elbows, 0, -0.28, 0, 'farm');
-    hung(hung(root, joints.hips, 0, 0.9, s * 0.092, 'thigh'), joints.knees, 0, -0.415, 0, 'shin');
+    hung(hung(root, joints.shoulders, 0, 1.375, s * 0.2, 'uarm'), joints.elbows, 0, -0.28, 0, left(s, 'farm'));
+    hung(hung(hips, joints.hips, 0, 0.9, s * 0.092, 'thigh'), joints.knees, 0, -0.415, 0, 'shin');
   }
-  return { root, joints };
+  return { root, joints, hips };
 }
 
 // Walk cycle: phase in radians, amp 0 (standing) to about 0.75 (running).
@@ -35,22 +38,34 @@ export function stride(j, phase, amp) {
   }
 }
 
-// One figure made of ordinary meshes (the sailor under your command).
-export function buildFigure() {
+// After stride(): his pelvis is lowered by drop (the caller lowers the figure), and his feet stay where they are; tuck draws them up in a jump.
+export function squat(j, drop, tuck = 0) {
+  for (const i of [0, 1]) {
+    if (drop + tuck < 1e-3) { j.ankles[i].rotation.z = 0; continue; }
+    const h = j.hips[i].rotation.z, k = h + j.knees[i].rotation.z, f = 0.415 * Math.sin(h) + 0.4 * Math.sin(k), d = 0.415 * Math.cos(h) + 0.4 * Math.cos(k) - drop - tuck;
+    const [t, a, fold] = reach(f, Math.max(0.16, d), 0.415, 0.4); j.hips[i].rotation.z = t + a; j.knees[i].rotation.z = -fold; j.ankles[i].rotation.z = fold - t - a;
+  }
+}
+
+// One figure made of ordinary meshes: the man you are. kit: how he is dressed (blender/libs/people.py).
+export function buildFigure(kit = 'captain') {
   const mat = surface('figure');
   const part = (name) => {
-    const m = new THREE.InstancedMesh(single(`w_sailor_${name}`).geometry, mat, 1);
+    const m = new THREE.InstancedMesh(single(`w_${kit}_${name}`).geometry, mat, 1);
     m.setMatrixAt(0, new THREE.Matrix4());
     m.setColorAt(0, new THREE.Color('#2f4c86'));
     m.castShadow = m.receiveShadow = true;
     m.frustumCulled = false;
     return m;
   };
-  const { root, joints } = skeleton(part);
+  const { root, joints, hips } = skeleton(part);
   // His feet turn at the ankle, to stand flat on a tread; and he keeps his hat on.
   joints.ankles = joints.knees.map((k) => { const ankle = new THREE.Group(); ankle.position.y = -0.4; ankle.add(part('foot')); k.add(ankle); return ankle; });
   const head = part('head'); head.position.set(0.01, 1.495, 0); root.add(head);
-  root.userData.joints = joints;
+  Object.assign(root.userData, { joints, hips, head });
+  // Seen through his own eyes his head is not drawn, but it still casts its shadow with the rest of him.
+  root.userData.headless = (on) => { head.count = on ? 0 : 1; };
+  head.onBeforeShadow = () => { head.userData.n = head.count; head.count = 1; }; head.onAfterShadow = () => { head.count = head.userData.n; };
   return root;
 }
 

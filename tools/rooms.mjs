@@ -79,7 +79,7 @@ await press('views', 'Side section');
 let q = await sea();
 check(q.on && q.wall && q.cutZ < 0.1 && q.slider === 100, 'the side section opens her to the middle and takes the near sea away');
 for (const [what, go] of [['another view', () => press('views', 'Broadside')], ['a deck', () => press('levels', 'All')], ['a room', async () => { await p.selectOption('#room', 'Wardroom'); await p.selectOption('#room', ''); }],
-  ['the sailor', async () => { await press('modes', 'Sailor (isometric)'); await press('modes', 'Free camera'); }]]) {
+  ['the sailor', async () => { await press('modes', 'Captain Hardy (from above)'); await press('modes', 'Free camera'); }]]) {
   await press('views', 'Side section'); await go(); q = await sea();
   check(!q.on && !q.wall && q.cutZ > 50 && q.slider === 0, `${what} ends it, and she is whole`);
 }

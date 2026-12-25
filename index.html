@@ -107,6 +107,11 @@
   #glass { position: fixed; inset: 0; z-index: 1; pointer-events: none; background: radial-gradient(circle at center, transparent 41vmin, #000 43vmin); }
   body.spyglass #glass { display: block; }
   @media (pointer: coarse) { #task { bottom: 170px; } #task .do::before { display: none; } #eyes { bottom: 112px; right: 24px; } }
+  #dot { position: fixed; z-index: 1; left: 50%; top: 50%; width: 5px; height: 5px; margin: -3px 0 0 -3px; border-radius: 50%; border: 1px solid rgba(0, 0, 0, 0.45); background: rgba(255, 255, 255, 0.8); pointer-events: none; display: none; }
+  body.own-eyes.mouse-held #dot { display: block; } body.spyglass #dot, body.touring #dot { display: none !important; }
+  #moves { display: none; position: fixed; z-index: 3; left: 28px; bottom: 164px; user-select: none; }
+  #moves button { min-width: 62px; min-height: 44px; margin-right: 8px; padding: 6px 10px; font: 14px Georgia, serif; color: #f3ead6; background: rgba(18,16,13,0.55); border: 1px solid rgba(201,145,58,0.6); border-radius: 6px; }
+  @media (pointer: coarse) { body.sailor-mode #moves { display: block; } body.sailor-mode #task { bottom: 222px; } } body.touring #moves { display: none !important; }
   #tourDark { position: fixed; inset: 0; z-index: 1; background: #0a0c0e; opacity: 0; pointer-events: none; }
   #tour { position: fixed; z-index: 4; left: 50%; bottom: 20px; transform: translateX(-50%); width: min(720px, calc(100% - 32px)); box-sizing: border-box;
           display: none; padding: 14px 18px 12px; color: #f3ead6; background: rgba(18, 16, 13, 0.85); border: 1px solid rgba(201, 145, 58, 0.55);

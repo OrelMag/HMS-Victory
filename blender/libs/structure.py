@@ -264,8 +264,8 @@ for dk, ws in WALLS.items():
             a = A(f'panel_{dk}_{n:02d}', FREE, ao=False, panel=dict(deck=dk, x=c.x, y=c.y, z=c.z, ry=ry, w=t1 - t0, door=door)); n += 1
             with a.mat(Matrix.Rotation(-ry, 4, 'Y') @ Matrix.Translation(-c)): bulkhead(a, w, (t0, t1))
 # the doors, each hanging from its hinges at the origin along x, shut (the page swings them: src/doors.js)
-def door(name, w, h, rough):
-    a = A(name, FREE); m0, m1 = ('pine', 'oak') if rough else ('cream', 'white')
+def door(name, w, h, rough, mats=None):
+    a = A(name, FREE); m0, m1 = ('pine', 'oak') if rough else mats or ('cream', 'white')
     if rough:
         [a.box(w / 4 - .004, h, .032, (k + .5) * w / 4, h / 2 + .012, 0, m0, c=.004, grain=1) for k in range(4)]
         for f in (1, -1): [a.box(w - .05, .1, .022, w / 2, y, f * .026, m1, c=.005) for y in (.2, h * .52, h - .16)]
@@ -276,7 +276,7 @@ def door(name, w, h, rough):
             for y0, y1 in ((.13, h * .46 - .05), (h * .46 + .05, h - .082)): a.box(w - 2 * sw - .07, y1 - y0 - .07, .012, w / 2, (y0 + y1) / 2 + .006, f * .013, m1, c=.005)
     for f in (1, -1): a.cyl(.02, .012, w - .06, h * .53, f * .03, 'iron' if rough else 'brass', axis='z', seg=12); a.ball(.024, w - .06, h * .53, f * .058, 'iron' if rough else 'brass', 10, 8)
     for y in (h * .16, h * .84): a.cyl(.012, .09, .0, y, 0, 'iron' if rough else 'brass', seg=9); [a.box(.3 if rough else .07, .035, .006, .15 if rough else .035, y, f * (.04 if rough else .026), 'iron' if rough else 'brass', c=.002) for f in (1, -1)]
-door('door_fine', .9, 1.55, False); door('door_low', .9, 1.44, False); door('door_rough', .9, 1.55, True); gd = C['GALLERY']['door']; door('door_leaf', gd['w'] / 2 - .008, gd['hi'] - gd['lo'] - .03, False)
+door('door_fine', .9, 1.55, False); door('door_low', .9, 1.44, False); door('door_rough', .9, 1.55, True); gd = C['GALLERY']['door']; door('door_leaf', gd['w'] / 2 - .008, gd['hi'] - gd['lo'] - .03, False); door('door_head', C['HEAD_DOOR']['w'] - .04, C['HEAD_DOOR']['h'] - .062, False, ('slate', 'ochre'))
 # the captain's screen under the poop: glazed upper lights, a pair of open doors in the middle
 a = A('screen_qd', FREE, ao=False, **ip); x = POOP_FWD - 4.6; y0, y1 = deckY('qd', x) + .02, deckY('poop', x) - .25; w = inner(x, y0 + 1); up_ = lambda z: cam(x, z, deckY('poop', x), max(.05, halfBreadth(x, deckY('poop', x) + .4) - BULWARK + .04)) - DTHS['poop'] + .006; a.loft([[(x - .025, y1 - .03, z), (x + .025, y1 - .03, z), (x + .025, up_(z), z), (x - .025, up_(z), z)] for z in np.linspace(-w, w, 15)], 'cream', smooth=20)
 for s in (1, -1):

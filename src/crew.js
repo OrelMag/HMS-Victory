@@ -309,6 +309,7 @@ export class Crew {
 
   visible(m, shown = this.shown) {
     if (m.strike && !m.strike.shown) return false;
+    if (this.sailor && m.group === 'captain') return false; // (there is one Captain Hardy, and the visitor is he)
     if (!m.placed || this.aloft.has(m) || m.hold?.p?.aloft || !(shown(m.level) || (m.climb && shown(m.climb.to)))) return false;
     if (this.stock.sparse && m.id % 3 === 0 && m.level !== this.stock.whole && m.group === 'hand') return false; // (a slow device)
     return !(this.eye && Math.hypot(this.eye.x - m.x, this.eye.z - m.z) < 0.9 && Math.abs(this.eye.y - m.y - 1) < 1.2); // nobody walks through the visitor's head

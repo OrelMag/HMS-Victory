@@ -1,7 +1,7 @@
 // Doors that open: every doorway in the bulkheads has a leaf that swings away from whoever comes up to it and shuts
 // behind him, and the quarter galleries have a pair, opening into the cabin. (Models in blender/libs/structure.py.)
 import * as THREE from 'three';
-import { GALLERY, HOLD_FLOOR, POOP_FWD, deckY, halfBreadth } from './config.js';
+import { BEAK, HEAD_DOOR, sheer, GALLERY, HOLD_FLOOR, POOP_FWD, deckY, halfBreadth } from './config.js';
 import { copies } from './models.js';
 import { roomWallSegments, skin } from './walls.js';
 import { LEVEL_ORDER } from './obstacles.js';
@@ -18,7 +18,7 @@ export class Doors {
     const add = (level, model, hx, hz, ux, uz, mid, o = {}) => {
       const e = 0.4, slope = (y0(level, hx + ux * e) - y0(level, hx)) / e;
       // Hung high enough to swing clear over the slope and camber of the deck.
-      const sill = model === 'door_leaf' ? y0(level, hx) : Math.max(...[0, 0.5, 1].flatMap((r) => [0, 1, 2, 3].map((q) => floor(level, hx + Math.cos(q * Math.PI / 2) * r * WIDE, level === 'hold' ? 9 : hz + Math.sin(q * Math.PI / 2) * r * WIDE) - slope * (Math.cos(q * Math.PI / 2) * r * WIDE * ux + Math.sin(q * Math.PI / 2) * r * WIDE * uz))));
+      const sill = o.at ?? (model === 'door_leaf' ? y0(level, hx) : Math.max(...[0, 0.5, 1].flatMap((r) => [0, 1, 2, 3].map((q) => floor(level, hx + Math.cos(q * Math.PI / 2) * r * WIDE, level === 'hold' ? 9 : hz + Math.sin(q * Math.PI / 2) * r * WIDE) - slope * (Math.cos(q * Math.PI / 2) * r * WIDE * ux + Math.sin(q * Math.PI / 2) * r * WIDE * uz)))));
       this.list.push({ level, model, hinge: new THREE.Vector3(hx, sill + (o.lift ?? 0), hz), u: new THREE.Vector3(ux, slope, uz), n: new THREE.Vector3(-uz, 0, ux), mid, turn: 0, to: 0, idle: 0, ...o });
     };
     for (const w of [...roomWallSegments(), { deck: 'qd', a: { x: POOP_FWD - 4.6, z: -3 }, b: { x: POOP_FWD - 4.6, z: 3 }, door: 3, stays: true }]) {
@@ -30,8 +30,10 @@ export class Doors {
       const { x, w, lo } = GALLERY.door, hx = x - e * (w / 2 - 0.005), z = halfBreadth(hx, deckY(l, hx) + 0.9) - skin(hx, deckY(l, hx) + 0.9) - 0.085;
       add(l, 'door_leaf', hx, s * z, e, 0, { x, z: s * z }, { lift: lo + 0.015, stays: true, only: -s * e }); // only: the way it swings (sign along its n)
     }
+    // The two through the beakhead bulkhead swing out over the deck of the head, each hung at its outer jamb.
+    for (const s of [1, -1]) { const z = s * (HEAD_DOOR.z + HEAD_DOOR.w / 2 - 0.02), y = BEAK.y + sheer(BEAK.x); add('upper', 'door_head', BEAK.x, z, 0, -s, { x: BEAK.x, z: s * HEAD_DOOR.z }, { at: y + 0.045, stays: true, only: s }); }
     this.meshes = [];
-    for (const l of LEVEL_ORDER) for (const model of ['door_fine', 'door_low', 'door_rough', 'door_leaf']) for (const stays of [false, true]) {
+    for (const l of LEVEL_ORDER) for (const model of ['door_fine', 'door_low', 'door_rough', 'door_leaf', 'door_head']) for (const stays of [false, true]) {
       const doors = this.list.filter((d) => d.level === l && d.model === model && !!d.stays === stays);
       if (!doors.length || !rooms.levels[l]) continue;
       const mesh = copies(model, doors.map(() => new THREE.Matrix4()), { cull: false });

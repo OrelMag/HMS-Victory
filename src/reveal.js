@@ -78,6 +78,11 @@ export function boxFor(level, x0, x1, z0, z1) {
   };
 }
 
+// About a man out on the ship's head, whose deck lies at y: only the sails and spars over him are in the way.
+export function boxAtHead(x, y, z) {
+  return { level: 'upper', lit: 0, deck: new THREE.Vector2(y, 0), side: new THREE.Vector2(99, 0), lo: new THREE.Vector3(Math.max(BEAK.x + 0.05, x - 2), 0, z - 2), hi: new THREE.Vector3(x + 2, 2, z + 2) };
+}
+
 // Rooms without bulkheads, and single things such as the capstan, are shown with some deck about them.
 export function boxForRoom(r) {
   let { x0, x1, z0, z1 } = r;

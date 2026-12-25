@@ -20,7 +20,7 @@ const st = () => p.evaluate(() => ({
 console.log('start', JSON.stringify(await st()));
 await p.screenshot({ path: 'screenshots/tmp/phone1.png' });
 await p.tap('#collapse');
-await p.tap('text=Sailor (isometric)');
+await p.tap('text=Captain Hardy (from above)');
 await p.tap('#collapse');
 await p.waitForTimeout(600);
 const before = await st();
