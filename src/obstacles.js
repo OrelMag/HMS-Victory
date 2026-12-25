@@ -5,7 +5,7 @@ import {
 } from './config.js';
 import { flights } from './climb.js';
 import { mastSpec } from './rigspec.js';
-import { roomWallSegments, skin, DOOR } from './walls.js';
+import { roomWallSegments, skin, reachOf, DOOR } from './walls.js';
 
 export const LEVEL_ORDER = ['hold', 'orlop', 'lower', 'middle', 'upper', 'qd', 'poop'];
 export const SCREEN_X = POOP_FWD - 4.6; // the captain's screen under the poop
@@ -20,8 +20,8 @@ function outAt(x, y) {
 }
 // A gun's footprint; run: 0 run in, 1 run out, null for the room it needs in both.
 export function gunBox(p, side, run = null) {
-  const t = p.tier, o = outAt(p.x, p.y), ox = o.x, oz = o.z * side;
-  const lo = (run ?? 0) * t.reach - 0.9 - t.len - 0.42, hi = Math.min((run ?? 1) * t.reach - 0.9, 0);
+  const t = p.tier, reach = reachOf(p), o = outAt(p.x, p.y), ox = o.x, oz = o.z * side;
+  const lo = (run ?? 0) * reach - 0.9 - t.len - 0.42, hi = Math.min((run ?? 1) * reach - 0.9, 0);
   const mid = (lo + hi) / 2;
   return { ...box(p.x + ox * mid, side * halfBreadth(p.x, p.y) + oz * mid, (hi - lo) / 2, t.carronade ? 0.42 : Math.min(0.62, t.bore * 1.62 * 1.09 + t.bore * 1.75 + 0.02), Math.atan2(oz, ox), 'gun'), gun: true };
 }
