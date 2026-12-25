@@ -120,7 +120,7 @@ const HOLDS = [
   [/^(.*stunsail) inner halyard$/, 'sail: $1|stunsail_yard', 'yard_'], [/^(.*stunsail) sheet$/, 'sail: $1', 'cleats'], [/topmast-stunsail tack$/, 'yard_', 'cleats'], [/^(.*lower-stunsail) tack$/, 'sail: $1', 'planking'],
   [/^main topmast stay fall$/, 'rope: main topmast stay|mast_fore', 'deck_qd'], [/^main (topgallant|royal) stay fall$/, 'rope: main $1 stay|mast_fore'], [/^mizzen stay fall$/, 'rope: mizzen stay|mast_main', 'deck_qd'], [/^mizzen topmast stay fall$/, 'rope: mizzen topmast stay', 'rope: stay collar'],
   [/^boat fall$/, 'davit', 'boat_cutter'], [/^davit guy$/, 'hull_trim|bulwark'], [/^cathead stopper$/, 'hull_head', 'anchor'], [/^shank painter$/, 'planking', 'anchor'], [/^anchor lashing$/, 'anchor', 'planking|hull_trim|wales|linings'],
-  [/^breeching$/, '[pP]lanking|bulwark|hull_ports', 'gun_'], [/^port tackle$/, 'lid_|innerPlanking|bulwark|hull_ports', 'beam|frame|knee|clamp|deck_|waist'], [/^signal$/, 'mast_mizzen', 'hull_trim'], [/^hoist$/, 'boat_pinnace_out|windsail', 'mast_|yard_|rope: main stay|rope: hoist'],
+  [/^breeching$/, '[pP]lanking|bulwark|hull_ports', 'gun_'], [/^port tackle$/, 'lid_|innerPlanking|bulwark|hull_ports', 'beam|frame|knee|clamp|deck_|waist'], [/^signal$/, 'mast_mizzen', 'hull_trim'], [/^hoist$/, 'boat_pinnace_out', 'mast_|yard_|rope: hoist'], [/^windsail line$/, 'windsail_head', 'rope: main stay'],
   [/ (bolt rope|ratline|lanyard|futtock stave|buntline|leechline|clewline|brail)$|^(stay collar|fore topmast stay fall)$/, '.'], // (round the sails, between shrouds: the first test is enough)
 ].map(([re, ...w]) => [re, w]);
 
