@@ -165,7 +165,7 @@ for k in range(2):
 a = A('shingle', aod=.35); [a.blob(a.r.uniform(.035, .095), .95 * math.sqrt(a.r.random()) * math.cos(i * 2.4), .012, .8 * math.sqrt(a.r.random()) * math.sin(i * 2.4), 'stone', (1.2, .6, .9), .16, sub=2, ry=i, tone=a.r.uniform(.5, 1.15)) for i in range(75)]
 a = A('cask_tackle', HANG)  # a tackle down the main hatch with a cask in its can hooks
 a.use(block, 0, -.36, 0, s=1, size=.28, sheaves=2); [a.rod((x, -.34, z), (x * .8, -1.85, z), .013, mat='rope', seg=5) for x in (-.05, .05) for z in (-.03, .03)]; a.use(block, 0, -2.1, 0, size=.24); a.torus(.05, .013, 0, -2.13, 0, 'iron', 10, 5, axis='z')
-[a.tube([(0, -2.17, 0), (s * .3, -2.5, 0), (s * .53, -2.68, 0), (s * .5, -2.72, 0)], .014, 'iron', 5) for s in (1, -1)]; a.use(cask, 0, -3.2, 0, L=1.0, R=.36); a.tube([(.05, -.3, .05), (.12, -1.2, .1), (.1, -2.4, .42), (.2, -3.3, .5)], .012, 'rope', 5, res=5)
+[a.tube([(0, -2.17, 0), (s * .3, -2.5, 0), (s * .53, -2.68, 0), (s * .5, -2.72, 0)], .014, 'iron', 5) for s in (1, -1)]; a.use(cask, 0, -3.2, 0, L=1.0, R=.36)  # (its fall is in the hands of the man who hauls on it: src/leads.js)
 a = A('cooper_kit'); a.use(bucket, 0, 0, 0, R=.13, H=.22); a.cyl(.055, .13, .3, .055, .1, 'elm', axis='z', seg=10); a.rod((.3, .055, .1), (.62, .03, .0), .013, mat='pine'); [a.cyl(.03, .05, .15 + .08 * i, .025, .28, 'pine', r1=.024, seg=8) for i in range(5)]; a.box(.3, .2, .015, -.32, .1, .1, 'pine', rx=-.3); [a.box(.006, .1, .003, -.42 + i * .035, .1, .115, 'ink', c=0, rx=-.3) for i in range(6)]; a.cyl(.02, .5, -.1, .02, .35, 'copper', axis='x', seg=9)
 
 # ---------- the anchor cables on the lower deck, modelled in place ----------

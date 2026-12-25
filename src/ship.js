@@ -122,7 +122,9 @@ export class Ship {
     // (the men aloft are of the crew too: they go up and come down in their turn, at the foot of the shrouds)
     let k = 0;
     for (const m of this.tops) for (let i = 0; i < m.count; i++, k++) { const x = [-4.4, 19.4, -3.6][k % 3], z = (k % 2 ? -1 : 1) * 5.2; this.stock.posts.push({ name: m.name === 'm_aloft1' ? m.name : 'm_aloft2', aloft: true, state: 'all', level: 'qd', x, y: floor('qd', x, z), z, ry: z > 0 ? -Math.PI / 2 : Math.PI / 2 }); }
-    this.crew = new Crew(this.body, this.walkMap, this.stock);
+    for (const p of this.stock.posts) if (p.lead?.port) p.lead.gun = this.guns.ports.find((g) => g.tier === p.lead.port.tier && g.x === p.lead.port.x && g.side === p.lead.side);
+    this.crew = new Crew(this.body, this.walkMap, this.stock); this.crew.guns = this.guns; this.crew.wheel = this.fittings.wheel;
+    { const w = this.fittings.wheel; w.updateWorldMatrix(true, false); this.crew.hub = this.body.worldToLocal(w.localToWorld(new THREE.Vector3(-0.34, 0, 0))).toArray(); }
     this.hour = 12.25; // by the ship's clock
     this.gulls = new Gulls(this.root);
     this.night = 0;
@@ -145,6 +147,7 @@ export class Ship {
       const c = this.rigging.colliders[s.mastName];
       if (!c) continue;
       s.space = this.rig.group;
+      { const m = this.rig.masts[s.mastName], h = m.h, at = (x, y) => this.rig.group.worldToLocal(m.group.localToWorld(new THREE.Vector3(x, y, 0))); s.spars = [[at(0, 0), at(0, h.lowerHead), m.r.lower], [at(m.dTop, h.topmastHeel), at(m.dTop, h.topmastHead), m.r.top], [at(m.dTg, h.tgHeel), at(m.dTg, h.poleHead), m.r.tg]]; }
       s.colliders = {
         course: [...c.lower, ...c.lowerHead, ...c.futtock, ...c.backstay],
         topsail: [...c.topmast, ...c.backstay],
@@ -209,12 +212,16 @@ export class Ship {
     this.pose = name;
     const target = flat(POSES[name]);
     if (instant) {
+      if (this.strike?.active) this.strike.stop();
       this.cur = target;
       this.tween = null;
       this.dirty = true;
       return;
     }
     this.tween = { from: { ...this.cur }, to: target, k: 0, dur: 8 };
+    // Seen from within, the bulkheads are carried off by hand (strike.js) before a gun is run out, and brought back after they are housed.
+    const S = this.strike, clear = target.cleared > 0.5;
+    if (S && (S.active || (S.worth && clear !== this.cur.cleared > 0.5))) { this.tween.strike = clear ? 1 : -1; this.tween.g = 0; if (clear || S.active) S.go(clear ? 1 : -1); else this.tween.wait = true; }
   }
 
   // How far the port lids are up: for the guns, or only to let in the air.
@@ -265,17 +272,20 @@ export class Ship {
 
   update(t, dt) {
     this.time = t;
+    if (this.strike?.active) { if (!this.strike.worth || this.clockSet) this.strike.finish(); else this.strike.update(dt); }
     // Pose transition.
     if (this.tween) {
-      const tw = this.tween;
-      tw.k = Math.min(1, tw.k + dt / tw.dur);
+      const tw = this.tween, busy = this.strike?.active, clear = tw.strike > 0;
+      tw.k = Math.min(1, tw.k + dt / tw.dur); if (clear && !busy) tw.g = Math.min(1, tw.g + dt / 4);
       for (const key of Object.keys(tw.to)) {
         const a = tw.from[key], b = tw.to[key];
+        if (clear && key === 'runOut') { this.cur[key] = a + (b - a) * ease(tw.g); continue; }
+        if (tw.strike && key === 'cleared') { this.cur[key] = clear ? (busy ? 0 : 1) : tw.wait && tw.k < 0.5 ? 1 : 0; continue; }
         const [w0, w1] = windowFor(key, a, b);
         const local = Math.min(1, Math.max(0, (tw.k - w0) / (w1 - w0)));
         this.cur[key] = a + (b - a) * ease(local);
       }
-      if (tw.k >= 1) { this.tween = null; this.layoutVersion++; }
+      if (tw.k >= 1 && !(clear && tw.g < 1)) { this.tween = null; this.layoutVersion++; }
       this.dirty = true;
     }
     // Sail is shortened or made for the wind that is coming, a few seconds to each sail or reef.
@@ -399,9 +409,10 @@ export class Ship {
     if (cleared !== this.isCleared) {
       this.isCleared = cleared;
       for (const c of this.clearables) c.setCleared(cleared);
+      if (this.tween?.wait && !cleared) this.brings = true;
       this.when.changed = true;
     }
-    const night = this.night > 0.9, riding = S.cables > 0.5, breezy = riding && !night && !cleared && !this.wet, w = this.when;
+    const night = this.night > 0.9, riding = S.cables > 0.5, breezy = riding && !night && !cleared && !this.wet && !this.strike?.active, w = this.when;
     if (w.changed || w.night !== night || w.riding !== riding || w.air !== breezy) {
       this.when = { cleared, night, riding, air: breezy }; this.fittings.fishDavit.visible = riding;
       this.stock.setWhen(this.when);
@@ -417,6 +428,7 @@ export class Ship {
     // (whoever darkens the ship without setting the clock means the middle of the night)
     const hour = night === isNight(this.hour) ? this.hour : night ? 23 : 12.25;
     this.crew.update(dt, { hour, cleared, jump: this.clockSet || hour !== this.hour, shown: (level) => this.furnishing.userData.levels[level].visible && !(this.crew.closed && BELOW.has(level)) }); this.clockSet = false;
+    if (this.brings) { this.brings = false; this.tween.wait = false; this.strike.go(-1); } // (everybody has been told where he is by day)
     this.gulls.update(t, this.night);
 
     // Flags stream along the apparent wind.

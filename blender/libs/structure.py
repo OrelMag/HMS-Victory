@@ -198,8 +198,8 @@ for lo, hi in zip(['hold'] + stk + ['qd'], stk + ['qd', 'poop']):
 WALLS = {}
 for w in C['walls']: WALLS.setdefault(w['deck'], []).append(w)
 AB = dict(hold='orlop', orlop='lower', lower='middle', middle='upper', upper='qd', qd='poop')
-def bulkhead(a, w):
-    """Panelled framing both sides of thin boarding; ends that meet the ship's side follow its curve."""
+def bulkhead(a, w, only=None):
+    """Panelled framing both sides of thin boarding; ends that meet the ship's side follow its curve. only: from where to where along it, for one of the panels it comes apart into."""
     dk = w['deck']; rough = dk in ('hold', 'orlop', 'lower'); P0, P1 = V(w['a']['x'], 0, w['a']['z']), V(w['b']['x'], 0, w['b']['z']); L = (P1 - P0).length; u = (P1 - P0) / L; n = V(-u.z, 0, u.x)
     y0 = lambda x: (HOLD if dk == 'hold' else deckY(dk, x)); y1 = lambda x: deckY(AB[dk], x) - (.4 if dk != 'hold' else .45)
     ath = abs(u.z) > .5; D = w['door']; dw = C['DOOR']
@@ -210,6 +210,9 @@ def bulkhead(a, w):
         return V(p.x, y, p.z)
     mt, mp = (('pine', 'oak') if rough else ('cream', 'white'))
     def slab(t0, t1, q0, q1, th, mat, off=0, N=1, M=1, tone=None):
+        if only:
+            t0, t1 = max(t0, only[0]), min(t1, only[1])
+            if t1 - t0 < .004: return
         rows = [[ends(lerp(q0, q1, j / M), lerp(t0, t1, i / N)) for i in range(N + 1)] for j in range(M + 1)]
         for s in (1, -1):
             o = n * s * (th / 2) + n * off; vs = [tuple(p + o) for r in rows for p in r]; k = N + 1
@@ -240,6 +243,26 @@ def bulkhead(a, w):
         for s in (1, -1): slab(D + s * (dw + .0) - .045, D + s * (dw + .0) + .045, 0, min(1, dh + .05), .13, 'oak' if rough else 'ochre')
         slab(D - dw - .05, D + dw + .05, dh, dh + .055, .14, 'oak' if rough else 'ochre'); dh + .05 < 1 and slab(D - dw, D + dw, dh + .05, 1, .035, mt)
 for dk, ws in WALLS.items(): a = A(f'walls_{dk}', FREE, ao=False, **ip); [bulkhead(a, w) for w in ws]
+# the panels that the light ones are taken down in when she clears for action (src/strike.js): two bays of the framing each, and every
+# doorway with its posts. Each stands in axes of its own: x along the wall from its middle, y up from the deck there, z square to the wall.
+def panels(w):
+    L = math.hypot(w['b']['x'] - w['a']['x'], w['b']['z'] - w['a']['z']); D = w['door']; dw = C['DOOR']; out = []
+    for t0, t1 in [(0, L)] if D is None else [(0, D - dw), (D + dw, L)]:
+        if t1 - t0 < .06: continue
+        k = max(1, round((t1 - t0) / .72)); at = [lerp(t0, t1, min(i, k) / k) for i in range(0, k + 1, 2)] + ([t1] if k % 2 else [])
+        if D is not None: at = [D - dw - .045 if abs(t - D + dw) < 1e-6 else D + dw + .045 if abs(t - D - dw) < 1e-6 else t for t in at]
+        out += [(p, q, False) for p, q in zip(at, at[1:]) if q - p > .02]
+    if D is not None: out.append((max(0, D - dw - .045), min(L, D + dw + .045), True))
+    return sorted(out)
+for dk, ws in WALLS.items():
+    if dk in ('hold', 'orlop'): continue
+    n = 0
+    for w in ws:
+        P0, P1 = V(w['a']['x'], 0, w['a']['z']), V(w['b']['x'], 0, w['b']['z']); L = (P1 - P0).length; u = (P1 - P0) / L
+        for t0, t1, door in panels(w):
+            c = P0 + u * ((t0 + t1) / 2); c.y = deckY(dk, c.x); ry = math.atan2(-u.z, u.x)
+            a = A(f'panel_{dk}_{n:02d}', FREE, ao=False, panel=dict(deck=dk, x=c.x, y=c.y, z=c.z, ry=ry, w=t1 - t0, door=door)); n += 1
+            with a.mat(Matrix.Rotation(-ry, 4, 'Y') @ Matrix.Translation(-c)): bulkhead(a, w, (t0, t1))
 # the doors, each hanging from its hinges at the origin along x, shut (the page swings them: src/doors.js)
 def door(name, w, h, rough):
     a = A(name, FREE); m0, m1 = ('pine', 'oak') if rough else ('cream', 'white')

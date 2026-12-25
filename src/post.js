@@ -19,6 +19,7 @@ export class Post {
     this.ao = new GTAOPass(scene, camera, size.x, size.y);
     this.ao.output = GTAOPass.OUTPUT.Default;
     this.ao.blendIntensity = 0.85;
+    this.ao.normalMaterial.side = THREE.DoubleSide; // (or a sail seen from behind would be shaded by the sea beyond it)
     this.ao.updateGtaoMaterial({ radius: 0.6, distanceExponent: 1.4, thickness: 1.2, scale: 1.0, samples: 12 });
     this.ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 16 });
     // Leave out things whose shader moves their vertices (the sea) or that have no surface.

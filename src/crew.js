@@ -11,7 +11,8 @@ import { rng } from './textures.js';
 import { JACKETS, SHIRTS } from './stock.js';
 import { Climb } from './climb.js';
 import { Paths } from './paths.js';
-import { pose, poseOf, isPose, STAND, mix, walking, stoop, joints, fromJoints, still, work, draw, tool } from './pose.js';
+import { pose, poseOf, isPose, STAND, mix, walking, stoop, joints, fromJoints, still, work, draw, tool, tips, mirror } from './pose.js';
+import { Leads } from './leads.js';
 
 const LEVELS = ['hold', 'orlop', 'lower', 'middle', 'upper', 'qd', 'poop'], OPEN = new Set(['qd', 'poop']);
 export const DECK_WORDS = { hold: 'in the hold', orlop: 'on the orlop', lower: 'on the lower deck', middle: 'on the middle deck', upper: 'on the upper deck', qd: 'on the quarterdeck or forecastle', poop: 'on the poop' };
@@ -29,8 +30,9 @@ export const lightAt = (h) => (isNight(h) ? 'night' : h < 7 || h >= 18 ? 'dusk' 
 
 const RANK = { hand: 'Seaman', marine: 'Marine', boy: "Ship's boy", officer: 'Officer', captain: 'Captain Hardy', admiral: 'Vice-Admiral Lord Nelson', mid: 'Midshipman', surgeon: 'Surgeon or mate', purser: 'The purser', cook: 'The cook or his mate', artisan: 'Carpenter, cooper or mate' };
 const GROUP = { sailor: 'hand', bare: 'hand', cap: 'hand', gun: 'hand' };
-const JOBS = [[/m_helm/, 'at the wheel'], [/lookout/, 'on lookout'], [/m_marine_fire/, 'firing over the rail'], [/m_marine$/, 'on sentry duty'], [/marine_rest/, 'standing easy'], [/haul/, 'hauling on a rope'], [/scrub/, 'holystoning the deck'], [/swab/, 'swabbing the deck'], [/carry_cask/, 'shifting casks'], [/carry_sack/, 'carrying sacks'], [/carry_bucket/, 'fetching water'], [/basket/, 'fetching provisions'], [/m_coil/, 'coiling down ropes'], [/m_saw/, 'sawing plank'], [/m_plane/, 'planing at the bench'], [/m_hammer/, 'at the mallet'], [/m_cook/, 'cooking in the galley'], [/m_barber/, 'barbering'], [/m_purser/, "at the purser's books"], [/m_surgeon/, 'tending the sick'],
-  [/sit_eat/, 'eating at his mess table'], [/sit_drink/, 'drinking his grog'], [/sit_cards/, 'playing cards'], [/sit_sew/, 'mending clothes and canvas'], [/sit_fiddle/, 'playing the fiddle'], [/sit_talk/, 'yarning at his mess table'], [/dance/, 'dancing a hornpipe'], [/sit_deck/, 'picking oakum'], [/chess/, 'at chess'], [/m_ram/, 'ramming home at his gun'], [/m_lanyard/, 'captain of his gun'], [/m_tackle/, 'on the gun tackles'], [/m_shot/, 'handing shot'], [/m_spike/, 'training a gun with a handspike'], [/m_boy/, 'bringing up powder'], [/glass/, 'watching the horizon with a glass'], [/write/, 'writing at his desk'], [/officer_sit|mid_sit/, 'at table'], [/m_mid$/, 'taking a sight'], [/captain/, 'in command on the quarterdeck'], [/nelson/, 'walking the deck'], [/m_officer/, 'on duty'], [/operated|wounded/, 'wounded, in the cockpit'], [/patient/, 'sick, in the sick berth'], [/aloft/, 'aloft'], [/rail|pipe|arms|talk|stand|hips|point/, 'standing by for a call']];
+const JOBS = [[/m_helm/, 'at the wheel'], [/lookout/, 'on lookout'], [/m_marine_fire/, 'firing over the rail'], [/m_marine$/, 'on sentry duty'], [/marine_rest/, 'standing easy'], [/haul/, 'hauling on a rope'], [/scrub/, 'holystoning the deck'], [/swab/, 'swabbing the deck'], [/carry_cask/, 'shifting casks'], [/carry_sack/, 'carrying sacks'], [/carry_bucket/, 'fetching water'], [/basket/, 'fetching provisions'], [/m_coil/, 'coiling down ropes'], [/m_saw/, 'sawing plank'], [/m_plane/, 'planing at the bench'], [/m_hammer/, 'driving hoops onto a cask'], [/m_adze/, 'hewing a spar with the adze'], [/m_shave/, 'being shaved'], [/m_cook/, 'cooking in the galley'], [/m_barber/, 'barbering'], [/m_purser/, "at the purser's books"], [/m_surgeon/, 'tending the sick'],
+  [/sit_eat/, 'eating at his mess table'], [/sit_drink/, 'drinking his grog'], [/sit_cards/, 'playing cards'], [/sit_sew/, 'mending clothes and canvas'], [/sit_fiddle/, 'playing the fiddle'], [/sit_talk/, 'yarning at his mess table'], [/dance/, 'dancing a hornpipe'], [/sit_deck/, 'picking oakum'], [/chess/, 'at chess'], [/m_ram/, 'standing by with the rammer'], [/m_lanyard/, 'captain of his gun'], [/m_tackle/, 'on the gun tackles'], [/m_shot/, 'handing shot'], [/m_spike/, 'training a gun with a handspike'], [/m_boy/, 'bringing up powder'], [/glass/, 'watching the horizon with a glass'], [/write/, 'writing at his desk'], [/officer_sit|mid_sit/, 'at table'], [/m_mid$/, 'taking a sight'], [/captain/, 'in command on the quarterdeck'], [/nelson/, 'walking the deck'], [/m_officer/, 'on duty'], [/operated|wounded/, 'wounded, in the cockpit'], [/patient/, 'sick, in the sick berth'], [/aloft/, 'aloft'], [/rail|pipe|arms|talk|stand|hips|point/, 'standing by for a call']];
+const HELM_GRIP = [72, 36].map((d) => d * Math.PI / 180); // the spokes a helmsman stands to (m_helm in blender/libs/people.py), from the top of the wheel, when that is amidships
 export const jobWords = (n) => (JOBS.find(([re]) => re.test(n)) ?? [0, 'about his work'])[1];
 
 const WHOLE = /^m_(wounded|operated|patient)$/; // these are drawn in one piece
@@ -42,7 +44,7 @@ const WALKERS = { qd: 5, poop: 2, upper: 5, middle: 4, lower: 4, orlop: 2, hold:
 const EAT = ['m_sit_eat', 'm_sit_drink', 'm_sit_eat', 'm_sit_talk'], REST = [['m_sit_talk', 'm_sit_drink', 'm_sit_talk'], ['m_sit_cards', 'm_sit_cards', 'm_sit_talk'], ['m_sit_talk', 'm_sit_drink', 'm_sit_talk'], ['m_sit_sew', 'm_sit_talk', 'm_sit_sew']];
 const MEND = ['m_sit_sew', 'm_sit_sew', 'm_sit_talk'];
 // What is idling and not work, however he may be placed.
-export const IDLE = /m_(talk|arms|stand|rail|pipe|point|hips|dance|barber|marine_rest|mid_sit|officer_sit|officer_chess\w*|chess\w*|sit_(talk|drink|cards|fiddle|eat))$/;
+export const IDLE = /m_(talk|arms|stand|rail|pipe|point|hips|dance|barber|shave|marine_rest|mid_sit|officer_sit|officer_chess\w*|chess\w*|sit_(talk|drink|cards|fiddle|eat))$/;
 const HATS = new Set(['sailor', 'marine', 'officer', 'captain', 'admiral', 'mid']);
 
 // ---------- The roll ----------
@@ -144,7 +146,7 @@ export class Crew {
     this.lying = Object.fromEntries(['m_hammock', 'm_hammock_low', 'hammock_empty', 'hammock_low_empty', 'm_patient', 'm_wounded', 'm_operated'].map((n) => { const m = batch(n, berths.length + 12, this.group); m.material = surface(/hammock/.test(n) ? 'sling' : n === 'm_patient' ? 'hang' : 'alive'); return [n, m]; }));
     this.J = joints(); this.P = new Float32Array(38); this.Q = new Float32Array(38); this.T = still(); this.root = new THREE.Matrix4();
     for (const m of this.men) Object.assign(m, { level: 'qd', x: 0, z: 0, y: 0, ry: 0, hold: null, go: null, k: 1, from: new Float32Array(38), phase: this.r() * 6, amp: 0, speed: 0.8 + this.r() * 0.35 });
-    this.slot = -1; this.now = 0; this.aloft = new Set();
+    this.slot = -1; this.now = 0; this.aloft = new Set(); this.leads = new Leads(parent, posts);
   }
 
   slotFor(hour, cleared) { return cleared ? BATTLE : periodAt(hour); }
@@ -217,8 +219,9 @@ export class Crew {
 
   walkTo(m, x, z, dt) { // true when he is there
     const dx = x - m.x, dz = z - m.z, d = Math.hypot(dx, dz); if (d < 0.06) return true;
-    if (m.go) { // he does not walk into the back of the man before him
-      const c = Math.cos(m.ry), s = -Math.sin(m.ry); for (const q of this.men) if (q !== m && q.was && q.go && !q.climb && q.level === m.level) { const u = q.x - m.x, v = q.z - m.z, a = u * c + v * s; if (Math.abs(u) < 0.55 && Math.abs(v) < 0.55 && Math.cos(q.ry - m.ry) > 0.3 && Math.hypot(u, v) < 0.55 && (a > 0.02 || (a > -0.02 && q.id < m.id))) return false; }
+    if (m.go && !(m.squeeze > 0 && (m.squeeze -= dt) > 0)) { // he does not walk into the back of the man before him (but if they all wait for each other, he squeezes by)
+      const c = Math.cos(m.ry), s = -Math.sin(m.ry); for (const q of this.men) if (q !== m && q.was && q.go && !q.climb && q.level === m.level) { const u = q.x - m.x, v = q.z - m.z, a = u * c + v * s; if (Math.abs(u) < 0.55 && Math.abs(v) < 0.55 && Math.cos(q.ry - m.ry) > 0.3 && Math.hypot(u, v) < 0.55 && (a > 0.02 || (a > -0.02 && q.id < m.id))) { if ((m.balk = (m.balk ?? 0) + dt) > 3) { m.balk = 0; m.squeeze = 1.2; } return false; } }
+      m.balk = 0;
     }
     const st = Math.min(d, m.speed * (m.go ? 1.35 : 1) * dt), turn = turnTo(m.ry, Math.atan2(-dz, dx)); m.ry += turn * Math.min(1, dt * 6);
     if (Math.abs(turn) < 0.9) { m.x += dx / d * st; m.z += dz / d * st; m.moving = true; } m.y = floor(m.level, m.x, m.z); return false;
@@ -241,7 +244,9 @@ export class Crew {
 
   // One man, dt later.
   step(m, dt, seen) {
-    m.was = m.moving; m.moving = false; m.t += dt; m.k = Math.min(1, m.k + dt * 1.6);
+    if (m.strike) return; // (he goes by the clock of strike.js)
+    m.was = m.moving; m.moving = false; m.t += dt; if (this.held) return; // everybody keeps out of the way
+    m.k = Math.min(1, m.k + dt * 1.6);
     if (m.climb) {
       const C = m.climb, near = this.men.some((q) => q !== m && q.climb?.i === C.i && (q.climb.c.b - C.c.b) * (C.c.up ? 1 : -1) > 0 && Math.abs(q.climb.c.b - C.c.b) < 5.5); // (he does not tread on the man ahead)
       const q = m.climb.c.move(near ? 0 : dt * (m.go ? 1.3 : 0.95), false, this.jointsOf(m), m.ry); m.ry = q.yaw; m.x = q.x; m.y = q.y; m.z = q.z;
@@ -288,8 +293,8 @@ export class Crew {
   // hour: 0-24; jump: the clock was put on or back, or she cleared for action: no walking about, everyone is simply there.
   update(dt, { hour, cleared, shown, jump }) {
     const slot = this.slotFor(hour, cleared), first = this.slot < 0; this.shown = shown; this.now += dt; this.dtSeen = dt;
-    if (this.version !== this.map.version) { this.version = this.map.version; if (!first) this.around(); for (const m of this.men) if (!first && !m.hold && !m.go && !m.climb && m.task?.walk && !this.paths.free(m.level, m.x, m.z)) this.place(m); }
-    if (slot !== this.slot) {
+    if (this.version !== this.map.version) { this.version = this.map.version; if (!first) this.around(); for (const m of this.men) if (!first && !this.held && !m.hold && !m.go && !m.climb && m.task?.walk && !this.paths.free(m.level, m.x, m.z)) this.place(m); }
+    if (slot !== this.slot && !this.held) {
       if (first || jump || cleared || this.slot === BATTLE) { this.aloft.clear(); this.settle(slot); } else { this.slot = slot; this.around(); this.calls = this.men.filter((m) => m.plan[slot] !== m.task).map((m) => ({ m, at: this.now + m.spare * 15 })); }
     }
     if (this.calls?.length) { // a few men a frame: finding the way takes time
@@ -300,6 +305,7 @@ export class Crew {
   }
 
   visible(m, shown = this.shown) {
+    if (m.strike && !m.strike.shown) return false;
     if (!m.placed || this.aloft.has(m) || m.hold?.p?.aloft || !(shown(m.level) || (m.climb && shown(m.climb.to)))) return false;
     if (this.stock.sparse && m.id % 3 === 0 && m.level !== this.stock.whole && m.group === 'hand') return false; // (a slow device)
     return !(this.eye && Math.hypot(this.eye.x - m.x, this.eye.z - m.z) < 0.9 && Math.abs(this.eye.y - m.y - 1) < 1.2); // nobody walks through the visitor's head
@@ -307,7 +313,7 @@ export class Crew {
 
   render(shown) {
     const all = this.all ??= [...Object.values(this.kits).flatMap((k) => Object.values(k)), ...Object.values(this.tools), ...Object.values(this.lying)];
-    for (const m of all) m.count = 0;
+    for (const m of all) m.count = 0; this.leads.begin();
     let who = null; const c = { r: 1, g: 1, b: 1 }, at = [0, 0, 0];
     const add = (mesh, M) => { const i = mesh.count++; if (i >= mesh.instanceMatrix.count) throw new Error(`more than ${i} of ${mesh.name}`); mesh.instanceMatrix.array.set(M, i * 16); const q = mesh.instanceColor.array, a = mesh.geometry.attributes.aMan.array; q[i * 3] = c.r; q[i * 3 + 1] = c.g; q[i * 3 + 2] = c.b; a[i * 3] = at[0]; a[i * 3 + 1] = at[1]; a[i * 3 + 2] = at[2]; mesh.userData.who[i] = who; };
     // Hammocks are slung only after dark.
@@ -320,21 +326,38 @@ export class Crew {
       const dress = this.dress(m), P = this.posed(m), kit = this.kits[dress.kit], R = this.root.makeRotationY(m.ry), e = R.elements; for (const i of [0, 1, 2, 4, 5, 6, 8, 9, 10]) e[i] *= m.s;
       e[12] = m.x; e[14] = m.z; e[13] = m.y + (P[1] < 0.7 && h?.seat ? (1 - m.s) * 0.53 : 0); // (a boy's feet do not reach the deck)
       at[0] = m.x; at[1] = m.y + 0.9; at[2] = m.z;
-      draw(P, e, dress, (part, M) => add(kit[part] ?? kit[part.replace('_l', '')], M));
+      draw(P, e, dress, (part, M) => add(kit[part] ?? kit[part.replace('_l', '')], M)); this.leads.man(m, R, tips); if (m.strike && !m.strike.idle) m.strike.fists = tips.map((q) => new THREE.Vector3(...q).applyMatrix4(R)); if (h?.name === 'm_helm') this.gripped(m);
       const name = h?.name ?? m.load?.name; if (this.tools[name] && !(m.go && m.k < 0.5)) tool(e, this.T, (_, M) => add(this.tools[name], M));
     }
+    if (this.guns) this.leads.end(this.guns);
     for (const m of all) { m.visible = m.count > 0; if (m.count) for (const [a, n] of [[m.instanceMatrix, 16], [m.instanceColor, 3], [m.geometry.attributes.aMan, 3]]) { a.clearUpdateRanges(); a.addUpdateRange(0, m.count * n); a.needsUpdate = true; } }
   }
 
   dress(m) {
     const kit = m.group === 'hand' && m.hold?.p?.state === 'battle' && poseOf(m.hold.name)?.kit === 'gun' ? 'gun' : m.kit, K = this.kits[kit]; // stripped to the waist at the guns
-    return { kit, sat: !!K.sat, bareHead: !!K.head0 && HATS.has(kit) && (!OPEN.has(m.level) || (m.level === 'qd' && m.x < POOP_FWD)) && !(m.level === 'upper' && m.x > 1.4 && m.x < 15.4), oneArm: kit === 'admiral', peg: !!K.shin_l };
+    return { kit, sat: !!K.sat, bareHead: !!K.head0 && HATS.has(kit) && (m.hold?.name === 'm_shave' || !OPEN.has(m.level) || (m.level === 'qd' && m.x < POOP_FWD)) && !(m.level === 'upper' && m.x > 1.4 && m.x < 15.4), oneArm: kit === 'admiral', peg: !!K.shin_l };
   }
+
+  // At the wheel each hand has a spoke, and goes round with it till it is easier to take the next. He at the other side does it left-handed.
+  // hub: the middle of the after wheel. How his arm bends turns the fist, so what it missed by is made good the next time he is drawn.
+  steers(m, P) {
+    const s = m.z < 0 ? -1 : 1, turn = s * this.wheel.rotation.x, step = Math.PI / 5; if (s < 0) mirror(P); m.grip ??= []; m.want ??= [[], []]; m.miss ??= [[-0.08, 0, 0], [-0.08, 0, 0]];
+    HELM_GRIP.forEach((g, j) => {
+      const i = s < 0 ? 1 - j : j, to = turn - g - step * Math.round((turn - g) / step), was = m.grip[i] ?? to, q = g + (m.grip[i] = was + (to - was) * Math.min(1, (this.dtSeen ?? 1) * 9)), w = m.want[i], [x, y] = this.hub;
+      w[0] = (x - m.x) / m.s; w[1] = (y + 0.68 * Math.cos(q) - m.y) / m.s; w[2] = (s * 0.68 * Math.sin(q) - m.z) / m.s; for (let a = 0; a < 3; a++) P[8 + i * 3 + a] = w[a] + m.miss[i][a];
+    });
+  }
+  gripped(m) { for (const i of [0, 1]) for (let a = 0; a < 3; a++) m.miss[i][a] = Math.max(-0.15, Math.min(0.15, m.miss[i][a] + 0.6 * (m.want[i][a] - tips[i][a]))); }
 
   // His pose this moment.
   posed(m) {
     const P = this.P, T = this.T; T.x = T.y = T.z = T.a = 0;
-    if (m.climb) { m.climb.c.move(0, false, this.J, m.ry); fromJoints(P, this.J); } else if (m.hold) { P.set(pose(m.hold.name)); work(m.hold.name, P, T, m.t); if (m.hold.p.state === 'battle') { const d = stoop(P, headroom(m.level, m.x, m.z) / m.s); if (d) { T.x += d[0]; T.y += d[1]; } } } else {
+    if (m.strike && !m.strike.idle) {
+      const w = m.strike, g = Math.abs(w.grip); walking(P, w.went * 4.8, w.walks ? 0.5 : 0);
+      const H = w.grip > 1 ? [0.36, 1.08, 0.08, 0.24, 1.0, -0.08] : w.grip > 0 ? [0.29, 0.9, 0.06, 0.29, 1.14, -0.06] : [-0.26, 0.92, 0.1, -0.26, 1.12, -0.1]; // on a rope; on the edge of a panel before him, or behind him
+      if (g) for (let i = 0; i < 6; i++) P[8 + i] += (H[i] - P[8 + i]) * Math.min(1, g); if (w.grip > 1) P[3] = -0.14;
+      stoop(P, headroom(m.level, m.x, m.z) / m.s);
+    } else if (m.climb) { m.climb.c.move(0, false, this.J, m.ry); fromJoints(P, this.J); } else if (m.hold) { P.set(pose(m.hold.name)); work(m.hold.name, P, T, m.t); if (m.hold.name === 'm_helm') this.steers(m, P); if (m.hold.p.state === 'battle') { const d = stoop(P, headroom(m.level, m.x, m.z) / m.s); if (d) { T.x += d[0]; T.y += d[1]; } } } else {
       m.amp += ((m.moving ? 0.42 : 0) - m.amp) * 0.12; if (m.amp < 0.01) m.amp = 0; m.phase = (m.phase + (this.dtSeen ?? 0.016) * 6.3 * m.speed * (m.go ? 1.3 : 1)) % (Math.PI * 200);
       walking(P, m.phase, m.amp);
       if (m.load) { const L = pose(m.load.name), dy = P[1] - 0.92; for (let i = 3; i < 14; i++) P[i] = L[i]; P[9] += dy; P[12] += dy; T.y = dy; }
@@ -357,7 +380,7 @@ export class Crew {
   }
 
   // What is said of a man, and of his day.
-  words(m, k = this.slot) { const p = m.plan[k]; if (p.berth) return `asleep in his ${p.berth.cot ? 'cot' : 'hammock'} ${DECK_WORDS[p.berth.level]}`; if (p.walk) return `about the ship, ${DECK_WORDS[p.walk]}`; const q = p.post ?? p.seat; return `${jobWords(p.name ?? q.name)}${q.aloft || q.sick ? '' : `, ${DECK_WORDS[q.level]}`}`; }
+  words(m, k = this.slot) { if (m.strike && k === this.slot) return 'carrying the bulkheads below, or up again'; const p = m.plan[k]; if (p.berth) return `asleep in his ${p.berth.cot ? 'cot' : 'hammock'} ${DECK_WORDS[p.berth.level]}`; if (p.walk) return `about the ship, ${DECK_WORDS[p.walk]}`; const q = p.post ?? p.seat; return `${jobWords(p.name ?? q.name)}${q.aloft || q.sick ? '' : `, ${DECK_WORDS[q.level]}`}`; }
   card(m) {
     const one = ['captain', 'admiral', 'purser'].includes(m.group), b = m.berth;
     return { name: one ? RANK[m.group] : `${RANK[m.group]}, no. ${m.no}`, watch: ['hand', 'marine'].includes(m.group) ? `${m.watch[0].toUpperCase()}${m.watch.slice(1)} watch` : '', now: this.words(m), berth: b ? `${b.cot ? 'A cot' : 'A hammock'} ${DECK_WORDS[b.level]}, ${b.x < -8 ? 'aft' : b.x > 10 ? 'forward' : 'amidships'}, ${b.z > 0 ? 'starboard' : 'larboard'} side` : '', mess: m.mess ? `Mess no. ${m.mess.no}, ${DECK_WORDS[m.mess.seats[0].level]}` : '', action: this.words(m, BATTLE), day: DAY.map((p, k) => [p.from, p.name, this.words(m, k)]) };

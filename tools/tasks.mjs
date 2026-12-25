@@ -1,5 +1,5 @@
 // What the sailor can do: the wheel, the bell, a gun, and looking through his own eyes.
-// Usage: node tools/tasks.mjs [wheel|bell|gun|eyes] [--phone] [--shots]   (none named: all, side by side)
+// Usage: node tools/tasks.mjs [wheel|bell|gun|eyes|first] [--phone] [--shots]   (none named: all, side by side)
 import { chromium } from 'playwright-core';
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -30,7 +30,7 @@ const parts = {
   async wheel() {
     const p = await open('sl=qd&sx=-17.4&sz=1.6&wind=100&windStr=0.5&zoom=5');
     check(await offers(p, 'Take the wheel'), 'the wheel is offered beside it');
-    await act(p); await p.waitForTimeout(400);
+    await act(p); await p.waitForFunction(() => window.__victory.iso.sailor.pose === 'helm', null, { timeout: 8000 }).catch(() => {}); await p.waitForTimeout(400); // (till he stands at it)
     const st = () => p.evaluate(() => { const { ship, iso } = window.__victory; return { dir: ship.windTarget.dir, x: iso.sailor.x, spin: ship.fittings.wheel.rotation.x, slider: +document.getElementById('windDir').value }; });
     const a = await st();
     await p.keyboard.down('KeyD'); await p.waitForFunction((d) => window.__victory.ship.windTarget.dir < d - 3, a.dir, { timeout: 20000 }).catch(() => {}); // (the rudder goes over as fast as the wheel is turned, and she takes her time)
@@ -39,7 +39,7 @@ const parts = {
     await p.keyboard.up('KeyD');
     const over = await p.evaluate(() => { const S = window.__victory.ship.steering, [R, , T] = S.turning, e = (m, v) => { m.updateMatrixWorld(true); return window.__victory.ship.body.worldToLocal(m.children[0].localToWorld(m.position.clone().fromArray(v))); }; return { a: S.angle, blade: e(R, [-28.6, -3, 0]).z, tiller: e(T, [-21.2, 3.13, 0]).z, wheel: S.wheel.rotation.x }; });
     check(over.a > 0.1 && over.blade > 0.1 && over.tiller < -0.6 && Math.abs(over.wheel * 0.252 - over.a * 6.95) < 0.01, `the wheel has turned ${(over.wheel / 6.283).toFixed(1)} times, the tiller is ${(-over.tiller).toFixed(1)} m to larboard and the rudder ${(over.a * 57.3).toFixed(0)} degrees to starboard`);
-    check(z.dir < a.dir - 2 && z.x === a.x && Math.abs(z.spin) > 1 && Math.abs(z.slider - z.dir) <= 5, `turning to starboard brings the starboard wind ahead (${a.dir.toFixed(0)} to ${z.dir.toFixed(0)} degrees)`);
+    check(z.dir < a.dir - 2 && z.x === a.x && Math.abs(z.spin) > 1 && Math.abs(z.slider - z.dir) <= 5, `turning to starboard brings the starboard wind ahead (${a.dir.toFixed(1)} to ${z.dir.toFixed(1)} degrees, spin ${z.spin.toFixed(1)}, slider ${z.slider}, moved ${(z.x - a.x).toFixed(2)})`);
     await act(p); await p.waitForTimeout(300);
     check(await offers(p, 'Take the wheel') && await p.evaluate(() => window.__victory.ship.helm === null), 'let go again');
     await p.evaluate(() => window.__victory.ship.setPose('anchor', true)); await p.waitForTimeout(300);
@@ -98,6 +98,13 @@ const parts = {
     check(left > 0 && left < 120, `left half way, the crew finish it (${left.toFixed(0)} s)`);
     await p.close();
   },
+  async first() { // straight from the free camera, and back
+    const p = await open('sl=qd'); await p.evaluate(() => window.__victory.setMode('free')); await p.waitForTimeout(200);
+    const st = () => p.evaluate(() => { const { iso } = window.__victory; return { on: iso.active, eyes: iso.eyes, lit: [...document.querySelectorAll('#modes button.active')].map((b) => b.textContent).join() }; });
+    if (phone) await p.evaluate(() => window.__victory.setMode('first')); else await p.keyboard.press('KeyV'); await p.waitForTimeout(400);
+    const a = await st(); check(a.on && a.eyes && a.lit === 'First person', 'first person straight from the free camera'); await p.evaluate(() => window.__victory.setMode('sailor')); const c = await st(); check(c.on && !c.eyes && /Sailor/.test(c.lit), 'then from above');
+    await p.evaluate(() => { window.__victory.setMode('first'); window.__victory.setMode('free'); }); const d = await st(); check(!d.on && !d.eyes && /Free/.test(d.lit), 'and free again'); await p.close();
+  },
   async eyes() {
     const p = await open('sl=qd&sx=-6&sz=-2.2&pose=trafalgar');
     if (phone) await p.tap('#eyes'); else await p.keyboard.press('KeyV');
@@ -112,6 +119,10 @@ const parts = {
     await p.keyboard.down('KeyW'); await p.waitForTimeout(900); await p.keyboard.up('KeyW');
     const w = await st(), along = (w.x - t.x) * Math.cos(t.h) - (w.z - t.z) * Math.sin(t.h);
     check(along > 0.3, `forward is where he looks (${along.toFixed(1)} m)`);
+    if (!phone) { // with the mouse taken hold of
+      await p.mouse.click(width / 2, height * 0.35); const locked = await p.waitForFunction(() => document.pointerLockElement, null, { timeout: 4000 }).then(() => true, () => false); check(locked, 'a click takes hold of the mouse');
+      if (locked) { const u = await st(); await p.mouse.move(width / 2 + 120, height * 0.35, { steps: 4 }); await p.waitForTimeout(200); const v = await st(); check(v.h < u.h - 0.1 && v.x === u.x, 'and to the right it turns him to the right'); await p.evaluate(() => document.exitPointerLock()); await p.waitForTimeout(200); }
+    }
     await p.evaluate(() => { window.__victory.iso.lens = 8; }); await p.waitForTimeout(900);
     check(await p.evaluate(() => document.body.classList.contains('spyglass')), 'the spyglass on deck');
     await shot(p, 'eyes_glass');
@@ -127,7 +138,8 @@ const parts = {
     await p.close();
   },
 };
-const results = await Promise.allSettled((named.length ? named : Object.keys(parts)).map((k) => parts[k]()));
+const todo = named.length ? named : Object.keys(parts), results = []; // (two at a time: more, and the frames come too slowly for what is timed)
+for (let i = 0; i < todo.length; i += 2) results.push(...await Promise.allSettled(todo.slice(i, i + 2).map((k) => parts[k]())));
 for (const r of results) if (r.status === 'rejected') check(false, r.reason?.message);
 console.log(failed ? `${failed} failed` : 'tasks: all passed');
 await b.close();

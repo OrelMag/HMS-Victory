@@ -51,6 +51,7 @@ export class Guns {
       this.group.add(bm, cm, tm);
       this.barrels.push({ mesh: bm, list, tampions: tm });
       this.carriages.push({ mesh: cm, list });
+      list.forEach((p, i) => { p.made = { barrel: bm, carriage: cm, i }; });
     }
     // Port lids, hung from their upper edge.
     this.lidPorts = this.ports.filter((p) => p.tier.lid);
@@ -173,6 +174,15 @@ export class Guns {
     }
     R.end();
   }
+
+  // What the men at a gun have hold of: the block of the side tackle nearer to a place, and the lanyard of the lock (blender/libs/guns.py).
+  tackle(p, out, at) {
+    const t = p.tier, l = t.len * 0.5, foot = 0.22 * (0.7 + t.bore * 2) * 0.75, x = t.carronade ? t.bore * 1.5 + 0.03 : (t.bore * 1.62 * 1.09 + t.bore * 0.85 + 0.09) * 1.12, best = new THREE.Vector3(); let d = Infinity;
+    p.made.carriage.getMatrixAt(p.made.i, this._m);
+    for (const s of [1, -1]) { best.set(s * x, t.carronade ? 0.36 : foot + (t.cy - 0.02 - foot) * 0.5, t.carronade ? t.len * 1.2 : l + 0.12).applyMatrix4(this._m); const q = best.distanceToSquared(at); if (q < d) { d = q; out.copy(best); } }
+    return out;
+  }
+  lock(p, out) { p.made.barrel.getMatrixAt(p.made.i, this._m); const t = p.tier; return (t.carronade ? out.set(0, t.bore * 1.37, 0.03) : out.set(0.05, t.bore * 1.13, -0.3)).applyMatrix4(this._m); }
 
   muzzle(p) {
     const out = this.out(p);

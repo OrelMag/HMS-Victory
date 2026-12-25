@@ -17,8 +17,8 @@ export class Paths {
   free(level, x, z) { const c = this.map.cell(x, z); return c >= 0 && this.grid(level)[c] === 1; }
 
   clear(level, x0, z0, x1, z1) {
-    const n = Math.ceil(Math.hypot(x1 - x0, z1 - z0) / 0.06) || 1;
-    for (let i = 0; i <= n; i++) if (!this.free(level, x0 + (x1 - x0) * i / n, z0 + (z1 - z0) * i / n)) return false;
+    const n = Math.ceil(Math.hypot(x1 - x0, z1 - z0) / 0.06) || 1, G = this.grid(level);
+    for (let i = 0; i <= n; i++) { const c = this.map.cell(x0 + (x1 - x0) * i / n, z0 + (z1 - z0) * i / n); if (c < 0 || G[c] !== 1) return false; }
     return true;
   }
 
@@ -91,6 +91,6 @@ export class Paths {
     if (shut[t] !== run) return null;
     const cells = []; for (let c = t; c >= 0; c = from[c]) cells.unshift(at(c)); cells[0] = a; cells[cells.length - 1] = b;
     // Pulled straight where nothing is in the way.
-    const out = []; let i = 0; while (i < cells.length - 1) { let k = Math.min(cells.length - 1, i + 160); while (k > i + 1 && !this.clear(level, cells[i].x, cells[i].z, cells[k].x, cells[k].z)) k -= k - i > 12 ? 4 : 1; k = Math.max(k, i + 1); out.push(cells[k]); i = k; } return out;
+    const out = []; let i = 0; while (i < cells.length - 1) { let k = this.free(level, cells[i].x, cells[i].z) ? Math.min(cells.length - 1, i + 160) : i + 1; while (k > i + 1 && !this.clear(level, cells[i].x, cells[i].z, cells[k].x, cells[k].z)) k -= k - i > 12 ? 4 : 1; k = Math.max(k, i + 1); out.push(cells[k]); i = k; } return out;
   }
 }

@@ -129,7 +129,8 @@ He can lend a hand too: **F** (or tap the prompt) when he stands by
 - any **gun**, once she is cleared for action: stand clear of the recoil, fire, then sponge, ram, load and
   prime. Walk away and the crew finish it.
 
-**V** looks through his own eyes, on any deck: drag to look, and on the open decks scroll or pinch for the spyglass.
+**First person** is a mode of its own (the button, or **V** from anywhere): you stand on deck and see through his eyes. Click the view and
+the mouse turns your head (Esc lets it go), or drag; WASD walks, Shift runs, and on the open decks scroll or pinch for the spyglass.
 
 He goes up and down facing the ladder, a foot on every tread and his hands on the man-ropes. Each ladderway has two lanes: one lies
 open for the ladder coming up, the other has a grating on which the next ladder stands (`flights()` in `src/climb.js` lists every
@@ -348,6 +349,8 @@ Tools (need Microsoft Edge, or set `SHOT_CHANNEL=chrome`):
 - `node tools/moor.mjs`: checks that every rope is made fast at both ends and at each block, to what it belongs to (the table in it), and every corner of every sail (`--all` lists what each is fast to).
 - `node tools/through.mjs`: finds things that go through each other (about a minute and a quarter; `--seed=2` scatters the men who walk about differently. Two of them may brush shoulders in passing: they do not dodge one another).
 - `node tools/crew.mjs`: that every man has a berth, work, meals and a station of his own, can walk to each, and gets there when the clock runs.
+- `node tools/hands.mjs`: that every man at work has a tool, a load or a rope in his hands, that each rope runs to where it is made fast, and that each tool reaches its work (`--shots`: a sheet of pictures).
+- `node tools/strike.mjs`: the carrying off of the bulkheads: that every panel goes and comes back, that men and panels keep clear of things and of each other, that the guns wait, and that it can be turned round or broken off (`--shots`: pictures).
 - `node tools/cuts.mjs`: finds things that a cut would show hollow.
 - `node tools/sealife.mjs`: the dolphins keep clear of the hull, gulls sit on the water as drawn, and all of them keep away when they should (`--shots`).
 - `node tools/frames.mjs`: whether every beam, carling, knee, pillar and rider bears on something, and no knee stands in a gunport.

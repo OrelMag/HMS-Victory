@@ -4,14 +4,22 @@ poses he takes, as figures, each with whatever he holds as a model of its own; a
 from lib.figure import *
 from lib.core import ASSETS
 POSES = {}
-def man(name, kit='sailor', kind=GROUND, s=1, **p):
-    """A pose: written down for the page. What is drawn on the asset afterwards is what he holds."""
+def man(name, kit='sailor', kind=GROUND, s=1, tips=(None, None), **p):
+    """A pose: written down for the page. What is drawn on the asset afterwards is what he holds. tips: where the middle of a fist is to be, for a hand that has hold of something."""
     a = Asset(name, FREE, prop=True); hat = isinstance(kit, str); q = dict(pelvis=(0, .92, 0), lean=0, hands=((.1, .8, .28), (.1, .8, -.28)), feet=((.02, .07, .11), (-.02, .07, -.11)), head=(0, 0), side=0, twist=0, elbow=(-1, -.3, 0), knee=(1, .15, 0), toes=None); q.update({k: v for k, v in p.items() if k in q})
     two = lambda v: v if isinstance(v[0], (tuple, list)) else (v, v); q['elbow'] = two(q['elbow']); q['knee'] = two(q['knee']); q['toes'] = q['toes'] or ((1, 0, .22), (1, 0, -.22))
     k = kit if hat else next(n for n, d in KIT.items() if d['top'] == kit['top'] and d.get('onearm') == kit.get('onearm') and d.get('epaul') == kit.get('epaul') and d['hair'] == kit['hair'] and d.get('lapel') == kit.get('lapel') and d.get('cuff') == kit.get('cuff'))
     POSES[name] = dict(q, kit='purser' if name == 'm_purser' else k, hat=hat, s=s)
     B = Matrix.Rotation(q['twist'], 3, 'Y') @ Matrix.Rotation(q['side'], 3, 'X') @ Matrix.Rotation(-q['lean'], 3, 'Z'); a.tips = []
-    for i, s2 in enumerate((1, -1)): sh = Vector(q['pelvis']) + B @ V(0, .445, s2 * .182); e, h = ik(sh, q['hands'][i], UA, LA, (q['elbow'][i][0], q['elbow'][i][1], q['elbow'][i][2] * s2)); a.tips.append(h + (h - e).normalized() * .082)
+    q['hands'] = [list(h) for h in q['hands']]
+    for i, s2 in enumerate((1, -1)):
+        sh = Vector(q['pelvis']) + B @ V(0, .445, s2 * .182); fist_ = lambda: (lambda e, h: h + (h - e).normalized() * .082)(*ik(sh, q['hands'][i], UA, LA, (q['elbow'][i][0], q['elbow'][i][1], q['elbow'][i][2] * s2)))
+        if tips[i]:
+            q['hands'][i] = list(tips[i])
+            for _ in range(60): q['hands'][i] = [u + .7 * (v - w) for u, v, w in zip(q['hands'][i], tips[i], fist_())]
+            assert (fist_() - Vector(tips[i])).length < .004, (name, i, 'cannot reach', tuple(fist_()))
+        a.tips.append(fist_())
+    POSES[name]['hands'] = q['hands']
     return a
 def whole(name, kit='sailor', kind=FREE, **p):
     a = Asset(name, kind, alive=True); figure(a, kit, **p); return a
@@ -27,7 +35,7 @@ a = man('m_point', hands=((.52, 1.42, .3), (.05, .8, -.27)), head=(-.05, -.1), g
 a = man('m_lookout', hands=((.18, 1.62, .1), (.2, 1.1, -.2)), head=(-.1, 0), elbow=((-.2, -.3, 1), (-.2, -.8, .6)), grip=False)
 whole('m_aloft1', hands=((.18, 1.62, .1), (.2, 1.1, -.2)), head=(-.1, 0), elbow=((-.2, -.3, 1), (-.2, -.8, .6)), grip=False); whole('m_aloft2', 'cap', hands=((.05, .8, .27), (.05, .8, -.27)))
 # --- work
-def rope_haul(a, y0, y1): a.tube([(2.4, y1, 0), (.62, y0, .02), (.36, y0 - .02, -.02), (-.2, y0 - .32, .1), (-.35, .02, .18)], .016, 'rope', 5, res=3)
+# (the ropes that men haul on run from their hands to whatever they are made fast to: src/leads.js)
 man('m_haul1', pelvis=(-.22, .8, 0), lean=-.32, hands=((.42, 1.12, .05), (.26, 1.1, -.05)), feet=((.35, .07, .13), (-.2, .07, -.15)), head=(.15, 0))
 man('m_haul2', 'bare', pelvis=(-.1, .84, 0), lean=.28, hands=((.6, 1.08, .05), (.42, 1.06, -.05)), feet=((.3, .07, .13), (-.38, .07, -.13)))
 man('m_haul3', 'cap', pelvis=(-.3, .72, 0), lean=-.45, hands=((.4, 1.05, .05), (.24, 1.03, -.05)), feet=((.42, .07, .15), (.12, .07, -.15)), head=(.2, 0))
@@ -40,7 +48,7 @@ with a.at(.34, .94, 0, ry=pi / 2): cask(a, .48, .17)
 a = man('m_carry_bucket', 'bare', side=.08, hands=((.04, .72, .33), (.05, .85, -.36)), feet=((.2, .07, .1), (-.2, .07, -.1))); a.use(bucket, .05, .32, .34, fill='water', lean=0)
 a = man('m_basket', 'cap', hands=((.34, 1.02, .2), (.34, 1.02, -.2)), feet=((.18, .07, .11), (-.2, .07, -.11))); a.use(basket, .36, .96, 0, R=.22, H=.18, fill='potato')
 a = man('m_coil', pelvis=(-.1, .84, 0), lean=.95, hands=((.43, .68, .1), (.41, .62, -.1)), feet=((.1, .07, .14), (-.18, .07, -.14)), head=(-.1, 0)); a.torus(.2, .016, .46, .45, 0, 'rope', 14, 4, axis='x', s=(1, 1.4, 1)); a.torus(.21, .016, .49, .44, 0, 'rope', 14, 4, axis='x', s=(1, 1.4, 1)); a.use(coil, .5, 0, 0, R=.3)
-man('m_helm', hands=((.44, 1.22, .22), (.44, .96, -.3)), feet=((.1, .07, .16), (-.1, .07, -.16)), head=(-.05, 0), lean=.06)
+man('m_helm', pelvis=(-.02, .82, 0), tips=((.49, 1.14, .147), (.49, 1.48, -.10)), feet=((.12, .07, .17), (-.14, .07, -.17)), head=(-.05, 0), lean=.1)  # knees bent under the beams of the poop; two spokes of the wheel, 72 and 36 degrees round from its top (HELM_GRIP in src/crew.js)
 a = whole('m_climb', 'bare', FREE, pelvis=(-.22, .92, 0), lean=.16, hands=((.18, 1.86, .17), (.14, 1.52, -.17)), feet=((.02, .42, .13), (-.06, .05, -.13)), head=(-.5, 0), toes=((1, .1, 0), (1, .1, 0)), elbow=(-.7, -.5, .5))
 whole('m_climb2', 'cap', FREE, pelvis=(-.24, .98, 0), lean=.2, hands=((.16, 1.55, .17), (.22, 1.9, -.17)), feet=((-.06, .05, .13), (.02, .44, -.13)), head=(-.4, .2), toes=((1, .1, 0), (1, .1, 0)), elbow=(-.7, -.5, .5))
 # on a yard: the feet on the footrope at y = 0, the spar at y = 1.0 before the waist
@@ -102,7 +110,7 @@ lying('m_wounded', .14, .09, turned=None, blood=True); lying('m_patient', -.78, 
 lying('m_operated', .7, .13, 'canvas', None, blood=True)
 # --- gun crew
 a = man('m_ram', 'gun', pelvis=(-.1, .86, 0), lean=.35, hands=((.62, 1.02, .06), (.3, 1.05, .02)), feet=((.32, .07, .1), (-.36, .07, -.14)), twist=.1); a.rod((-.5, 1.08, .05), (1.55, .95, .05), .018, mat='pine'); a.cyl(.06, .16, -.55, 1.08, .05, 'elm', axis='x', seg=8)
-a = man('m_lanyard', 'gun', pelvis=(-.2, .5, 0), lean=.15, hands=((.3, .86, .12), (.2, .55, -.2)), feet=((.3, .07, .14), (-.42, .1, -.12)), knee=((1, .5, 0), (.5, -1, 0)), toes=((1, 0, .1), (.3, -1, 0)), head=(.05, 0)); a.tube([(.32, .88, .1), (.6, .82, .05), (.95, .92, 0)], .006, 'rope', 4)
+a = man('m_lanyard', 'gun', pelvis=(-.2, .5, 0), lean=.15, hands=((.3, .86, .12), (.2, .55, -.2)), feet=((.3, .07, .14), (-.42, .1, -.12)), knee=((1, .5, 0), (.5, -1, 0)), toes=((1, 0, .1), (.3, -1, 0)), head=(.05, 0))
 a = man('m_spike', 'gun', pelvis=(0, .8, 0), lean=.6, hands=((.5, .72, .1), (.38, .8, -.1)), feet=((.25, .07, .16), (-.3, .07, -.14))); a.rod((.1, .95, -.12), (1.05, .28, .3), .03, .022, 'pine')
 man('m_tackle', 'gun', pelvis=(-.28, .7, 0), lean=-.4, hands=((.4, .85, .04), (.24, .84, -.04)), feet=((.4, .07, .13), (.02, .07, -.15)), head=(.2, 0))
 a = man('m_shot', 'gun', lean=.05, hands=((.3, 1.0, .08), (.3, 1.0, -.08)), feet=((.12, .07, .12), (-.12, .07, -.12)), head=(.2, .2)); shot(a, .08, .32, 1.0, 0)
@@ -125,12 +133,14 @@ man('m_nelson', 'admiral', hands=((0, 0, 0), (.02, .8, -.25)), feet=((.04, .07, 
 a = man('m_nelson_write', dict(KIT['admiral'], hat=None), **SIT, lean=.22, hands=((0, 0, 0), (.44, .82, -.1)), head=(.28, -.1)); a.tube([(.46, .83, -.1), (.42, .92, -.15), (.36, 1.05, -.18)], [.002, .012, .002], 'linen', 4, res=3, flat=.3)
 # --- trades
 a = man('m_surgeon', 'surgeon', lean=.38, hands=((.46, .92, .12), (.46, .9, -.14)), feet=((.05, .07, .13), (-.08, .07, -.13)), head=(.3, 0)); a.box(.18, .03, .004, .56, .92, .1, 'steel', c=0, ry=.4)
-a = man('m_cook', 'cook', lean=.12, hands=((.42, 1.32, .1), (.1, 1.0, -.24)), elbow=(-.4, -.6, .6), feet=((.04, .07, .12), (-.02, .07, -.12)), head=(.2, 0)); a.rod((.44, 1.45, .1), (.62, .98, .05), .013, mat='pine')
-a = man('m_saw', 'artisan', pelvis=(-.1, .86, 0), lean=.6, hands=((.38, .92, .08), (.42, .78, -.18)), feet=((.02, .07, .14), (-.3, .07, -.14)), head=(.05, 0)); a.extrude([(0, 0), (.55, -.2), (.57, -.14), (.02, .1)], .004, .42, .9, .08, 'steel', c=0); a.torus(.05, .013, .4, .93, .08, 'elm', 8, 4, axis='z')
-a = man('m_hammer', 'artisan', lean=.25, hands=((.32, 1.35, .22), (.44, .86, -.08)), elbow=((-.5, -.2, .7), (-.5, -.5, .4)), feet=((.1, .07, .14), (-.15, .07, -.14)), head=(.3, 0)); a.rod((.3, 1.34, .22), (.36, 1.66, .2), .013, mat='elm'); a.box(.13, .055, .05, .36, 1.67, .2, 'iron')
-a = man('m_plane', 'artisan', pelvis=(-.12, .86, 0), lean=.65, hands=((.44, .99, .08), (.56, 1.0, -.02)), feet=((.05, .07, .14), (-.32, .07, -.13)), head=(.05, 0))
+a = man('m_cook', 'cook', lean=.12, hands=((.4, 1.5, .1), (.1, 1.0, -.24)), tips=((.5, 1.62, .06), None), elbow=(-.4, -.6, .6), feet=((.04, .07, .12), (-.02, .07, -.12)), head=(.25, 0)); a.rod((.41, 1.695, .06), (.8, 1.37, .05), .013, mat='pine'); a.box(.012, .12, .07, .785, 1.385, .05, 'pine', rz=.87)  # the paddle, down in the open copper
+a = man('m_saw', 'artisan', pelvis=(-.1, .86, 0), lean=.7, tips=((.4, .81, .08), (.54, .74, -.18)), feet=((.02, .07, .14), (-.3, .07, -.14)), head=(.05, 0)); a.extrude([(0, -.03), (.55, -.35), (.57, -.30), (0, .09)], .004, .4, .81, .08, 'steel', c=0); a.torus(.05, .013, .38, .82, .08, 'elm', 8, 4, axis='z')  # its teeth are in the plank, .66 before him
+a = man('m_hammer', 'artisan', pelvis=(-.06, .84, 0), lean=.45, tips=((.33, .81, .22), (.45, .80, -.08)), elbow=((-.5, -.2, .7), (-.5, -.5, .4)), feet=((.1, .07, .14), (-.25, .07, -.14)), head=(.3, 0)); a.rod((.27, .81, .22), (.63, .82, .22), .013, mat='elm'); a.box(.055, .13, .05, .62, .82, .22, 'iron')  # as it comes down on the rim of a cask, .68 before him
+a = man('m_adze', 'artisan', pelvis=(-.12, .84, 0), lean=.5, tips=((.42, .90, .05), (.24, 1.06, -.02)), feet=((.12, .07, .15), (-.25, .07, -.15)), head=(.25, 0)); a.rod((.18, 1.113, -.04), (.68, .67, .15), .014, mat='elm'); a.box(.024, .19, .08, .70, .585, .15, 'steel', rz=.18, c=.003)  # as it bites into a spar, .72 before him
+a = man('m_plane', 'artisan', pelvis=(-.12, .86, 0), lean=.6, tips=((.48, 1.015, .1), (.48, 1.0, -.09)), feet=((.05, .07, .14), (-.32, .07, -.13)), head=(.15, 0)); a.box(.065, .06, .27, .48, .946, 0, 'elm', c=.01); a.box(.036, .07, .04, .48, 1.0, .09, 'elm'); a.cyl(.02, .05, .48, .995, -.08, 'elm', seg=8); a.box(.05, .09, .006, .48, .99, .02, 'steel', rx=.6, c=0)
 a = man('m_purser', dict(KIT['officer'], hat=None, tails=None, short=True), lean=.25, hands=((.42, 1.02, .12), (.42, 1.02, -.14)), head=(.3, 0)); a.tube([(.43, 1.04, .12), (.4, 1.12, .16), (.34, 1.24, .18)], [.002, .012, .002], 'linen', 4, res=3, flat=.3)
-a = man('m_barber', 'cap', lean=.15, hands=((.4, 1.2, .1), (.36, 1.28, -.12)), elbow=(-.2, -.6, .8), head=(.25, 0)); a.box(.1, .015, .003, .5, 1.22, .08, 'steel', c=0)
+a = man('m_barber', 'cap', lean=.15, tips=((.46, 1.215, .1), (.55, 1.38, -.02)), elbow=(-.2, -.6, .8), head=(.25, 0)); a.box(.1, .015, .003, .53, 1.225, .08, 'steel', c=0)
+man('m_shave', 'bare', **SIT, lean=-.08, hands=((.3, .72, .12), (.3, .72, -.12)), head=(-.12, 0))  # his customer
 
 # --- a man in parts, each hanging from its joint at the origin: x forward, the limbs down -y
 def parts(tag, kit):
