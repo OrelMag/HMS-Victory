@@ -503,7 +503,7 @@ function start() {
   frame();
   const loading = document.getElementById('loading');
   if (loading) { loading.classList.add('done'); setTimeout(() => loading.remove(), 700); }
-  window.__victory = { roster, goToMan, labels, setHour, setTime, HATCHES, doors, rooms, ship, camera, controls, scene, setView, cut, iso, tour, BATTLE, fleet, life, weather, sound, env, sea, setMode, ROOMS, post, clashes: () => findClashes(ship), clearance: () => yardClearance(ship) };
+  window.__victory = { roster, flying: () => !!camTween, labels, setHour, setTime, HATCHES, doors, rooms, ship, camera, controls, scene, setView, cut, iso, tour, BATTLE, fleet, life, weather, sound, env, sea, setMode, ROOMS, post, clashes: () => findClashes(ship), clearance: () => yardClearance(ship) };
 }
 requestAnimationFrame(() => setTimeout(() => loadModels().then(start).catch((e) => {
   console.error(e);
