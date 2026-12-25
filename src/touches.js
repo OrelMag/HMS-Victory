@@ -82,7 +82,7 @@ export function touches(S) {
   put('charts_floor', 'upper', -25.3, -3.2, 0.5, { ...small, small: true }); S.fix('chart_wall', 'upper', -23.69, -3.6, 1.3, -H); S.fix('chart_rack', 'upper', -23.5, -4.2, 1.35, H); { const c = near('armchair', 'upper', -25.0, 3.8); if (c) S.on(c, 'parrot', 0, 0.955, -0.33, -H, { state: 'day', minor: false }); } // on the back of a chair
   put('sea_boots', 'upper', -17.2, 6.2, 1, small); put('shaving_stand', 'upper', -17.9, 5.4, 2, { nudge: 0.9 }); S.fix('sword_rack', 'upper', -18.5, 5.0, 1.35, H); lay('letters', 'upper', -15.4, -2.2, 0.4); put('charts_floor', 'upper', -15.3, -0.5, 0, { ...small, s: 0.7 });
   // The waist: the carpenter's, cooper's and butcher's mess, and the cow that keeps the officers in milk.
-  lay('sawdust', 'upper', 1.6, -3.0, 0.2); lay('sawdust', 'upper', 2.5, -3.1, 1.4); lay('shavings', 'upper', 0.9, -3.5); lay('oak_chips', 'upper', 11.6, 3.3); lay('shavings', 'upper', 12.4, 2.7); put('hewn_spar', 'upper', -7.9, -2.5, 0.05); man('m_hammer', 'upper', -7.0, -2.4, H); lay('oak_chips', 'upper', -8.4, -2.4); lay('oak_chips', 'upper', -7.3, -2.6);
+  lay('sawdust', 'upper', 1.6, -3.0, 0.2); lay('sawdust', 'upper', 2.5, -3.1, 1.4); lay('shavings', 'upper', 0.9, -3.5); lay('oak_chips', 'upper', 11.6, 3.3); lay('shavings', 'upper', 12.4, 2.7); S.on(put('hewn_spar', 'upper', -7.9, -2.5, 0.05), 'm_adze', 0.2, 0, -0.72, -Math.PI / 2, { minor: false, state: 'day', color: pick(SHIRTS) });  lay('oak_chips', 'upper', -8.4, -2.4); lay('oak_chips', 'upper', -7.3, -2.6);
   put('cow', 'upper', 16.0, 0.1, H, { solid: true, state: 'day', nudge: 0.5 }); put('milking', 'upper', 15.2, 0.3, 2.0, { nudge: 0.6 }); for (const [x, z] of [[14.6, 2.1], [14.8, -2.2], [15.7, -2.5], [16.0, 0.9], [15.9, -0.6], [16.4, -2.9]]) lay('straw_litter', 'upper', x, z);
   put('spare_oars', 'upper', -4.6, 3.2, 0.04, { nudge: 1.0 }); lay('rope_ends', 'upper', 7.4, -2.3); lay('rope_ends', 'upper', 8.6, 3.2); put('oakum_pile', 'upper', -8.4, 2.7, 1, small); man('m_sit_deck', 'upper', -7.7, 3.1, 2.6); put('laundry', 'upper', -1.2, 2.5, 0.4); put('cask_rack', 'upper', 21.2, 1.9, 0, { nudge: 1.4, state: 'day' });
   S.side('swab_rack', 'upper', 4.93, 1, 1.75, 0.06); S.side('swab_rack', 'upper', 7.98, -1, 1.75, 0.06);
@@ -121,9 +121,9 @@ export function touches(S) {
   for (let x = -18; x < 14.5; x += 1.15) both((s) => { if (Math.abs(x - MASTS.main.x) > 2.6) lay('shingle', 'hold', x + r() * 0.5, s * (0.75 + r() * 0.35), any(), { s: 0.7 }); });
   for (let x = 5.4; x < 14; x += 1.7) both((s) => lay('cask_wedges', 'hold', x, s * 1.12, r() < 0.5 ? 0 : PI));
   for (let x = -17.8; x < -10.4; x += 1.9) both((s) => lay('cask_wedges', 'hold', x, s * 1.08, r() < 0.5 ? 0 : PI));
-  S.hang('cask_tackle', 'hold', 1.8, 0.75, 0, { drop: -0.75, snap: false });
+  const tackle = S.hang('cask_tackle', 'hold', 1.8, 0.75, 0, { drop: -0.75, snap: false });
   // (The way aft lies along the port side of the well: leave it clear.)
-  put('dunnage', 'hold', 3.4, 1.8, 0.1, { nudge: 0.6 }); put('shooks', 'hold', -5.4, 3.7, 0.3, { nudge: 1 }); put('shooks', 'hold', -2.4, 3.2, 2.6, { nudge: 1.4 }); put('cooper_kit', 'hold', -7.3, 1.2, 0.0, small); put('rat_trap', 'hold', 4.6, -2.4, 0.4, small); man('m_haul2', 'hold', 2.9, 1.0, PI, 'all'); put('lantern_deck', 'hold', -9.0, 0.7, 0, { nudge: 0.8 });
+  put('dunnage', 'hold', 3.4, 1.8, 0.1, { nudge: 0.6 }); put('shooks', 'hold', -5.4, 3.7, 0.3, { nudge: 1 }); put('shooks', 'hold', -2.4, 3.2, 2.6, { nudge: 1.4 }); put('cooper_kit', 'hold', -7.3, 1.2, 0.0, small); put('rat_trap', 'hold', 4.6, -2.4, 0.4, small); if (man('m_haul2', 'hold', 2.9, 1.0, PI, 'all')) { const p = S.posts[S.posts.length - 1], to = new THREE.Vector3(tackle.x + 0.05, tackle.y - 0.36, tackle.z + 0.05); p.lead = { to }; p.ry = Math.atan2(p.z - to.z, to.x - p.x); } // on the fall of the tackle put('lantern_deck', 'hold', -9.0, 0.7, 0, { nudge: 0.8 });
 
   // ================= Before breakfast =================
   // The decks are washed: men on their knees with holystones in lines across her, others with swabs behind them.
@@ -149,4 +149,8 @@ export function touches(S) {
     both((s) => { let low = false; for (let z = 0.96; z <= w; z += 0.03) if (sling(l, x, s * z, low) || (low && sling(l, x, s * z, false))) low = !low; });
   }
   for (const s of [1, -1]) for (let z = 2.3; z < 5; z += 0.36) if (s > 0 || (z > 2.6 && Math.abs(z - 3.6) > 0.3)) sling('orlop', -13.73, s * z, Math.round(z / 0.36) % 2 === 1);
+
+  // Whoever talks, talks to somebody: he turns to the nearest man who is there at the same time.
+  const with_ = (p, q) => q !== p && q.level === p.level && q.state !== 'wash' && !/scrub|swab/.test(q.name) && (q.state === 'all' || (q.state === 'battle') === (p.state === 'battle'));
+  for (const p of S.posts) if (p.name === 'm_talk') { const q = S.posts.filter((o) => with_(p, o)).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0]; if (q) p.ry = Math.atan2(p.z - q.z, q.x - p.x); }
 }

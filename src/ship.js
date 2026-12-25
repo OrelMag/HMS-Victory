@@ -122,7 +122,9 @@ export class Ship {
     // (the men aloft are of the crew too: they go up and come down in their turn, at the foot of the shrouds)
     let k = 0;
     for (const m of this.tops) for (let i = 0; i < m.count; i++, k++) { const x = [-4.4, 19.4, -3.6][k % 3], z = (k % 2 ? -1 : 1) * 5.2; this.stock.posts.push({ name: m.name === 'm_aloft1' ? m.name : 'm_aloft2', aloft: true, state: 'all', level: 'qd', x, y: floor('qd', x, z), z, ry: z > 0 ? -Math.PI / 2 : Math.PI / 2 }); }
-    this.crew = new Crew(this.body, this.walkMap, this.stock);
+    for (const p of this.stock.posts) if (p.lead?.port) p.lead.gun = this.guns.ports.find((g) => g.tier === p.lead.port.tier && g.x === p.lead.port.x && g.side === p.lead.side);
+    this.crew = new Crew(this.body, this.walkMap, this.stock); this.crew.guns = this.guns; this.crew.wheel = this.fittings.wheel;
+    { const w = this.fittings.wheel; w.updateWorldMatrix(true, false); this.crew.hub = this.body.worldToLocal(w.localToWorld(new THREE.Vector3(-0.34, 0, 0))).toArray(); }
     this.hour = 12.25; // by the ship's clock
     this.gulls = new Gulls(this.root);
     this.night = 0;
