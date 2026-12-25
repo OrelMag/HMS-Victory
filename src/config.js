@@ -122,6 +122,8 @@ export function wShape(u, h) {
 // Above the upper deck she does not run out to the stem: a flat bulkhead across the ship closes her (the beakhead bulkhead), and the
 // open head lies before it. x: where it stands; y: where it begins, over the sheer.
 export const BEAK = { x: 26.9, y: DECK.upper + 0.25 };
+// The two doors through it, out to the head: the middle of each (+-z), its width, and its height over the deck of the head.
+export const HEAD_DOOR = { z: 1.52, w: 0.8, h: 1.64 };
 export function halfBreadth(x, h) {
   return x > BEAK.x && h > BEAK.y + sheer(x) ? 0 : halfBreadthRaw(x, h);
 }
@@ -267,8 +269,8 @@ export function tillerAt(r, a, up = 0, w = 0) {
 }
 // The scuppers that drain the gun decks through her side: x along each deck (their lead is in blender/libs/gear.py, their stains in textures.js).
 export const SCUPPERS = Object.fromEntries(['lower', 'middle', 'upper'].map((d) => [d, Array.from({ length: 11 }, (_, i) => -24 + i * 4.6 + (d === 'middle' ? 1.5 : 0)).filter((x) => x < 23 && !(d === 'upper' && x < -23))]));
-// The boomkins, one each side of the head, that the fore tacks are hauled down to: heel and outer end (z: mirrored to larboard).
-export const BOOMKIN = { heel: [27.3, 7.64, 1.75], end: [30.0, 9.0, 4.7] };
+// The boomkins, one each side of the head, that the fore tacks are hauled down to: heel, stepped against the knighthead, over the head of the door beside it, and outer end (z: mirrored to larboard).
+export const BOOMKIN = { heel: [27.4, 8.05, 0.74], end: [30.0, 9.0, 4.7] };
 // The topsail-sheet bitts at the main and the fore mast: deck, x, and which way they face.
 export const MAST_BITTS = [['qd', -2.45 + 1.59, 0], ['qd', 22.75 - 1.9, Math.PI], ['upper', -2.45 + 1.05, 0], ['upper', 22.75 - 1.1, Math.PI]];
 export const BEAM_FOOT = { orlop: 0.5, lower: 0.46, middle: 0.42, upper: 0.38, qd: 0.32, poop: 0.25 };

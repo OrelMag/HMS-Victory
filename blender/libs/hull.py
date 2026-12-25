@@ -4,9 +4,9 @@ from lib.kit import *
 from lib.ship import *
 from lib.figure import headskin, complexion, facex
 ip = dict(inplace=True); A = Asset
-ports = portList(); XL, XR = -25.2, 23.2; GA = C['GALLERY']; GD = GA['door']
+HD = C['HEAD_DOOR']; ports = portList(); XL, XR = -25.2, 23.2; GA = C['GALLERY']; GD = GA['door']
 # --- a grid whose lines run along every port edge
-rowset = {round(DECK[t['deck']] + t['cy'] + s * t['h'] / 2, 4) for t in TIERS for s in (1, -1)} | {DECK['upper'], DECK['qd'], .6, .3, BEAK_Y} | {round(DECK[n] + GD[k], 4) for n in GA['decks'] for k in ('lo', 'hi')}
+rowset = {round(DECK[t['deck']] + t['cy'] + s * t['h'] / 2, 4) for t in TIERS for s in (1, -1)} | {DECK['upper'], DECK['qd'], .6, .3, BEAK_Y, round(BEAK_Y + HD['h'], 4)} | {round(DECK[n] + GD[k], 4) for n in GA['decks'] for k in ('lo', 'hi')}
 def fill(v, step):
     v = sorted(v); out = []
     for a_, b_ in zip(v, v[1:]): n = max(1, math.ceil((b_ - a_) / step - 1e-6)); out += [a_ + (b_ - a_) * i / n for i in range(n)]
@@ -82,9 +82,24 @@ def across(p, q, look, mat, n):
         f = [Q[0][k], Q[0][k + 1], Q[1][k + 1], Q[1][k]]
         if zb < 1e-6: f = [Q[0][k], Q[0][k + 1], Q[1][0]]
         a.part(f, [list(range(len(f))) if Vector(newell(np.array(f))).dot(V(*look)) > 0 else list(range(len(f)))[::-1]], mat, tone=1)
-for i in range(IB, NI - 1): across(G[JB][i], G[JB][i + 1], (0, 1, 0), 'scrub', 1); across(IN[JB][i], IN[JB][i + 1], (0, -1, 0), 'cream', 1)
-for j in range(JB, NJ - 1): across(G[j][IB], G[j + 1][IB], (1, 0, 0), 'ochre', 1); across(IN[j][IB], IN[j + 1][IB], (-1, 0, 0), 'cream' if G[j][IB][1] < deckY('qd', BEAK['x']) else 'ochre', 1)
-across(G[NJ - 1][IB], IN[NJ - 1][IB], (0, 1, 0), 'slate', 1)
+# The beakhead bulkhead, with the doorways to the head through it. Its rows, its cap and the edges of the decks it stands on all break at
+# the jambs of the doors, so that every edge meets one of the same length.
+JT = NB + min(range(len(hsr)), key=lambda q: abs(hsr[q] - BEAK_Y - HD['h'])); JAMB = [HD['z'] - HD['w'] / 2, HD['z'] + HD['w'] / 2]
+def face(q, look, mat): a.part(q, [list(range(len(q))) if Vector(newell(np.array(q))).dot(V(*look)) > 0 else list(range(len(q)))[::-1]], mat, tone=1)
+def broken(p): return [V(p[0], p[1], z) for z in (-p[2], -JAMB[1], -JAMB[0], JAMB[0], JAMB[1], p[2])]
+for R_, look, mat in ((G, 1, 'scrub'), (IN, -1, 'cream')):
+    face(broken(R_[JB][IB]) + [V(*R_[JB][IB + 1]), V(*R_[JB][IB + 1][:2], -R_[JB][IB + 1][2])], (0, look, 0), mat)
+    for i in range(IB + 1, NI - 1): across(R_[JB][i], R_[JB][i + 1], (0, look, 0), mat, 1)
+    for j in range(JB, NJ - 1):
+        P_, Q_ = broken(R_[j][IB]), broken(R_[j + 1][IB])
+        for k in range(5):
+            if j < JT and k in (1, 3): continue
+            face([P_[k], P_[k + 1], Q_[k + 1], Q_[k]], (look, 0, 0), 'ochre' if look > 0 or G[j][IB][1] >= deckY('qd', BEAK['x']) else 'cream')
+P_, Q_ = broken(G[NJ - 1][IB]), broken(IN[NJ - 1][IB]); [face([P_[k], P_[k + 1], Q_[k + 1], Q_[k]], (0, 1, 0), 'slate') for k in range(5)]
+for k in (1, 3):  # sill, head and jambs
+    for j, up_ in ((JB, 1), (JT, -1)): P_, Q_ = broken(G[j][IB]), broken(IN[j][IB]); face([P_[k], P_[k + 1], Q_[k + 1], Q_[k]], (0, up_, 0), 'scrub' if up_ > 0 else 'ochre')
+    for j in range(JB, JT):
+        for e, w in ((k, 1), (k + 1, -1)): face([broken(G[j][IB])[e], broken(G[j + 1][IB])[e], broken(IN[j + 1][IB])[e], broken(IN[j][IB])[e]], (0, 0, w), 'ochre')
 # moulding round the inside of the ports
 for p in ports:
     t = p['tier']; w, h = t['w'] / 2, t['h'] / 2
@@ -236,8 +251,8 @@ for s in (1, -1):
     # the roundhouses, a closet at each end of the bulkhead
     zr = ZB_ - .98; yb = BEAK_Y + sheer(BX) - .02
     with a.at(BX - .02, 0, s * zr): hr = lambda r: [(r * math.cos(w), r * math.sin(w)) for w in np.linspace(-pi / 2, pi / 2, 19)]; a.loft([[(x, yb + h, z) for x, z in hr(r)] for r, h in ((.56, 0), (.56, 1.86), (.62, 1.9), (.62, 1.97), (.5, 2.12), (.26, 2.24), (.05, 2.27))], 'ochre', smooth=40); [a.loft([[(x, yb + h + d, z) for x, z in hr(r)] for r, d in ((.54, 0), (.59, .015), (.59, .065), (.54, .08))], 'gold', smooth=30) for h in (.02, 1.02)]; [a.box(.03, .5, .2, .56 * math.cos(w), yb + 1.42, .56 * math.sin(w), 'slate', ry=-w, c=.006) for w in (-.6, .6)]
-    # doors from the upper deck out to the head
-    a.box(.05, 1.62, .78, BX + .02, yb + .83, s * 1.52, 'slate', c=.01); [a.box(.03, .56, .26, BX + .05, yb + y, s * (1.52 + d), 'ochre', c=.008) for y in (.47, 1.17) for d in (-.17, .17)]; [a.box(.09, 1.76, .09, BX + .03, yb + .87, s * (1.52 + d), 'ochre', c=.012) for d in (-.43, .43)]; a.box(.1, .1, .98, BX + .03, yb + 1.75, s * 1.52, 'ochre', c=.012); a.ball(.03, BX + .07, yb + .84, s * 1.24, 'brass', 10, 7)
+    # the frames of the doors from the upper deck out to the head (the leaves: libs/structure.py)
+    [a.box(.09, 1.76, .09, BX + .03, yb + .87, s * (1.52 + d), 'ochre', c=.012) for d in (-.43, .43)]; a.box(.1, .1, .98, BX + .03, yb + 1.75, s * 1.52, 'ochre', c=.012)
 yb = BEAK_Y + sheer(BX); yd = deckY('qd', BX); yr = railTop(BX); W = ZB_ - .1
 for y, r, m in ((yd - .06, .07, 'gold'), (yr - .16, .05, 'gold')): [a.tube([(BX + .02, y, s * .62), (BX + .02, y, s * W)], r, m, 8) for s in (1, -1)]
 for s in (1, -1):  # an arcade across the forecastle bulwark

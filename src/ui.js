@@ -29,9 +29,10 @@ export class UI {
       <div id="panelBody">
       <div class="group"><div class="label">Mode</div><div class="row" id="modes"></div>
         <div class="hint" id="sailorHint" style="display:none">${touch
-          ? 'Use the stick to walk, or tap where to go. Walk into a ladder to climb. Pinch to zoom; the arrows turn the view. Try the wheel, the bell on the forecastle and, cleared for action, any gun.'
-          : 'WASD or arrows to walk, Shift to run, click to walk there. Walk into a ladder to climb. Q / E turn the view, scroll to zoom. V changes to the first person. F lends a hand: at the wheel, the bell on the forecastle and, cleared for action, any gun.'}</div>
-        <div class="hint" id="firstHint" style="display:none">${touch ? 'You are aboard. Use the stick to walk, drag to look about, pinch for the spyglass on deck. Walk into a ladder to climb.' : 'You are aboard. Click the view to look about with the mouse (Esc lets it go), or drag. WASD to walk, Shift to run, scroll for the spyglass on deck, F lends a hand. Walk into a ladder to climb. V looks from above.'}</div></div>
+          ? 'You are Captain Hardy. Use the stick to walk, or tap where to go. Walk into a ladder to climb. Jump gets him onto casks and chests, Crouch under low things. Pinch to zoom; the arrows turn the view. Try the wheel, the bell on the forecastle and, cleared for action, any gun.'
+          : 'You are Captain Hardy. WASD or arrows to walk, Shift to run, click to walk there. Walk into a ladder to climb. Space jumps (onto casks and chests too), C crouches. Q / E turn the view, scroll to zoom. V changes to the first person. F lends a hand: at the wheel, the bell on the forecastle and, cleared for action, any gun.'}</div>
+        <div class="hint" id="firstHint" style="display:none">${touch ? 'You are Captain Hardy, on your own ship. Use the stick to walk, drag to look about (down, and you see yourself), pinch for the spyglass on deck. Jump gets you onto casks and chests, Crouch under low things. Walk into a ladder to climb.'
+          : 'You are Captain Hardy, on your own ship. Click the view and the mouse turns your head (Esc lets it go). WASD to walk, Shift to run, Space to jump, or to get onto casks and chests, C to crouch. Left click or F lends a hand. On deck hold the right button, or scroll, for the spyglass. Walk into a ladder to climb. V looks from above.'}</div></div>
       <div class="group"><div class="label">Label mode</div><div class="row"><button id="ask" aria-pressed="false" title="Click any part of the ship to read what it is and what it was for (L)">What is this?</button></div></div>
       <div class="group"><div class="label">Ship's company</div><div class="row"><button id="company" title="Every man aboard, his rank and whom he answers to">Ranks and command</button></div></div>
       <div class="group"><div class="label">Pose</div><div class="row" id="poses"></div></div>
@@ -51,7 +52,7 @@ export class UI {
       <div class="group"><div class="label">Sound</div><div class="row"><button id="sound" aria-pressed="false">Off</button></div></div>
       <div class="group"><div class="label">Open one room</div>
         <select id="room"><option value="">None: ship closed</option></select>
-        <label class="check"><input id="whole" type="checkbox" checked> Keep the ship whole round the sailor</label></div>
+        <label class="check"><input id="whole" type="checkbox" checked> Keep the ship whole round the captain</label></div>
       <div class="group"><div class="label">Inside: show decks down to</div><div class="row" id="levels"></div>
         <div class="slider"><span>Cut open</span><input id="cut" type="range" min="0" max="100" step="1" value="0"></div>
         <label class="check"><input id="xray" type="checkbox"> X-ray hull</label>
@@ -76,7 +77,7 @@ export class UI {
     }
     this.modeButtons = {};
     const me = el.querySelector('#modes');
-    for (const [m, label] of [['free', 'Free camera'], ['sailor', 'Sailor (isometric)'], ['first', 'First person']]) {
+    for (const [m, label] of [['free', 'Free camera'], ['sailor', 'Captain Hardy (from above)'], ['first', 'First person']]) {
       const b = document.createElement('button');
       b.textContent = label;
       b.onclick = () => { b.blur(); onMode(m); this.setMode(m); };

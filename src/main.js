@@ -269,7 +269,7 @@ function start() {
   window.addEventListener('keydown', (e) => { if (e.code === 'Escape' && !iso.active && !tour.active && !labels.on) shutRoom(); });
   function setWeather(w, instant = false) { weather.set(w, instant); ui?.setWeather(weather.name); }
   const iso = new IsoMode({ ship, cut, rooms, renderer, ui, onWind: (dir, str) => setWind(dir, str) });
-  const labels = new Labels({ ship, cut, scene, sea, iso, camera, info, canvas: renderer.domElement, showMan, onChange: (on) => { iso.asking = on; ui?.setAsk(on); } });
+  const labels = new Labels({ ship, cut, scene, sea, iso, camera, info, canvas: renderer.domElement, showMan, onChange: (on) => { iso.asking = on; if (on) iso.letGo(); ui?.setAsk(on); } });
   // Things that glow after dark, and lantern light below decks.
   env.nightMaterials.push(...ship.nightMaterials);
   const lanternLights = new LanternLights(ship, ship.lanterns);
@@ -468,7 +468,7 @@ function start() {
       if (camTween.k >= 1) camTween = null;
     }
     // Weather, and what is heard of it. The eye is under cover between decks or in the cabins.
-    const view = iso.active ? iso.camera : camera, belowDeck = cut.inboard || (iso.active && !['qd', 'poop'].includes(iso.sailor.level));
+    const view = iso.active ? iso.camera : camera, belowDeck = cut.inboard || (iso.active && !iso.sailor.outside);
     weather.update(fixedT != null ? 1 / 30 : dt, { wind: ship.windNow.str, windVec: ship.W.apparent, eye: iso.active && !iso.eyes ? iso.focus : view.position, under: belowDeck });
     env.sky.material.uniforms.time.value = t * 6;
     { const o = ship.portsOpen, U = cut.uniforms; U.uPortOpen.value.set(o * ship.carry.lowerPorts, o, o); U.uPortSky.value.set('#dfe8f2').lerp(env.sun.color, 0.25).multiplyScalar(env.light * PORT_SKY * (1 - 0.35 * weather.now.grey)); ship.rain = weather.now.rain; }
@@ -503,7 +503,7 @@ function start() {
   frame();
   const loading = document.getElementById('loading');
   if (loading) { loading.classList.add('done'); setTimeout(() => loading.remove(), 700); }
-  window.__victory = { roster, flying: () => !!camTween, labels, setHour, setTime, HATCHES, doors, rooms, ship, camera, controls, scene, setView, cut, iso, tour, BATTLE, fleet, life, weather, sound, env, sea, setMode, ROOMS, post, clashes: () => findClashes(ship), clearance: () => yardClearance(ship) };
+  window.__victory = { roster, flying: () => !!camTween, labels, setHour, setTime, HATCHES, doors, rooms, ship, camera, controls, scene, setView, cut, iso, tour, BATTLE, fleet, life, weather, sound, env, sea, setMode, ROOMS, PLACES, post, clashes: () => findClashes(ship), clearance: () => yardClearance(ship) };
 }
 requestAnimationFrame(() => setTimeout(() => loadModels().then(start).catch((e) => {
   console.error(e);

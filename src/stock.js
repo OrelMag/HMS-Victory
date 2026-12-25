@@ -133,7 +133,7 @@ export function stock(S) {
   man('m_officer', 'middle', -19.9, -1.6, 0.4); S.put('dog', 'middle', -22.6, -2.4, 0.8, { state: 'day' });
   // Officers' cabins: cot, trunk, washstand, desk, coats.
   for (const [x, s] of [[-24.5, 1], [-24.6, -1], [-19.4, -1], [-16.4, -1]]) {
-    S.hang('cot', 'middle', x < -20 ? -24.36 : x, s * 5.0, x > -20 ? H : 0, { minor: false, snap: x > -20 }); S.put('officer_trunk', 'middle', x + 0.4, s * 6.1, 0, { nudge: 0.8 }); S.put('washstand', 'middle', x - 1.1, s * 3.5, 0, { nudge: 1.4 });
+    S.hang('cot', 'middle', x < -20 ? -24.36 : x, s * 5.0, x > -20 ? H : 0, { minor: false, snap: x > -20 }); S.put('officer_trunk', 'middle', x + 0.4, s * 6.1, 0, { nudge: 0.8 }); if (x === -19.4) S.put('washstand', 'middle', -18.98, -3.24, 0, { nudge: 0.2 }); else S.put('washstand', 'middle', x - 1.1, s * 3.5, 0, { nudge: 1.4 }); // (clear of the way in behind the gun)
     S.side('shelf_officer', 'middle', x, s, 1.35, 0.12); S.fix('coat_officer', 'middle', x + (x > -17 ? -0.62 : x < -20 ? 0.35 : 0.9), s * 2.98, 1.55, s > 0 ? 0 : PI); S.put('commode', 'middle', x + 1.2, s * 4.4, H, { nudge: 0.7, quiet: true });
   }
   { const d = S.put('desk', 'middle', -25.9, 5.75, H, { nudge: 0.9 }); at(d, 'm_officer_write', 0, 0, 0.95, H); S.on(d, 'chair', 0, 0, 0.95, PI, { minor: false }); }

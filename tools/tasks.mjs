@@ -1,5 +1,5 @@
-// What the sailor can do: the wheel, the bell, a gun, and looking through his own eyes.
-// Usage: node tools/tasks.mjs [wheel|bell|gun|eyes|first] [--phone] [--shots]   (none named: all, side by side)
+// What Captain Hardy can do: the wheel, the bell, a gun; and the first person: his body, looking, jumping, crouching, ladders, the head.
+// Usage: node tools/tasks.mjs [wheel|bell|gun|eyes|body|first] [--phone] [--shots]   (none named: all, side by side)
 import { chromium } from 'playwright-core';
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -102,16 +102,40 @@ const parts = {
     const p = await open('sl=qd'); await p.evaluate(() => window.__victory.setMode('free')); await p.waitForTimeout(200);
     const st = () => p.evaluate(() => { const { iso } = window.__victory; return { on: iso.active, eyes: iso.eyes, lit: [...document.querySelectorAll('#modes button.active')].map((b) => b.textContent).join() }; });
     if (phone) await p.evaluate(() => window.__victory.setMode('first')); else await p.keyboard.press('KeyV'); await p.waitForTimeout(400);
-    const a = await st(); check(a.on && a.eyes && a.lit === 'First person', 'first person straight from the free camera'); await p.evaluate(() => window.__victory.setMode('sailor')); const c = await st(); check(c.on && !c.eyes && /Sailor/.test(c.lit), 'then from above');
+    const a = await st(); check(a.on && a.eyes && a.lit === 'First person', 'first person straight from the free camera'); await p.evaluate(() => window.__victory.setMode('sailor')); const c = await st(); check(c.on && !c.eyes && /Hardy/.test(c.lit), 'then from above');
     await p.evaluate(() => { window.__victory.setMode('first'); window.__victory.setMode('free'); }); const d = await st(); check(!d.on && !d.eyes && /Free/.test(d.lit), 'and free again'); await p.close();
+  },
+  async body() { // his body goes with his gaze; he jumps, crouches, climbs, and goes out to the head
+    const p = await open('sl=qd&sx=-6&sz=-2.2&pose=anchor'); await p.evaluate(() => window.__victory.setMode('first')); await p.waitForTimeout(300);
+    const st = () => p.evaluate(() => { const { iso } = window.__victory, s = iso.sailor, f = s.figure, J = f.userData.joints; return { x: s.x, z: s.z, y: s.y, up: s.y - s.floorY(), level: s.level, off: Math.atan2(Math.sin(f.rotation.y - iso.gaze.h), Math.cos(f.rotation.y - iso.gaze.h)), eye: f.parent.worldToLocal(iso.camera.position.clone()).y - s.y, knee: J.knees[0].rotation.z, hips: f.userData.hips.rotation.y, climb: !!s.climb, out: s.outside, drop: s.drop }; });
+    const put = (level, x, z, h, look = 0) => p.evaluate(([level, x, z, h, look]) => { const { iso } = window.__victory; Object.assign(iso.sailor, { level, x, z, climb: null, crouch: false, lastPortal: null }); iso.gaze.h = h; iso.gaze.p = look; }, [level, x, z, h, look]);
+    const hold = async (key, ms) => { await p.keyboard.down(key); await p.waitForTimeout(ms); };
+    check(await p.evaluate(() => window.__victory.ship.crew.men.filter((m) => m.group === 'captain').every((m) => !window.__victory.ship.crew.visible(m))), 'there is no second Hardy');
+    await p.evaluate(() => { window.__victory.iso.gaze.h = 2; window.__victory.iso.gaze.p = -1.3; }); await p.waitForTimeout(700); const a = await st(); check(Math.abs(a.off) < 0.02, `he faces where he looks (${a.off.toFixed(3)})`); await shot(p, 'body_down');
+    await put('qd', -9, 2.4, 0, -1); await hold('KeyD', 700); const side = await st(); await shot(p, 'body_side'); await p.keyboard.up('KeyD'); check(side.z > 2.6 && Math.abs(side.off) < 0.02 && side.hips < -0.5, `to the right his legs turn, not his body (hips ${side.hips.toFixed(2)})`);
+    await put('qd', -9, 2.4, 0, -1.1); await hold('KeyW', 600); await shot(p, 'body_walk'); await p.keyboard.up('KeyW');
+    // Jump: on open deck, and onto a cask in the hold.
+    await put('qd', -9, 2.4, 0); await p.waitForTimeout(300); const top = p.evaluate(() => new Promise((done) => { let m = 0; const t0 = performance.now(), f = () => { const s = window.__victory.iso.sailor; m = Math.max(m, s.y - s.floorY()); if (performance.now() - t0 > 1500) done({ m, on: s.grounded }); else requestAnimationFrame(f); }; f(); }));
+    if (phone) await p.tap('#moves button:first-child'); else await p.keyboard.press('Space'); const j = await top; check(j.m > 0.35 && j.m < 0.65 && j.on, `he jumps ${(j.m * 100).toFixed(0)} cm and lands`);
+    // Crouch: down, and up again.
+    const c0 = await st(); if (phone) await p.tap('#moves button:last-child'); else await p.keyboard.press('KeyC'); await p.waitForTimeout(700); await p.evaluate(() => { window.__victory.iso.gaze.p = -1.1; }); await p.waitForTimeout(200); await shot(p, 'body_crouch'); const c1 = await st(); if (phone) await p.tap('#moves button:last-child'); else await p.keyboard.press('KeyC'); await p.waitForTimeout(700); const c2 = await st();
+    check(c1.eye < 1.05 && c1.knee < -1 && Math.abs(c2.eye - c0.eye) < 0.05, `he crouches (eyes at ${c1.eye.toFixed(2)} m, then ${c2.eye.toFixed(2)})`);
+    // Under the beams of the orlop he stoops, and his eyes stay below them.
+    await put('orlop', -9, 1.9, 0); await p.evaluate(() => window.__victory.iso.sailor.respawn()); await hold('KeyW', 900); await p.keyboard.up('KeyW'); const o = await st(); await shot(p, 'body_orlop'); check(o.eye < 1.6 && o.eye > 0.8, `on the orlop his eyes are at ${o.eye.toFixed(2)} m`);
+    // Down a ladder: he turns to face it, and his gaze with him.
+    await put('middle', 3.55, -1.9, -Math.PI / 2); await hold('KeyW', 100); await p.waitForFunction(() => window.__victory.iso.sailor.climb, null, { timeout: 8000 }).catch(() => {}); await p.keyboard.up('KeyW'); await p.evaluate(() => { window.__victory.iso.gaze.p = -0.9; }); await p.waitForTimeout(700); await shot(p, 'body_ladder'); const l = await st(); check(l.climb && Math.abs(l.off) < 0.3, 'he takes the ladder, and looks at it');
+    await p.waitForFunction(() => !window.__victory.iso.sailor.climb, null, { timeout: 15000 }); check((await st()).level === 'upper', 'and is up on the deck above');
+    // Out to the head by its door, which opens for him.
+    await put('upper', 25.7, -1.52, 0); await p.waitForTimeout(500); await shot(p, 'body_door'); await hold('KeyW', 1100); await p.keyboard.up('KeyW'); await p.evaluate(() => { window.__victory.iso.gaze.p = -0.4; }); await p.waitForTimeout(300); const h = await st(); await shot(p, 'body_head'); check(h.x > 27 && h.out && Math.abs(h.up) < 0.02, `through the door to the head (x ${h.x.toFixed(1)}), in the open air`);
+    await p.close();
   },
   async eyes() {
     const p = await open('sl=qd&sx=-6&sz=-2.2&pose=trafalgar');
     if (phone) await p.tap('#eyes'); else await p.keyboard.press('KeyV');
     await p.waitForTimeout(600);
-    const st = () => p.evaluate(() => { const { iso, cut } = window.__victory, s = iso.sailor, d = s.figure.parent.worldToLocal(iso.camera.position.clone()); return { eyes: iso.eyes, level: cut.box?.level ?? cut.level, near: Math.hypot(d.x - s.x, d.z - s.z), h: iso.gaze.h, x: s.x, z: s.z, lens: iso.lensNow, shown: s.figure.visible }; });
+    const st = () => p.evaluate(() => { const { iso, cut } = window.__victory, s = iso.sailor, d = s.figure.parent.worldToLocal(iso.camera.position.clone()); return { eyes: iso.eyes, level: cut.box?.level ?? cut.level, near: Math.hypot(d.x - s.x, d.z - s.z), h: iso.gaze.h, x: s.x, z: s.z, lens: iso.lensNow, shown: s.figure.visible, head: s.figure.userData.head.count, held: !!document.pointerLockElement }; });
     const a = await st();
-    check(a.eyes && a.level === 'all' && a.near < 0.05 && !a.shown, 'through his eyes, the ship whole');
+    check(a.eyes && a.level === 'all' && a.near < 0.1 && a.shown && !a.head, 'through his eyes, the ship whole, his body drawn and his head not'); if (!phone) { check(a.held || await p.waitForFunction(() => document.pointerLockElement, null, { timeout: 3000 }).then(() => true, () => false), 'the mouse is taken hold of at once'); await p.evaluate(() => document.exitPointerLock()); await p.waitForTimeout(300); }
     await shot(p, 'eyes_deck');
     const { width, height } = p.viewportSize();
     await p.mouse.move(width / 2, height * 0.35); await p.mouse.down(); await p.mouse.move(width / 2 - 80, height * 0.35, { steps: 4 }); await p.mouse.up();
@@ -131,7 +155,7 @@ const parts = {
     await shot(p, 'eyes_below');
     if (phone) await p.tap('#eyes'); else await p.keyboard.press('KeyV');
     await p.waitForTimeout(500);
-    const z = await st(); check(!z.eyes && z.level === 'lower' && z.shown, 'from above again, his deck opened');
+    const z = await st(); check(!z.eyes && z.level === 'lower' && z.shown && z.head === 1, 'from above again, his deck opened');
     if (phone) await p.tap('#eyes'); else await p.keyboard.press('KeyV');
     await p.evaluate(() => window.__victory.setMode('free')); await p.waitForTimeout(300);
     check(await p.evaluate(() => !document.body.classList.contains('own-eyes') && window.__victory.cut.level === 'all'), 'free camera restored');
