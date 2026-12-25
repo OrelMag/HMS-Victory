@@ -81,9 +81,10 @@ export class Strike {
     const FREE = (m) => m.group === 'hand' && !m.boss && m.placed && !m.sick && !m.climb && !m.go && !crew.aloft.has(m) && !m.hold?.p?.aloft && !(m.task?.post && /helm|lookout|marine|haul|patient/.test(m.task.post.name));
     const shapes = Object.fromEntries(Object.keys(map.grids).map((l) => [l, []])), pool = {};
     for (const d of DECKS) pool[d] = crew.men.filter((m) => m.level === d && FREE(m));
-    // What is carried is long: it cuts the corners that the men go round, so it is taken well clear of things where there is room.
-    for (const l of DECKS) shapes[l] = map.shapes[l].filter((q) => !q.wall).map((q) => ({ ...q, room: 0.5 }));
-    paths.extra = { shapes, key: `strike${map.version}` };
+    // What is carried is long, and cuts the corners that the men go round: where there is room it is taken well clear of things (wide).
+    // The lanes beside the hatches are straight, and may be closer.
+    const keepOff = (room, name) => { const o = { ...shapes }; for (const l of DECKS) o[l] = map.shapes[l].filter((q) => !q.wall).map((q) => ({ ...q, room })); paths.extra = { shapes: o, key: `strike${name}${map.version}` }; };
+    keepOff(0.31, 'lanes');
     const sinks = SINKS.map((s) => { const h = s.edge ? null : HATCHES.find((q) => q.deck === s.deck && q.name === s.hatch); return { lanes: 1, ...s, x: s.x ?? h.x, w: h?.w ?? 0, jobs: [] }; });
     // Which hatch each goes to: the nearer one, but they share the work.
     for (const p of [...this.panels].sort((a, b) => a.x - b.x)) {
@@ -97,7 +98,7 @@ export class Strike {
       for (const side of [1, -1]) for (let z = 1.55; z < 3.2 && s.lane.length < s.lanes; z += 0.1) if (clear(side * z)) { s.lane.push(side * z); break; }
       if (!s.lane.length) { s.lane.push(1.7); s.rough = true; }
     }
-    yield;
+    keepOff(0.5, 'wide'); yield;
     for (const s of sinks) for (const j of s.jobs) {
       const { p } = j, a = p.tall / 2 + REACH, best = [];
       for (const z of s.lane) {
