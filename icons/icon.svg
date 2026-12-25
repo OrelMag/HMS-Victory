@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="13" fill="#17324a"/>
+  <!-- masts and bowsprit -->
+  <path d="M17 11v32M32 6v37M47 11v32M52 41l9-7" stroke="#c9913a" stroke-width="2" stroke-linecap="round"/>
+  <!-- the ensign at the main -->
+  <path d="M32 5h-8v5h8z" fill="#c8202f"/>
+  <!-- topsails and courses -->
+  <g fill="#f3ead6">
+    <path d="M12.5 15h9q2 5 2 10h-13q0-5 2-10zM27 12h10q2.5 6 2.5 12h-15q0-6 2.5-12zM42.5 15h9q2 5 2 10h-13q0-5 2-10z"/>
+    <path d="M10 27h12.5q1.5 5 1 10H9q-.5-5 1-10zM26 26h12q1.5 5.5 1 11H25q-.5-5.5 1-11zM41.5 27H54q1.5 5 1 10H40.5q-.5-5 1-10z"/>
+  </g>
+  <!-- hull: black and yellow, with black port lids -->
+  <path d="M5 38l5 3h46l-4 15q-1 2-3 2H12q-3 0-4-3z" fill="#0d0f12"/>
+  <path d="M7 43.5h48l-1.1 4.5H7.7zM8 51h45l-1.2 4H8.6z" fill="#e7b54a"/>
+  <path d="M13.4 43.5h4V48h-4zM23.8 43.5h4V48h-4zM34.2 43.5h4V48h-4zM44.6 43.5h4V48h-4zM12.1 51h4v4h-4zM20.2 51h4v4h-4zM28.3 51h4v4h-4zM36.4 51h4v4h-4zM44.5 51h4v4h-4z" fill="#0d0f12"/>
+</svg>
