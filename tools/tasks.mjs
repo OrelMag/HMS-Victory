@@ -111,7 +111,7 @@ const parts = {
     const put = (level, x, z, h, look = 0) => p.evaluate(([level, x, z, h, look]) => { const { iso } = window.__victory; Object.assign(iso.sailor, { level, x, z, climb: null, crouch: false, lastPortal: null }); iso.gaze.h = h; iso.gaze.p = look; }, [level, x, z, h, look]);
     const hold = async (key, ms) => { await p.keyboard.down(key); await p.waitForTimeout(ms); };
     check(await p.evaluate(() => window.__victory.ship.crew.men.filter((m) => m.group === 'captain').every((m) => !window.__victory.ship.crew.visible(m))), 'there is no second Hardy');
-    await p.evaluate(() => { window.__victory.iso.gaze.h = 2; window.__victory.iso.gaze.p = -1.3; }); await p.waitForTimeout(700); const a = await st(); check(Math.abs(a.off) < 0.02, `he faces where he looks (${a.off.toFixed(3)})`); await shot(p, 'body_down');
+    await p.evaluate(() => { window.__victory.iso.gaze.h = 2; window.__victory.iso.gaze.p = -1.3; }); await p.waitForFunction(() => { const { iso } = window.__victory; return Math.abs(iso.sailor.figure.rotation.y - iso.gaze.h) < 0.01; }, null, { timeout: 15000 }).catch(() => {}); await p.waitForTimeout(300); const a = await st(); check(Math.abs(a.off) < 0.02, `he faces where he looks (${a.off.toFixed(3)})`); await shot(p, 'body_down');
     await put('qd', -9, 2.4, 0, -1); await hold('KeyD', 700); const side = await st(); await shot(p, 'body_side'); await p.keyboard.up('KeyD'); check(side.z > 2.6 && Math.abs(side.off) < 0.02 && side.hips < -0.5, `to the right his legs turn, not his body (hips ${side.hips.toFixed(2)})`);
     await put('qd', -9, 2.4, 0, -1.1); await hold('KeyW', 600); await shot(p, 'body_walk'); await p.keyboard.up('KeyW');
     // Jump: on open deck, and onto a cask in the hold.
