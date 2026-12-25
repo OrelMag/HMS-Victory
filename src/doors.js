@@ -73,6 +73,7 @@ export class Doors {
 
   // people: [{ level, x, z }]. all: every door stands open (on the tour).
   update(dt, people, all = false) {
+    if (this.ship.strike?.active) return; // (they are being carried off)
     const map = this.ship.walkMap;
     if (map.version !== this.version) { this.version = map.version; for (const d of this.list) this.measure(d); }
     for (const d of this.list) {

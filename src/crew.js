@@ -243,7 +243,9 @@ export class Crew {
 
   // One man, dt later.
   step(m, dt, seen) {
-    m.was = m.moving; m.moving = false; m.t += dt; m.k = Math.min(1, m.k + dt * 1.6);
+    if (m.strike) return; // (he goes by the clock of strike.js)
+    m.was = m.moving; m.moving = false; m.t += dt; if (this.held) return; // everybody keeps out of the way
+    m.k = Math.min(1, m.k + dt * 1.6);
     if (m.climb) {
       const C = m.climb, near = this.men.some((q) => q !== m && q.climb?.i === C.i && (q.climb.c.b - C.c.b) * (C.c.up ? 1 : -1) > 0 && Math.abs(q.climb.c.b - C.c.b) < 5.5); // (he does not tread on the man ahead)
       const q = m.climb.c.move(near ? 0 : dt * (m.go ? 1.3 : 0.95), false, this.jointsOf(m), m.ry); m.ry = q.yaw; m.x = q.x; m.y = q.y; m.z = q.z;
@@ -290,8 +292,8 @@ export class Crew {
   // hour: 0-24; jump: the clock was put on or back, or she cleared for action: no walking about, everyone is simply there.
   update(dt, { hour, cleared, shown, jump }) {
     const slot = this.slotFor(hour, cleared), first = this.slot < 0; this.shown = shown; this.now += dt; this.dtSeen = dt;
-    if (this.version !== this.map.version) { this.version = this.map.version; if (!first) this.around(); for (const m of this.men) if (!first && !m.hold && !m.go && !m.climb && m.task?.walk && !this.paths.free(m.level, m.x, m.z)) this.place(m); }
-    if (slot !== this.slot) {
+    if (this.version !== this.map.version) { this.version = this.map.version; if (!first) this.around(); for (const m of this.men) if (!first && !this.held && !m.hold && !m.go && !m.climb && m.task?.walk && !this.paths.free(m.level, m.x, m.z)) this.place(m); }
+    if (slot !== this.slot && !this.held) {
       if (first || jump || cleared || this.slot === BATTLE) { this.aloft.clear(); this.settle(slot); } else { this.slot = slot; this.around(); this.calls = this.men.filter((m) => m.plan[slot] !== m.task).map((m) => ({ m, at: this.now + m.spare * 15 })); }
     }
     if (this.calls?.length) { // a few men a frame: finding the way takes time
@@ -302,6 +304,7 @@ export class Crew {
   }
 
   visible(m, shown = this.shown) {
+    if (m.strike && !m.strike.shown) return false;
     if (!m.placed || this.aloft.has(m) || m.hold?.p?.aloft || !(shown(m.level) || (m.climb && shown(m.climb.to)))) return false;
     if (this.stock.sparse && m.id % 3 === 0 && m.level !== this.stock.whole && m.group === 'hand') return false; // (a slow device)
     return !(this.eye && Math.hypot(this.eye.x - m.x, this.eye.z - m.z) < 0.9 && Math.abs(this.eye.y - m.y - 1) < 1.2); // nobody walks through the visitor's head
@@ -322,7 +325,7 @@ export class Crew {
       const dress = this.dress(m), P = this.posed(m), kit = this.kits[dress.kit], R = this.root.makeRotationY(m.ry), e = R.elements; for (const i of [0, 1, 2, 4, 5, 6, 8, 9, 10]) e[i] *= m.s;
       e[12] = m.x; e[14] = m.z; e[13] = m.y + (P[1] < 0.7 && h?.seat ? (1 - m.s) * 0.53 : 0); // (a boy's feet do not reach the deck)
       at[0] = m.x; at[1] = m.y + 0.9; at[2] = m.z;
-      draw(P, e, dress, (part, M) => add(kit[part] ?? kit[part.replace('_l', '')], M)); this.leads.man(m, R, tips); if (h?.name === 'm_helm') this.gripped(m);
+      draw(P, e, dress, (part, M) => add(kit[part] ?? kit[part.replace('_l', '')], M)); this.leads.man(m, R, tips); if (m.strike && !m.strike.idle) m.strike.fists = tips.map((q) => new THREE.Vector3(...q).applyMatrix4(R)); if (h?.name === 'm_helm') this.gripped(m);
       const name = h?.name ?? m.load?.name; if (this.tools[name] && !(m.go && m.k < 0.5)) tool(e, this.T, (_, M) => add(this.tools[name], M));
     }
     if (this.guns) this.leads.end(this.guns);
@@ -348,7 +351,12 @@ export class Crew {
   // His pose this moment.
   posed(m) {
     const P = this.P, T = this.T; T.x = T.y = T.z = T.a = 0;
-    if (m.climb) { m.climb.c.move(0, false, this.J, m.ry); fromJoints(P, this.J); } else if (m.hold) { P.set(pose(m.hold.name)); work(m.hold.name, P, T, m.t); if (m.hold.name === 'm_helm') this.steers(m, P); if (m.hold.p.state === 'battle') { const d = stoop(P, headroom(m.level, m.x, m.z) / m.s); if (d) { T.x += d[0]; T.y += d[1]; } } } else {
+    if (m.strike && !m.strike.idle) {
+      const w = m.strike, g = Math.abs(w.grip); walking(P, w.went * 4.8, w.walks ? 0.5 : 0);
+      const H = w.grip > 1 ? [0.36, 1.08, 0.08, 0.24, 1.0, -0.08] : w.grip > 0 ? [0.29, 0.9, 0.06, 0.29, 1.14, -0.06] : [-0.26, 0.92, 0.1, -0.26, 1.12, -0.1]; // on a rope; on the edge of a panel before him, or behind him
+      if (g) for (let i = 0; i < 6; i++) P[8 + i] += (H[i] - P[8 + i]) * Math.min(1, g); if (w.grip > 1) P[3] = -0.14;
+      stoop(P, headroom(m.level, m.x, m.z) / m.s);
+    } else if (m.climb) { m.climb.c.move(0, false, this.J, m.ry); fromJoints(P, this.J); } else if (m.hold) { P.set(pose(m.hold.name)); work(m.hold.name, P, T, m.t); if (m.hold.name === 'm_helm') this.steers(m, P); if (m.hold.p.state === 'battle') { const d = stoop(P, headroom(m.level, m.x, m.z) / m.s); if (d) { T.x += d[0]; T.y += d[1]; } } } else {
       m.amp += ((m.moving ? 0.42 : 0) - m.amp) * 0.12; if (m.amp < 0.01) m.amp = 0; m.phase = (m.phase + (this.dtSeen ?? 0.016) * 6.3 * m.speed * (m.go ? 1.3 : 1)) % (Math.PI * 200);
       walking(P, m.phase, m.amp);
       if (m.load) { const L = pose(m.load.name), dy = P[1] - 0.92; for (let i = 3; i < 14; i++) P[i] = L[i]; P[9] += dy; P[12] += dy; T.y = dy; }
@@ -371,7 +379,7 @@ export class Crew {
   }
 
   // What is said of a man, and of his day.
-  words(m, k = this.slot) { const p = m.plan[k]; if (p.berth) return `asleep in his ${p.berth.cot ? 'cot' : 'hammock'} ${DECK_WORDS[p.berth.level]}`; if (p.walk) return `about the ship, ${DECK_WORDS[p.walk]}`; const q = p.post ?? p.seat; return `${jobWords(p.name ?? q.name)}${q.aloft || q.sick ? '' : `, ${DECK_WORDS[q.level]}`}`; }
+  words(m, k = this.slot) { if (m.strike && k === this.slot) return 'carrying the bulkheads below, or up again'; const p = m.plan[k]; if (p.berth) return `asleep in his ${p.berth.cot ? 'cot' : 'hammock'} ${DECK_WORDS[p.berth.level]}`; if (p.walk) return `about the ship, ${DECK_WORDS[p.walk]}`; const q = p.post ?? p.seat; return `${jobWords(p.name ?? q.name)}${q.aloft || q.sick ? '' : `, ${DECK_WORDS[q.level]}`}`; }
   card(m) {
     const one = ['captain', 'admiral', 'purser'].includes(m.group), b = m.berth;
     return { name: one ? RANK[m.group] : `${RANK[m.group]}, no. ${m.no}`, watch: ['hand', 'marine'].includes(m.group) ? `${m.watch[0].toUpperCase()}${m.watch.slice(1)} watch` : '', now: this.words(m), berth: b ? `${b.cot ? 'A cot' : 'A hammock'} ${DECK_WORDS[b.level]}, ${b.x < -8 ? 'aft' : b.x > 10 ? 'forward' : 'amidships'}, ${b.z > 0 ? 'starboard' : 'larboard'} side` : '', mess: m.mess ? `Mess no. ${m.mess.no}, ${DECK_WORDS[m.mess.seats[0].level]}` : '', action: this.words(m, BATTLE), day: DAY.map((p, k) => [p.from, p.name, this.words(m, k)]) };

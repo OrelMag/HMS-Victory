@@ -13,7 +13,7 @@ export class Rooms {
     parent.add(this.group);
     // Partitions on the gun decks come down when the ship clears for action; the orlop and hold stay.
     this.levels = {};
-    this.clearable = [];
+    this.clearable = []; this.walls = [];
     const walled = new Set(roomWallSegments().map((w) => w.deck));
     for (const deck of ['hold', 'orlop', 'lower', 'middle', 'upper', 'qd']) {
       const g = new THREE.Group();
@@ -23,7 +23,7 @@ export class Rooms {
       const mesh = single(`walls_${deck}`);
       mesh.name = 'bulkheads';
       g.add(mesh);
-      if (deck !== 'orlop' && deck !== 'hold') this.clearable.push(mesh);
+      if (deck !== 'orlop' && deck !== 'hold') { this.clearable.push(mesh); this.walls.push(mesh); }
     }
 
     // Labels.

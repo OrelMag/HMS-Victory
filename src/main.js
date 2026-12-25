@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { HATCHES } from './config.js';
 import { Doors } from './doors.js';
+import { Strike } from './strike.js';
 const PORT_SKY = 32; // brightness of the sky seen through an open gunport
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { Environment, LanternLights } from './environment.js';
@@ -102,6 +103,7 @@ function start() {
   const rooms = new Rooms(ship.body, document.body, (r) => (iso.active ? showRoom(r) : r.eye ? showPlace(r) : openRoom(r)));
   ship.clearables.push(rooms);
   const doors = new Doors(rooms, ship);
+  ship.strike = new Strike(ship, rooms, doors);
   rooms.setCleared(ship.isCleared);
   const cut = new Cutaway(ship, sunLight, rooms);
   cut.water = waterWall(sea);
@@ -413,6 +415,7 @@ function start() {
     const dt = Math.min(clock.getDelta(), 0.05);
     t = fixedT ?? t + dt;
     if (running && !tour.active) setHour((ship.hour + dt / 120) % 24, false);
+    ship.strike.off = tour.active; // (there the words go on, and the guns are waited for)
     ship.update(t, fixedT != null ? 1 / 30 : dt);
     tour.update(dt);
     if (tour.active && fleet.ships.length) {
