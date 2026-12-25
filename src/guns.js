@@ -5,7 +5,7 @@ import { beamUnder, beamOver, floor, onDeck } from './stage.js';
 import { mats } from './materials.js';
 import { copies } from './models.js';
 import { Ropes, Blocks } from './rigging.js';
-import { skin } from './walls.js';
+import { skin, reachOf } from './walls.js';
 
 // Outward hull basis at a point on the side (side = +1 starboard, -1 port).
 export function sideBasis(x, y, side) {
@@ -32,7 +32,7 @@ export class Guns {
         const b = sideBasis(p.x, p.y, side);
         // Guns point square out of the port (horizontal).
         const out = new THREE.Vector3(b.n.x, 0, b.n.z).normalize();
-        this.ports.push({ ...p, side, basis: b, out, recoil: 0, fireAt: -1 });
+        this.ports.push({ ...p, side, reach: reachOf(p), basis: b, out, recoil: 0, fireAt: -1 });
       }
     }
     // Instanced barrels & carriages by tier.
@@ -80,10 +80,10 @@ export class Guns {
     this.apply(0, 0);
   }
 
-  // Where the muzzle is, outboard of the ship's side (m): run out it pokes 0.7 m through the port;
+  // Where the muzzle is, outboard of the ship's side (m): run out it stands up to half a metre out of the port;
   // housed, or brought up by the breeching after firing, it is well inboard.
-  // It stops when the fore trucks come up against the waterway.
-  out(p) { return Math.max(-0.9, -0.9 + p.run * p.tier.reach - p.recoil * Math.min(1.4, p.tier.reach - 0.1)); }
+  // It stops when the carriage comes up against the waterway or the side (reachOf in walls.js).
+  out(p) { return Math.max(-0.9, -0.9 + p.run * p.reach - p.recoil * Math.min(1.4, p.reach - 0.1)); }
   // How much higher the deck is under the carriage than at the level the ports were measured from (it is cambered).
   rise(p) { const back = this.out(p) - p.tier.len * (p.tier.carronade ? 0.55 : 0.6), x = p.basis.p.x + p.out.x * back, z = p.basis.p.z + p.out.z * back; return floor(p.tier.deck, x, z) + 0.01 - (p.y - p.tier.cy); }
 

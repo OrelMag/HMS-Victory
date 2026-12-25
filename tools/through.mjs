@@ -211,6 +211,7 @@ const collect = ([state, seed]) => {
   if (state === 'recoil') { for (const p of ship.guns.ports) p.recoil = 1; ship.guns.apply(1, 1, 1); }
   if (state === 'recoil' || state === 'night') for (let i = 0; i < 60; i++) doors.update(0.1, [], true);
   for (const L of [ship.interior.userData.levels, ship.stock.levels, ship.fittings.levels, window.__victory.rooms.levels]) for (const g of Object.values(L)) g.visible = true;
+  for (const { mesh, tampions } of [...ship.guns.barrels, ...ship.guns.carriages]) for (const m of [mesh, tampions]) if (m) m.visible = true; // (the page puts away the guns that are not seen from where it looks, and would do so between one state and the next)
   ship.stock.setSparse(false); const crew = ship.crew; crew.eye = null; crew.render(() => true);
   ship.root.updateMatrixWorld(true);
   const inv = ship.body.matrixWorld.clone().invert(), items = [], own = {}, M = ship.body.matrixWorld.constructor, m = new M(), w = new M();
