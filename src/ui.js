@@ -20,7 +20,7 @@ export function windName(dir, str, anchored = false) {
 }
 
 export class UI {
-  constructor({ onBattle, onWeather, onSound, onTour, onPose, onView, onFire, onBoat, onWind, wind, poses, views, levels, onLevel, onCut, rooms, onRoom, onWhole, onXray, onLabels, onAsk, onMode, onTime, onHour, onRun, onQuality, touch }) {
+  constructor({ onBattle, onWeather, onSound, onTour, onPose, onView, onFire, onBoat, onWind, wind, poses, views, levels, onLevel, onCut, rooms, onRoom, onWhole, onXray, onLabels, onAsk, onCompany, onMode, onTime, onHour, onRun, onQuality, touch }) {
     const el = document.getElementById('ui');
     el.innerHTML = `
       <h1>HMS Victory <span>1805</span><button id="collapse" title="Hide or show the controls">&#9776;</button></h1>
@@ -33,6 +33,7 @@ export class UI {
           : 'WASD or arrows to walk, Shift to run, click to walk there. Walk into a ladder to climb. Q / E turn the view, scroll to zoom. V changes to the first person. F lends a hand: at the wheel, the bell on the forecastle and, cleared for action, any gun.'}</div>
         <div class="hint" id="firstHint" style="display:none">${touch ? 'You are aboard. Use the stick to walk, drag to look about, pinch for the spyglass on deck. Walk into a ladder to climb.' : 'You are aboard. Click the view to look about with the mouse (Esc lets it go), or drag. WASD to walk, Shift to run, scroll for the spyglass on deck, F lends a hand. Walk into a ladder to climb. V looks from above.'}</div></div>
       <div class="group"><div class="label">Label mode</div><div class="row"><button id="ask" aria-pressed="false" title="Click any part of the ship to read what it is and what it was for (L)">What is this?</button></div></div>
+      <div class="group"><div class="label">Ship's company</div><div class="row"><button id="company" title="Every man aboard, his rank and whom he answers to">Ranks and command</button></div></div>
       <div class="group"><div class="label">Pose</div><div class="row" id="poses"></div></div>
       <div class="group" id="fireGroup"><div class="label">Fire a broadside</div><div class="row" id="fire"></div></div>
       <div class="group" id="boatGroup"><div class="label">Boats</div><div class="row"><button id="boat">Hoist out the pinnace</button></div></div>
@@ -109,6 +110,7 @@ export class UI {
       onSound(on);
     };
     this.ask = el.querySelector('#ask'); this.ask.onclick = () => { this.ask.blur(); onAsk(); };
+    el.querySelector('#company').onclick = (e) => { e.currentTarget.blur(); if (window.innerWidth < 700) setCollapsed(true); onCompany(); };
     this.setAsk = (on) => { this.ask.setAttribute('aria-pressed', on); this.ask.classList.toggle('active', on); if (on && window.innerWidth < 700) setCollapsed(true); };
     this.poseButtons = {};
     const pe = el.querySelector('#poses');

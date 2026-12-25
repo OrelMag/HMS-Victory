@@ -152,10 +152,19 @@ told apart by shape and place (`src/parts.js`). The words are in `src/labelData.
 `node tools/labels.mjs` fails if something aboard has none, or if a click finds what is not drawn there.
 
 ### The ship's company
-Every man aboard is on one roll of 426 (`src/crew.js`): 342 seamen, 37 marines, 23 boys, 7 officers, 6 midshipmen, 4 carpenters and coopers,
-2 surgeons, 2 cooks, the purser, Hardy and Nelson. (Victory had 821 at Trafalgar; here every other gun has a crew.) Each has a hammock or a cot of
-his own, turns of duty by day and a station in action; the seamen, marines, boys, cooks and carpenters each have a mess table too. Click a man, with a deck
-open or on the open decks, to see who he is and how he spends his day.
+Every man aboard is on one roll of 427 (`src/crew.js`): 345 seamen (the boatswain and the gunner among them), 35 marines, 23 boys, 7 officers, 6 master's mates
+and midshipmen, 4 carpenters and coopers, 2 surgeons, 2 cooks, the purser, Hardy and Nelson. (Victory had about 820 at Trafalgar; here every other gun has a crew.)
+Each has a hammock or a cot of his own, turns of duty by day and a station in action; the seamen, marines, boys, cooks and carpenters each have a mess table too.
+Click a man, with a deck open or on the open decks, to see who he is, whom he answers to and how he spends his day.
+
+**Ranks and command** opens the whole company as a tree (`src/company.js`, `src/roster.js`): from Nelson and Hardy through the first lieutenant, the officers of
+the guns, quarter gunners and gun captains to each gun's crew, with the master's, boatswain's, gunner's, surgeon's, purser's and marines' people beside them. Click a name
+and the view goes to the man, wherever he is at that hour; Esc puts the decks back.
+
+- *From the sources:* the officers' names and posts, from R. H. Mackenzie's *The Trafalgar Roll* (1913) and William Beatty's *Authentic Narrative of the Death of
+  Lord Nelson* (1807). Those known to have been aboard but not drawn, such as Captain Adair of the marines, stand in grey.
+- *Assumed:* which officer had which guns (Beatty has Williams, King, Yule and Brown at the middle and lower deck guns together), everybody shown by a number, and
+  who was able, ordinary or a landsman, shared out in about the proportions given for her in 1805.
 
 The day goes by the ship's clock in the Time panel: up hammocks and wash decks at six, breakfast at eight, work in the forenoon and the afternoon in two
 turns each, dinner in two sittings, supper, music and dancing in the last dog watch, and lights out at eight, with the wheel, the lookouts and the
@@ -349,6 +358,7 @@ Tools (need Microsoft Edge, or set `SHOT_CHANNEL=chrome`):
 - `node tools/moor.mjs`: checks that every rope is made fast at both ends and at each block, to what it belongs to (the table in it), and every corner of every sail (`--all` lists what each is fast to).
 - `node tools/through.mjs`: finds things that go through each other (about a minute and a quarter; `--seed=2` scatters the men who walk about differently. Two of them may brush shoulders in passing: they do not dodge one another).
 - `node tools/crew.mjs`: that every man has a berth, work, meals and a station of his own, can walk to each, and gets there when the clock runs.
+- `node tools/company.mjs`: that every man has a rank and a chain of command up to Nelson, every manned gun one captain, that what he is seen doing fits his rank, and that the panel leads to him.
 - `node tools/hands.mjs`: that every man at work has a tool, a load or a rope in his hands, that each rope runs to where it is made fast, and that each tool reaches its work (`--shots`: a sheet of pictures).
 - `node tools/strike.mjs`: the carrying off of the bulkheads: that every panel goes and comes back, that men and panels keep clear of things and of each other, that the guns wait, and that it can be turned round or broken off (`--shots`: pictures).
 - `node tools/cuts.mjs`: finds things that a cut would show hollow.
