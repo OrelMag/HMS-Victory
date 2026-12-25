@@ -272,10 +272,13 @@ function start() {
     if (post) tuneBloom();
   }
   function setMode(m) {
-    if (m === 'sailor' && !iso.active) { setSection(false); shutRoom(); iso.enter(); controls.enabled = false; }
-    if (m === 'free' && iso.active) { iso.exit(); controls.enabled = true; }
+    if (m !== 'free' && !iso.active) { setSection(false); shutRoom(); iso.enter(); controls.enabled = false; }
+    if (m === 'free' && iso.active) { iso.exit(); controls.enabled = true; } else if (m !== 'free') iso.setEyes(m === 'first');
+    ui?.setMode(m);
   }
   ui?.setMode('free');
+  // V: from the free camera too, straight into the first person.
+  window.addEventListener('keydown', (e) => { if (e.code === 'KeyV' && !e.repeat && !e.ctrlKey && !e.metaKey && !iso.active && !tour.active && !labels.on && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName)) { e.stopImmediatePropagation(); setMode('first'); } }, true);
 
   const tour = new Tour({
     ship, camera, canvas: renderer.domElement, target: controls.target,
@@ -351,12 +354,11 @@ function start() {
   if (params.has('helm')) { ship.helm = +params.get('helm'); ship.steering.update(99, ship.helm); }
   if (params.get('boat') === 'out') ship.hoist.set(true, true);
   if (params.has('fire')) setTimeout(() => ship.fireBroadside(params.get('fire') === 'port' ? -1 : 1), 300);
-  if (params.get('mode') === 'sailor') {
+  if (/^(sailor|first)$/.test(params.get('mode'))) {
     if (params.has('peel')) iso.setWhole(false);
     if (params.has('sx')) { iso.sailor.x = +params.get('sx'); iso.sailor.z = +params.get('sz'); iso.sailor.level = params.get('sl') || 'qd'; }
     if (params.has('zoom')) iso.zoom = +params.get('zoom');
-    setMode('sailor');
-    ui?.setMode('sailor');
+    setMode(params.get('mode')); if (params.has('look')) [iso.gaze.h, iso.gaze.p] = params.get('look').split(',').map(Number);
   }
 
   if (params.has('labels')) labels.set(true); // ?labels, or ?labels=x,y to ask about a spot too (in hundredths of the window)

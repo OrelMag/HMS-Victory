@@ -129,7 +129,8 @@ He can lend a hand too: **F** (or tap the prompt) when he stands by
 - any **gun**, once she is cleared for action: stand clear of the recoil, fire, then sponge, ram, load and
   prime. Walk away and the crew finish it.
 
-**V** looks through his own eyes, on any deck: drag to look, and on the open decks scroll or pinch for the spyglass.
+**First person** is a mode of its own (the button, or **V** from anywhere): you stand on deck and see through his eyes. Click the view and
+the mouse turns your head (Esc lets it go), or drag; WASD walks, Shift runs, and on the open decks scroll or pinch for the spyglass.
 
 He goes up and down facing the ladder, a foot on every tread and his hands on the man-ropes. Each ladderway has two lanes: one lies
 open for the ladder coming up, the other has a grating on which the next ladder stands (`flights()` in `src/climb.js` lists every

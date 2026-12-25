@@ -69,7 +69,7 @@ export class SquareSail {
     this.fullness = fullness;
     // Upper sails are cut with a curved foot to clear the stays.
     this.roach = foot.yard ? 0.13 : 0.03;
-    this.NU = 15; this.NV = 13;
+    this.NU = 21; this.NV = 17;
     this.geo = sailGeometry(this.NU, this.NV);
     this.mesh = new THREE.Mesh(this.geo, M.canvas);
     this.mesh.castShadow = true;
@@ -115,7 +115,7 @@ export class SquareSail {
     this.height = Math.max(1, height);
     // The foot is hollowed enough to clear the top (or crosstrees) and the stay that starts there.
     const hollow = this.clearY ? Math.min(0.38, Math.max(this.roach, (this.clearY - y.group.position.y + height) / height)) : this.roach;
-    const belly = this.fullness * wind * set ** 2.5; // spilt as she is clewed up
+    const belly = this.fullness * wind * set ** 2.5 * (1 - 0.45 * Math.min(1, Math.abs(y.group.rotation.y) / 0.9)); // spilt as she is clewed up, and hauled flatter the sharper she is braced
     const pos = this.geo.attributes.position.array, uv = this.geo.attributes.uv.array;
     const ripple = Math.sin(time * 2.1 + y.L) * 0.04 * wind;
     for (let j = 0; j < NV; j++) {
@@ -131,10 +131,13 @@ export class SquareSail {
         let py = hy + (fy - hy) * vv;
         let z = hz + (fz - hz) * vv;
         // Billow: zero at the head, deepest in the middle.
-        const b = Math.sin(Math.PI * u) ** 0.9 * Math.sin(Math.PI * (0.06 + 0.82 * v));
+        const b = Math.sin(Math.PI * u) ** 0.75 * Math.sin(Math.PI * (0.03 + 0.8 * v)) ** 0.85;
+        z -= (2 * u - 1) * Math.abs(H1.z - H0.z) * 0.022 * Math.sin(Math.PI * v) * set; // the leeches are drawn in a little by the pull of the belly
         x += belly * b * (1 + ripple * Math.sin(u * 9 + time * 3));
         // Gathering wrinkles while clewing up.
         x += (1 - set) * 0.25 * Math.sin(u * Math.PI * 14) * v * Math.sin(Math.PI * u);
+        // ...and held forward in bights by the buntlines, clear of the sheets that come down behind.
+        if (set < 1) x += (this.foot.yard || this.mastName !== 'fore' ? (this.foot.yard ? 0.48 : 0.6) : 0) * Math.sqrt(Math.sin(Math.PI * set)) * smooth(Math.min(1, v * (this.reef ? 1.15 : 4))) * (this.foot.yard ? smooth(Math.min(1, Math.hypot(Math.min(u, 1 - u), 1 - v) * 5)) : 1);
         // Tension wrinkles fanning in from the clews.
         for (const cu of [0, 1]) {
           const d = Math.hypot(u - cu, (v - 1) * 0.7);
@@ -153,49 +156,44 @@ export class SquareSail {
     this.geo.computeVertexNormals();
   }
 
-  // Canvas cannot pass behind the shrouds and backstays: where it would, it is pushed
-  // forward so it lies against them, fading out over a short distance inboard.
+  // Canvas cannot pass behind the shrouds and backstays, nor through the stays ahead: each point is told how far forward it must
+  // at least, and how far it may at most, be moved. Between those the cloth finds its own way, as evenly as it can (every point is
+  // drawn to the middle of its neighbours), held at its yard and its clews: so it lies in one sweep, and not in a crease.
   drape(pos) {
-    const toSpace = _m.copy(this.space.matrixWorld).invert().multiply(this.yard.group.matrixWorld);
-    const back = _m2.copy(toSpace).invert();
-    const P = _v;
-    const margin = 0.2 + (this.kind === 'topsail' ? 0.45 : 0.25) * this.setNow, ramp = 3.0;
-    const gathered = this.foot.yard ? smooth(Math.min(1, this.setNow / 0.4)) : 1; // clewed up, the canvas lies along its yard
-    for (let k = 0; k < pos.length; k += 3) {
-      P.set(pos[k], pos[k + 1], pos[k + 2]).applyMatrix4(toSpace);
-      const x0 = P.x, n = k / 3, u = (n % this.NU) / (this.NU - 1), v = Math.floor(n / this.NU) / (this.NV - 1);
-      // The head is bent to its yard, and the clews are hauled out to the yardarms below.
-      const held = smooth(Math.min(1, v * (this.foot.yard ? 8 : 5.5))) * (this.foot.yard ? smooth(Math.min(1, Math.hypot(Math.min(u, 1 - u), 1 - v) * 7)) : 1);
-      let need = -Infinity;
+    const { NU, NV } = this, toSpace = _m.copy(this.space.matrixWorld).invert().multiply(this.yard.group.matrixWorld), back = _m2.copy(toSpace).invert(), P = _v, n = NU * NV;
+    this.moved ??= new Float32Array(n); this.least ??= new Float32Array(n); this.most ??= new Float32Array(n); const { moved: D, least, most } = this;
+    const margin = 0.2 + (this.kind === 'topsail' ? 0.45 : 0.25) * this.setNow, yard = !!this.foot.yard, gathered = yard ? smooth(Math.min(1, this.setNow / 0.4)) : 1; // clewed up, the canvas lies along its yard
+    let any = false;
+    for (let k = 0; k < n; k++) {
+      P.set(pos[k * 3], pos[k * 3 + 1], pos[k * 3 + 2]).applyMatrix4(toSpace);
+      const u = (k % NU) / (NU - 1), v = Math.floor(k / NU) / (NV - 1), free = smooth(Math.min(1, v * (yard ? 8 : 3.5))) * (yard ? smooth(Math.min(1, Math.hypot(Math.min(u, 1 - u), 1 - v) * 7)) : 1);
+      let lo = -1e3, hi = 1e3;
       for (const [a, b] of this.colliders) {
         if (P.y < Math.min(a.y, b.y) || P.y > Math.max(a.y, b.y) || Math.sign(P.z) !== Math.sign(a.z)) continue;
-        const t = (P.y - a.y) / (b.y - a.y);
-        const sx = a.x + (b.x - a.x) * t, sz = Math.abs(a.z + (b.z - a.z) * t);
-        // Strongest where the rope is, fading inboard and outboard of it: beyond the shrouds a yard
-        // braced sharp runs aft of them, and the canvas with it. (A course hangs forward of its shrouds
-        // altogether: they spread wider than its foot.)
-        const off = Math.abs(P.z) - sz, w = Math.max(0, 1 + (off < 0 ? off / ramp : this.foot.yard ? -off / 2.2 : 0));
-        if (w <= 0) continue;
-        const target = sx + margin;
-        if (P.x < target) need = Math.max(need, P.x + (target - P.x) * w * w * (3 - 2 * w));
+        const t = (P.y - a.y) / (b.y - a.y), sx = a.x + (b.x - a.x) * t, off = Math.abs(P.z) - Math.abs(a.z + (b.z - a.z) * t);
+        // Beyond the shrouds a yard braced sharp runs aft of them, and the canvas with it; but a course hangs forward of its shrouds
+        // altogether, for they spread wider than its foot.
+        const w = Math.max(0, 1 + (off < 0 ? off / 1.6 : yard ? -off / 2.2 : 0)); if (w <= 0) continue;
+        const short = sx + margin - P.x; if (short > 0) lo = Math.max(lo, short * w * w * (3 - 2 * w));
       }
-      let moved = false;
-      if (need > P.x) { P.x = need; moved = true; }
-      // Stays ahead: the canvas bellies up against them but not through them.
       for (const [a, b] of this.stays || []) {
         if (P.y < Math.min(a.y, b.y) || P.y > Math.max(a.y, b.y)) continue;
-        const t = (P.y - a.y) / (b.y - a.y);
-        const sx = a.x + (b.x - a.x) * t, sz = a.z + (b.z - a.z) * t;
-        const w = 1 - Math.min(1, Math.abs(P.z - sz) / 2.2);
-        const limit = sx - 0.3;
-        if (w > 0 && P.x > limit) { P.x -= (P.x - limit) * w * w * (3 - 2 * w); moved = true; }
+        const t = (P.y - a.y) / (b.y - a.y), over = P.x - (a.x + (b.x - a.x) * t - 0.3), w = 1 - Math.min(1, Math.abs(P.z - a.z - (b.z - a.z) * t) / 2.2);
+        if (w > 0 && over > 0) hi = Math.min(hi, -over * w * w * (3 - 2 * w));
       }
-      if (moved) {
-        P.x = x0 + (P.x - x0) * gathered * held;
-        P.applyMatrix4(back);
-        pos[k] = P.x; pos[k + 1] = P.y; pos[k + 2] = P.z;
-      }
+      // Nor may it be pressed back into the mast behind it.
+      for (const [a, b, r] of this.spars || []) if (P.y > a.y && P.y < b.y) { const short = a.x + (b.x - a.x) * (P.y - a.y) / (b.y - a.y) + r + 0.15 - P.x, w = 1 - Math.min(1, Math.max(0, Math.abs(P.z) - 0.5) / 1.2); if (w > 0) lo = Math.max(lo, short * w - 1e3 * (1 - w)); }
+      least[k] = lo > -900 && lo <= 0 ? lo : lo > 0 ? lo * free : -1e3; most[k] = hi < 0 ? hi * free : 1e3; if (lo > 0 || hi < 0) any = true;
     }
+    if (!any) { D.fill(0); return; }
+    const even = yard || this.mastName !== 'fore' ? 0.2485 : 0.241; // (the fore course gives way more where it is touched, and keeps clear of the spritsail braces)
+    D.fill(0); // (from the beginning each time, so that nothing hangs over from a moment ago)
+    for (let turn = 0; turn < 48; turn++) for (let j = 1; j < NV; j++) for (let i = 0; i < NU; i++) {
+      const k = j * NU + i; if (yard && j === NV - 1 && (i === 0 || i === NU - 1)) { D[k] = 0; continue; }
+      const l = i ? D[k - 1] : D[k + 1], r = i < NU - 1 ? D[k + 1] : D[k - 1], up = D[k - NU], dn = j < NV - 1 ? D[k + NU] : D[k - NU];
+      D[k] = Math.max(least[k], Math.min(most[k], D[k] + 1.55 * ((l + r + up + dn) * even - D[k])));
+    }
+    for (let k = NU; k < n; k++) if (Math.abs(D[k]) > 1e-4) { const d = D[k] * gathered; P.set(pos[k * 3], pos[k * 3 + 1], pos[k * 3 + 2]).applyMatrix4(toSpace); P.x += d; P.applyMatrix4(back); pos[k * 3] = P.x; pos[k * 3 + 1] = P.y; pos[k * 3 + 2] = P.z; }
   }
 }
 
@@ -205,7 +203,7 @@ export class StaySail {
     this.name = name;
     this.tack = tack; this.head = head; this.clew = clew;
     this.fullness = fullness;
-    this.NU = 12; this.NV = 9;
+    this.NU = 15; this.NV = 15;
     this.geo = sailGeometry(this.NU, this.NV);
     this.mesh = new THREE.Mesh(this.geo, mats().canvas);
     this.mesh.castShadow = true;
@@ -225,7 +223,7 @@ export class StaySail {
     const n = new THREE.Vector3().subVectors(Hd, T).cross(new THREE.Vector3().subVectors(C, T)).normalize();
     if (n.z * side < 0) n.negate();
     const luff = Hd.distanceTo(T);
-    const belly = this.fullness * wind * set * luff * 0.06;
+    const belly = this.fullness * wind * set * luff * 0.095, foot = C.distanceTo(T);
     const pos = this.geo.attributes.position.array, uv = this.geo.attributes.uv.array;
     const NU = this.NU, NV = this.NV;
     const p = new THREE.Vector3(), a = new THREE.Vector3();
@@ -235,7 +233,9 @@ export class StaySail {
         const r = i / (NU - 1); // luff -> leech
         a.copy(T).lerp(C, r);
         p.copy(a).lerp(Hd, s);
-        const b = Math.sin(Math.PI * r) * Math.sin(Math.PI * Math.min(1, s * 0.9 + 0.08)) * (1 - s * 0.4);
+        // Cut hollow in the leech and round in the foot, and fullest a third of the way back from the luff.
+        p.addScaledVector(_v.subVectors(T, C).normalize(), foot * 0.045 * set * r * Math.sin(Math.PI * s)); p.y -= foot * 0.05 * set * Math.sin(Math.PI * r) * (1 - s) ** 3;
+        const b = Math.sin(Math.PI * r ** 0.75) * Math.sin(Math.PI * Math.min(1, s * 0.86 + 0.12)) * (1 - s * 0.4);
         p.addScaledVector(n, belly * b * (1 + 0.03 * Math.sin(time * 3 + r * 8)));
         const k = j * NU + i;
         pos[k * 3] = p.x; pos[k * 3 + 1] = p.y; pos[k * 3 + 2] = p.z;
@@ -284,7 +284,7 @@ export class Spanker {
     const pos = this.geo.attributes.position.array, uv = this.geo.attributes.uv.array;
     const NU = this.NU, NV = this.NV;
     const lo = new THREE.Vector3(), hi = new THREE.Vector3(), p = new THREE.Vector3();
-    const belly = 1.3 * wind * set;
+    const belly = 1.4 * wind * set;
     for (let j = 0; j < NV; j++) {
       const v = j / (NV - 1);
       for (let i = 0; i < NU; i++) {
@@ -292,7 +292,8 @@ export class Spanker {
         lo.copy(tack).lerp(clew, u);
         hi.copy(throat).lerp(peak, u);
         p.copy(lo).lerp(hi, v);
-        const b = Math.sin(Math.PI * Math.min(1, u / Math.max(set, 0.01))) * Math.sin(Math.PI * (0.08 + 0.84 * v));
+        const back = Math.min(1, u / Math.max(set, 0.01)), b = Math.sin(Math.PI * back ** 0.8) * Math.sin(Math.PI * (0.08 + 0.84 * v));
+        p.x += 0.4 * set * back * Math.sin(Math.PI * v); // the leech is cut a little hollow
         p.addScaledVector(n, belly * b + (1 - set) * 0.2 * Math.sin(u * 30));
         const k = j * NU + i;
         pos[k * 3] = p.x; pos[k * 3 + 1] = p.y; pos[k * 3 + 2] = p.z;
@@ -372,7 +373,7 @@ export class StunSail {
         hi.copy(H0).lerp(H1, u);
         lo.copy(F0).lerp(F1, u);
         p.copy(hi).lerp(lo, v);
-        p.x += 1.1 * wind * set * Math.sin(Math.PI * u) * Math.sin(Math.PI * (0.06 + 0.82 * v));
+        p.x += 1.6 * wind * set * Math.sin(Math.PI * u) * Math.sin(Math.PI * 0.88 * v); // (its head is laced to its yard)
         const k = j * NU + i;
         pos[k * 3] = p.x; pos[k * 3 + 1] = p.y; pos[k * 3 + 2] = p.z;
         uv[k * 2] = p.z / 2;
@@ -388,7 +389,7 @@ export class StunSail {
 // Build every sail for the rig.
 export function buildSails(rig, body) {
   const sails = { square: [], stay: [], spanker: null };
-  const full = { course: 1.7, topsail: 2.0, topgallant: 1.3, royal: 0.8 };
+  const full = { course: 2.3, topsail: 2.8, topgallant: 1.65, royal: 1.1 };
   for (const mast of Object.values(rig.masts)) {
     const Y = mast.yards;
     const add = (key, footYard) => {
@@ -400,7 +401,7 @@ export function buildSails(rig, body) {
           return yy - (railTop(mast.x) + 2.2);
         },
       };
-      const s = new SquareSail(`${mast.name}-${key}`, Y[key], foot, full[key] * mast.scale);
+      const s = new SquareSail(`${mast.name}-${key}`, Y[key], foot, full[key] * mast.scale * (mast.name === 'fore' ? 0.85 : 1));
       s.mastName = mast.name; s.kind = key;
       if (key === 'topsail') s.clearY = mast.h.topY + 1.0;
       if (key === 'topgallant') s.clearY = mast.h.crossY + 0.4;
@@ -432,7 +433,7 @@ export function buildSails(rig, body) {
   };
   const on = (name, t) => { const [a, b] = rig.stays[name]; return b.clone().lerp(a, t); }; // t up from the foot of the stay
   const V = (x, y, z) => new THREE.Vector3(x, y, z), qd = deckY('qd', 24);
-  stay('foreTopmastStaysail', on('fore topmast stay', 0.04), on('fore topmast stay', 0.73), V(fore.x + 4.5, qd + 5.0, 1.8), 1.0);
+  stay('foreTopmastStaysail', on('fore topmast stay', 0.04), on('fore topmast stay', 0.73), V(fore.x + 4.5, qd + 5.0, 1.8), 0.62);
   stay('jib', on('jib stay', 0.05), on('jib stay', 0.78), V(fore.x + 7.0, qd + 8.0, 4.0), 1.0);
   stay('flyingJib', on('flying jib stay', 0.04), on('flying jib stay', 0.62), V(fore.x + 10.5, qd + 13, 6.0), 0.9);
   stay('mainTopmastStaysail', on('main topmast stay', 0.14), on('main topmast stay', 0.85), V(main.x + 4.5, main.h.topY + 1.5, 0.6), 0.9);

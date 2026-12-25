@@ -104,10 +104,18 @@ export class IsoMode {
     const lift = (e) => { touches.delete(e.pointerId); if (touches.size < 2) pinch0 = null; };
     el.addEventListener('pointerup', lift);
     el.addEventListener('pointercancel', lift);
+    // First person with a mouse: a click takes hold of it, and then his head turns with it, till Esc (or leaving the view) lets go.
+    const held = () => document.pointerLockElement === el;
+    window.addEventListener('mousemove', (e) => {
+      if (!this.active || !this.eyes || !held()) return;
+      const k = 0.0022 * this.lensNow / 62; this.gaze.h -= THREE.MathUtils.clamp(e.movementX, -200, 200) * k; this.gaze.p = THREE.MathUtils.clamp(this.gaze.p - THREE.MathUtils.clamp(e.movementY, -200, 200) * k, -1.35, 1.35);
+    });
+    document.addEventListener('pointerlockchange', () => { document.body.classList.toggle('mouse-held', held()); this.label(); });
+    this.letGo = () => { if (held()) document.exitPointerLock(); };
     let down = null;
     el.addEventListener('pointerdown', (e) => { if (this.active) down = { x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, id: e.pointerId }; });
     window.addEventListener('pointermove', (e) => {
-      if (!this.active || !this.eyes || !down || e.pointerId !== down.id || pinch0) return;
+      if (!this.active || !this.eyes || !down || e.pointerId !== down.id || pinch0 || held()) return;
       const k = 0.0045 * this.lensNow / 62;
       this.gaze.h += (e.clientX - down.lx) * k;
       this.gaze.p = THREE.MathUtils.clamp(this.gaze.p + (e.clientY - down.ly) * k, -1.2, 1.35);
@@ -115,7 +123,7 @@ export class IsoMode {
     });
     el.addEventListener('pointerup', (e) => {
       if (!this.active || !down) return;
-      if (Math.hypot(e.clientX - down.x, e.clientY - down.y) < 6 && !pinch0 && !this.eyes && !this.asking) this.clickTo(e.clientX, e.clientY);
+      if (Math.hypot(e.clientX - down.x, e.clientY - down.y) < 6 && !pinch0 && !this.asking) { if (!this.eyes) this.clickTo(e.clientX, e.clientY); else if (e.pointerType === 'mouse' && !held()) el.requestPointerLock?.()?.catch?.(() => {}); }
       down = null;
     });
   }
@@ -129,12 +137,12 @@ export class IsoMode {
     this.sailor.target = null;
     this.lens = this.lensNow = 62;
     if (on) { this.gaze.h = this.sailor.figure.rotation.y; this.gaze.p = 0; } else { this.ship.stock.setWhole(null); this.snap = true; }
-    this.camera = on ? this.own : this.above;
+    this.camera = on ? this.own : this.above; if (!on) this.letGo(); this.ui?.setMode(on ? 'first' : 'sailor');
     document.body.classList.toggle('own-eyes', on);
     document.body.classList.remove('spyglass');
     this.label();
   }
-  label() { this.see.textContent = (this.eyes ? 'Look from above' : 'Through his eyes') + (matchMedia('(pointer: coarse)').matches ? '' : ' (V)'); }
+  label() { this.see.textContent = (this.eyes ? 'Look from above' : 'First person') + (matchMedia('(pointer: coarse)').matches ? '' : ' (V)'); }
 
   enter() {
     this.active = true;
@@ -199,7 +207,7 @@ export class IsoMode {
     this.lensNow += (this.lens - this.lensNow) * Math.min(1, dt * 10);
     document.body.classList.toggle('spyglass', this.lensNow < 22);
     const cam = this.own, eye = this.sailor.figure.position.clone();
-    eye.y += 1.58;
+    { const s = this.sailor, a = s.climb ? 0 : s.amp ?? 0; eye.y += 1.58 + 0.03 * a * Math.cos(2 * s.phase); const w = 0.018 * a * Math.sin(s.phase); eye.x += Math.sin(g.h) * w; eye.z += Math.cos(g.h) * w; } // (he goes up and down a little as he walks)
     const to = new THREE.Vector3(Math.cos(g.h) * Math.cos(g.p), Math.sin(g.p), -Math.sin(g.h) * Math.cos(g.p)).add(eye);
     this.ship.body.localToWorld(eye); this.ship.body.localToWorld(to);
     cam.position.copy(eye);

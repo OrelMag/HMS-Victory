@@ -30,7 +30,8 @@ export class UI {
       <div class="group"><div class="label">Mode</div><div class="row" id="modes"></div>
         <div class="hint" id="sailorHint" style="display:none">${touch
           ? 'Use the stick to walk, or tap where to go. Walk into a ladder to climb. Pinch to zoom; the arrows turn the view. Try the wheel, the bell on the forecastle and, cleared for action, any gun.'
-          : 'WASD or arrows to walk, Shift to run, click to walk there. Walk into a ladder to climb. Q / E turn the view, scroll to zoom. V looks through his eyes (drag to look, scroll for the spyglass on deck). F lends a hand: at the wheel, the bell on the forecastle and, cleared for action, any gun.'}</div></div>
+          : 'WASD or arrows to walk, Shift to run, click to walk there. Walk into a ladder to climb. Q / E turn the view, scroll to zoom. V changes to the first person. F lends a hand: at the wheel, the bell on the forecastle and, cleared for action, any gun.'}</div>
+        <div class="hint" id="firstHint" style="display:none">${touch ? 'You are aboard. Use the stick to walk, drag to look about, pinch for the spyglass on deck. Walk into a ladder to climb.' : 'You are aboard. Click the view to look about with the mouse (Esc lets it go), or drag. WASD to walk, Shift to run, scroll for the spyglass on deck, F lends a hand. Walk into a ladder to climb. V looks from above.'}</div></div>
       <div class="group"><div class="label">Label mode</div><div class="row"><button id="ask" aria-pressed="false" title="Click any part of the ship to read what it is and what it was for (L)">What is this?</button></div></div>
       <div class="group"><div class="label">Pose</div><div class="row" id="poses"></div></div>
       <div class="group" id="fireGroup"><div class="label">Fire a broadside</div><div class="row" id="fire"></div></div>
@@ -74,10 +75,10 @@ export class UI {
     }
     this.modeButtons = {};
     const me = el.querySelector('#modes');
-    for (const [m, label] of [['free', 'Free camera'], ['sailor', 'Sailor (isometric)']]) {
+    for (const [m, label] of [['free', 'Free camera'], ['sailor', 'Sailor (isometric)'], ['first', 'First person']]) {
       const b = document.createElement('button');
       b.textContent = label;
-      b.onclick = () => { onMode(m); this.setMode(m); };
+      b.onclick = () => { b.blur(); onMode(m); this.setMode(m); };
       me.appendChild(b);
       this.modeButtons[m] = b;
     }
@@ -214,11 +215,11 @@ export class UI {
 
   setMode(m) {
     for (const [k, b] of Object.entries(this.modeButtons)) b.classList.toggle('active', k === m);
-    this.el.querySelector('#sailorHint').style.display = m === 'sailor' ? '' : 'none';
-    this.el.querySelector('#levels').style.opacity = m === 'sailor' ? 0.45 : 1;
-    this.el.querySelector('#levels').style.pointerEvents = m === 'sailor' ? 'none' : '';
-    this.el.querySelector('#views').style.opacity = m === 'sailor' ? 0.45 : 1;
-    this.el.querySelector('#views').style.pointerEvents = m === 'sailor' ? 'none' : '';
+    this.el.querySelector('#sailorHint').style.display = m === 'sailor' ? '' : 'none'; this.el.querySelector('#firstHint').style.display = m === 'first' ? '' : 'none';
+    this.el.querySelector('#levels').style.opacity = m !== 'free' ? 0.45 : 1;
+    this.el.querySelector('#levels').style.pointerEvents = m !== 'free' ? 'none' : '';
+    this.el.querySelector('#views').style.opacity = m !== 'free' ? 0.45 : 1;
+    this.el.querySelector('#views').style.pointerEvents = m !== 'free' ? 'none' : '';
   }
 
   setLevel(l) {

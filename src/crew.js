@@ -219,8 +219,9 @@ export class Crew {
 
   walkTo(m, x, z, dt) { // true when he is there
     const dx = x - m.x, dz = z - m.z, d = Math.hypot(dx, dz); if (d < 0.06) return true;
-    if (m.go) { // he does not walk into the back of the man before him
-      const c = Math.cos(m.ry), s = -Math.sin(m.ry); for (const q of this.men) if (q !== m && q.was && q.go && !q.climb && q.level === m.level) { const u = q.x - m.x, v = q.z - m.z, a = u * c + v * s; if (Math.abs(u) < 0.55 && Math.abs(v) < 0.55 && Math.cos(q.ry - m.ry) > 0.3 && Math.hypot(u, v) < 0.55 && (a > 0.02 || (a > -0.02 && q.id < m.id))) return false; }
+    if (m.go && !(m.squeeze > 0 && (m.squeeze -= dt) > 0)) { // he does not walk into the back of the man before him (but if they all wait for each other, he squeezes by)
+      const c = Math.cos(m.ry), s = -Math.sin(m.ry); for (const q of this.men) if (q !== m && q.was && q.go && !q.climb && q.level === m.level) { const u = q.x - m.x, v = q.z - m.z, a = u * c + v * s; if (Math.abs(u) < 0.55 && Math.abs(v) < 0.55 && Math.cos(q.ry - m.ry) > 0.3 && Math.hypot(u, v) < 0.55 && (a > 0.02 || (a > -0.02 && q.id < m.id))) { if ((m.balk = (m.balk ?? 0) + dt) > 3) { m.balk = 0; m.squeeze = 1.2; } return false; } }
+      m.balk = 0;
     }
     const st = Math.min(d, m.speed * (m.go ? 1.35 : 1) * dt), turn = turnTo(m.ry, Math.atan2(-dz, dx)); m.ry += turn * Math.min(1, dt * 6);
     if (Math.abs(turn) < 0.9) { m.x += dx / d * st; m.z += dz / d * st; m.moving = true; } m.y = floor(m.level, m.x, m.z); return false;

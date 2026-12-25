@@ -147,6 +147,7 @@ export class Ship {
       const c = this.rigging.colliders[s.mastName];
       if (!c) continue;
       s.space = this.rig.group;
+      { const m = this.rig.masts[s.mastName], h = m.h, at = (x, y) => this.rig.group.worldToLocal(m.group.localToWorld(new THREE.Vector3(x, y, 0))); s.spars = [[at(0, 0), at(0, h.lowerHead), m.r.lower], [at(m.dTop, h.topmastHeel), at(m.dTop, h.topmastHead), m.r.top], [at(m.dTg, h.tgHeel), at(m.dTg, h.poleHead), m.r.tg]]; }
       s.colliders = {
         course: [...c.lower, ...c.lowerHead, ...c.futtock, ...c.backstay],
         topsail: [...c.topmast, ...c.backstay],
