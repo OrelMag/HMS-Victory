@@ -155,7 +155,7 @@ export class Crew {
   around() {
     const when = this.stock.when ?? { cleared: false, night: false, riding: true }, shapes = Object.fromEntries(LEVELS.map((l) => [l, []]));
     for (const b of this.stock.hung) if (present(b.state, when)) shapes[b.level].push(b);
-    for (const p of this.posts) if (active(p, this.slot) && !p.aloft && !p.sick) { shapes[p.level].push({ cx: p.x, cz: p.z, hx: 0.12, hz: 0.12, c: 1, s: 0, room: 0.26 }); if (p.name === 'm_ram') { const c = Math.cos(p.ry), s = -Math.sin(p.ry); shapes[p.level].push({ cx: p.x + 0.5 * c, cz: p.z + 0.5 * s, hx: 1.1, hz: 0.1, c, s, room: 0.26 }); } }
+    for (const p of this.posts) if (active(p, this.slot) && !p.aloft && !p.sick) { shapes[p.level].push({ cx: p.x, cz: p.z, hx: 0.12, hz: 0.12, c: 1, s: 0, room: 0.26 }); if (p.name === 'm_ram') { const c = Math.cos(p.ry), s = -Math.sin(p.ry), L = Math.hypot(1, 0.22); shapes[p.level].push({ cx: p.x + 0.5 * c - 0.16 * s, cz: p.z + 0.5 * s + 0.16 * c, hx: 1.1, hz: 0.1, c: (c + 0.22 * s) / L, s: (s - 0.22 * c) / L, room: 0.26 }); /* his rammer, aslant */ } }
     if (DAY[this.slot]?.sleep) for (const b of this.berths) if (b.man && !b.cot) shapes[b.level].push({ cx: b.x, cz: b.z, hx: 1.1, hz: 0.26, c: 1, s: 0 });
     if (this.slot === BATTLE) for (const o of Object.entries(obstacles())) for (const b of o[1].fixed) if (b.gun) shapes[o[0]].push(b);
     this.paths.extra = { shapes, key: `${this.slot}${when.cleared}${when.night}${when.riding}` };

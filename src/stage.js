@@ -71,7 +71,7 @@ const watchBelow = (name, level, state) => (state === 'day' && ['lower', 'middle
 // Hung on a bulkhead, a thing stands off it by its own thickness (m).
 const OFF = { coat_officer: 0.065, coat_marine: 0.065, coat_admiral: 0.065, coat_pegs: 0.065, hat_pegs: 0.06, painting_sea: 0.045, painting_lady: 0.045, barometer: 0.045 };
 // The room a man takes up in his pose, as circles on the deck [x, z, r]: chest, seat, knees, feet, hands and what he holds.
-const LONG = { m_ram: [[-0.5, 0.05], [0, 0.05], [0.5, 0.05], [1, 0.05], [1.5, 0.05]], m_spike: [[0.35, 0], [0.6, 0.1], [0.85, 0.2]], m_scrub: [[0.5, 0, 0.2], [0.25, 0, 0.27]], m_swab: [[0.4, -0.05], [0.62, -0.24, 0.29]] };
+const LONG = { m_ram: [[-0.5, 0.38], [0, 0.27], [0.5, 0.16], [1, 0.05], [1.5, -0.06]], m_spike: [[0.35, 0], [0.6, 0.1], [0.85, 0.2]], m_scrub: [[0.5, 0, 0.2], [0.25, 0, 0.27]], m_swab: [[0.4, -0.05], [0.62, -0.24, 0.29]] };
 function room(name, x, z, ry) {
   if (!isPose(name)) return [[x, z, 0.2]];
   const P = pose(name), k = poseOf(name).s, c = Math.cos(ry), s = Math.sin(ry), at = (a, b, r) => [x + (a * c + b * s) * k, z + (-a * s + b * c) * k, r], out = [at(P[0] + 0.42 * Math.sin(P[3]), 0, 0.24), at(P[0], 0, 0.2)];

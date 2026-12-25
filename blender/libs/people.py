@@ -109,9 +109,10 @@ def lying(name, y, bed, mat='wool', turned='linen', blood=False, kit='bare', kin
 lying('m_wounded', .14, .09, turned=None, blood=True); lying('m_patient', -.78, .09, kind=HANG)
 lying('m_operated', .7, .13, 'canvas', None, blood=True)
 # --- gun crew
-a = man('m_ram', 'gun', pelvis=(-.1, .86, 0), lean=.35, hands=((.62, 1.02, .06), (.3, 1.05, .02)), feet=((.32, .07, .1), (-.36, .07, -.14)), twist=.1); a.rod((-.5, 1.08, .05), (1.55, .95, .05), .018, mat='pine'); a.cyl(.06, .16, -.55, 1.08, .05, 'elm', axis='x', seg=8)
+ram = lambda x: (x, 1.048 - .0634 * x, .27 - .22 * x)  # the rammer passes his right side, clear of his hip, and across before him (src/stage.js and crew.js keep room for it)
+a = man('m_ram', 'gun', pelvis=(-.1, .86, 0), lean=.35, tips=(ram(.2), ram(.5)), feet=((.32, .07, .1), (-.36, .07, -.14)), twist=.1); a.rod(ram(-.5), ram(1.55), .018, mat='pine'); a.rod(ram(-.63), ram(-.47), .06, mat='elm', seg=8)
 a = man('m_lanyard', 'gun', pelvis=(-.2, .5, 0), lean=.15, hands=((.3, .86, .12), (.2, .55, -.2)), feet=((.3, .07, .14), (-.42, .1, -.12)), knee=((1, .5, 0), (.5, -1, 0)), toes=((1, 0, .1), (.3, -1, 0)), head=(.05, 0))
-a = man('m_spike', 'gun', pelvis=(0, .8, 0), lean=.6, hands=((.5, .72, .1), (.38, .8, -.1)), feet=((.25, .07, .16), (-.3, .07, -.14))); a.rod((.1, .95, -.12), (1.05, .28, .3), .03, .022, 'pine')
+a = man('m_spike', 'gun', pelvis=(0, .8, 0), lean=.6, hands=((.5, .72, .1), (.38, .8, -.1)), feet=((.25, .07, .16), (-.3, .07, -.14))); a.rod((.28, .823, -.04), (1.05, .28, .3), .03, .022, 'pine')  # (its butt ends before him)
 man('m_tackle', 'gun', pelvis=(-.28, .7, 0), lean=-.4, hands=((.4, .85, .04), (.24, .84, -.04)), feet=((.4, .07, .13), (.02, .07, -.15)), head=(.2, 0))
 a = man('m_shot', 'gun', lean=.05, hands=((.3, 1.0, .08), (.3, 1.0, -.08)), feet=((.12, .07, .12), (-.12, .07, -.12)), head=(.2, .2)); shot(a, .08, .32, 1.0, 0)
 a = man('m_boy', 'bare', s=.82, hands=((.3, .98, .06), (.3, .92, -.1)), feet=((.26, .07, .1), (-.24, .07, -.1)), lean=.12); a.cyl(.08, .36, .33, 1.0, 0, 'leather', seg=9); a.cyl(.086, .06, .33, 1.17, 0, 'leather', seg=9)

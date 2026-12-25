@@ -261,7 +261,7 @@ export function stock(S) {
     const idx = Math.round((p.x - t.x0) / t.dx);
     if ((idx + (s > 0 ? 0 : 1)) % 2) { spot('m_spike', t.len * 0.8 + short, -Math.max(1.05, t.bore * 2.62 + 0.69) /* so that his lever bears on the cheek of the carriage, not through it */, -0.5); return; }
     const gun = (on) => ({ port: p, side: s, on });
-    holds(spot('m_lanyard', t.len + 1.8, 0.1), gun('lock')); /* clear of the recoil */ if (level !== 'qd' || p.x < 19) holds(spot('m_tackle', t.len * 0.7 + short, 1.15), gun('tackle')); /* (forward the side is in the way: one hand less) */ holds(spot('m_tackle', t.len * 0.7 + short, -1.15), gun('tackle')); spot('m_shot', 1.45, 1.6, -0.6); spot('m_ram', 2.3, -1.95, 0.0);
+    holds(spot('m_lanyard', t.len + 1.8, 0.1), gun('lock')); /* clear of the recoil */ if (level !== 'qd' || p.x < 19) holds(spot('m_tackle', t.len * 0.7 + short, 1.15), gun('tackle')); /* (forward the side is in the way: one hand less) */ holds(spot('m_tackle', t.len * 0.7 + short, -1.15), gun('tackle')); spot('m_shot', 1.45, 1.6, -0.6); spot('m_ram', t.name === 'fc' ? 2.6 : 2.3 /* (room for the carronade's crew beside him) */, -1.95, 0.0);
     if (idx % 4 === 0) spot('m_boy', t.len + 1.8, 1.0, 0.4);
   });
   both((s) => { for (let x = -24.9; x < -17.6; x += 1.5) man('m_marine_fire', 'poop', x, s * (inside(x, deckY('poop', x) + 1) - 0.78), s > 0 ? -H : H, 'battle', { nudge: 0.2 }); for (let x = 2.4; x < 15; x += 1.7) man('m_marine_fire', 'qd', x, s * (inside(x, deckY('qd', x) + 1) - 0.78), s > 0 ? -H : H, 'battle', { nudge: 0.2 }); });
