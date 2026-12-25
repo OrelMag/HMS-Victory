@@ -77,13 +77,14 @@ export class Strike {
   *plan() {
     const { ship, map, paths } = this, crew = ship.crew, r = (() => { let q = 1805; return () => ((q = (q * 48271) % 2147483647) / 2147483647); })();
     map.build(Object.create(ship, { isCleared: { value: true } })); map.version++; yield; // the decks as they are, less the bulkheads
-    // Everybody else stays where he is, and is gone round. Those who will carry: hands with nothing to stand by, the nearest first.
-    const FREE = (m) => m.group === 'hand' && m.placed && !m.sick && !m.climb && !m.go && !crew.aloft.has(m) && !m.hold?.p?.aloft && !(m.task?.post && /helm|lookout|marine|haul|patient/.test(m.task.post.name));
+    // Everybody else stays where he is, and is gone round. Those who will carry: hands with nothing to stand by, the nearest first (not those in charge: company.js).
+    const FREE = (m) => m.group === 'hand' && !m.boss && m.placed && !m.sick && !m.climb && !m.go && !crew.aloft.has(m) && !m.hold?.p?.aloft && !(m.task?.post && /helm|lookout|marine|haul|patient/.test(m.task.post.name));
     const shapes = Object.fromEntries(Object.keys(map.grids).map((l) => [l, []])), pool = {};
     for (const d of DECKS) pool[d] = crew.men.filter((m) => m.level === d && FREE(m));
-    // What is carried is long: it is taken well clear of things where there is room.
-    for (const l of DECKS) shapes[l] = map.shapes[l].filter((q) => !q.wall).map((q) => ({ ...q, room: 0.31 }));
-    paths.extra = { shapes, key: `strike${map.version}` };
+    // What is carried is long, and cuts the corners that the men go round: where there is room it is taken well clear of things (wide).
+    // The lanes beside the hatches are straight, and may be closer.
+    const keepOff = (room, name) => { const o = { ...shapes }; for (const l of DECKS) o[l] = map.shapes[l].filter((q) => !q.wall).map((q) => ({ ...q, room })); paths.extra = { shapes: o, key: `strike${name}${map.version}` }; };
+    keepOff(0.31, 'lanes');
     const sinks = SINKS.map((s) => { const h = s.edge ? null : HATCHES.find((q) => q.deck === s.deck && q.name === s.hatch); return { lanes: 1, ...s, x: s.x ?? h.x, w: h?.w ?? 0, jobs: [] }; });
     // Which hatch each goes to: the nearer one, but they share the work.
     for (const p of [...this.panels].sort((a, b) => a.x - b.x)) {
@@ -97,7 +98,7 @@ export class Strike {
       for (const side of [1, -1]) for (let z = 1.55; z < 3.2 && s.lane.length < s.lanes; z += 0.1) if (clear(side * z)) { s.lane.push(side * z); break; }
       if (!s.lane.length) { s.lane.push(1.7); s.rough = true; }
     }
-    yield;
+    keepOff(0.5, 'wide'); yield;
     for (const s of sinks) for (const j of s.jobs) {
       const { p } = j, a = p.tall / 2 + REACH, best = [];
       for (const z of s.lane) {
@@ -170,7 +171,7 @@ export class Strike {
   call(pool, deck, q, reach = 9) {
     const l = pool[deck], off = (a) => Math.hypot(a.x - q.x, a.z - q.z); let m = null;
     l.sort((a, b) => off(b) - off(a)); if (l.length && off(l[l.length - 1]) < reach) { m = l.pop(); m.start = { x: m.x, z: m.z }; return m; }
-    const crew = this.ship.crew, taken = new Set(Object.values(pool).flat()); m = crew.men.find((k) => k.group === 'hand' && k.placed && !k.sick && !k.climb && !k.go && !k.start && !taken.has(k) && !DECKS.includes(k.level) && !crew.aloft.has(k) && !k.task?.post); if (!m) { m = l.pop(); if (m) m.start = { x: m.x, z: m.z }; return m ?? null; }
+    const crew = this.ship.crew, taken = new Set(Object.values(pool).flat()); m = crew.men.find((k) => k.group === 'hand' && !k.boss && k.placed && !k.sick && !k.climb && !k.go && !k.start && !taken.has(k) && !DECKS.includes(k.level) && !crew.aloft.has(k) && !k.task?.post); if (!m) { m = l.pop(); if (m) m.start = { x: m.x, z: m.z }; return m ?? null; }
     const ends = this.map.portals.flatMap((p) => [[p.lo, p.foot], [p.hi, p.top]]).filter(([v]) => v === deck).map(([, e]) => e).sort((a, b) => Math.hypot(a.x - q.x, a.z - q.z) - Math.hypot(b.x - q.x, b.z - q.z)); if (!ends[0]) return null;
     m.start = { x: ends[0].x, z: ends[0].z, far: deck }; return m;
   }

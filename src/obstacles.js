@@ -1,7 +1,7 @@
 // Everything fixed that stands on a deck, as flat shapes: used both by the layout (nothing may be
 // put where something already stands) and by the sailor's walk map.
 import {
-  ELM_PUMP, WHEEL_ROPES, holesIn, SKYLIGHT, POOP_LIGHT, CAPSTANS, GALLERY, HOLD_FLOOR, MASTS, PILLARS, PILLAR_R, CHIMNEY, FLUE, FC_AFT, POOP_FWD, portList, halfBreadth, deckY,
+  ELM_PUMP, WHEEL_ROPES, holesIn, SKYLIGHT, POOP_LIGHT, CAPSTANS, GALLERY, HOLD_FLOOR, MASTS, PILLARS, PILLAR_R, CHIMNEY, FLUE, QD_FWD, FC_AFT, POOP_FWD, portList, halfBreadth, deckY,
 } from './config.js';
 import { flights } from './climb.js';
 import { mastSpec } from './rigspec.js';
@@ -57,6 +57,7 @@ export function obstacles() {
   Q.push(box(25.35, 0, 1.4, 0.52, 0, 'bowsprit'));
   out.poop.fixed.push(box(POOP_LIGHT.x, 0, POOP_LIGHT.w / 2 + 0.25, POOP_LIGHT.d / 2 + 0.25, 0, 'poop skylight'));
   out.upper.fixed.push(box(23.62, 0, 0.24, 0.5, 0, 'bowsprit step'));
+  for (const x of [QD_FWD + 0.02, FC_AFT - 0.02]) for (const z of [-2, 2]) out.upper.fixed.push(box(x, z, 0.1, 0.1, 0, 'post')); // the turned posts at either end of the waist (blender/libs/structure.py)
   // The doors of the quarter galleries: their two leaves stand open into the cabin.
   for (const l of GALLERY.decks) for (const s of [1, -1]) {
     const { x, w } = GALLERY.door, z = halfBreadth(x, deckY(l, x) + 0.9) - skin(x, deckY(l, x) + 0.9);

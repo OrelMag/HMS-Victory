@@ -6,6 +6,8 @@ const PORT_SKY = 32; // brightness of the sky seen through an open gunport
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { Environment, LanternLights } from './environment.js';
 import { lightAt } from './crew.js';
+import { title } from './company.js';
+import { Roster } from './roster.js';
 import { Sea, waterWall } from './sea.js';
 import { Ship, POSES } from './ship.js';
 import { UI } from './ui.js';
@@ -78,17 +80,23 @@ function start() {
 
   const info = document.getElementById('info');
   function showRoom(r) {
+    info.classList.remove('company');
     info.innerHTML = `<span class="close">×</span><h2>${r.name}</h2><div class="deck">${DECK_NAMES[r.deck]}</div>
       <div>${r.note}</div>${r.source ? `<div class="src">Source: ${r.source}</div>` : ''}`;
     info.style.display = 'block';
     info.querySelector('.close').onclick = () => { info.style.display = 'none'; };
   }
+  const roster = new Roster({ crew: ship.crew, info, onMan: (m) => { showMan(m); goToMan(m); } });
   // Click a man to see who he is and how he spends his day.
+  let marked = null; // the man whose card is up: a mark stands over him
+  const mark = document.createElement('div'); mark.id = 'mark'; document.body.appendChild(mark);
   function showMan(m, duty = '') {
+    info.classList.remove('company'); info.scrollTop = 0; marked = m; mark.textContent = title(m);
     const c = ship.crew.card(m), hh = (h) => `${String(Math.floor(h)).padStart(2, '0')}:${h % 1 ? '30' : '00'}`;
-    info.innerHTML = `<span class="close">×</span><h2>${c.name}</h2><div class="deck">${[c.watch, c.mess].filter(Boolean).join(' · ')}</div>${duty && `<p>${duty}</p>`}
-      <div><b>Now:</b> ${c.now}.<br><b>Sleeps:</b> ${c.berth}.<br><b>In action:</b> ${c.action}.</div>
-      <table class="day">${c.day.map(([h, n, w], k) => `<tr${k === ship.crew.slot ? ' class="now"' : ''}><td>${hh(h)}</td><td>${n}<br><i>${w}</i></td></tr>`).join('')}</table>`;
+    info.innerHTML = `<span class="close">×</span><h2>${c.name}</h2><div class="deck">${[c.rank, c.watch, c.mess].filter(Boolean).join(' · ')}</div>${duty && `<p>${duty}</p>`}
+      ${roster.chain(m)}
+      <div><b>Now:</b> ${c.now}.<br><b>Sleeps:</b> ${c.berth}.<br><b>In action:</b> ${c.action}.${c.division ? `<br><b>Division:</b> ${title(c.division)}.` : ''}</div>
+      <table class="day">${c.day.map(([h, n, w], k) => `<tr${k === ship.crew.slot ? ' class="now"' : ''}><td>${hh(h)}</td><td>${n}<br><i>${w}</i></td></tr>`).join('')}</table>${c.source ? `<div class="src">Source: ${c.source}</div>` : ''}`;
     info.style.display = 'block'; info.querySelector('.close').onclick = () => { info.style.display = 'none'; };
   }
   {
@@ -187,7 +195,7 @@ function start() {
     rooms: Object.entries(DECK_NAMES).map(([d, name]) => [name, ROOMS.filter((r) => r.deck === d).map((r) => r.name)]).concat([['In the open', PLACES.map((p) => p.name)]]),
     onRoom: (name) => { const r = ROOMS.find((q) => q.name === name), p = PLACES.find((q) => q.name === name); if (r) openRoom(r); else if (p) showPlace(p); else { shutRoom(); info.style.display = 'none'; } },
     onWhole: (on) => iso.setWhole(on),
-    onLabels: (on) => rooms.setEnabled(on), onAsk: () => labels.set(!labels.on),
+    onLabels: (on) => rooms.setEnabled(on), onAsk: () => labels.set(!labels.on), onCompany: () => roster.show(),
     onCut: (f) => { setSection(false, false); shutRoom(false); cut.setCut(f); ui?.setCut(f); },
     onXray: (on) => { setSection(false); cut.setXray(on); ui?.setXray(on); },
     onMode: (m) => setMode(m),
@@ -234,6 +242,19 @@ function start() {
     const far = THREE.MathUtils.clamp(Math.max(box.hi.x - box.lo.x, box.hi.z - box.lo.z) * 2.6, 24, 44), up = 0.7;
     const p = new THREE.Vector3(Math.cos(a) * Math.cos(up), Math.sin(up), Math.sin(a) * Math.cos(up)).multiplyScalar(far).add(at);
     if (instant) { camera.position.copy(p); controls.target.copy(at); } else camTween = { p0: camera.position.clone(), t0: controls.target.clone(), p1: p, t1: at, k: 0 };
+  }
+  // To where a man is now: the decks above him are taken off, and Esc puts them back. A man aloft is looked up to.
+  function goToMan(m) {
+    if (tour.active) return; if (iso.active) setMode('free');
+    setSection(false);
+    const was = before ?? { level: cut.level, cutZ: cut.cutZ }, up = m.hold?.p?.aloft || ship.crew.aloft.has(m);
+    shutRoom(false); info.style.display = 'block'; before = was;
+    if (cut.xray) { cut.setXray(false); ui?.setXray(false); }
+    cut.setCutPlane(1e5, 1); ui?.setCut(0); setLevel(up || m.level === 'poop' ? 'all' : LEVEL_OF[m.level]);
+    if (up) { setView('aloft'); return; }
+    ship.stock.setWhole(m.level); ship.body.updateMatrixWorld();
+    const at = ship.body.localToWorld(new THREE.Vector3(m.x, m.y + 0.9, m.z)), side = camera.position.z < at.z ? -1 : 1; if (window.innerWidth < 700) at.y -= 1.3; // (over the card, which lies along the bottom)
+    camTween = { p0: camera.position.clone(), t0: controls.target.clone(), p1: at.clone().add(new THREE.Vector3(-2.6, 5.2, side * 4.2)), t1: at, k: 0 };
   }
   function shutRoom(restore = true) {
     if (!before) return;
@@ -466,6 +487,10 @@ function start() {
     sailLight.uSunView.value.copy(env.sun.position).normalize().transformDirection(cam.matrixWorldInverse);
     sailLight.uSunCol.value.copy(env.sun.color).multiplyScalar(env.sun.intensity / 3.2);
     labels.update();
+    { // the mark over the man whose card is up, while he can be seen
+      const on = marked && info.style.display === 'block' && info.querySelector('.chain') && !tour.active && !iso.active && ship.crew.visible(marked), q = on && ship.body.localToWorld(new THREE.Vector3(marked.x, marked.y + (marked.hold?.berth ? 0.6 : /sit|write|chess/.test(marked.hold?.name) ? 1.5 : 1.9), marked.z)).project(cam);
+      mark.style.display = on && q.z < 1 && Math.abs(q.x) < 1 && Math.abs(q.y) < 1 ? 'block' : 'none'; if (on) mark.style.transform = `translate(-50%, -100%) translate(${(q.x + 1) / 2 * window.innerWidth}px, ${(1 - q.y) / 2 * window.innerHeight}px)`;
+    }
     cut.look(cam, env.sun.position.clone().sub(env.sun.target.position), fixedT != null ? 1 / 30 : dt);
     post.setCamera(cam);
     post.render(cut.active || cut.xray, cut.inboard, Math.min(1, Math.max(0, ship.effects.smoke.list.length - 150) / 300 + Math.max(0, 1 - weather.now.far / 1300) * (cut.inboard ? 0 : 1)));
@@ -478,7 +503,7 @@ function start() {
   frame();
   const loading = document.getElementById('loading');
   if (loading) { loading.classList.add('done'); setTimeout(() => loading.remove(), 700); }
-  window.__victory = { labels, setHour, setTime, HATCHES, doors, rooms, ship, camera, controls, scene, setView, cut, iso, tour, BATTLE, fleet, life, weather, sound, env, sea, setMode, ROOMS, post, clashes: () => findClashes(ship), clearance: () => yardClearance(ship) };
+  window.__victory = { roster, flying: () => !!camTween, labels, setHour, setTime, HATCHES, doors, rooms, ship, camera, controls, scene, setView, cut, iso, tour, BATTLE, fleet, life, weather, sound, env, sea, setMode, ROOMS, post, clashes: () => findClashes(ship), clearance: () => yardClearance(ship) };
 }
 requestAnimationFrame(() => setTimeout(() => loadModels().then(start).catch((e) => {
   console.error(e);

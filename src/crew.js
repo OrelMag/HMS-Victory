@@ -13,6 +13,7 @@ import { Climb } from './climb.js';
 import { Paths } from './paths.js';
 import { pose, poseOf, isPose, STAND, mix, walking, stoop, joints, fromJoints, still, work, draw, tool, tips, mirror } from './pose.js';
 import { Leads } from './leads.js';
+import { company, title, division } from './company.js';
 
 const LEVELS = ['hold', 'orlop', 'lower', 'middle', 'upper', 'qd', 'poop'], OPEN = new Set(['qd', 'poop']);
 export const DECK_WORDS = { hold: 'in the hold', orlop: 'on the orlop', lower: 'on the lower deck', middle: 'on the middle deck', upper: 'on the upper deck', qd: 'on the quarterdeck or forecastle', poop: 'on the poop' };
@@ -28,7 +29,7 @@ export const periodAt = (h) => { let k = 0; DAY.forEach((p, i) => { if (h >= p.f
 export const isNight = (h) => h < 6 || h >= 20;
 export const lightAt = (h) => (isNight(h) ? 'night' : h < 7 || h >= 18 ? 'dusk' : 'day');
 
-const RANK = { hand: 'Seaman', marine: 'Marine', boy: "Ship's boy", officer: 'Officer', captain: 'Captain Hardy', admiral: 'Vice-Admiral Lord Nelson', mid: 'Midshipman', surgeon: 'Surgeon or mate', purser: 'The purser', cook: 'The cook or his mate', artisan: 'Carpenter, cooper or mate' };
+const KINDS = ['hand', 'marine', 'boy', 'officer', 'captain', 'admiral', 'mid', 'surgeon', 'purser', 'cook', 'artisan']; // (what each is called: company.js)
 const GROUP = { sailor: 'hand', bare: 'hand', cap: 'hand', gun: 'hand' };
 const JOBS = [[/m_helm/, 'at the wheel'], [/lookout/, 'on lookout'], [/m_marine_fire/, 'firing over the rail'], [/m_marine$/, 'on sentry duty'], [/marine_rest/, 'standing easy'], [/haul/, 'hauling on a rope'], [/scrub/, 'holystoning the deck'], [/swab/, 'swabbing the deck'], [/carry_cask/, 'shifting casks'], [/carry_sack/, 'carrying sacks'], [/carry_bucket/, 'fetching water'], [/basket/, 'fetching provisions'], [/m_coil/, 'coiling down ropes'], [/m_saw/, 'sawing plank'], [/m_plane/, 'planing at the bench'], [/m_hammer/, 'driving hoops onto a cask'], [/m_adze/, 'hewing a spar with the adze'], [/m_shave/, 'being shaved'], [/m_cook/, 'cooking in the galley'], [/m_barber/, 'barbering'], [/m_purser/, "at the purser's books"], [/m_surgeon/, 'tending the sick'],
   [/sit_eat/, 'eating at his mess table'], [/sit_drink/, 'drinking his grog'], [/sit_cards/, 'playing cards'], [/sit_sew/, 'mending clothes and canvas'], [/sit_fiddle/, 'playing the fiddle'], [/sit_talk/, 'yarning at his mess table'], [/dance/, 'dancing a hornpipe'], [/sit_deck/, 'picking oakum'], [/chess/, 'at chess'], [/m_ram/, 'standing by with the rammer'], [/m_lanyard/, 'captain of his gun'], [/m_tackle/, 'on the gun tackles'], [/m_shot/, 'handing shot'], [/m_spike/, 'training a gun with a handspike'], [/m_boy/, 'bringing up powder'], [/glass/, 'watching the horizon with a glass'], [/write/, 'writing at his desk'], [/officer_sit|mid_sit/, 'at table'], [/m_mid$/, 'taking a sight'], [/captain/, 'in command on the quarterdeck'], [/nelson/, 'walking the deck'], [/m_officer/, 'on duty'], [/operated|wounded/, 'wounded, in the cockpit'], [/patient/, 'sick, in the sick berth'], [/aloft/, 'aloft'], [/rail|pipe|arms|talk|stand|hips|point/, 'standing by for a call']];
@@ -52,7 +53,7 @@ export function muster(posts, seats, berths) {
   const r = rng(1758), men = [], group = (n) => (n.sick || WHOLE.test(n.name) || n.aloft ? 'hand' : /^m_(boy|basket|sit_deck)$/.test(n.name) ? 'boy' : GROUP[poseOf(n.name).kit] ?? poseOf(n.name).kit);
   for (const p of posts) p.group = group(p);
   const count = (g, k) => posts.filter((p) => p.group === g && active(p, k)).length, cots = berths.filter((b) => b.cot && b.cot !== 'sick'), hams = berths.filter((b) => !b.cot);
-  const size = {}; for (const g of Object.keys(RANK)) size[g] = count(g, BATTLE);
+  const size = {}; for (const g of KINDS) size[g] = count(g, BATTLE);
   Object.assign(size, { captain: 1, admiral: 1, purser: 1, surgeon: 2, cook: 2, mid: Math.max(6, size.mid), artisan: Math.max(...DAY.map((_, k) => count('artisan', k))), marine: size.marine + 2 });
   // Officers: a cot apiece. The admiral has the great cabin's; the captain that under the poop; the surgeons and the purser theirs on the orlop and below.
   const nelson = cots.find((b) => b.cot === 'admiral'), rest = cots.filter((b) => b !== nelson), hardy = rest.filter((b) => b.level === 'qd').sort((a, b) => a.x - b.x)[0], orlop = rest.filter((b) => b.level === 'orlop');
@@ -62,6 +63,8 @@ export function muster(posts, seats, berths) {
     const kit = g === 'hand' ? ['sailor', 'bare', 'sailor', 'cap', 'bare', 'sailor', 'cap'][Math.floor(r() * 7)] : g === 'boy' ? 'bare' : g;
     men.push({ id: men.length, no: i + 1, group: g, kit, s: g === 'boy' ? 0.82 : 0.965 + r() * 0.05, color: (kit === 'sailor' ? JACKETS : SHIRTS)[Math.floor(r() * 8)], berth: own[g]?.[i] ?? null, t: r() * 90, watch: i % 2 ? 'larboard' : 'starboard', plan: [], spare: r() });
   }
+  // The boatswain and his two mates have no post of their own to be counted by: they go about where the work is.
+  for (let i = 0; i < 3; i++) men.push({ id: men.length, no: size.hand + i + 1, group: 'hand', kit: 'sailor', s: 0.98 + r() * 0.03, color: JACKETS[i], berth: null, t: r() * 90, watch: i % 2 ? 'larboard' : 'starboard', plan: [], spare: r(), about: true });
   // Midshipmen sling theirs in the cockpit, marines and boys on the middle deck, the rest where there is room: all of one mess together.
   const pool = { orlop: hams.filter((b) => b.level === 'orlop'), middle: hams.filter((b) => b.level === 'middle'), any: hams.filter((b) => b.level === 'lower' || b.level === 'upper') };
   for (const m of men) if (!m.berth) { const [a, b] = m.group === 'mid' ? ['orlop', 'middle'] : m.group === 'marine' || m.group === 'boy' ? ['middle', 'any'] : ['any', 'middle']; m.berth = pool[a].shift() ?? pool[b].shift() ?? pool.orlop.shift() ?? pool.any.shift() ?? null; if (m.berth) m.berth.man = m; }
@@ -72,14 +75,14 @@ export function muster(posts, seats, berths) {
   const order = [...messed].sort((a, b) => byBerth(a) - byBerth(b) || (a.group < b.group ? -1 : a.group > b.group ? 1 : a.id - b.id));
   order.forEach((m, i) => { const t = tables[Math.min(tables.length - 1, Math.floor(i * tables.length / order.length))]; m.mess = t; m.chair = t.men.length; t.men.push(m); });
   plans(men, posts, seats, tables, r); share(men);
-  return { men, tables };
+  return { men, tables, ...company(men) };
 }
 
 // Who is where in each part of the day, and in action. A plan is { post } or { seat, name } or { berth } or { walk: deck }.
 function plans(men, posts, seats, tables, r) {
   const turn = {}; // each kind of man takes his turns in order, so that all come to it alike
-  const lines = Object.fromEntries(Object.keys(RANK).map((g) => [g, men.filter((m) => m.group === g).sort((a, b) => (a.chair ?? 0) - (b.chair ?? 0) || a.id - b.id)]));
-  const sick = posts.filter((p) => p.sick); sick.forEach((p, i) => { const m = lines.hand[lines.hand.length - 1 - i]; m.sick = p; });
+  const lines = Object.fromEntries(KINDS.map((g) => [g, men.filter((m) => m.group === g).sort((a, b) => !!a.about - !!b.about || (a.chair ?? 0) - (b.chair ?? 0) || a.id - b.id)]));
+  const sick = posts.filter((p) => p.sick); sick.forEach((p, i) => { const l = lines.hand.filter((q) => !q.about), m = l[l.length - 1 - i]; m.sick = p; });
   for (let k = 0; k <= BATTLE; k++) {
     const busy = new Set(), on = (m, p) => { m.plan[k] = p; busy.add(m); };
     for (const m of men) if (m.sick && k !== BATTLE) on(m, { post: m.sick });
@@ -111,12 +114,12 @@ function plans(men, posts, seats, tables, r) {
 }
 
 // Nobody is left without work: a man who drew no turn by day changes places, once, with one who drew several.
+export const works = (q) => q && !q.walk && !q.berth && !IDLE.test(q.name ?? q.post.name), turns = (m) => [WASH, ...WORKING].reduce((n, k) => n + (works(m.plan[k]) ? 1 : 0), 0);
+export const meals = (m) => DAY.reduce((n, d, k) => n + (d.eat && m.plan[k].seat ? 1 : 0), 0);
 function share(men) {
-  const works = (q) => q && !q.walk && !q.berth && !IDLE.test(q.name ?? q.post.name), turns = (m) => [WASH, ...WORKING].reduce((n, k) => n + (works(m.plan[k]) ? 1 : 0), 0);
   for (const m of men) if (!m.sick && !turns(m)) { const k = WORKING.find((j) => m.plan[j].seat); if (k) m.plan[k].name = 'm_sit_sew'; }
   for (const m of men) if (!m.sick && !turns(m)) for (const k of [4, 5, 8, 2]) { const n = men.find((q) => q.group === m.group && !q.sick && works(q.plan[k]) && turns(q) > 1); if (n) { [m.plan[k], n.plan[k]] = [n.plan[k], m.plan[k]]; break; } }
   // ...nor without his dinner.
-  const meals = (m) => DAY.reduce((n, d, k) => n + (d.eat && m.plan[k].seat ? 1 : 0), 0);
   for (const m of men) if (m.mess && !m.sick && !meals(m)) for (const k of [6, 7, 9, 3]) { if (m.plan[k].post && turns(m) < 2) continue; const n = men.find((q) => q.group === m.group && q.plan[k].seat && meals(q) > 1); if (n) { [m.plan[k], n.plan[k]] = [n.plan[k], m.plan[k]]; break; } }
 }
 
@@ -170,7 +173,7 @@ export class Crew {
   }
   stand(m, plan, p) { m.level = p.level; m.x = p.x; m.y = p.y; m.z = p.z; m.ry = p.ry; m.hold = plan.berth ? { berth: p } : { name: plan.name ?? p.name, p, seat: !!plan.seat }; m.placed = true; }
   // A place to stop: not in a doorway or at a ladder, nor on another man's toes.
-  mayStop(m, x, z) { return !(m.level === 'hold' && Math.abs(z) > 1) && !(m.level === 'lower' && x < -23.5 && Math.abs(z) < 0.8) && !(m.level === 'qd' && x > 24 && Math.abs(z) > 3.2) && !(OPEN.has(m.level) && (Math.abs(z) > halfBreadth(x, deckY(m.level, x) + 1) - 1.0 || Math.abs(x - 15.5) < 0.8 || Math.abs(x - 1.3) < 0.8)) && [[0.28, 0], [-0.28, 0], [0, 0.28], [0, -0.28]].every(([a, b]) => this.paths.free(m.level, x + a, z + b)) && !this.paths.extra.shapes[m.level].some((b) => b.soft && Math.hypot(b.cx - x, b.cz - z) < 0.5) && !obstacles()[m.level].keep.some((b) => { const dx = x - b.cx, dz = z - b.cz; return Math.abs(dx * b.c + dz * b.s) < b.hx + 0.3 && Math.abs(-dx * b.s + dz * b.c) < b.hz + 0.3; }) && !this.men.some((q) => q !== m && q.placed && q.level === m.level && (Math.hypot(q.x - x, q.z - z) < 0.85 || (q.to && Math.hypot(q.to.x - x, q.to.z - z) < 0.85))); }
+  mayStop(m, x, z) { return !(m.beat && this.slot === BATTLE && (x < m.beat[0] || x > m.beat[1])) && !(m.level === 'hold' && Math.abs(z) > 1) && !(m.level === 'lower' && x < -23.5 && Math.abs(z) < 0.8) && !(m.level === 'qd' && x > 24 && Math.abs(z) > 3.2) && !(OPEN.has(m.level) && (Math.abs(z) > halfBreadth(x, deckY(m.level, x) + 1) - 1.0 || Math.abs(x - 15.5) < 0.8 || Math.abs(x - 1.3) < 0.8)) && [[0.28, 0], [-0.28, 0], [0, 0.28], [0, -0.28]].every(([a, b]) => this.paths.free(m.level, x + a, z + b)) && !this.paths.extra.shapes[m.level].some((b) => b.soft && Math.hypot(b.cx - x, b.cz - z) < 0.5) && !obstacles()[m.level].keep.some((b) => { const dx = x - b.cx, dz = z - b.cz; return Math.abs(dx * b.c + dz * b.s) < b.hx + 0.3 && Math.abs(-dx * b.s + dz * b.c) < b.hz + 0.3; }) && !this.men.some((q) => q !== m && q.placed && q.level === m.level && (Math.hypot(q.x - x, q.z - z) < 0.85 || (q.to && Math.hypot(q.to.x - x, q.to.z - z) < 0.85))); }
   place(m) {
     for (let k = 0; k < 500; k++) { const x = -26 + this.r() * 51, z = (this.r() - 0.5) * 12; if (this.paths.free(m.level, x, z) && this.paths.clear(m.level, x - (k < 250 ? 0.5 : 0), z, x + (k < 250 ? 0.5 : 0), z) && this.mayStop(m, x, z)) { m.x = x; m.z = z; m.y = floor(m.level, x, z); m.ry = this.r() * 6; m.placed = true; return; } }
     m.placed = false;
@@ -280,7 +283,7 @@ export class Crew {
     // Walking about: to a spot in plain view, a stop, and now and then up or down a ladder to the next deck.
     if (m.to) { if (this.walkTo(m, m.to.x, m.to.z, dt)) { const { i, up } = m.to; m.to = null; m.wait = 1.5 + this.r() * 5; if (i != null && !this.busy(i, m)) this.mount(m, i, up); } else if (!m.moving && (m.stuck = (m.stuck ?? 0) + dt) > 4) { m.to = null; m.stuck = 0; } return; }
     if ((m.wait -= dt) > 0) return; m.wait = 0.4;
-    const way = m.group !== 'marine' && this.r() < 0.1 ? this.ladder(m) : null, a = this.r() * 6.28, d = 1.5 + this.r() * 7, x = m.x + Math.cos(a) * d, z = m.z + Math.sin(a) * d * 0.6;
+    const way = m.group !== 'marine' && !(m.station && this.slot === BATTLE) && this.r() < 0.1 ? this.ladder(m) : null, a = this.r() * 6.28, d = 1.5 + this.r() * 7, x = m.x + Math.cos(a) * d, z = m.z + Math.sin(a) * d * 0.6;
     m.to = way ?? (this.paths.clear(m.level, m.x, m.z, x, z) && this.mayStop(m, x, z) ? { x, z } : null);
   }
   ladder(m) {
@@ -380,10 +383,12 @@ export class Crew {
   }
 
   // What is said of a man, and of his day.
-  words(m, k = this.slot) { if (m.strike && k === this.slot) return 'carrying the bulkheads below, or up again'; const p = m.plan[k]; if (p.berth) return `asleep in his ${p.berth.cot ? 'cot' : 'hammock'} ${DECK_WORDS[p.berth.level]}`; if (p.walk) return `about the ship, ${DECK_WORDS[p.walk]}`; const q = p.post ?? p.seat; return `${jobWords(p.name ?? q.name)}${q.aloft || q.sick ? '' : `, ${DECK_WORDS[q.level]}`}`; }
+  words(m, k = this.slot) { if (m.strike && k === this.slot) return 'carrying the bulkheads below, or up again'; if (k === BATTLE && m.station) return m.station; const p = m.plan[k]; if (p.berth) return `asleep in his ${p.berth.cot ? 'cot' : 'hammock'} ${DECK_WORDS[p.berth.level]}`; if (p.walk) return `about the ship, ${DECK_WORDS[p.walk]}`; const q = p.post ?? p.seat; return `${jobWords(p.name ?? q.name)}${q.aloft || q.sick ? '' : `, ${DECK_WORDS[q.level]}`}`; }
+  // Who has the deck: the officer on the quarterdeck with the glass. In action it is the captain.
+  onWatch(k = this.slot) { return k === BATTLE ? this.head.under.find((m) => m.group === 'captain') : this.men.find((m) => m.plan[k].post?.name === 'm_officer_glass' && m.plan[k].post.level === 'qd') ?? this.men.find((m) => m.plan[k].post?.name === 'm_officer_glass'); }
   card(m) {
-    const one = ['captain', 'admiral', 'purser'].includes(m.group), b = m.berth;
-    return { name: one ? RANK[m.group] : `${RANK[m.group]}, no. ${m.no}`, watch: ['hand', 'marine'].includes(m.group) ? `${m.watch[0].toUpperCase()}${m.watch.slice(1)} watch` : '', now: this.words(m), berth: b ? `${b.cot ? 'A cot' : 'A hammock'} ${DECK_WORDS[b.level]}, ${b.x < -8 ? 'aft' : b.x > 10 ? 'forward' : 'amidships'}, ${b.z > 0 ? 'starboard' : 'larboard'} side` : '', mess: m.mess ? `Mess no. ${m.mess.no}, ${DECK_WORDS[m.mess.seats[0].level]}` : '', action: this.words(m, BATTLE), day: DAY.map((p, k) => [p.from, p.name, this.words(m, k)]) };
+    const b = m.berth, chief = division(m);
+    return { name: title(m), rank: [m.name && m.rank, m.duty].filter(Boolean).join(', '), division: chief && chief !== m ? chief : null, source: m.source, watch: ['hand', 'marine'].includes(m.group) ? `${m.watch[0].toUpperCase()}${m.watch.slice(1)} watch` : '', now: this.words(m), berth: b ? `${b.cot ? 'A cot' : 'A hammock'} ${DECK_WORDS[b.level]}, ${b.x < -8 ? 'aft' : b.x > 10 ? 'forward' : 'amidships'}, ${b.z > 0 ? 'starboard' : 'larboard'} side` : '', mess: m.mess ? `Mess no. ${m.mess.no}, ${DECK_WORDS[m.mess.seats[0].level]}` : '', action: this.words(m, BATTLE), day: DAY.map((p, k) => [p.from, p.name, this.words(m, k)]) };
   }
 }
 const same = (a, b) => a && b && ((a.post && a.post === b.post) || (a.seat && a.seat === b.seat && a.name === b.name) || (a.berth && a.berth === b.berth) || (a.walk && a.walk === b.walk));
