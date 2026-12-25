@@ -46,7 +46,7 @@ export class Labels {
   }
 
   show(w, where, count) {
-    const el = this.info; el.innerHTML = '<span class="close">×</span><h2></h2><div class="deck"></div>';
+    const el = this.info; el.classList.remove('company'); el.innerHTML = '<span class="close">×</span><h2></h2><div class="deck"></div>';
     el.querySelector('h2').textContent = w.name; el.querySelector('.deck').textContent = where;
     for (const [head, text] of [['What it is', w.what], ['What it was for', w.use], ['Good to know', w.how], ['', count]]) if (text) { const p = document.createElement('p'); if (head) { const b = document.createElement('b'); b.className = 'head'; b.textContent = head; p.append(b); } p.append(text); el.append(p); }
     if (w.src) { const s = document.createElement('div'); s.className = 'src'; s.textContent = `Source: ${w.src}`; el.append(s); }
