@@ -259,7 +259,7 @@ export function stock(S) {
     const ry = Math.atan2(-o.z, o.x), base = halfBreadth(p.x, p.y), a = new THREE.Vector3(-o.z, 0, o.x);
     const spot = (n, back, off, turn = 0, k = {}) => { const x = p.x + o.x * -back + a.x * off, z = s * base + o.z * -back + a.z * off; return man(n, level, x, z, ry + turn, 'battle', { nudge: 0.35, ...k }); };
     const idx = Math.round((p.x - t.x0) / t.dx);
-    if ((idx + (s > 0 ? 0 : 1)) % 2) { spot('m_spike', t.len * 0.8 + short, -Math.max(1.05, t.bore * 2.62 + 0.69) /* so that his lever bears on the cheek of the carriage, not through it */, -0.5); return; }
+    if ((idx + (s > 0 ? 0 : 1)) % 2) { spot('m_spike', t.len * 0.8 + short, -Math.max(1.05, t.bore * 2.62 + 0.69) /* so that his lever bears on the cheek of the carriage, not through it */, t.bore > 0.14 ? -0.44 : -0.5); return; }
     const gun = (on) => ({ port: p, side: s, on });
     holds(spot('m_lanyard', t.len + 1.8, 0.1), gun('lock')); /* clear of the recoil */ if (level !== 'qd' || p.x < 19) holds(spot('m_tackle', t.len * 0.7 + short, 1.15), gun('tackle')); /* (forward the side is in the way: one hand less) */ holds(spot('m_tackle', t.len * 0.7 + short, -1.15), gun('tackle')); spot('m_shot', 1.45, 1.6, -0.6); spot('m_ram', t.name === 'fc' ? 2.6 : 2.3 /* (room for the carronade's crew beside him) */, -1.95, 0.0);
     if (idx % 4 === 0) spot('m_boy', t.len + 1.8, 1.0, 0.4);
