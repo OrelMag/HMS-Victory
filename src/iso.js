@@ -2,13 +2,14 @@
 // person: through his own eyes, with his body and legs below them, and the keys and mouse of a first-person game.
 import * as THREE from 'three';
 import { Sailor, EYE } from './sailor.js';
-import { overhead } from './ground.js';
+import { atHead, overhead } from './ground.js';
 import { Tasks } from './tasks.js';
-import { boxFor, boxForRoom } from './reveal.js';
+import { boxFor, boxForRoom, boxAtHead } from './reveal.js';
 import { ROOMS } from './roomData.js';
 import { POOP_FWD } from './config.js';
 
 const CUT_FOR = { hold: 'hold', orlop: 'orlop', lower: 'lower', middle: 'middle', upper: 'upper', qd: 'quarterdeck', poop: 'poop' };
+const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const PITCH = 1.45; // how far up and down he can look
 const ELEV = THREE.MathUtils.degToRad(40);
 
@@ -91,7 +92,7 @@ export class IsoMode {
     const endStick = () => { sid = null; this.stick = { x: 0, y: 0 }; nub.style.transform = ''; };
     pad.addEventListener('pointerup', endStick);
     pad.addEventListener('pointercancel', endStick);
-    turn.querySelectorAll('button').forEach((b) => { b.onclick = () => { if (this.eyes) this.gaze.h -= (+b.dataset.d) * Math.PI / 4; else this.thetaTarget += (+b.dataset.d) * Math.PI / 2; }; });
+    turn.querySelectorAll('button').forEach((b) => { b.onclick = () => { this.facing = null; if (this.eyes) this.gaze.h -= (+b.dataset.d) * Math.PI / 4; else this.thetaTarget += (+b.dataset.d) * Math.PI / 2; }; });
     const touches = new Map();
     let pinch0 = null;
     el.addEventListener('pointerdown', (e) => {
@@ -118,6 +119,7 @@ export class IsoMode {
     const held = () => document.pointerLockElement === el;
     window.addEventListener('mousemove', (e) => {
       if (!this.active || !this.eyes || !held()) return;
+      if (Math.abs(e.movementX) > 3) this.facing = null;
       const k = 0.0022 * this.lensNow / 62; this.gaze.h -= THREE.MathUtils.clamp(e.movementX, -200, 200) * k; this.gaze.p = THREE.MathUtils.clamp(this.gaze.p - THREE.MathUtils.clamp(e.movementY, -200, 200) * k, -PITCH, PITCH);
     });
     document.addEventListener('pointerlockchange', () => { document.body.classList.toggle('mouse-held', held()); this.label(); });
@@ -131,6 +133,7 @@ export class IsoMode {
     el.addEventListener('pointerdown', (e) => { if (this.active && !held()) down = { x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, id: e.pointerId }; });
     window.addEventListener('pointermove', (e) => {
       if (!this.active || !this.eyes || !down || e.pointerId !== down.id || pinch0 || held()) return;
+      this.facing = null;
       const k = 0.0045 * this.lensNow / 62;
       this.gaze.h += (e.clientX - down.lx) * k;
       this.gaze.p = THREE.MathUtils.clamp(this.gaze.p + (e.clientY - down.ly) * k, -PITCH, PITCH);
@@ -148,7 +151,7 @@ export class IsoMode {
     if (on === this.eyes || !this.active) return;
     this.eyes = on;
     this.level = null; // peel, or put back, the decks
-    const s = this.sailor; s.figure.userData.headless(on); s.target = null; this.aim(false);
+    const s = this.sailor; s.figure.userData.headless(on); s.target = null; this.aim(false); this.facing = null;
     this.lens = this.lensNow = 62;
     if (on) { this.gaze.h = s.face = s.figure.rotation.y; this.gaze.p = 0; this.takeHold(); } else { s.face = null; this.ship.stock.setWhole(null); this.snap = true; }
     this.camera = on ? this.own : this.above; if (!on) this.letGo(); this.ui?.setMode(on ? 'first' : 'sailor');
@@ -195,12 +198,13 @@ export class IsoMode {
   goTo(r) {
     const s = this.sailor;
     this.tasks.leave();
-    Object.assign(s, { crouch: false, level: r.deck, x: (r.x0 + r.x1) / 2, z: (r.z0 + r.z1) / 2, climb: null, target: null, lastPortal: null });
+    this.facing = null; Object.assign(s, { crouch: false, level: r.deck, x: (r.x0 + r.x1) / 2, z: (r.z0 + r.z1) / 2, climb: null, target: null, lastPortal: null });
     if (!s.map.free(s.level, s.x, s.z)) s.respawn();
   }
 
   // The room he is in, or the stretch of open deck about him.
   opening() {
+    if (atHead(this.sailor.level, this.sailor.x)) { this.rooms.setHere(null); return boxAtHead(this.sailor.x, this.sailor.floorY(), this.sailor.z); }
     const s = this.sailor, down = this.ship.isCleared && s.level !== 'orlop' && s.level !== 'hold';
     const r = down ? null : ROOMS.find((q) => (q.walls || q.out) && q.deck === s.level && s.x > q.x0 && s.x < q.x1 && s.z > q.z0 && s.z < q.z1);
     this.rooms.setHere(r?.name ?? null);
@@ -260,16 +264,15 @@ export class IsoMode {
     const c = Math.cos(this.theta), s = Math.sin(this.theta);
     // Keys, or the touch stick (screen up = forward).
     const f2 = fwd || -this.stick.y, r2 = right || this.stick.x;
-    const g = this.gaze, me = this.sailor, was = me.figure.rotation.y, onLadder = !!me.climb;
-    if (this.eyes) { g.h += ((k.has('KeyQ') ? 1 : 0) - (k.has('KeyE') ? 1 : 0)) * dt * 1.6; me.face = g.h; }
+    const g = this.gaze, me = this.sailor, onLadder = !!me.climb;
+    if (this.eyes) { if (k.has('KeyQ') || k.has('KeyE')) this.facing = null; g.h += ((k.has('KeyQ') ? 1 : 0) - (k.has('KeyE') ? 1 : 0)) * dt * 1.6; me.face = g.h; }
     const ch = Math.cos(g.h), sh = Math.sin(g.h);
     let move = this.eyes ? { x: ch * f2 + sh * r2, z: -sh * f2 + ch * r2 } : { x: -c * f2 + s * r2, z: -s * f2 - c * r2 };
     if (this.tasks.update(dt, THREE.MathUtils.clamp(r2, -1, 1), Math.hypot(f2, r2) > 0.1)) move = { x: 0, z: 0 };
     me.update(dt, move, k.has('ShiftLeft') || k.has('ShiftRight'), this.ship);
-    if (this.eyes && (me.climb || onLadder)) { // on a ladder his head goes round with him, and comes to face it; the mouse still turns it
-      const turn = Math.atan2(Math.sin(me.figure.rotation.y - was), Math.cos(me.figure.rotation.y - was)), off = Math.atan2(Math.sin(me.figure.rotation.y - g.h - turn), Math.cos(me.figure.rotation.y - g.h - turn));
-      this.eased = onLadder ? (this.eased ?? 0) + dt : 0; g.h += turn + (this.eased < 0.7 ? off * Math.min(1, dt * 7) : 0);
-    }
+    // On a ladder his head comes round to face it, and at the foot to the way he walks off, no faster than a man turns; the mouse still moves it.
+    if (this.eyes && me.climb) { const c = me.climb, off = !c.up && c.b < c.first - 1; if (!onLadder || off !== this.offIt) this.facing = c.yaw + (off ? Math.PI : 0); this.offIt = off; }
+    if (this.facing != null) { const off = wrap(this.facing - g.h), most = 3.4 * dt; g.h += THREE.MathUtils.clamp(off * Math.min(1, dt * 7), -most, most); if (Math.abs(off) < 0.03) this.facing = null; }
 
     // Peel the decks above him, and show the labels for his deck.
     if (this.eyes) { this.look(dt); return; }

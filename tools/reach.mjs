@@ -84,7 +84,7 @@ await Promise.all(poses.map(async (pose) => {
       }
     }
     // To each from the quarterdeck: he is stood back there every time, so that one failure does not spoil the next.
-    const bad = []; for (const g of goals) { Object.assign(s, { level: 'qd', x: -9.5, z: 2.4, climb: null, crouch: false, lastPortal: null }); s.settle(); K.clear(); const e = go(route(g.l, g.c)); if (e) bad.push(`${g.name}: ${e}`); }
+    const bad = []; for (const g of goals) { Object.assign(s, { level: 'qd', x: -9.5, z: 2.4, climb: null, crouch: false, lastPortal: null }); iso.facing = null; s.settle(); K.clear(); const e = go(route(g.l, g.c)); if (e) bad.push(`${g.name}: ${e}`); }
     return { goals: goals.length, none, shut, bad, share: got / floor, metres, jumps, ducks, climbs, steps, sick: { h: iso.gaze.h } };
   }, { SEALED });
   say(!r.none.length, r.none.length ? `no way to: ${r.none.join('; ')}` : 'a way to every room and every place');
