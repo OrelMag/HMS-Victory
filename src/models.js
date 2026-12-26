@@ -186,11 +186,26 @@ export function bendy(sh, kind) {
     .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = normalize(mat3(manM) * normal);')
     .replace('#include <begin_vertex>', 'vec3 transformed = (manM * vec4(manAt, 1.0)).xyz;');
 }
-// Meshes for n men in one kit: his body and his head, each man with a row of the texture (skin.js).
-export function men(kit, n, kind = 'man') {
+// A man farther off is drawn with fewer triangles: corners that lie within one cell of a grid, on the same limb and the same stuff and facing alike, become
+// one of them. The points themselves are shared by all, so this costs nothing to load.
+export const DETAIL = [0, 0.014, 0.034, 0.06]; // m: the cell, for each step
+const coarse = new Map();
+function thinned(name, step) {
+  const g = model(name).geo; if (!step) return g.index; const key = `${name}|${step}`; if (coarse.has(key)) return coarse.get(key);
+  const c = DETAIL[step], P = g.attributes.position.array, N = g.attributes.normal.array, I = g.attributes.skinI.array, W = g.attributes.skinW.array, S = g.attributes.surf.array, first = new Map(), n = P.length / 3, to = new Uint32Array(n);
+  for (let i = 0; i < n; i++) {
+    const a = N[i * 4], b = N[i * 4 + 1], d = N[i * 4 + 2], A = Math.abs(a), B = Math.abs(b), D = Math.abs(d), face = A > B && A > D ? (a > 0 ? 0 : 1) : B > D ? (b > 0 ? 2 : 3) : d > 0 ? 4 : 5;
+    let k = Math.floor((P[i * 3] + 1) / c); k = k * 256 + Math.floor(P[i * 3 + 1] / c); k = k * 256 + Math.floor((P[i * 3 + 2] + 1) / c); k = k * 16 + W[i * 4 + 3]; k = k * 64 + I[i * 4]; k = k * 8 + Math.round(S[i * 4 + 2] / 51); k = k * 6 + face;
+    if (!first.has(k)) first.set(k, i); to[i] = first.get(k);
+  }
+  const X = g.index.array, out = []; for (let t = 0; t < X.length; t += 3) { const a = to[X[t]], b = to[X[t + 1]], d = to[X[t + 2]]; if (a !== b && b !== d && a !== d) out.push(a, b, d); }
+  const r = new THREE.BufferAttribute(n > 65535 ? Uint32Array.from(out) : Uint16Array.from(out), 1); coarse.set(key, r); return r;
+}
+// Meshes for n men in one kit: his body and his head, each man with a row of the texture (skin.js). step: how coarse (DETAIL).
+export function men(kit, n, kind = 'man', step = 0) {
   return Object.fromEntries(['body', 'head'].map((part) => {
     const name = `w_${kit}_${part}`, src = model(name).geo, g = new THREE.BufferGeometry(); for (const [k, a] of Object.entries(src.attributes)) g.setAttribute(k, a);
-    g.setIndex(src.index); g.boundingBox = src.boundingBox; g.boundingSphere = src.boundingSphere; g.name = name; const row = new THREE.InstancedBufferAttribute(new Float32Array(n), 1); row.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aRow', row);
+    g.setIndex(thinned(name, step)); g.boundingBox = src.boundingBox; g.boundingSphere = src.boundingSphere; g.name = name; const row = new THREE.InstancedBufferAttribute(new Float32Array(n), 1); row.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aRow', row);
     const m = new THREE.InstancedMesh(g, surface(kind), n); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3); m.instanceColor.setUsage(THREE.DynamicDrawUsage);
     m.name = name; m.frustumCulled = false; m.castShadow = m.receiveShadow = true; m.userData.who = new Int16Array(n); m.userData.rows = rows[kind]; return [part, m];
   }));

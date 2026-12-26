@@ -193,7 +193,7 @@ export function drawn() { // the pose in which Blender drew him
 }
 const grip = [0, 0];
 // The bones of a man in the pose P, written to out from o on.
-export function draw(P, dress, out, o) { drawn(); lay(P, dress); grip[0] = P[GRIP]; grip[1] = P[GRIP + 1]; finish(out, o, grip); }
+export function draw(P, dress, out, o, rough) { drawn(); lay(P, dress); grip[0] = P[GRIP]; grip[1] = P[GRIP + 1]; finish(out, o, grip, rough); }
 const M = new Float32Array(16);
 // Where the tool is: the matrix of the man, times the shift and turn of T.
 export function tool(matrix, T, sink) {

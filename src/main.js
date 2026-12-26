@@ -450,6 +450,7 @@ function start() {
     // Seen from some way off, or from above her decks, with the ship whole, nobody below decks is drawn (or walks).
     ship.crew.closed = !iso.active && !cut.active && !cut.xray && !cut.inboard && !(cut.opened > 0) && (camera.position.length() > 45 || camera.position.y > 10);
     ship.crew.sailor = iso.active ? iso.sailor : null;
+    ship.crew.look(iso.active ? iso.camera : camera, ship.body, innerHeight);
     ship.crew.eye = tour.active || iso.eyes ? ship.body.worldToLocal((iso.eyes ? iso.camera : camera).position.clone()) : null;
     cut.update(iso.active ? iso.camera : camera);
     { // whoever may want a door opened: the sailor (or the eye between decks), and the crew as they walk about

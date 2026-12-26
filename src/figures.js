@@ -98,9 +98,9 @@ export function menAloft(rig, rigging) {
   const r = rng(12), tint = () => new THREE.Color(['#efe8d6', '#9fb2c6', '#c98f7a', '#d8cfb8', '#2c3f66'][Math.floor(r() * 5)]);
   const put = (parent, name, list) => {
     if (!list.length) return null;
-    const kit = poseOf(name).kit, g = new THREE.Group(), parts = Object.values(men(kit, list.length, 'solo')), R = rows.solo, first = R.take(list.length), P = new Float32Array(N), T = still(); g.name = name; g.count = list.length;
+    const kit = poseOf(name).kit, g = new THREE.Group(), parts = Object.values(men(kit, list.length, 'solo', 1)), R = rows.solo, first = R.take(list.length), P = new Float32Array(N), T = still(); g.name = name; g.count = list.length;
     list.forEach((M, i) => { const c = tint(); R.look(first + i, looks(900 + first + i, kit)); for (const m of parts) { m.setMatrixAt(i, M); m.setColorAt(i, c); m.geometry.attributes.aRow.array[i] = first + i; } });
-    for (const m of parts) { if (/^m_(climb|yard)/.test(name) || true) m.name = name; g.add(m); }
+    for (const m of parts) { m.name = name; g.add(m); }
     // They breathe, shift their weight and look about them.
     const live = (t) => { list.forEach((_, i) => { P.set(pose(name)); work(name, P, T, t + (first + i) * 7.3); draw(P, null, R.data, R.bones(first + i)); }); R.changed(); };
     live(0); aloft.push([g, live]); parent.add(g); return g;

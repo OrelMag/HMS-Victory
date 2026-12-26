@@ -3,7 +3,7 @@
 // manned, every seat at a mess table a seat, every hammock and cot a berth); this file says who is where at what hour, walks
 // them there, and draws them at it.
 import * as THREE from 'three';
-import { model, hasModel, surface, men as bodies } from './models.js';
+import { model, hasModel, surface, men as bodies, DETAIL } from './models.js';
 import { rows, looks, without, ZONE } from './skin.js';
 import { POOP_FWD, deckY, halfBreadth } from './config.js';
 import { floor, headroom, present } from './stage.js';
@@ -142,8 +142,8 @@ export class Crew {
     const { posts, seats, berths } = stock; Object.assign(this, { posts, seats, berths }, muster(posts, seats, berths));
     this.group = new THREE.Group(); this.group.name = 'crew'; parent.add(this.group);
     const kits = {}; for (const m of this.men) { kits[m.kit] = (kits[m.kit] ?? 0) + 1; if (m.group === 'hand') kits.gun = (kits.gun ?? 0) + 1; }
-    this.kits = Object.fromEntries(Object.entries(kits).map(([k, n]) => [k, bodies(k, n)]));
-    for (const k of Object.values(this.kits)) this.group.add(k.body, k.head); for (const m of this.men) m.looks = {};
+    this.kits = Object.fromEntries(Object.entries(kits).map(([k, n]) => [k, DETAIL.map((_, step) => bodies(k, n, 'man', step))]));
+    for (const k of Object.values(this.kits).flat()) this.group.add(k.body, k.head); for (const m of this.men) m.looks = {};
     const held = {}; for (const p of posts) held[p.name] = (held[p.name] ?? 0) + 1; for (const n of ['m_sit_eat', 'm_sit_drink', 'm_sit_cards', 'm_sit_sew']) held[n] = (held[n] ?? 0) + seats.length;
     this.tools = Object.fromEntries(Object.entries(held).filter(([n]) => isPose(n) && hasModel(n)).map(([n, c]) => [n, batch(n, Math.min(c, this.men.length), this.group)]));
     // Those who lie: in their hammocks, in cots, on pallets. A hammock whose man is up hangs empty.
@@ -305,7 +305,7 @@ export class Crew {
       let n = 4; const t0 = performance.now(); this.calls = this.calls.filter((c) => { if (c.at > this.now || n <= 0 || c.m.climb || performance.now() - t0 > 2.5) return true; const plan = c.m.plan[this.slot]; if (same(plan, c.m.task)) c.m.task = plan; else { const cheap = !!c.legs; if (this.leave(c.m, plan, shown, c) === false) { if (!cheap) n--; c.at = this.now + 0.5 + c.m.spare; return true; } n--; } return false; });
     }
     for (const m of this.men) this.step(m, dt, shown);
-    this.render(shown);
+    this.render(shown, true);
   }
 
   visible(m, shown = this.shown) {
@@ -316,22 +316,22 @@ export class Crew {
     return !(this.eye && Math.hypot(this.eye.x - m.x, this.eye.z - m.z) < 0.9 && Math.abs(this.eye.y - m.y - 1) < 1.2); // nobody walks through the visitor's head
   }
 
-  render(shown) {
-    const all = this.all ??= [...Object.values(this.kits).flatMap((k) => Object.values(k)), ...Object.values(this.tools), ...Object.values(this.lying)];
+  render(shown, cull = false) {
+    const all = this.all ??= [...Object.values(this.kits).flat().flatMap((k) => Object.values(k)), ...Object.values(this.tools), ...Object.values(this.lying)];
     for (const m of all) m.count = 0; this.leads.begin(); let row = 0; const B = rows.man;
     let who = null; const c = { r: 1, g: 1, b: 1 }, at = [0, 0, 0];
     const add = (mesh, M) => { const i = mesh.count++; if (i >= mesh.instanceMatrix.count) throw new Error(`more than ${i} of ${mesh.name}`); mesh.instanceMatrix.array.set(M, i * 16); const q = mesh.instanceColor.array, a = mesh.geometry.attributes.aMan?.array; q[i * 3] = c.r; q[i * 3 + 1] = c.g; q[i * 3 + 2] = c.b; if (a) { a[i * 3] = at[0]; a[i * 3 + 1] = at[1]; a[i * 3 + 2] = at[2]; } else mesh.geometry.attributes.aRow.array[i] = row; mesh.userData.who[i] = who; };
     // Hammocks are slung only after dark.
     if (this.slot !== BATTLE && DAY[this.slot].sleep) for (const b of this.berths) if (b.man && !b.cot && shown(b.level)) { const m = b.man, home = !m.go && m.hold?.berth && !this.aloft.has(m); who = m.id; Object.assign(c, m.color); at[0] = b.x; at[1] = b.y - 0.4; at[2] = b.z; add(this.lying[(home ? ['m_hammock', 'm_hammock_low'] : ['hammock_empty', 'hammock_low_empty'])[b.low ? 1 : 0]], b.m.elements); }
     for (const m of this.men) {
-      if (!this.visible(m, shown)) continue;
+      if (!this.visible(m, shown) || (cull && this.aside(m))) continue;
       who = m.id; const h = m.hold; Object.assign(c, m.color);
       if (h?.berth) { if (h.berth.cot) add(this.lying.m_patient, h.berth.lie.elements); continue; }
       if (h && WHOLE.test(h.name)) { add(this.lying[h.name], h.p.m.elements); continue; }
-      const dress = this.dress(m), P = this.posed(m), kit = this.kits[dress.kit], R = this.root.makeRotationY(m.ry), e = R.elements; for (const i of [0, 1, 2, 4, 5, 6, 8, 9, 10]) e[i] *= m.s;
+      const dress = this.dress(m), P = this.posed(m), far = this.far(m), kit = this.kits[dress.kit][far < 5 ? 0 : far < 12 ? 1 : far < 26 ? 2 : 3], R = this.root.makeRotationY(m.ry), e = R.elements; for (const i of [0, 1, 2, 4, 5, 6, 8, 9, 10]) e[i] *= m.s;
       e[12] = m.x; e[14] = m.z; e[13] = m.y + (P[1] < 0.7 && h?.seat ? (1 - m.s) * 0.53 : 0); // (a boy's feet do not reach the deck)
       at[0] = m.x; at[1] = m.y + 0.9; at[2] = m.z;
-      draw(P, dress, B.data, B.bones(row)); { const L = m.looks[dress.kit] ??= looks(m.id, dress.kit, m.group), was = L[19]; L[19] = without(L, dress.gone | (P[1] < 0.7 ? ZONE.tails : ZONE.sat)); B.look(row, L); L[19] = was; } add(kit.body, e); add(kit.head, e); row++; this.leads.man(m, R, tips); if (m.strike && !m.strike.idle) m.strike.fists = tips.map((q) => new THREE.Vector3(...q).applyMatrix4(R)); if (h?.name === 'm_helm') { this.gripped(m); m.fists = tips.map((q) => new THREE.Vector3(...q).applyMatrix4(R)); }
+      draw(P, dress, B.data, B.bones(row), far > 12); { const L = m.looks[dress.kit] ??= looks(m.id, dress.kit, m.group), was = L[19]; L[19] = without(L, dress.gone | (P[1] < 0.7 ? ZONE.tails : ZONE.sat)); B.look(row, L); L[19] = was; } add(kit.body, e); add(kit.head, e); row++; this.leads.man(m, R, tips); if (m.strike && !m.strike.idle) m.strike.fists = tips.map((q) => new THREE.Vector3(...q).applyMatrix4(R)); if (h?.name === 'm_helm') { this.gripped(m); m.fists = tips.map((q) => new THREE.Vector3(...q).applyMatrix4(R)); }
       const name = h?.name ?? m.load?.name; if (this.tools[name] && !(m.go && m.k < 0.5)) tool(e, this.T, (M) => add(this.tools[name], M));
     }
     if (this.guns) this.leads.end(this.guns);
@@ -344,6 +344,15 @@ export class Crew {
     const bare = HATS.has(kit) && (m.hold?.name === 'm_shave' || !OPEN.has(m.level) || (m.level === 'qd' && m.x < POOP_FWD)) && !(m.level === 'upper' && m.x > 1.4 && m.x < 15.4);
     return { kit, gone: bare ? ZONE.hat : 0, oneArm: kit === 'admiral' };
   }
+
+  // From where he is seen: how large each man is, so how finely he is drawn; and who is so far out of the picture that not even his shadow falls into it.
+  look(cam, body, high) {
+    const v = this.view ??= { at: new THREE.Vector3(), frame: new THREE.Frustum(), M: new THREE.Matrix4(), ball: new THREE.Sphere(new THREE.Vector3(), 5) }; cam.updateMatrixWorld();
+    v.at.setFromMatrixPosition(cam.matrixWorld); body.worldToLocal(v.at); v.frame.setFromProjectionMatrix(v.M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).multiply(body.matrixWorld));
+    const k = Math.min(1, 1000 / high); v.flat = cam.isOrthographicCamera ? (cam.top - cam.bottom) / cam.zoom / 0.83 * k : 0; v.wide = Math.tan((cam.fov ?? 45) * Math.PI / 360) / 0.414 * k;
+  }
+  far(m) { const v = this.view; return !v ? 0 : v.flat || Math.hypot(v.at.x - m.x, v.at.y - m.y - 1, v.at.z - m.z) * v.wide; }
+  aside(m) { const v = this.view; if (!v || m.strike || m.hold?.p?.lead || m.hold?.name === 'm_helm') return false; v.ball.center.set(m.x, m.y + 1, m.z); return !v.frame.intersectsSphere(v.ball); }
 
   // At the wheel each hand has a spoke, and goes round with it till it is easier to take the next. He at the other side does it left-handed.
   // hub: the middle of the after wheel. How his arm bends turns the fist, so what it missed by is made good the next time he is drawn.
