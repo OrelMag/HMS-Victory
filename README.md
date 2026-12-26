@@ -186,7 +186,7 @@ turns each, dinner in two sittings, supper, music and dancing in the last dog wa
 sentries relieved through the night by the starboard and larboard watches in turn. Move the slider and everybody is where he belongs at that hour; tick **Let the day run** (an hour in two minutes) and
 they walk there, along the decks and by the ladders (`src/paths.js` finds the way). On the low decks they stoop under the beams.
 
-A man is put together from the parts of his dress and bent to a pose (`src/pose.js`); the poses and the tools in his hands come from
+The one body of his outfit is bent to a pose (`src/pose.js`); the poses and the tools in his hands come from
 `blender/libs/people.py`. The places come from the layout: every `m_` figure put on a deck in `src/stock.js` or `src/touches.js` is a post
 to be manned, every seat at a mess table a seat, every hammock and cot a berth. Neighbours sling their hammocks high and low by turns, for there were
 fourteen inches to a man. On the Low quality setting a third of the seamen are not drawn, except on the deck you are looking at.
@@ -246,11 +246,11 @@ tap to walk, pinch to zoom and buttons to turn the view. The control panel colla
 - **In the open** (in the room list): the heads, roundhouses, washing place and boats, each with its story (`PLACES` in `src/roomData.js`)
 
 ## Models
-Every object is modelled in Blender by the scripts in `blender/libs/` (484 models: hull,
+Every object is modelled in Blender by the scripts in `blender/libs/` (619 models: hull,
 decks, rig, guns, stores, furniture, trades, people, animals, chess sets, and the small touches of
 daily life). Each library is
-also saved as a `.blend` file in `blender/`, to open and look at. People wear garments cut as one
-skin over the body and creased at the joints; casks and tubs are built stave by stave; the cabin's
+also saved as a `.blend` file in `blender/`, to open and look at. People come from one
+template (see The men, below); casks and tubs are built stave by stave; the cabin's
 paintings and Turkey carpet are painted into their meshes. Shapes, ambient occlusion and
 colours are baked in; the grain of wood, cloth, rope and metal is drawn by the page (see Textures).
 Everything is our own work; no third-party models or textures are used. Nelson's leather armchair
@@ -258,6 +258,16 @@ and sideboard follow pieces shown by Royal Museums Greenwich.
 
 Still made by the page, because they move or change shape: sails, ropes, flags, sea, dolphins and whale, resting gulls, smoke, and
 the surfaces of the planking, copper, decks and stern.
+
+### The men
+One recipe draws every man (`figure()` in `blender/lib/figure.py`): body, hands and feet, and over them the clothes of his trade as one skin, with their folds. Each of the thirteen
+outfits is drawn once, standing with his arms held out, and every point of it is tied to the bones near it (`blender/lib/skin.py`). The page bends that one body for each man who
+wears it (`src/skin.js`): elbows, knees, shoulders, hips, fingers and toes, with helpers half way through each joint that keep the cloth full.
+What tells him from the next man is made up from his number: complexion, hair and pigtail, nose, brow, cheeks and jaw, stubble, build, stripes and checks,
+the colour of his trousers and neckerchief, and how dirty he is. The same number always makes the same man.
+How he moves is in `src/pose.js`. A foot that bears him stays where it is on the deck: his stride goes by the distance he covers. Men on ropes heave together.
+`index.html?men=m_haul1,cap:m_talk,sailor:walk` shows men by themselves, at what they do (`&t=` the moment, `&id=` the first man's number, `&bare` hats off, `&turn=`, `&zoom=`).
+The complexions and the share of each are assumed, as are the patterns of the shirts.
 
 ### Solid timber
 Her 27 stern windows are openings through the stern, with sashes and clear glass (`src/glass.js`; the layout is `STERN_WINDOWS` in
@@ -373,7 +383,7 @@ Tools (need Microsoft Edge, or set `SHOT_CHANNEL=chrome`):
 - `node tools/rooms.mjs`: every room opens from the list and shuts again, and the sailor's opening follows him (`--phone`).
 - `node tools/ambient.mjs`: each kind of weather, and that the sounds follow the ship (`--shots`).
 - `node tools/moor.mjs`: checks that every rope is made fast at both ends and at each block, to what it belongs to (the table in it), and every corner of every sail (`--all` lists what each is fast to).
-- `node tools/through.mjs`: finds things that go through each other (about a minute and a quarter; `--seed=2` scatters the men who walk about differently. Two of them may brush shoulders in passing: they do not dodge one another).
+- `node tools/through.mjs`: finds things that go through each other (about three minutes; `--seed=2` scatters the men who walk about differently. Two of them may brush shoulders in passing: they do not dodge one another).
 - `node tools/crew.mjs`: that every man has a berth, work, meals and a station of his own, can walk to each, and gets there when the clock runs.
 - `node tools/company.mjs`: that every man has a rank and a chain of command up to Nelson, every manned gun one captain, that what he is seen doing fits his rank, and that the panel leads to him.
 - `node tools/hands.mjs`: that every man at work has a tool, a load or a rope in his hands, that each rope runs to where it is made fast, and that each tool reaches its work (`--shots`: a sheet of pictures).

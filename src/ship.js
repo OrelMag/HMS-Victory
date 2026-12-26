@@ -117,7 +117,7 @@ export class Ship {
     this.stock = this.furnishing.userData;
     this.body.add(this.furnishing);
     const aloft = menAloft(this.rig, this.rigging);
-    this.topmen = aloft.parties; this.tops = aloft.standing;
+    this.topmen = aloft.parties; this.tops = aloft.standing; this.aloft = aloft;
     this.walkMap = new WalkMap();
     // (the men aloft are of the crew too: they go up and come down in their turn, at the foot of the shrouds)
     let k = 0;
@@ -422,7 +422,7 @@ export class Ship {
     }
 
     // Life aboard: lamps and hammocks hang plumb as she rolls, the crew walk about, gulls wheel.
-    life.uTime.value = t;
+    life.uTime.value = t; this.aloft.update(t);
     life.uSway.value.set(-Math.tan(this.root.rotation.x + W.heel), Math.tan(this.root.rotation.z + TRIM));
     this.walkMap.sync(this);
     // (whoever darkens the ship without setting the clock means the middle of the night)

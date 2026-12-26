@@ -48,6 +48,7 @@ class Asset:
     def __init__(self, name, kind=GROUND, ao=True, seed=None, **meta):
         self.name, self.kind, self.ao, self.meta = name, kind, ao, meta
         self.P, self.F, self.FM, self.N, self.UV, self.Cv = [], [], [], [], [], []   # verts; faces; face mat; loop normals; loop uv; vert colour
+        self.bind, self.zone, self.Bn, self.Zn, self.skin = '', None, [], [], None  # for a man who bends (skin.py): what each point is tied to, and what it is
         self.stack = [Matrix.Identity(4)]
         self.r = random.Random(seed if seed is not None else name)
         ASSETS.append(self)
@@ -82,6 +83,7 @@ class Asset:
         c4 = tuple(t * v for v in (col or (1, 1, 1)))
         if tone is None and col is None and MATS[mat][3] == WOOD: w = ((q * 7.3) % 1 - .5) * .13; c4 = (t * (1 + w), t, t * (1 - w))  # no two timbers off the same tree
         for p, v0 in zip(W, vs): self.P.append(tuple(p)); self.Cv.append(tuple(t * v for v in colf(Vector(v0))) if colf else c4)
+        self.Bn += [self.bind] * len(W); self.Zn += [self.zone] * len(W)
         for i, f in enumerate(faces):
             idx = list(f); ln = []; lu = []
             if uv is None:
@@ -289,11 +291,12 @@ class Asset:
         if relax: s = ob.modifiers.new('s', 'SMOOTH'); s.iterations = relax; s.factor = .5
         d = ob.modifiers.new('d', 'DECIMATE'); d.ratio = ratio
         return self.mesh(ob, mat, m, smooth=70, **k)
-    def garment(self, fn, mat, voxel=.015, ratio=.2, relax=3, fold=None, **k):
+    def garment(self, fn, mat, voxel=.015, ratio=.2, relax=3, fold=None, fine=False, **k):
         """Cloth over a body: the parts drawn by fn become one skin, creased by fold(points, normals) -> depth.
-        Returns a tree for laying belts and buttons on it (in the asset's current space)."""
+        fine: shaded as smoothly as the cloth was before it was thinned out. Returns a tree for laying belts and buttons on it (in the asset's current space)."""
         t = Asset('garment'); ASSETS.pop(); t.r = self.r; fn(t)
-        cp = os.path.join(CACHE, 'g' + hashlib.sha1(repr((1, voxel, ratio, relax, getattr(fold, 'key', None), np.round(np.array(t.P), 6).tobytes(), t.F)).encode()).hexdigest() + '.npz')
+        cp = os.path.join(CACHE, 'g' + hashlib.sha1(repr((2 if fine else 1, voxel, ratio, relax, getattr(fold, 'key', None), np.round(np.array(t.P), 6).tobytes(), t.F)).encode()).hexdigest() + '.npz')
+        from mathutils.bvhtree import BVHTree
         def ob_(vs, fs): me = bpy.data.meshes.new('g'); me.from_pydata(vs, [], fs); o = bpy.data.objects.new('g', me); bpy.context.scene.collection.objects.link(o); return o
         def get(o):
             ev = o.evaluated_get(bpy.context.evaluated_depsgraph_get()); me = ev.to_mesh(); vs = np.array([v.co for v in me.vertices]); ns = np.array([v.normal for v in me.vertices]); fs = [list(p.vertices) for p in me.polygons]; ev.to_mesh_clear(); bpy.data.objects.remove(o, do_unlink=True); return vs, ns, fs
@@ -302,10 +305,12 @@ class Asset:
             o = ob_([tuple(p) for p in t.P], t.F); r = o.modifiers.new('r', 'REMESH'); r.mode = 'VOXEL'; r.voxel_size = voxel; s = o.modifiers.new('s', 'SMOOTH'); s.iterations = relax; s.factor = .5
             vs, ns, fs = get(o)
             if fold: vs = vs + ns * np.asarray(fold(vs, ns))[:, None]
-            o = ob_([tuple(p) for p in vs], fs); d = o.modifiers.new('d', 'DECIMATE'); d.ratio = ratio; tr = o.modifiers.new('t', 'TRIANGULATE'); vs, ns, fs = get(o)
+            o = ob_([tuple(p) for p in vs], fs); d = o.modifiers.new('d', 'DECIMATE'); d.ratio = ratio; tr = o.modifiers.new('t', 'TRIANGULATE')
+            dv, df = [Vector(p) for p in vs], fs; o2 = ob_([tuple(p) for p in vs], fs); _, dn, _ = get(o2); vs, ns, fs = get(o); tree = BVHTree.FromPolygons(dv, df)  # thinned out, it keeps the light and shade of the fine cloth
+            for i, p in enumerate(vs if fine else ()):
+                q, _, at, _ = tree.find_nearest(Vector(p)); w = np.array([1 / ((dv[v] - q).length + 1e-5) for v in df[at]]); m = (dn[df[at]] * w[:, None]).sum(0); l = np.linalg.norm(m); m = m / l if l > 1e-6 else ns[i]; ns[i] = m if m @ ns[i] > .35 else ns[i]
             os.makedirs(CACHE, exist_ok=True); tmp = f'{cp}.{os.getpid()}.npz'; np.savez(tmp, v=vs, n=ns, f=np.array(fs, np.int32)); os.replace(tmp, cp)
         self.part([tuple(p) for p in vs], fs, mat, nrm=[tuple(n) for n in ns], **k)
-        from mathutils.bvhtree import BVHTree
         return BVHTree.FromPolygons([Vector(p) for p in vs], fs)
     def grid(self, nu, nv, fn, mat='canvas', uv=None, flip=False, smooth=60, **k):
         vs = [tuple(fn(i, j)) for j in range(nv) for i in range(nu)]
@@ -443,7 +448,7 @@ def bake(assets, samples=48):
 def pack(a):
     """Vertex data for the page: position, normal, uv, colour (sRGB, AO multiplied in), surface."""
     ao = np.round((.30 + .70 * a.aov ** .85) * 40) / 40 if a.aov is not None else np.ones(sum(len(f) for f in a.F))
-    P = np.array(a.P, np.float32); C = np.array(a.Cv, np.float32); rows, tris = [], []; k = 0; q = 0
+    P = np.array(a.P, np.float32); C = np.array(a.Cv, np.float32); rows, tris, own = [], [], []; k = 0; q = 0
     base = {m: np.array(linear(srgb(MATS[m][0]))) for m in set(a.FM)}
     for f, m, nn, uu in zip(a.F, a.FM, a.N, a.UV):
         h, ro, me, det, *fl = MATS[m]; flag = 1.0 if TINT in fl else .5 if GLOW in fl else 0; b = base[m]
@@ -455,13 +460,13 @@ def pack(a):
             pts = [Vector(P[v]) for v in f]; nf = Vector(newell(np.array(pts)))
             for t in tessellate_polygon([pts]):
                 x = (pts[t[1]] - pts[t[0]]).cross(pts[t[2]] - pts[t[0]]); t = t if x.dot(nf) > 0 else t[::-1]; tris.append(tuple(k + i for i in t))
-        k += len(f)
+        k += len(f); own += f
     R = np.array(rows, np.float32); lo, hi = R[:, :3].min(0), R[:, :3].max(0); sc = np.maximum(hi - lo, 1e-6)
     ul, uh = R[:, 6:8].min(0), R[:, 6:8].max(0); us = np.maximum(uh - ul, 1e-6)
     pos = np.round((R[:, :3] - lo) / sc * 65535).astype('<u2'); uv = np.round((R[:, 6:8] - ul) / us * 65535).astype('<u2')
     nr = np.round(R[:, 3:6].clip(-1, 1) * 127).astype('i1'); c = R[:, 8:11].clip(0, 1); c = np.where(c <= .0031308, c * 12.92, 1.055 * c ** (1 / 2.4) - .055)
     col = np.round(np.clip(c, 0, 1) * 255).astype('u1'); sf = np.round(R[:, 11:15] * 255).astype('u1')
-    raw = np.concatenate([pos.view('u1').reshape(len(R), -1), uv.view('u1').reshape(len(R), -1), nr.view('u1'), col, sf], 1)
+    raw = np.concatenate([pos.view('u1').reshape(len(R), -1), uv.view('u1').reshape(len(R), -1), nr.view('u1'), col, sf] + ([a.skin[own]] if a.skin is not None else []), 1)
     un, inv = np.unique(raw, axis=0, return_inverse=True); inv = inv.reshape(-1); ix = inv[np.array(tris)]
     ix = ix[(ix[:, 0] != ix[:, 1]) & (ix[:, 1] != ix[:, 2]) & (ix[:, 0] != ix[:, 2])]
     # order vertices by first use (compresses better, kinder to the vertex cache)
@@ -472,7 +477,8 @@ def pack(a):
     # and indices counted back from the newest vertex. gzip then shrinks it about threefold (see read() in src/models.js).
     q = un[:, :10].copy().view('<u2'); dq = np.diff(q.astype(np.int64), axis=0, prepend=0).astype('<u2'); d8 = np.diff(un[:, 10:20].astype(np.int64), axis=0, prepend=0).astype('u1')
     hi_ = np.maximum.accumulate(np.concatenate([[-1], ix]))[:-1] + 1; back = (hi_ - ix).astype('<u4')
-    planes = [((dq[:, k] >> s) & 255).astype('u1').tobytes() for k in range(5) for s in (0, 8)] + [d8[:, k].tobytes() for k in range(10)] + [((back >> s) & 255).astype('u1').tobytes() for s in ((0, 8, 16) if big else (0, 8))]
+    if a.skin is not None: head['k'] = 1; d8 = np.concatenate([d8, np.diff(un[:, 20:28].astype(np.int64), axis=0, prepend=0).astype('u1')], 1)  # bones, shares and zone: after everything else
+    planes = [((dq[:, k] >> s) & 255).astype('u1').tobytes() for k in range(5) for s in (0, 8)] + [d8[:, k].tobytes() for k in range(10)] + [((back >> s) & 255).astype('u1').tobytes() for s in ((0, 8, 16) if big else (0, 8))] + [d8[:, k].tobytes() for k in range(10, d8.shape[1])]
     return head, b''.join(planes)
 
 def export(assets, path):

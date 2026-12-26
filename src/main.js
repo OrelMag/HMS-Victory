@@ -48,7 +48,7 @@ function start() {
   document.getElementById('app').appendChild(renderer.domElement);
 
   drawDetail(renderer, autoQuality === 'low' ? 512 : 1024); // before any material is made
-  if (params.has('models')) { studio(params, renderer); return; }
+  if (params.has('models') || params.has('men')) { studio(params, renderer); return; }
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.15, 9000);
@@ -450,6 +450,7 @@ function start() {
     // Seen from some way off, or from above her decks, with the ship whole, nobody below decks is drawn (or walks).
     ship.crew.closed = !iso.active && !cut.active && !cut.xray && !cut.inboard && !(cut.opened > 0) && (camera.position.length() > 45 || camera.position.y > 10);
     ship.crew.sailor = iso.active ? iso.sailor : null;
+    ship.crew.look(iso.active ? iso.camera : camera, ship.body, innerHeight);
     ship.crew.eye = tour.active || iso.eyes ? ship.body.worldToLocal((iso.eyes ? iso.camera : camera).position.clone()) : null;
     cut.update(iso.active ? iso.camera : camera);
     { // whoever may want a door opened: the sailor (or the eye between decks), and the crew as they walk about

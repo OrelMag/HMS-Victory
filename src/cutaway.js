@@ -5,7 +5,7 @@ import { DECK, HOLD_FLOOR, TIERS, deckY, halfBreadth, railTop, sheer } from './c
 import { skin } from './walls.js';
 import { LEVEL_ORDER } from './obstacles.js';
 import { detail, DETAIL_GLSL } from './detail.js';
-import { life, SWAY } from './models.js';
+import { life, SWAY, bendy } from './models.js';
 import { WATER_Z } from './sea.js';
 import { reveal, roomEye, roomSun, roomCut, REVEAL_GLSL } from './reveal.js';
 
@@ -120,7 +120,7 @@ export class Cutaway {
       if (!o.material || inRig(o) !== rig) return;
       for (const m of Array.isArray(o.material) ? o.material : [o.material]) this.inject(m, rig, !!o.userData.shell);
       // Shadows are cut along with the thing that casts them.
-      if (o.castShadow) o.customDepthMaterial = this.depth(rig, !!o.userData.shell, !!o.material.userData?.people, !!o.material.userData?.crew);
+      if (o.castShadow) o.customDepthMaterial = this.depth(rig, !!o.userData.shell, !!o.material.userData?.people, !!o.material.userData?.crew, o.material.userData?.man);
     });
     pass(false);
     pass(true);
@@ -162,10 +162,10 @@ export class Cutaway {
     }
   }
 
-  depth(rig, shell, people, crew) {
-    const k = (rig ? 'R' : '') + (shell ? 'S' : '') + (people ? 'P' : '') + (crew ? 'M' : '');
+  depth(rig, shell, people, crew, man = null) {
+    const k = (rig ? 'R' : '') + (shell ? 'S' : '') + (people ? 'P' : '') + (crew ? 'M' : '') + (man ?? '');
     this.depths ||= {};
-    if (!this.depths[k]) { this.depths[k] = new THREE.MeshDepthMaterial(); Object.assign(this.depths[k].userData, { people, crew, depth: true }); this.inject(this.depths[k], rig, shell); }
+    if (!this.depths[k]) { this.depths[k] = new THREE.MeshDepthMaterial(); if (man) { this.depths[k].onBeforeCompile = (sh) => bendy(sh, man); this.depths[k].customProgramCacheKey = () => man; } Object.assign(this.depths[k].userData, { people, crew, depth: true }); this.inject(this.depths[k], rig, shell); }
     return this.depths[k];
   }
 

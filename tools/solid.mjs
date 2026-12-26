@@ -10,7 +10,9 @@ export function readPack(url) {
     const n = h.v, src = buf.subarray(8 + jl + h.o), pos = new Float64Array(n * 3), idx = new Uint32Array(h.i);
     for (let k = 0; k < 3; k++) for (let i = 0, v = 0, a = 2 * k * n; i < n; i++) { v = (v + (src[a + i] | (src[a + n + i] << 8))) & 65535; pos[i * 3 + k] = h.lo[k] + v / 65535 * h.sc[k]; }
     for (let i = 0, next = 0, a = n * 20; i < h.i; i++) { const v = next - (src[a + i] | (src[a + h.i + i] << 8) | (h.b ? src[a + 2 * h.i + i] << 16 : 0)); idx[i] = v; if (v === next) next++; }
-    return { name: h.n, pos, idx, size: Math.max(...h.sc) };
+    let skin; // a man who bends: four bones to a point, three of their shares, and what the point is (src/skin.js)
+    if (h.k) { skin = new Uint8Array(n * 8); for (let k = 0, a0 = n * 20 + h.i * (h.b ? 3 : 2); k < 8; k++) for (let i = 0, v = 0; i < n; i++) { v = (v + src[a0 + k * n + i]) & 255; skin[i * 8 + k] = v; } }
+    return { name: h.n, skin, pos, idx, size: Math.max(...h.sc) };
   });
 }
 
