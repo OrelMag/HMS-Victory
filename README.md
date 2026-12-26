@@ -246,7 +246,7 @@ tap to walk, pinch to zoom and buttons to turn the view. The control panel colla
 - **In the open** (in the room list): the heads, roundhouses, washing place and boats, each with its story (`PLACES` in `src/roomData.js`)
 
 ## Models
-Every object is modelled in Blender by the scripts in `blender/libs/` (475 models: hull,
+Every object is modelled in Blender by the scripts in `blender/libs/` (619 models: hull,
 decks, rig, guns, stores, furniture, trades, people, animals, chess sets, and the small touches of
 daily life). Each library is
 also saved as a `.blend` file in `blender/`, to open and look at. People come from one
@@ -383,7 +383,7 @@ Tools (need Microsoft Edge, or set `SHOT_CHANNEL=chrome`):
 - `node tools/rooms.mjs`: every room opens from the list and shuts again, and the sailor's opening follows him (`--phone`).
 - `node tools/ambient.mjs`: each kind of weather, and that the sounds follow the ship (`--shots`).
 - `node tools/moor.mjs`: checks that every rope is made fast at both ends and at each block, to what it belongs to (the table in it), and every corner of every sail (`--all` lists what each is fast to).
-- `node tools/through.mjs`: finds things that go through each other (about a minute and a quarter; `--seed=2` scatters the men who walk about differently. Two of them may brush shoulders in passing: they do not dodge one another).
+- `node tools/through.mjs`: finds things that go through each other (about three minutes; `--seed=2` scatters the men who walk about differently. Two of them may brush shoulders in passing: they do not dodge one another).
 - `node tools/crew.mjs`: that every man has a berth, work, meals and a station of his own, can walk to each, and gets there when the clock runs.
 - `node tools/company.mjs`: that every man has a rank and a chain of command up to Nelson, every manned gun one captain, that what he is seen doing fits his rank, and that the panel leads to him.
 - `node tools/hands.mjs`: that every man at work has a tool, a load or a rope in his hands, that each rope runs to where it is made fast, and that each tool reaches its work (`--shots`: a sheet of pictures).

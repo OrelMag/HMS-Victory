@@ -113,7 +113,7 @@ const MOVES = {
   m_surgeon: (P, T, t) => slide(P, T, 0.03 * S(t * 3), 0, 0.01 * S(t), 0),
   m_barber: (P, T, t) => slide(P, T, 0, 0.03 * S(t * 1.8), 0, 0),
   m_ram: (P, T, t) => { slide(P, T, 0, 0.006 * S(t * 1.1), 0); P[7] += 0.15 * S(t * 0.5); }, // she is loaded: he stands by with the rammer
-  m_spike: (P, T, t) => { const k = 0.013 * S(t * 1.5); hand(P, 0, 0, k); hand(P, 1, 0, k); P[3] -= k; T.y += k + 0.005; },
+  m_spike: (P, T, t) => { const k = 0.008 * S(t * 1.5); hand(P, 0, 0, k); hand(P, 1, 0, k); P[3] -= k; T.y += k; T.x -= 0.012; },
   m_shot: (P, T, t) => slide(P, T, 0, 0.025 * S(t * 1.3), 0),
   m_lanyard: (P, T, t) => { P[7] += 0.12 * S(t * 0.6); },
   m_sit_eat: (P, T, t) => { const k = now(t, 4.5, 1.8); slide(P, T, -0.2 * k, 0.4 * k, -0.06 * k, 0); P[3] -= 0.12 * k; },
