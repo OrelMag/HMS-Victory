@@ -5,6 +5,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { bendy } from './models.js';
 
 export class Post {
   constructor(renderer, scene, camera) {
@@ -31,15 +32,18 @@ export class Post {
     sheet.position.y = -0.9; // about the troughs, so that nothing above water is hidden by it
     scene.add(sheet);
     this.smoky = 0;
+    // The pass draws everything with one plain material. The men need one that bends them (skin.js), or they would be shaded as they stood when they were drawn.
+    const bent = Object.fromEntries(['man', 'solo'].map((k) => { const m = new THREE.MeshNormalMaterial({ side: THREE.DoubleSide, blending: THREE.NoBlending }); m.allowOverride = false; m.onBeforeCompile = (sh) => bendy(sh, k); m.customProgramCacheKey = () => `bent-${k}`; return [k, m]; })), men = [];
     this.ao._overrideVisibility = () => {
       orig();
       sheet.visible = !this.indoors;
       scene.traverse((o) => {
         if (o.userData.noAO && o.visible) { o.visible = false; this.ao._visibilityCache.push(o); }
+        const kind = o.isMesh && o.material.userData?.man; if (kind) { men.push([o, o.material]); o.material = bent[kind]; }
       });
     };
     const restore = this.ao._restoreVisibility.bind(this.ao);
-    this.ao._restoreVisibility = () => { restore(); sheet.visible = false; };
+    this.ao._restoreVisibility = () => { restore(); sheet.visible = false; for (const [o, m] of men) o.material = m; men.length = 0; };
     this.composer.addPass(this.ao);
 
     this.bloom = new UnrealBloomPass(new THREE.Vector2(size.x / 2, size.y / 2), 0.35, 0.5, 2.2);
