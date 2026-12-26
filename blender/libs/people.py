@@ -3,6 +3,7 @@ poses he takes, as figures, each with whatever he holds as a model of its own; a
 (men aloft, asleep or hurt)."""
 from lib.figure import *
 from lib.core import ASSETS
+from lib.skin import REST
 POSES = {}
 def man(name, kit='sailor', kind=GROUND, s=1, tips=(None, None), **p):
     """A pose: written down for the page. What is drawn on the asset afterwards is what he holds. tips: where the middle of a fist is to be, for a hand that has hold of something."""
@@ -21,8 +22,6 @@ def man(name, kit='sailor', kind=GROUND, s=1, tips=(None, None), **p):
         a.tips.append(fist_())
     POSES[name]['hands'] = q['hands']
     return a
-def whole(name, kit='sailor', kind=FREE, **p):
-    a = Asset(name, kind, alive=True); figure(a, kit, **p); return a
 SIT = dict(pelvis=(0, .53, 0), feet=((.42, .07, .12), (.38, .07, -.13)))
 # --- idle, on deck
 man('m_stand', hands=((.05, .8, .27), (.05, .8, -.27)))
@@ -33,7 +32,7 @@ man('m_rail', pelvis=(-.12, .9, 0), lean=.45, hands=((.38, 1.03, .16), (.4, 1.03
 a = man('m_pipe', hands=((.22, 1.38, .08), (.05, .8, -.27)), head=(0, .2)); a.tube([(.13, 1.5, .03), (.22, 1.45, .05), (.26, 1.45, .055)], .005, 'china', 4); a.cyl(.012, .035, .27, 1.465, .055, 'china', seg=6)
 a = man('m_point', hands=((.52, 1.42, .3), (.05, .8, -.27)), head=(-.05, -.1), grip=False)
 a = man('m_lookout', hands=((.18, 1.62, .1), (.2, 1.1, -.2)), head=(-.1, 0), elbow=((-.2, -.3, 1), (-.2, -.8, .6)), grip=False)
-whole('m_aloft1', hands=((.18, 1.62, .1), (.2, 1.1, -.2)), head=(-.1, 0), elbow=((-.2, -.3, 1), (-.2, -.8, .6)), grip=False); whole('m_aloft2', 'cap', hands=((.05, .8, .27), (.05, .8, -.27)))
+man('m_aloft1', hands=((.18, 1.62, .1), (.2, 1.1, -.2)), head=(-.1, 0), elbow=((-.2, -.3, 1), (-.2, -.8, .6)), grip=False); man('m_aloft2', 'cap', hands=((.05, .8, .27), (.05, .8, -.27)))
 # --- work
 # (the ropes that men haul on run from their hands to whatever they are made fast to: src/leads.js)
 man('m_haul1', pelvis=(-.22, .8, 0), lean=-.32, hands=((.42, 1.12, .05), (.26, 1.1, -.05)), feet=((.35, .07, .13), (-.2, .07, -.15)), head=(.15, 0))
@@ -49,11 +48,11 @@ a = man('m_carry_bucket', 'bare', side=.08, hands=((.04, .72, .33), (.05, .85, -
 a = man('m_basket', 'cap', hands=((.34, 1.02, .2), (.34, 1.02, -.2)), feet=((.18, .07, .11), (-.2, .07, -.11))); a.use(basket, .36, .96, 0, R=.22, H=.18, fill='potato')
 a = man('m_coil', pelvis=(-.1, .84, 0), lean=.95, hands=((.43, .68, .1), (.41, .62, -.1)), feet=((.1, .07, .14), (-.18, .07, -.14)), head=(-.1, 0)); a.torus(.2, .016, .46, .45, 0, 'rope', 14, 4, axis='x', s=(1, 1.4, 1)); a.torus(.21, .016, .49, .44, 0, 'rope', 14, 4, axis='x', s=(1, 1.4, 1)); a.use(coil, .5, 0, 0, R=.3)
 man('m_helm', pelvis=(-.02, .82, 0), tips=((.49, 1.14, .147), (.49, 1.48, -.10)), feet=((.12, .07, .17), (-.14, .07, -.17)), head=(-.05, 0), lean=.1)  # knees bent under the beams of the poop; two spokes of the wheel, 72 and 36 degrees round from its top (HELM_GRIP in src/crew.js)
-a = whole('m_climb', 'bare', FREE, pelvis=(-.22, .92, 0), lean=.16, hands=((.18, 1.86, .17), (.14, 1.52, -.17)), feet=((.02, .42, .13), (-.06, .05, -.13)), head=(-.5, 0), toes=((1, .1, 0), (1, .1, 0)), elbow=(-.7, -.5, .5))
-whole('m_climb2', 'cap', FREE, pelvis=(-.24, .98, 0), lean=.2, hands=((.16, 1.55, .17), (.22, 1.9, -.17)), feet=((-.06, .05, .13), (.02, .44, -.13)), head=(-.4, .2), toes=((1, .1, 0), (1, .1, 0)), elbow=(-.7, -.5, .5))
+man('m_climb', 'bare', pelvis=(-.22, .92, 0), lean=.16, hands=((.18, 1.86, .17), (.14, 1.52, -.17)), feet=((.02, .42, .13), (-.06, .05, -.13)), head=(-.5, 0), toes=((1, .1, 0), (1, .1, 0)), elbow=(-.7, -.5, .5))
+man('m_climb2', 'cap', pelvis=(-.24, .98, 0), lean=.2, hands=((.16, 1.55, .17), (.22, 1.9, -.17)), feet=((-.06, .05, .13), (.02, .44, -.13)), head=(-.4, .2), toes=((1, .1, 0), (1, .1, 0)), elbow=(-.7, -.5, .5))
 # on a yard: the feet on the footrope at y = 0, the spar at y = 1.0 before the waist
-whole('m_yard1', 'bare', FREE, pelvis=(-.18, .9, 0), lean=.95, hands=((.34, .82, .2), (.36, .86, -.18)), feet=((-.12, .06, .14), (-.16, .06, -.14)), head=(-.25, .2), elbow=(-.4, -.4, 1))
-whole('m_yard2', 'sailor', FREE, pelvis=(-.16, .9, 0), lean=.7, hands=((.3, .98, .3), (.3, .98, -.26)), feet=((-.1, .06, .14), (-.14, .06, -.14)), head=(-.5, -.3), elbow=(-.4, -.4, 1))
+man('m_yard1', 'bare', pelvis=(-.18, .9, 0), lean=.95, hands=((.34, .82, .2), (.36, .86, -.18)), feet=((-.12, .06, .14), (-.16, .06, -.14)), head=(-.25, .2), elbow=(-.4, -.4, 1))
+man('m_yard2', 'sailor', pelvis=(-.16, .9, 0), lean=.7, hands=((.3, .98, .3), (.3, .98, -.26)), feet=((-.1, .06, .14), (-.14, .06, -.14)), head=(-.5, -.3), elbow=(-.4, -.4, 1))
 # --- sitting
 a = man('m_sit_eat', 'bare', **SIT, lean=.2, hands=((.42, .86, .1), (.4, .82, -.16)), head=(.15, 0)); a.box(.012, .012, .15, .46, .88, .1, 'pewter', c=0, ry=.8)
 a = man('m_sit_drink', 'sailor', **SIT, lean=-.05, hands=((.2, 1.12, .07), (.38, .8, -.17)), head=(-.2, 0)); a.use(mug, .24, 1.1, .05, rz=.5)
@@ -143,34 +142,16 @@ a = man('m_purser', dict(KIT['officer'], hat=None, tails=None, short=True), lean
 a = man('m_barber', 'cap', lean=.15, tips=((.46, 1.215, .1), (.55, 1.38, -.02)), elbow=(-.2, -.6, .8), head=(.25, 0)); a.box(.1, .015, .003, .53, 1.225, .08, 'steel', c=0)
 man('m_shave', 'bare', **SIT, lean=-.08, hands=((.3, .72, .12), (.3, .72, -.12)), head=(-.12, 0))  # his customer
 
-# --- a man in parts, each hanging from its joint at the origin: x forward, the limbs down -y
-def parts(tag, kit):
-    K = KIT[kit] if isinstance(kit, str) else kit; sl = K.get('slops'); C1 = dict(tone=1); bare = kit in ('bare', 'gun', 'cap', 'cook', 'artisan', 'surgeon')
-    a = Asset(f'w_{tag}_body', FREE)
-    with a.at(0, -.92, 0): figure(a, kit, limbs=False, headless=True)
-    if K.get('tails'):  # the skirts of his coat gathered under him when he sits
-        a = Asset(f'w_{tag}_sat', FREE)
-        with a.at(0, -.92, 0): figure(a, kit, limbs='sitting', headless=True)
-    a = Asset(f'w_{tag}_head', FREE); headshape(a, Matrix.Identity(4), K, a.r)
-    if K['hat'] in ('bicorne', 'round', 'shako'): b = Asset(f'w_{tag}_head0', FREE); headshape(b, Matrix.Identity(4), dict(K, hat=None), b.r)  # hats off below
-    skin_ = K['top'] == 'skin'
-    b = Asset(f'w_{tag}_uarm', FREE); r0, r1 = (.053, .043) if skin_ else (.057, .049); b.ball(r0, mat=K['sleeve'], seg=9, rings=6, **C1); b.tube([(0, 0, 0), (0, -.09, 0), (0, -.18, 0), (0, -UA, 0)], [r0, r0, (r0 + r1) / 2, r1], K['sleeve'], 14, res=4, wob=0 if skin_ else .1, **C1)
-    for side, n in ((1, 'farm'), (-1, 'farm_l')):
-        c = Asset(f'w_{tag}_{n}', FREE)
-        if bare:
-            c.ball(r1, mat=K['sleeve'], seg=9, rings=6, **C1); c.tube([(0, 0, 0), (0, -.075, 0), (0, -.19, 0), (0, -.265, 0)], [.041, .0425, .031, .0245], 'skin', 13, res=2, **C1)
-            if not skin_: c.tube([(0, 0, 0), (0, -.045, 0)], [.049, .052], K['sleeve'], 14, res=3, **C1)
-        else:
-            c.ball(.0495, mat=K['sleeve'], seg=9, rings=6, **C1); c.tube([(0, 0, 0), (0, -.12, 0), (0, -.245, 0)], [.049, .046, .041], K['sleeve'], 14, res=5, wob=.1, **C1); m = K.get('cuff') or K['sleeve']
-            c.lathe([(0, -.262), (.03, -.262), (.047, -.26), (.0525, -.254), (.0525, -.198), (.047, -.194), (0, -.194)] if K.get('cuff') else [(0, -.258), (.03, -.258), (.0455, -.256), (.0455, -.236), (.04, -.232), (0, -.232)], 14, mat=m, smooth=50, **C1)
-        if not (K.get('onearm') and side == 1): hand(c, (0, -.255, 0), (0, -1, 0), (1, 0, 0), side, True)
-    d = Asset(f'w_{tag}_thigh', FREE); d.ball(.093, mat=K['legs'], seg=10, rings=7, **C1); d.tube([(0, 0, 0), (0, -.21, 0), (0, -TH, 0)], [.094, .086, .073 if sl else .061], K['legs'], 14, res=5, wob=.09, **C1)
-    e = Asset(f'w_{tag}_shin', FREE); e.ball(.073 if sl else .061, mat=K['legs'], seg=10, rings=7, **C1)
-    if sl: e.tube([(0, 0, 0), (0, -.2, 0), (0, -.37, 0)], [.073, .069, .077], K['legs'], 14, res=5, wob=.09, **C1); e.rod((0, -.34, 0), (0, -SH, 0), .036, mat='skin', seg=9)
-    else: e.tube([(0, 0, 0), (0, -.05, 0)], [.061, .055], K['legs'], 14, **C1); e.lathe([(0, -.05), (.05, -.05), (.057, -.046), (.057, -.03), (.05, -.026), (0, -.026)], 14, mat='bleather', smooth=60); e.tube([(0, -.03, 0), (0, -.13, 0), (0, -.3, 0), (0, -SH, 0)], [.05, .054, .038, .035], 'linen', 13, res=3, **C1)
-    if K.get('peg'): g = Asset(f'w_{tag}_shin_l', FREE); g.lathe([(0, -.48), (.028, -.48), (.028, -.468), (.021, -.46), (.024, -.3), (.034, -.16), (.066, -.1), (.07, -.02), (.05, .02), (0, .02)], 14, mat='elm', smooth=60); g.torus(.068, .006, 0, -.05, 0, 'bleather', 16, 5)  # his wooden leg
-    f = Asset(f'w_{tag}_foot', FREE); f.ball(.036, mat='skin' if sl else 'linen', seg=9, rings=6); shoe(f, (0, -.02, 0), (1, 0, 0), K['shoe'])
-for tag in ('sailor', 'bare', 'cap', 'gun', 'marine', 'officer', 'captain', 'admiral', 'mid', 'surgeon', 'cook', 'artisan'): parts(tag, tag)
-parts('purser', dict(KIT['officer'], hat=None, tails=None, short=True))
-ASSETS[:] = [a for a in ASSETS if a.F]  # (a pose with nothing in his hands has no model)
-next(a for a in ASSETS if a.name == 'w_sailor_body').meta['poses'] = {k: {n: ([list(map(list, v)) if isinstance(v[0], (tuple, list)) else list(v)][0] if isinstance(v, (tuple, list)) else v) for n, v in q.items()} for k, q in POSES.items()}
+# --- the one body of each kit, standing with his arms held out (skin.REST), and his head: src/skin.js bends them, and makes every man from them
+def master(tag, kit):
+    K = dict(KIT[kit] if isinstance(kit, str) else kit, hair='hair'); a = Asset(f'w_{tag}_body', FREE)
+    if tag == 'sailor': print('LID', .01 + facex(.1135, .031, dict(nose=1, jaw=1, cheek=1, brow=1)) - .0072, 1.495 + .1138)
+    if want(a.name): figure(a, kit, headless=True, master=True, grip=False, **REST)
+    b = Asset(f'w_{tag}_head', FREE)
+    if want(b.name): headshape(b, T(.01, 1.495, 0), K, b.r, master=True); b.frame = skin.Skeleton([(0, .89, .092), (0, .89, -.092)], [((0, .5, 0), (0, 0, 0))] * 2, [(0, 1.365, .182), (0, 1.365, -.182)], [((0, 1.1, .3), (0, .9, .5)), ((0, 1.1, -.3), (0, .9, -.5))], (0, 1.45, 0))
+for tag in ('sailor', 'bare', 'cap', 'gun', 'marine', 'officer', 'captain', 'admiral', 'mid', 'surgeon', 'cook', 'artisan'): master(tag, tag)
+master('purser', dict(KIT['officer'], hat=None, tails=None, short=True))
+ASSETS[:] = [a for a in ASSETS if a.F or a.name == 'w_sailor_body']  # (a pose with nothing in his hands has no model)
+_m = next((a for a in ASSETS if a.name == 'w_sailor_body'), None) or Asset('none')
+_m.meta['rest'] = {k: [list(v) for v in q] if isinstance(q, (tuple, list)) and isinstance(q[0], (tuple, list)) else q for k, q in REST.items()}; _m.meta['hand'] = dict(knuckle=KNUCKLE, phalanx=PHALANX, curl=CURL, fist=FIST, thumb=[[round(c, 5) for c in v] for v in THUMB], round=[[round(c, 5) for c in v] for v in THUMB_ROUND])
+_m.meta['poses'] = {k: {n: ([list(map(list, v)) if isinstance(v[0], (tuple, list)) else list(v)][0] if isinstance(v, (tuple, list)) else v) for n, v in q.items()} for k, q in POSES.items()}

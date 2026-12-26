@@ -48,7 +48,7 @@ function start() {
   document.getElementById('app').appendChild(renderer.domElement);
 
   drawDetail(renderer, autoQuality === 'low' ? 512 : 1024); // before any material is made
-  if (params.has('models')) { studio(params, renderer); return; }
+  if (params.has('models') || params.has('men')) { studio(params, renderer); return; }
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.15, 9000);

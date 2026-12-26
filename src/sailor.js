@@ -7,6 +7,7 @@ import { present } from './stage.js';
 import { STEP, GRAB, TALL, LOW, Things, stand, deckAt, overhead, openHead, atHead, headThings } from './ground.js';
 import { obstacles, gunBox, LEVEL_ORDER } from './obstacles.js';
 import { buildFigure, stride, squat } from './figures.js';
+import { pace } from './pose.js';
 import { skin } from './walls.js';
 import { flights, Climb } from './climb.js';
 
@@ -187,13 +188,14 @@ export class Sailor {
     const J = this.figure.userData.joints, hips = this.figure.userData.hips.rotation;
     if (this.climb) {
       const c = this.climb, p = c.move(dt, run, J, this.figure.rotation.y);
-      this.x = p.x; this.z = p.z; this.y = this.seen = p.y; this.drop = this.dip = 0; this.lag = null; hips.y = 0;
+      this.x = p.x; this.z = p.z; this.y = this.seen = p.y; this.drop = this.dip = 0; this.lag = null; hips.y = this.turned = 0; J.chest.rotation.y = 0;
       this.figure.position.set(p.x, p.y, p.z);
       this.heading = this.figure.rotation.y = p.yaw;
       if (c.done) {
         this.x = c.end.x; this.z = c.end.z; this.level = c.to; this.climb = null; this.lastPortal = c.portalKey; this.amp = 0; this.was = {};
         for (const i of [0, 1]) { J.shoulders[i].rotation.x = 0; J.ankles[i].rotation.z = 0; }
       }
+      this.figure.userData.bend(0.9);
       return;
     }
     this.settle();
@@ -222,11 +224,11 @@ export class Sailor {
     // Walk cycle. Through his own eyes he looks one way and may walk another: the hips turn to it, and he can go backwards.
     let back = 1, turn = 0;
     if (own && speed > 0) { turn = Math.atan2(Math.sin(this.heading - this.face), Math.cos(this.heading - this.face)); if (Math.abs(turn) > 1.8) { back = -1; turn -= Math.sign(turn) * Math.PI; } turn = Math.min(0.9, Math.max(-0.9, turn)); }
-    hips.y += (turn - hips.y) * Math.min(1, dt * 10);
+    this.turned = (this.turned ?? 0) + (turn - (this.turned ?? 0)) * Math.min(1, dt * 10);
     const amp = this.grounded ? Math.min(1, speed / 1.5) * (speed > 2.5 ? 0.75 : 0.55) : 0.3;
-    if (speed > 0 && this.grounded) this.phase += back * dt * (speed > 2.5 ? 11 : speed > 1.6 ? 8.6 : speed < 1 ? 5.5 : 7.5);
+    if (speed > 0 && this.grounded) this.phase += back * dt * speed * pace(Math.max(this.amp || 0, amp * 0.6));
     this.amp = (this.amp || 0) + (amp - (this.amp || 0)) * Math.min(1, dt * 10); if (!speed && this.grounded && this.amp < 0.004) this.amp = 0;
-    stride(J, this.phase, this.amp);
+    stride(J, this.phase, this.amp); hips.y = this.turned + J.sway * Math.max(0, 1 - 1.6 * Math.abs(this.turned)); // (less sway in a sidestep)
     if (this.pose && this.amp < 0.2) { // hands on the wheel, or at a gun
       this.phase += dt * (this.pose === 'work' ? 4 : 0);
       const push = this.pose === 'work' ? Math.sin(this.phase) * 0.35 : 0;
@@ -243,7 +245,8 @@ export class Sailor {
       this.lag = (this.lag ?? wrap(rot - this.face)) * Math.exp(-dt * 9); // (from the ladder or the wheel he comes round to it)
       this.figure.rotation.y = this.face + this.lag;
     } else { this.lag = null; this.figure.rotation.y = rot + wrap(this.heading - rot) * Math.min(1, dt * 12); }
-    this.figure.position.set(this.x, this.seen - this.drop, this.z);
+    this.figure.position.set(this.x, this.seen - this.drop + (this.grounded ? J.bob : 0), this.z);
+    this.figure.userData.bend(this.pose && this.amp < 0.2 ? 1 : 0.15);
   }
 
   // How far he must stoop for what is overhead, where he is and a little ahead.

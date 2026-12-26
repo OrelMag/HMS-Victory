@@ -30,6 +30,21 @@ function tree(pos, idx) {
   if (n) make(0, n);
   return { pos, idx, order, box: new Float32Array(box), kid: new Int32Array(kid), n };
 }
+// A man as he is bent: the points of his one body moved by his bones, as src/skin.js has the graphics card do it. What he goes without just now (his hat, the
+// skirts of his coat as they lie when he sits) is left out.
+function posed(G, bones, gone) {
+  const { pos, idx, skin } = G, n = pos.length / 3, out = new Float32Array(n * 3), keep = [], off = { 6: 1, 7: 2, 8: 4, 9: 8 };
+  for (let i = 0; i < n; i++) { const s = i * 8, w = [skin[s + 4], skin[s + 5], skin[s + 6]]; w.push(255 - w[0] - w[1] - w[2]); const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2];
+    for (let k = 0; k < 4; k++) if (w[k] > 0) { const b = skin[s + k] * 12, q = w[k] / 255; for (let r = 0; r < 3; r++) out[i * 3 + r] += q * (bones[b + r * 4] * x + bones[b + r * 4 + 1] * y + bones[b + r * 4 + 2] * z + bones[b + r * 4 + 3]); } }
+  for (let t = 0; t < idx.length; t += 3) if (!(off[skin[idx[t] * 8 + 7]] & gone)) keep.push(idx[t], idx[t + 1], idx[t + 2]);
+  return { pos: out, idx: Uint32Array.from(keep) };
+}
+// The boxes round each of his limbs (by the bone that has most of a point): most of what is near a man is near none of them.
+function limbs(G, P, m) {
+  const L = {}; for (const i of P.idx) { const b = G.skin[i * 8], q = L[b] ??= [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity], p = apply(m, P.pos[i * 3], P.pos[i * 3 + 1], P.pos[i * 3 + 2]); for (let k = 0; k < 3; k++) { q[k] = Math.min(q[k], p[k]); q[k + 3] = Math.max(q[k + 3], p[k]); } }
+  return Object.values(L).map((q) => q.map((v, k) => v + (k < 3 ? -0.02 : 0.02)));
+}
+const meets = (a, b) => a[0] <= b[3] && b[0] <= a[3] && a[1] <= b[4] && b[1] <= a[4] && a[2] <= b[5] && b[2] <= a[5];
 const stack = new Int32Array(256);
 // Does a ray from p leave the body (an odd number of crossings)? Asked in three odd directions; all must agree (so an open sheet has no inside).
 const DIRS = [[0.0631, 0.9973, 0.0379], [0.8913, 0.1371, 0.4322], [-0.4177, 0.2213, 0.8812]];
@@ -49,12 +64,13 @@ function crossings(T, p, d) {
       const px = d[1] * e2z - d[2] * e2y, py = d[2] * e2x - d[0] * e2z, pz = d[0] * e2y - d[1] * e2x, det = e1x * px + e1y * py + e1z * pz; if (Math.abs(det) < 1e-14) continue;
       const inv = 1 / det, tx = p[0] - pos[A], ty = p[1] - pos[A + 1], tz = p[2] - pos[A + 2], u = (tx * px + ty * py + tz * pz) * inv; if (u < 0 || u > 1) continue;
       const qx = ty * e1z - tz * e1y, qy = tz * e1x - tx * e1z, qz = tx * e1y - ty * e1x, v = (d[0] * qx + d[1] * qy + d[2] * qz) * inv; if (v < 0 || u + v > 1) continue;
-      if ((e2x * qx + e2y * qy + e2z * qz) * inv > 0) n++;
+      if ((e2x * qx + e2y * qy + e2z * qz) * inv > 0) n += T.man && det > 0 ? -1 : 1;
     }
   }
   return n;
 }
-const inBody = (T, p) => (crossings(T, p, DIRS[0]) & 1) && (crossings(T, p, DIRS[1]) & 1) && (crossings(T, p, DIRS[2]) & 1);
+// (a man is several bodies one in another, his shirt in his trousers: he is asked how often one goes out of him more than in)
+const inBody = (T, p) => T.man ? crossings(T, p, DIRS[0]) > 0 && crossings(T, p, DIRS[1]) > 0 && crossings(T, p, DIRS[2]) > 0 : (crossings(T, p, DIRS[0]) & 1) && (crossings(T, p, DIRS[1]) & 1) && (crossings(T, p, DIRS[2]) & 1);
 // Distance to the nearest face.
 function nearest(T, p) {
   const { pos, idx, order, box, kid } = T; let s = 0, best = 1e9; stack[s++] = 0;
@@ -188,7 +204,9 @@ export function allowed(a, b, d) { return ALLOW.find(([p, q, most]) => d <= most
 if (!isMainThread && workerData?.through) {
   const { geos, items, pairs, next, size } = workerData, trees = new Map();
   const T = (g) => { let t = trees.get(g); if (!t) trees.set(g, t = tree(geos[g].pos, geos[g].idx)); return t; };
-  const item = (i) => { const o = items[i]; if (!o.T) { o.T = T(o.g); o.inv = invert(o.m); } return o; };
+  const men = []; // the last few men looked at
+  const man = (o) => { const t = Object.assign(tree(...Object.values(posed(geos[o.g], o.bones, o.gone))), { man: true }); men.push(o); if (men.length > 48) men.shift().T = null; return t; };
+  const item = (i) => { const o = items[i]; if (!o.T) { o.T = o.bones ? man(o) : T(o.g); o.inv = invert(o.m); } return o; };
   const out = [], slow = [], N = new Int32Array(next), P = new Uint32Array(pairs);
   for (;;) {
     const k = Atomics.add(N, 0, size) ; if (k * 2 >= P.length) break;
@@ -230,7 +248,7 @@ const collect = ([state, seed]) => {
     if (!known && !own[id]) own[id] = { pos: Array.from(g.attributes.position.array.slice(0, g.attributes.position.count * 3)), idx: Array.from(g.index.array.slice(0, g.drawRange.count === Infinity ? undefined : g.drawRange.count)) };
     let level = ''; for (let p = o; p; p = p.parent) { const q = /^(?:stock|interior)-(\w+)/.exec(p.name || ''); if (q) level = q[1]; }
     const add = (mm, i = 0) => { if (Math.abs(mm.elements[0]) + Math.abs(mm.elements[1]) + Math.abs(mm.elements[2]) > 1e-4) items.push({ name: who ? called(i) : name, level: who ? crew.men[who[i]].level : level, g: id, m: Array.from(mm.elements), who: who && !/hammock|_patient|_wounded|_operated/.test(name) ? who[i] + 1 : null }); };
-    if (o.isInstancedMesh) for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m); add(new M().multiplyMatrices(w, m), i); } else add(w.clone());
+    if (o.isInstancedMesh) for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m); add(new M().multiplyMatrices(w, m), i); if (g.attributes.aRow) { const q = items[items.length - 1], R = o.userData.rows, row = g.attributes.aRow.array[i]; q.bones = Array.from(R.of(row)); q.gone = R.gone(row); } } else add(w.clone());
   });
   own.hullside = body; items.push({ name: 'hull side', level: '', g: 'hullside', m: Array.from(new M().elements) });
   return { items, own };
@@ -239,7 +257,7 @@ const collect = ([state, seed]) => {
 export async function audit({ states = ['day', 'night', 'morning', 'dogs', 'wash', 'sea', 'out', 'recoil'], only = null, seed = 1, workers = Math.min(12, Math.max(2, availableParallelism() - 8)) } = {}) {
   const { chromium } = await import('playwright-core'), { readPack } = await import('./solid.mjs'), geos = {};
   const dir = new URL('../assets/', import.meta.url);
-  for (const f of readdirSync(dir)) for (const m of readPack(new URL(f, dir))) geos[m.name] = { pos: Float32Array.from(m.pos), idx: m.idx };
+  for (const f of readdirSync(dir)) for (const m of readPack(new URL(f, dir))) geos[m.name] = { pos: Float32Array.from(m.pos), idx: m.idx, skin: m.skin };
   const b = await chromium.launch({ channel: process.env.SHOT_CHANNEL || 'msedge', headless: true, args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
   const p = await b.newPage({ viewport: { width: 200, height: 120 } }); p.on('pageerror', (e) => console.log('pageerror:', e.message));
   await p.goto(pathToFileURL(resolve('index.html')).href + '?shot=1&ui=0&t=12&pose=anchor&quality=low'); await p.waitForFunction(() => window.__ready === true, null, { timeout: 120000 });
@@ -250,13 +268,15 @@ export async function audit({ states = ['day', 'night', 'morning', 'dogs', 'wash
     for (const it of r.items) {
       if (!geos[it.g]) it.g = `${it.g}@${state}`;
       const G = geos[it.g]; if (!G || !G.idx.length) continue;
+      if (it.bones) { const P = posed(G, it.bones, it.gone), q = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity]; for (const i of P.idx) for (let k = 0; k < 3; k++) { q[k] = Math.min(q[k], P.pos[i * 3 + k]); q[k + 3] = Math.max(q[k + 3], P.pos[i * 3 + k]); } it.own = q; it.limbs = limbs(G, P, it.m); it.bones = Float32Array.from(it.bones); }
       G.box ??= (() => { const q = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity]; for (const i of G.idx) for (let k = 0; k < 3; k++) { q[k] = Math.min(q[k], G.pos[i * 3 + k]); q[k + 3] = Math.max(q[k + 3], G.pos[i * 3 + k]); } return q; })();
-      here.push({ ...it, state, box: boxOf(it.m, G.box), id: items.length + here.length, key: `${it.g.split('@')[0]}|${[12, 13, 14, 0, 1, 2, 5].map((k) => z0(it.m[k]))}` });
+      here.push({ ...it, state, box: boxOf(it.m, it.own ?? G.box), id: items.length + here.length, key: `${it.g.split('@')[0]}|${[12, 13, 14, 0, 1, 2, 5].map((k) => z0(it.m[k]))}${it.bones ? `|${it.gone}|${[...it.bones].map((v) => Math.round(v * 200)).join()}` : ''}` });
     }
     const s = [...here].sort((u, v) => u.box[0] - v.box[0]);
     for (let i = 0; i < s.length; i++) for (let j = i + 1; j < s.length && s[j].box[0] < s[i].box[3]; j++) {
       const u = s[i], v = s[j]; if (u.box[1] > v.box[4] || v.box[1] > u.box[4] || u.box[2] > v.box[5] || v.box[2] > u.box[5]) continue;
       if ((SHIP.test(u.name) && SHIP.test(v.name)) || (u.who && u.who === v.who) || (only && !only.test(u.name) && !only.test(v.name))) continue;
+      if ((u.limbs || v.limbs) && !(u.limbs ?? [u.box]).some((p) => (v.limbs ?? [v.box]).some((q) => meets(p, q)))) continue;
       const k = u.key < v.key ? `${u.key}&${v.key}` : `${v.key}&${u.key}`; if (seen.has(k)) continue; seen.add(k); pairs.push([u.id, v.id]);
     }
     items.push(...here);
@@ -265,9 +285,10 @@ export async function audit({ states = ['day', 'night', 'morning', 'dogs', 'wash
   // Pairs shuffled in blocks, so that the slow ones are shared out.
   const share = new SharedArrayBuffer(pairs.length * 8), flat = new Uint32Array(share), next = new SharedArrayBuffer(4), step = 7919 % Math.max(1, pairs.length) || 1;
   const g = (a, c) => (c ? g(c, a % c) : a); let st = step; while (pairs.length && g(st, pairs.length) !== 1) st++;
+  { const who = (q) => Math.max(...q.map((i) => (items[i].bones ? i : -1))); pairs.sort((p, q) => who(p) - who(q)); const B = 8, blocks = Math.ceil(pairs.length / B), to = []; let k = 7919 % blocks || 1; while (g(k, blocks) !== 1) k++; for (let i = 0; i < blocks; i++) to.push(...pairs.slice(((i * k) % blocks) * B, ((i * k) % blocks) * B + B)); to.forEach((q, i) => { pairs[i] = q; }); st = 1; } // (what one man meets stays together: he is bent anew for each worker)
   for (let i = 0; i < pairs.length; i++) { const q = pairs[(i * st) % pairs.length]; flat[i * 2] = q[0]; flat[i * 2 + 1] = q[1]; }
-  const used = new Set(pairs.flat().map((i) => items[i].g)), G = {}; for (const k of used) { const s = (a) => { const c = new a.constructor(new SharedArrayBuffer(a.byteLength)); c.set(a); return c; }; G[k] = { pos: s(geos[k].pos), idx: s(geos[k].idx) }; }
-  const slim = items.map(({ g, m, box }) => ({ g, m, box }));
+  const used = new Set(pairs.flat().map((i) => items[i].g)), G = {}; for (const k of used) { const s = (a) => { const c = new a.constructor(new SharedArrayBuffer(a.byteLength)); c.set(a); return c; }; G[k] = { pos: s(geos[k].pos), idx: s(geos[k].idx), skin: geos[k].skin && s(geos[k].skin) }; }
+  const slim = items.map(({ g, m, box, bones, gone }) => ({ g, m, box, bones, gone }));
   const all = (await Promise.all(Array.from({ length: workers }, () => new Promise((ok, no) => { const w = new Worker(fileURLToPath(import.meta.url), { workerData: { through: true, geos: G, items: slim, pairs: share, next, size: 8 } }); w.on('message', ok); w.on('error', no); }))));
   const slow = all.flatMap((q) => q[1]).sort((x, y) => y[0] - x[0]); all.splice(0, Infinity, ...all.flatMap((q) => q[0]));
   if (process.env.SLOW) console.log(slow.slice(0, 25).map(([ms, a, c]) => `${ms.toFixed(0)} ms ${items[a].name} x ${items[c].name}`).join('\n'), slow.length, slow.reduce((q, y) => q + y[0], 0));

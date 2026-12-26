@@ -1,68 +1,59 @@
 // Captain Hardy, whom you steer, the gulls round the masts, and the men aloft. (The rest of the crew: crew.js.)
 import * as THREE from 'three';
-import { copies, single, surface } from './models.js';
+import { copies, men } from './models.js';
+import { rows, looks, bone, setBone, finish, ZONE } from './skin.js';
+import { drawn, draw, gait, pose, poseOf, work, still, UA, N } from './pose.js';
 import { reach } from './climb.js';
 import { rng } from './textures.js';
 
-// The skeleton: hips, knees, shoulders and elbows as pivots. make(part) fills in what hangs on each.
-function skeleton(make) {
-  const left = (s, part) => (s < 0 ? `${part}_l` : part);
-  const root = new THREE.Group(), joints = { hips: [], knees: [], shoulders: [], elbows: [] };
-  const hung = (parent, list, x, y, z, part) => {
-    const g = new THREE.Group();
-    g.position.set(x, y, z);
-    const p = make(part);
-    if (p) g.add(p);
-    parent.add(g);
-    list.push(g);
-    return g;
-  };
-  const b = make('body');
-  if (b) { b.position.y = 0.92; root.add(b); }
-  const hips = new THREE.Group(); root.add(hips); // (they may turn to where he walks while he looks elsewhere)
+// The skeleton of the player: hips, knees, shoulders, elbows and ankles as pivots, which walking, climbing and crouching turn (sailor.js, climb.js).
+function skeleton() {
+  const root = new THREE.Group(), joints = { hips: [], knees: [], shoulders: [], elbows: [], ankles: [] };
+  const hung = (parent, list, x, y, z) => { const g = new THREE.Group(); g.position.set(x, y, z); parent.add(g); list.push(g); return g; };
+  const hips = new THREE.Group(), chest = new THREE.Group(); root.add(hips, chest); // (the hips may turn to where he walks while he looks elsewhere)
   for (const s of [1, -1]) {
-    hung(hung(root, joints.shoulders, 0, 1.375, s * 0.2, 'uarm'), joints.elbows, 0, -0.28, 0, left(s, 'farm'));
-    hung(hung(hips, joints.hips, 0, 0.9, s * 0.092, 'thigh'), joints.knees, 0, -0.415, 0, 'shin');
+    hung(hung(chest, joints.shoulders, 0, 1.365, s * 0.182), joints.elbows, 0, -UA, 0);
+    hung(hung(hung(hips, joints.hips, 0, 0.89, s * 0.092), joints.knees, 0, -0.415, 0), joints.ankles, 0, -0.4, 0);
   }
-  return { root, joints, hips };
+  joints.chest = chest; return { root, joints, hips, chest };
 }
 
-// Walk cycle: phase in radians, amp 0 (standing) to about 0.75 (running).
+// Walk cycle: phase in radians, amp 0 (standing) to about 0.75 (running): the crew's own gait (pose.js), as turns of his joints. J.bob: how far his hips
+// sink with it, which the caller takes off his height.
+const TIGH = 0.415, SHIN = 0.4;
 export function stride(j, phase, amp) {
+  const G = gait(phase, Math.max(amp, 1e-3)), k = Math.min(1, amp / 0.24), c = Math.cos(2 * Math.PI * G.u), m = Math.min(1.5, amp / 0.42); j.bob = -G.drop * k; j.tip ??= [0, 0];
   for (const i of [0, 1]) {
-    const a = phase + i * Math.PI, sw = Math.sin(a);
-    j.hips[i].rotation.z = sw * amp;
-    j.knees[i].rotation.z = -Math.max(0, Math.cos(a)) * amp * 1.5 - 0.04;
-    j.shoulders[i].rotation.z = -sw * amp * 0.8;
-    j.elbows[i].rotation.z = 0.18 + amp * 0.7 + Math.max(0, -sw) * amp * 0.4;
+    const [x, y, tip] = G.feet[i], [t, a, fold] = reach(x * k, 0.89 + j.bob - (0.07 + (y - 0.07) * k), TIGH, SHIN), v = -Math.cos(2 * Math.PI * (G.u + i * 0.5 - 0.03)) * k;
+    j.hips[i].rotation.z = t + a; j.knees[i].rotation.z = -fold; j.tip[i] = tip * k; j.ankles[i].rotation.z = fold - t - a - j.tip[i];
+    j.shoulders[i].rotation.z = 0.36 * m * v + 0.04; j.elbows[i].rotation.z = 0.2 + 0.18 * m * (0.5 + 0.5 * v) + 0.95 * G.run * k;
   }
+  j.chest.rotation.y = -0.09 * m * c * k; j.sway = 0.13 * m * c * k;
 }
 
 // After stride(): his pelvis is lowered by drop (the caller lowers the figure), and his feet stay where they are; tuck draws them up in a jump.
 export function squat(j, drop, tuck = 0) {
+  if (drop + tuck < 1e-3) return;
   for (const i of [0, 1]) {
-    if (drop + tuck < 1e-3) { j.ankles[i].rotation.z = 0; continue; }
-    const h = j.hips[i].rotation.z, k = h + j.knees[i].rotation.z, f = 0.415 * Math.sin(h) + 0.4 * Math.sin(k), d = 0.415 * Math.cos(h) + 0.4 * Math.cos(k) - drop - tuck;
-    const [t, a, fold] = reach(f, Math.max(0.16, d), 0.415, 0.4); j.hips[i].rotation.z = t + a; j.knees[i].rotation.z = -fold; j.ankles[i].rotation.z = fold - t - a;
+    const h = j.hips[i].rotation.z, k = h + j.knees[i].rotation.z, f = TIGH * Math.sin(h) + SHIN * Math.sin(k), d = TIGH * Math.cos(h) + SHIN * Math.cos(k) - drop - tuck;
+    const [t, a, fold] = reach(f, Math.max(0.16, d), TIGH, SHIN); j.hips[i].rotation.z = t + a; j.knees[i].rotation.z = -fold; j.ankles[i].rotation.z = fold - t - a - (j.tip?.[i] ?? 0);
   }
 }
 
-// One figure made of ordinary meshes: the man you are. kit: how he is dressed (blender/libs/people.py).
+// The man you are: one body, bent as his skeleton stands. kit: how he is dressed (blender/libs/people.py).
 export function buildFigure(kit = 'captain') {
-  const mat = surface('figure');
-  const part = (name) => {
-    const m = new THREE.InstancedMesh(single(`w_${kit}_${name}`).geometry, mat, 1);
-    m.setMatrixAt(0, new THREE.Matrix4());
-    m.setColorAt(0, new THREE.Color('#2f4c86'));
-    m.castShadow = m.receiveShadow = true;
-    m.frustumCulled = false;
-    return m;
+  drawn(); const { root, joints, hips, chest } = skeleton(), { body, head } = men(kit, 1, 'solo'), R = rows.solo, row = R.take(), M = new THREE.Matrix4(), L = looks(0, kit, 'captain'); L[19] = ZONE.sat; R.look(row, L);
+  for (const m of [body, head]) { m.setMatrixAt(0, M); m.setColorAt(0, new THREE.Color('#2f4c86')); m.geometry.attributes.aRow.array[0] = row; root.add(m); }
+  const set = (k, o, y = 0) => { const e = M.elements; setBone(k, e[0], e[1], e[2], e[4], e[5], e[6], e[8], e[9], e[10], e[12] + y * e[4], e[13] + y * e[5], e[14] + y * e[6]); };
+  const under = (o) => { M.copy(o.matrix); for (let p = o.parent; p !== root; p = p.parent) M.premultiply(p.matrix); return M; }, grip = [0.15, 0.15];
+  // Called whenever his joints have been turned. grip: how far his hands are closed.
+  root.userData.bend = (g = 0.15) => {
+    for (const o of [hips, chest, ...joints.hips, ...joints.knees, ...joints.ankles, ...joints.shoulders, ...joints.elbows]) o.updateMatrix();
+    under(hips); set(bone.pelvis, hips, 0.92); under(chest); set(bone.chest, chest, 0.92); set(bone.head, chest, 1.495);
+    for (const i of [0, 1]) for (const [b, j] of [['uarm', 'shoulders'], ['farm', 'elbows'], ['thigh', 'hips'], ['shin', 'knees'], ['foot', 'ankles']]) { under(joints[j][i]); set(bone[b](i), joints[j][i]); }
+    grip[0] = grip[1] = g; finish(R.data, R.bones(row), grip); R.changed();
   };
-  const { root, joints, hips } = skeleton(part);
-  // His feet turn at the ankle, to stand flat on a tread; and he keeps his hat on.
-  joints.ankles = joints.knees.map((k) => { const ankle = new THREE.Group(); ankle.position.y = -0.4; ankle.add(part('foot')); k.add(ankle); return ankle; });
-  const head = part('head'); head.position.set(0.01, 1.495, 0); root.add(head);
-  Object.assign(root.userData, { joints, hips, head });
+  root.userData.bend(); Object.assign(root.userData, { joints, hips, chest, head });
   // Seen through his own eyes his head is not drawn, but it still casts its shadow with the rest of him.
   root.userData.headless = (on) => { head.count = on ? 0 : 1; };
   head.onBeforeShadow = () => { head.userData.n = head.count; head.count = 1; }; head.onAfterShadow = () => { head.count = head.userData.n; };
@@ -107,10 +98,14 @@ export function menAloft(rig, rigging) {
   const r = rng(12), tint = () => new THREE.Color(['#efe8d6', '#9fb2c6', '#c98f7a', '#d8cfb8', '#2c3f66'][Math.floor(r() * 5)]);
   const put = (parent, name, list) => {
     if (!list.length) return null;
-    const m = copies(name, list, { material: surface('alive'), colors: list.map(tint) });
-    parent.add(m); return m;
+    const kit = poseOf(name).kit, g = new THREE.Group(), parts = Object.values(men(kit, list.length, 'solo')), R = rows.solo, first = R.take(list.length), P = new Float32Array(N), T = still(); g.name = name; g.count = list.length;
+    list.forEach((M, i) => { const c = tint(); R.look(first + i, looks(900 + first + i, kit)); for (const m of parts) { m.setMatrixAt(i, M); m.setColorAt(i, c); m.geometry.attributes.aRow.array[i] = first + i; } });
+    for (const m of parts) { if (/^m_(climb|yard)/.test(name) || true) m.name = name; g.add(m); }
+    // They breathe, shift their weight and look about them.
+    const live = (t) => { list.forEach((_, i) => { P.set(pose(name)); work(name, P, T, t + (first + i) * 7.3); draw(P, null, R.data, R.bones(first + i)); }); R.changed(); };
+    live(0); aloft.push([g, live]); parent.add(g); return g;
   };
-  const parties = [], standing = []; // standing: those there all the time, or by daylight only
+  const aloft = [], parties = [], standing = []; // standing: those there all the time, or by daylight only
   const M = (x, y, z, ry) => new THREE.Matrix4().makeRotationY(ry).setPosition(x, y, z);
   // Topmen on the footropes of the upper yards, facing forward over the spar.
   for (const mast of Object.values(rig.masts)) {
@@ -146,5 +141,7 @@ export function menAloft(rig, rigging) {
     climb[r() < 0.5 ? 'm_climb' : 'm_climb2'].push(m);
   }
   for (const [n, l] of Object.entries(climb)) standing.push(put(rig.group, n, l));
-  return { parties, standing: standing.filter(Boolean) };
+  let turn = 0;
+  const update = (t) => { for (let k = 0; k < aloft.length; k++) { const [g, live] = aloft[turn = (turn + 1) % aloft.length]; let on = true; for (let o = g; o; o = o.parent) if (!o.visible) { on = false; break; } if (on) return live(t); } }; // one party a frame: they are far off
+  return { parties, standing: standing.filter(Boolean), update };
 }

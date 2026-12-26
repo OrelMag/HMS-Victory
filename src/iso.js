@@ -229,7 +229,7 @@ export class IsoMode {
     document.body.classList.toggle('spyglass', this.lensNow < 22);
     const cam = this.own, eye = sailor.figure.position.clone(), ch = Math.cos(g.h), sh = Math.sin(g.h), a = sailor.climb || !sailor.grounded ? 0 : sailor.amp ?? 0;
     const down = Math.max(0, -g.p) / PITCH, w = 0.018 * a * Math.sin(sailor.phase); // (he sways, and goes up and down a little, as he walks)
-    eye.y += EYE + 0.03 * a * (Math.cos(2 * sailor.phase) - 1);
+    eye.y += EYE - (sailor.grounded && !sailor.climb ? 0.45 * (sailor.figure.userData.joints.bob ?? 0) : 0); // (his figure rises and sinks at each step: his eyes a little less)
     if (!sailor.climb) eye.y = Math.min(eye.y, Math.max(overhead(sailor.level, sailor.x, sailor.z) - 0.09, sailor.seen + 0.6)); // (never into a beam)
     eye.x += ch * 0.04 + sh * w; eye.z += -sh * 0.04 + ch * w;
     // As he bends his head to look at himself his eyes come forward of his chest: his body is drawn that much further back, so that they stay clear of a wall before him.
