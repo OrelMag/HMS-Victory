@@ -323,7 +323,7 @@ def figure(a, kit='sailor', pelvis=(0, .92, 0), lean=0, hands=((.1, .8, .28), (.
             for i, q in enumerate(zs):
                 z = q * float(np.interp(h, (-.42, 0, .1, .3), (.165, .165, .15, .095))); c = spine(h) + hz * z; best = (on(h, z, 0) - c).dot(hx) if h > .06 else .05
                 if h < .14: hit = ltree.ray_cast(c + hx * .8, -hx, 1.2); best = max(best, (hit[0] - c).dot(hx) if hit[0] else -.2)
-                D_[j, i] = best + .02
+                D_[j, i] = best + .026
         for j in range(1, 15): D_[j] = np.maximum(D_[j], D_[j - 1] - (.012 if hs[j] < .06 else .05))
         for _ in range(2): D_[:, 1:-1] = np.maximum(D_[:, 1:-1], (D_[:, :-2] + D_[:, 2:]) / 2)
         def ap(i, j, o): h = hs[j]; z = zs[i] * float(np.interp(h, (-.42, 0, .1, .3), (.165, .165, .15, .095))); return spine(h) + hz * z + hx * (D_[j, i] + o + (.006 * math.sin(zs[i] * 9 + 2) * max(0, -h) * 3) - .03 * abs(zs[i]) ** 4)

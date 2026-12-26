@@ -246,7 +246,7 @@ tap to walk, pinch to zoom and buttons to turn the view. The control panel colla
 - **In the open** (in the room list): the heads, roundhouses, washing place and boats, each with its story (`PLACES` in `src/roomData.js`)
 
 ## Models
-Every object is modelled in Blender by the scripts in `blender/libs/` (484 models: hull,
+Every object is modelled in Blender by the scripts in `blender/libs/` (475 models: hull,
 decks, rig, guns, stores, furniture, trades, people, animals, chess sets, and the small touches of
 daily life). Each library is
 also saved as a `.blend` file in `blender/`, to open and look at. People come from one

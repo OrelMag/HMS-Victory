@@ -37,8 +37,8 @@ class Skeleton:
         for b, k in (('hip', 0), ('thigh', 1), ('thigh', 2), ('knee', 3), ('shin', 4)): W[:, n(b)] += share * R[:, k]
     def trunk(s, P, W, share):
         up = ss(.95, 1.19, P[:, 1]); W[:, 0] += share * (1 - up); W[:, 1] += share * up
-    def lower(s, P):
-        W = np.zeros((len(P), len(BONES))); y0 = s.hip[0][1]; leg = ss(-.085, .075, y0 - P[:, 1] + .12 * (np.abs(P[:, 2]) - .092)); right = ss(-.022, .022, P[:, 2])
+    def lower(s, P, between=.022):
+        W = np.zeros((len(P), len(BONES))); y0 = s.hip[0][1]; leg = ss(-.085, .075, y0 - P[:, 1] + .12 * (np.abs(P[:, 2]) - .092)); right = ss(-between, between, P[:, 2])
         for i, q in ((0, right), (1, 1 - right)): s.legs(P, W, i, leg * q)
         s.trunk(P, W, 1 - leg); return W
     def upper(s, P):
@@ -49,7 +49,8 @@ class Skeleton:
     def tails(s, P, sat=False):
         W = np.zeros((len(P), len(BONES))); y0 = s.hip[0][1]; leg = 0 if sat else .5 * ss(-.05, .4, y0 - P[:, 1]); right = ss(-.08, .08, P[:, 2]); W[:, B['hip0']] = leg * right; W[:, B['hip1']] = leg * (1 - right); s.trunk(P, W, 1 - leg); return W
     def apron(s, P):
-        W = np.zeros((len(P), len(BONES))); y0 = s.hip[0][1]; leg = .85 * ss(-.03, .2, y0 - P[:, 1]); right = ss(-.1, .1, P[:, 2]); W[:, B['hip0']] = leg * right; W[:, B['hip1']] = leg * (1 - right); s.trunk(P, W, 1 - leg); return W
+        """It lies on his thighs and goes with them, and between them is stretched from one to the other."""
+        return s.lower(P, .085)
 
 def smooth(W, F, n, P, k=6):
     """Shares evened out over the cloth (corners that lie on one spot count as one)."""

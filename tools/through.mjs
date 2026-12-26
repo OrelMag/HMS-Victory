@@ -255,7 +255,7 @@ const collect = ([state, seed]) => {
 };
 
 export async function audit({ states = ['day', 'night', 'morning', 'dogs', 'wash', 'sea', 'out', 'recoil'], only = null, seed = 1, workers = Math.min(12, Math.max(2, availableParallelism() - 8)) } = {}) {
-  const { chromium } = await import('playwright-core'), { readPack } = await import('./solid.mjs'), geos = {};
+  const began = performance.now(), { chromium } = await import('playwright-core'), { readPack } = await import('./solid.mjs'), geos = {};
   const dir = new URL('../assets/', import.meta.url);
   for (const f of readdirSync(dir)) for (const m of readPack(new URL(f, dir))) geos[m.name] = { pos: Float32Array.from(m.pos), idx: m.idx, skin: m.skin };
   const b = await chromium.launch({ channel: process.env.SHOT_CHANNEL || 'msedge', headless: true, args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
@@ -281,7 +281,7 @@ export async function audit({ states = ['day', 'night', 'morning', 'dogs', 'wash
     }
     items.push(...here);
   }
-  await b.close();
+  await b.close(); if (process.env.SLOW) console.log(`collected in ${((performance.now() - began) / 1000).toFixed(0)} s, ${pairs.filter((q) => q.some((i) => items[i].bones)).length} pairs with a man`);
   // Pairs shuffled in blocks, so that the slow ones are shared out.
   const share = new SharedArrayBuffer(pairs.length * 8), flat = new Uint32Array(share), next = new SharedArrayBuffer(4), step = 7919 % Math.max(1, pairs.length) || 1;
   const g = (a, c) => (c ? g(c, a % c) : a); let st = step; while (pairs.length && g(st, pairs.length) !== 1) st++;
