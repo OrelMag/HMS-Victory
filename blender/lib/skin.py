@@ -23,7 +23,8 @@ def ramp(x, knots):
     t = (x - k[i]) / (k[i + 1] - k[i]); t = t * t * (3 - 2 * t); r = np.arange(len(x)); W[r, i] = 1 - t; W[r, i + 1] += t; return W
 
 class Skeleton:
-    def __init__(s, hips, legs, sho, arms, neck):
+    def __init__(s, hips, legs, sho, arms, neck, pinned=False):
+        s.pinned = pinned  # his right sleeve is empty, and pinned to his breast
         V = lambda q: np.array(q, float); s.hip = [V(q) for q in hips]; s.leg = [(V(k), V(f)) for k, f in legs]; s.sho = [V(q) for q in sho]; s.arm = [(V(e), V(h)) for e, h in arms]; s.neck = V(neck)
     def limb(s, P, i, arm):
         """How far along a limb each point lies (from its root), and how far from its axis."""
@@ -43,7 +44,7 @@ class Skeleton:
         s.trunk(P, W, 1 - leg); return W
     def upper(s, P):
         W = np.zeros((len(P), len(BONES))); left = np.ones(len(P))
-        for i, z in ((0, 1), (1, -1)):
+        for i, z in ((1, -1),) if s.pinned else ((0, 1), (1, -1)):
             d = P - s.sho[i]; out = d @ np.array((0, -.35, .94 * z)); _, r, _ = s.limb(P, i, True); q = ss(-.045, .075, out) * (1 - ss(.074, .118, r)); s.arms(P, W, i, q); left = left - q
         left = np.clip(left, 0, 1); low = P[:, 1] < s.hip[0][1] + .1; L = s.lower(P); W2 = np.zeros_like(W); s.trunk(P, W2, 1.); return W + left[:, None] * np.where(low[:, None], L, W2)  # (his jacket goes with the trousers under it)
     def tails(s, P, sat=False):

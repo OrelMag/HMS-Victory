@@ -217,7 +217,7 @@ def figure(a, kit='sailor', pelvis=(0, .92, 0), lean=0, hands=((.1, .8, .28), (.
         legs = [ik(hp, ft, TH, SH, kn[i]) for i, (hp, ft) in enumerate(zip(hips, feet))]; arms = [ik(sho[i], hands[i], UA, LA, Matrix.Rotation(twist, 3, 'Y') @ V(elb[i][0], elb[i][1], elb[i][2] * s2 if len(elb[i]) > 2 else 0)) for i, s2 in enumerate((1, -1))]
         for w_, i, got, ask in [('foot', i, legs[i][1], feet[i]) for i in (0, 1)] + [('hand', i, arms[i][1], hands[i]) for i in (0, 1) if not (one and i == 0)]:
             if (Vector(ask) - got).length > .025: print(f'REACH {a.name}: {w_} {i} falls {(Vector(ask) - got).length:.3f} short')
-    if master: a.frame = skin.Skeleton(hips, legs, sho, arms, neck)
+    if master: a.frame = skin.Skeleton(hips, legs, sho, arms, neck, one)
     # --- trousers or breeches: seat and legs in one
     a.bind, a.zone = 'lower', ZONE['legs']
     breeches = not K.get('slops'); lim = []
@@ -313,7 +313,7 @@ def figure(a, kit='sailor', pelvis=(0, .92, 0), lean=0, hands=((.1, .8, .28), (.
     for seated in ((False, True) if master else (seated,)) if K.get('tails') else ():  # skirts of the coat, cut away in front and hanging behind the legs
         a.bind, a.zone = ('sat', ZONE['sat']) if seated else ('tails', ZONE['tails']); L = .15 if seated else .5 if laced else .34
         for s2 in (1, -1):
-            def sk(i, j, o): v = j / 7; q = i / 9; t = lerp_(math.radians(72 + 58 * v ** .8), math.radians(177), q); f_ = 1 + .16 * v + .035 * math.sin(q * 11) * v + o; c = P + hu * (.075 - (L + .075) * v); return c + hx * (.127 * f_ * math.cos(t) - .03 * v * (not seated)) + hz * s2 * (.178 * f_ * math.sin(t) + .004)
+            def sk(i, j, o): v = j / 7; q = i / 9; t = lerp_(math.radians(72 + 58 * v ** .8), math.radians(177), q); f_ = 1 + .16 * v + .035 * math.sin(q * 11) * v + o; c = P + hu * (.075 - (L + .075) * v); return c + hx * (.127 * f_ * math.cos(t) - .03 * v * (not seated) - .016 * min(1, v * 6) * (1 - .5 * v) * q) + hz * s2 * (.178 * f_ * math.sin(t) + .004)
             [a.grid(10, 8, lambda i, j: sk(i, j, o), K['tails'] if not (inn and laced) else 'linen', flip=(s2 > 0) == inn, smooth=70, tone=1) for o, inn in ((.02, False), (-.03, True))]; a.tube([sk(0, j, -.005) for j in range(8)] + [sk(i, 7, -.005) for i in range(1, 10)] + [sk(9, j, -.005) for j in range(6, -1, -1)], .0042, 'linen' if laced and not K.get('epaul') else 'gold' if laced else 'linen', 5)
             a.ball(.008, *(sk(9, 0, .03)), 'gold' if laced else 'pewter', 7, 5)
     a.bind, a.zone = 'apron', None

@@ -100,7 +100,13 @@ export function menAloft(rig, rigging) {
     if (!list.length) return null;
     const kit = poseOf(name).kit, g = new THREE.Group(), parts = Object.values(men(kit, list.length, 'solo', 1)), R = rows.solo, first = R.take(list.length), P = new Float32Array(N), T = still(); g.name = name; g.count = list.length;
     list.forEach((M, i) => { const c = tint(); R.look(first + i, looks(900 + first + i, kit)); for (const m of parts) { m.setMatrixAt(i, M); m.setColorAt(i, c); m.geometry.attributes.aRow.array[i] = first + i; } });
-    for (const m of parts) { m.name = name; g.add(m); }
+    for (const m of parts) { m.name = name; m.userData.mates = parts; m.raycast = () => {}; g.add(m); }
+    // A line of sight meets him as he hangs there, not as he was drawn: near enough, a stout line from his knees to his crown.
+    const Q = pose(name), foot = new THREE.Vector3(Q[0] * 0.5, 0.35, 0), crown = new THREE.Vector3(Q[0] + 0.7 * Math.sin(Q[3]), Q[1] + 0.7 * Math.cos(Q[3]), 0);
+    parts[0].raycast = (ray, hits) => list.forEach((M, i) => {
+      const W = M.clone().premultiply(parts[0].matrixWorld), on = new THREE.Vector3(), d2 = ray.ray.distanceSqToSegment(foot.clone().applyMatrix4(W), crown.clone().applyMatrix4(W), on), distance = on.distanceTo(ray.ray.origin); if (d2 > 0.05 || distance < ray.near || distance > ray.far) return;
+      hits.push({ distance, point: on.clone(), object: parts[0], instanceId: i, faceIndex: 0, face: { a: 0, b: 0, c: 0, normal: ray.ray.direction.clone().negate().transformDirection(W.invert()) } });
+    });
     // They breathe, shift their weight and look about them.
     const live = (t) => { list.forEach((_, i) => { P.set(pose(name)); work(name, P, T, t + (first + i) * 7.3); draw(P, null, R.data, R.bones(first + i)); }); R.changed(); };
     live(0); aloft.push([g, live]); parent.add(g); return g;

@@ -376,7 +376,7 @@ export class Crew {
     } else if (m.climb) { m.climb.c.move(0, false, this.J, m.ry); fromJoints(P, this.J); } else if (m.hold) { P.set(pose(m.hold.name)); work(m.hold.name, P, T, /haul|tackle/.test(m.hold.name) ? this.now + m.spare * 0.25 : m.t); if (m.hold.name === 'm_helm') this.steers(m, P); if (m.hold.p.state === 'battle') { const d = stoop(P, headroom(m.level, m.x, m.z) / m.s); if (d) { T.x += d[0]; T.y += d[1]; } } } else {
       m.amp += ((m.moving ? 0.28 + 0.13 * m.speed * (m.go ? 1.35 : 1) : 0) - m.amp) * Math.min(1, (this.dtSeen ?? 0.016) * 7); if (m.amp < 0.01) m.amp = 0; m.phase = (m.phase + (m.gone ?? 0) * pace(m.amp)) % (Math.PI * 200); m.gone = 0; // (he goes on by as much as he has covered: his feet do not slide)
       walking(P, m.phase, m.amp, 9, m.spare);
-      if (m.load) { const L = pose(m.load.name), dy = P[1] - 0.92; for (let i = 3; i < 14; i++) P[i] = L[i]; P[9] += dy; P[12] += dy; T.y = dy; }
+      if (m.load) { const L = pose(m.load.name), dy = P[1] - 0.92; for (let i = 3; i < 14; i++) P[i] = L[i]; P[38] = L[38]; P[39] = L[39]; P[9] += dy; P[12] += dy; T.y = dy; }
       const d = stoop(P, (headroom(m.level, m.x, m.z) - (m.load ? 0.12 : 0)) / m.s); if (d && m.load) { T.x += d[0]; T.y += d[1]; }
       if (!m.moving && !m.load) work('m_stand', P, T, m.t);
     }

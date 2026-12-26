@@ -1,6 +1,7 @@
 // The label mode: click anything, from a deck beam to a rope or a rat, and read what it is, what it was for and how it was worked. What was
 // clicked is found in pick.js, told apart in parts.js, and put into words in labelData.js; here it is lit up and shown.
 import * as THREE from 'three';
+import { bendy } from './models.js';
 import { DECK, POOP_FWD, QD_FWD, FC_AFT, sheer } from './config.js';
 import { ROOMS, DECK_NAMES } from './roomData.js';
 import { Picker } from './pick.js';
@@ -77,11 +78,11 @@ export class Labels {
   // Twice over: a clear glow on what can be seen of it, and a faint one through whatever stands before it, so that its whole shape shows.
   // Cut like the thing itself, or it would show where the thing has been taken away.
   paint(o, through) {
-    const lim = this.cut.limits.get(o.material) ?? {}, hang = !!o.material.userData?.hang, key = [lim.rig, lim.shell, lim.people, hang, through].map(Number).join();
+    const lim = this.cut.limits.get(o.material) ?? {}, hang = !!o.material.userData?.hang, man = o.material.userData?.man ?? '', key = [lim.rig, lim.shell, lim.people, hang, through].map(Number).join() + man;
     if (this.paints[key]) return this.paints[key];
     const m = new THREE.MeshBasicMaterial({ color: '#ffb52e', transparent: true, opacity: through ? 0.13 : 0.42, depthWrite: false, depthTest: !through, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, toneMapped: false });
-    if (hang) m.onBeforeCompile = (sh) => swayed(sh);
-    m.customProgramCacheKey = () => `mark${hang ? '-hang' : ''}`;
+    if (hang) m.onBeforeCompile = (sh) => swayed(sh); if (man) m.onBeforeCompile = (sh) => bendy(sh, man); // (a man glows in the pose he holds)
+    m.customProgramCacheKey = () => `mark${hang ? '-hang' : ''}${man}`;
     if (this.cut.limits.has(o.material)) { this.cut.inject(m, lim.rig, lim.shell); m.alphaToCoverage = false; }
     return (this.paints[key] = m);
   }
@@ -96,7 +97,9 @@ export class Labels {
       let a = seg, b = seg; while (join(S[a - 1], S[a])) a--; while (join(S[b], S[b + 1])) b++;
       list = S.slice(a, b + 1).map((s, i) => a + i);
     }
-    for (const through of [true, false]) {
+    const geos = [geo];
+    if (geo.attributes.aRow) geos.splice(0, 1, ...(o.userData.mates ?? [o]).map((q) => { const c = new THREE.BufferGeometry(); for (const [n, a] of Object.entries(q.geometry.attributes)) c.setAttribute(n, a); c.setIndex(q.geometry.index); c.setAttribute('aRow', new THREE.InstancedBufferAttribute(new Float32Array([geo.attributes.aRow.getX(hit.q?.instanceId ?? 0)]), 1)); return c; })); // that one man, head and all
+    for (const geo of geos) for (const through of [true, false]) {
       const m = o.isInstancedMesh ? new THREE.InstancedMesh(geo, this.paint(o, through), list.length) : new THREE.Mesh(geo, this.paint(o, through));
       m.userData.mark = m.userData.noAO = true; m.frustumCulled = false; m.renderOrder = 900; m.castShadow = m.receiveShadow = false; m.raycast = () => {}; g.add(m);
     }
