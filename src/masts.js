@@ -64,12 +64,12 @@ export class Rig {
     this.bowsprit = {
       P,
       heel, dir, steeve,
-      cap: P(21.9, 0.4), jib: P(28.0, 0.8), jibEnd: P(32.2, 0.8),
-      flyEnd: P(38.6, 1.0), striker: P(22.3, -2.8),
+      cap: P(23.9, 0.4), jib: P(30, 0.8), jibEnd: P(34.2, 0.8),
+      flyEnd: P(40.6, 1.0), striker: P(24.3, -2.8),
     };
     // Spritsail yard under the bowsprit.
     const g = new THREE.Group();
-    g.position.copy(P(18.0, -0.7));
+    g.position.copy(P(20, -0.7));
     const L = BOWSPRIT.spritL, r = BOWSPRIT.spritR;
     g.add(single('yard_sprit'));
     this.group.add(g);
@@ -108,12 +108,12 @@ export class Rig {
     const { fore: F, main: M, mizzen: Z } = this.masts, bs = this.bowsprit, V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
     const from = (m, key) => { const p = m.local[key]; return this.at(m, p.x, p.y, p.z); };
     this.stays = {
-      'fore stay': [from(F, 'stayLower'), bs.P(16.2, 0.4)],
-      'fore preventer stay': [from(F, 'stayLower').add(V(0, -0.3)), bs.P(17.5, 0.36).add(V(0, 0, BEE))],
+      'fore stay': [from(F, 'stayLower'), bs.P(18.2, 0.4)],
+      'fore preventer stay': [from(F, 'stayLower').add(V(0, -0.3)), bs.P(19.5, 0.36).add(V(0, 0, BEE))],
       // Through the bees, on the starboard side of the jib-boom.
-      'fore topmast stay': [from(F, 'topmastStay'), bs.P(20.9, 0.35).add(V(0, 0, BEE))],
+      'fore topmast stay': [from(F, 'topmastStay'), bs.P(22.9, 0.35).add(V(0, 0, BEE))],
       'jib stay': [this.at(F, F.dTop + F.r.top, F.h.crossY + 0.2, 0.16), bs.jibEnd], // from the cheek block at the topmast head
-      'fore topgallant stay': [from(F, 'tgHead'), bs.P(32.4, 0.72)],
+      'fore topgallant stay': [from(F, 'tgHead'), bs.P(34.4, 0.72)],
       'flying jib stay': [from(F, 'tgHead').add(V(0, 0.1)), bs.flyEnd],
       'fore royal stay': [from(F, 'poleHead'), bs.flyEnd],
       'main stay': [from(M, 'stayLower'), V(F.x - 1.9, deckY('qd', F.x) + 2.55)],

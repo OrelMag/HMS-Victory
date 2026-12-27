@@ -334,9 +334,10 @@ painted maps laid over that.
 No survey of Victory's own spars survives that we could find, so the rig follows David Steel's
 *Elements and Practice of Rigging and Seamanship* (1794): his table for a 100-gun ship of 2,164 tons
 (Victory: 2,162) for mast and yard lengths, and his rules for mast positions, tops and the spanker.
-Hull figures follow Wikipedia's sources (Winfield, Lavery, Goodwin). Bowsprit steeve is 33 deg: no
-Victory figure was found; Steel gives "nearly thirty-six", Goodwin is cited as 25-30, and at 30 the jib stay would foul the fore topsail
-yard. Its heel is stepped on the upper deck before the foremast; how it was stepped in her is assumed.
+Hull figures follow Wikipedia's sources (Winfield, Lavery, Goodwin). The bowsprit follows the
+section in the museum's conservation plan (figure 4): stepped on the middle deck close before the foremast, up through the upper deck at the beakhead bulkhead, resting on the stem, with a steeve of
+30.8 deg as measured there (Steel gives "nearly thirty-six", Goodwin is cited as 25-30). From the knightheads to the end of the flying jib-boom it is 33.9 m; a table of her spars found on the web has 34.3 m. The figurehead's height is judged, to stand clear under it.
+Laid over that section, set to her beams, she still differs in this: the drawing's stern overhangs up to about 1.5 m more in its upper part (figure 5, which her stern follows, has less), its forefoot is rounder, and it has tall shot lockers with sloping lids before and abaft the well, where she has small ones.
 Where each rope leads follows Steel's *Art of Rigging* (1806), and Darcy Lever's *Sheet Anchor* (first printed in 1808, read in the printing of 1827) where Steel leaves a choice; the number of shrouds and backstays
 is that of Steel's 1794 tables for ships of 110 to 74 guns (no number was found there for the mizzen's backstays). Assumed: which pin or cleat a rope is belayed to on each mast,
 and how far before the mainmast the chesstrees stand. Different from Steel: the mizzen topgallant stay goes to the main lower masthead, not the topmast head, which would lead it uphill;

@@ -38,7 +38,7 @@ function framing(deck) {
     const over = c.y - deckY(deck, c.x), m = mastAt(deck, c.x), mx = m.x - deckY(deck, m.x) * Math.sin(m.rake), out = Math.max(Math.abs(lo.z), Math.abs(hi.z));
     if (s.x > 1.4 && c.x > 24 && across && s.z > 1.5 && s.y > 0.25) return ['breastHook'];
     if (s.x > 5 && out > 5) return [lo.y - deckY(deck, Math.min(hi.x, Math.max(lo.x, 2))) > -0.12 ? 'waterway' : 'clamp'];
-    if (c.x > 23.5 && c.x < 26.2 && out < 0.75 && over > 0.05) return deck === 'qd' ? ['bowspritPartners', 'b'] : ['bowspritStep', 'b'];
+    if ((deck === 'upper' || deck === 'middle') && c.x > 23.5 && c.x < 26.4 && out < 0.75 && over > 0.05) return deck === 'upper' ? ['bowspritPartners', 'b'] : ['bowspritStep', 'b'];
     if (over > 0.05 && s.y < 0.4 && s.x < 6 && s.z < 6) {
       const h = holes.length && near(holes, c.x);
       if (h && Math.abs(c.x - h.x) < h.w / 2 + 0.25 && Math.abs(c.z) < h.d / 2 + 0.25 && (s.y > 0.25 || s.y < 0.03)) return ['coaming', h.name, h.name];
@@ -98,7 +98,7 @@ function head(b) {
   if (c.x < 27.1 && c.x > 24.4 && z > 5 && c.y > 6.4 && c.y < 10 && Math.abs(c.x - 25.6) < 1.7 && z > halfBreadth(25.6, c.y) - 1.2 && (s.z > 1.2 || c.z * b.side > halfBreadth(25.6, c.y) + 0.4)) return ['cathead', 'c'];
   if (c.x < 29.2 && c.y < 3.4 && c.y > 2 && pin) return ['hawse', 'h'];
   if (pin && !(s.y < 0.12 && s.x > 0.5) && (c.y < 4 || (c.x < 27 && c.y < 6.9))) return ['headEyebolt', `${Math.round(c.y)}`];
-  if (across && s.z > 0.6 && s.z < 1.1 && c.y > 9) return ['gammoning', 'g'];
+  if (across && s.z > 0.6 && s.z < 1.1 && s.x < 0.5 && c.x > 29 && c.y > 7.4) return ['gammoning', 'g'];
   if (s.y > 2.4 && s.x < 1.2 && z < 0.7 && c.x > 28.5) return ['gammoning', 'g'];
   if (c.x < 27.75 && c.y > 5.2 && s.x < 1.3) {
     if (c.y < 8 && Math.abs(Math.abs(c.z) - 1.52) < 0.6 && s.y < 1.9 && z < 2.3) return ['headDoor', 'd'];

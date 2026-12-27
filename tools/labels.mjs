@@ -17,7 +17,7 @@ const DUE = { hold_frame: { rider: RIDERS.length, mastStep: 3, breastHook: 3, cr
 for (const [d, list] of Object.entries(BEAMS_AT)) {
   const gun = ['lower', 'middle', 'upper'].includes(d), wide = (x) => { const y = deckY(d, x) - 0.39; return halfBreadth(x, y) - skin(x, y) + 0.03 >= 1.6; }; // (as in blender/libs/structure.py)
   DUE[`frame_${d}`] = { beam: list.filter((q) => !q.z0).length, halfBeam: 2 * list.filter((q) => q.z0).length, forkBeam: gun ? 2 * FORKS.length : 0, hangingKnee: 2 * KNEES[d].filter((k, i) => k && wide(list[i].x)).length, waterway: d === 'poop' ? 0 : 2,
-    partners: d === 'poop' ? 4 : 12, mastCarling: d === 'poop' ? 2 : 6, mastChock: d === 'poop' ? 2 : 6, bowspritStep: d === 'upper' ? 4 : 0, bowspritPartners: d === 'qd' ? 4 : 0, breastHook: d === 'lower' || d === 'middle' ? 1 : 0 };
+    partners: d === 'poop' ? 4 : 12, mastCarling: d === 'poop' ? 2 : 6, mastChock: d === 'poop' ? 2 : 6, bowspritStep: d === 'middle' ? 4 : 0, bowspritPartners: d === 'upper' ? 3 : 0, breastHook: d === 'lower' || d === 'middle' ? 1 : 0 };
 }
 for (const [d, list] of Object.entries(PILLARS)) DUE[`pillars_${d}`] = { pillar: 3 * list.length };
 for (const m of ['fore', 'main', 'mizzen']) DUE[`mast_${m}`] = { lowerMast: 1, masthead: 1, mastCoat: 1, hounds: 2, trestletrees: 6 };

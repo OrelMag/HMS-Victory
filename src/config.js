@@ -327,6 +327,7 @@ export const BEAMS_AT = Object.fromEntries(Object.entries(BEAMS).map(([deck, [a,
     if (deck === 'orlop' && HANGING.boxes.some((b) => x > b.x0 && x < b.edge)) return { x, z0: HANGING.z + HANGING.thick + 0.13, light }; // cut for a hanging magazine
     if (deck === 'orlop' && x === CUT) return { x, z0: hatchOf('orlop', 'main hatch').d / 2 + 0.18, light };
     if (deck === 'qd' && x > QD_FWD && x < FC_AFT) return { x, z0: halfBreadth(x, deckY('qd', x) + 0.4) - 0.32 - GANGWAY - 0.06, light }; // under the gangways
+    if (deck === 'upper' && x === 26) return { x, z0: 0.75, light }; // the bowsprit comes up through here
     return { x, z0: 0, light };
   })];
 }));
@@ -360,7 +361,7 @@ export const PILLARS = (() => {
     hold: [[-26, -24.5, 0], [15, 15.2, 0], [18.2, 18.4, 0], [24, 27, 0]],
     orlop: [[-26, -24.5, 0], [-20, -19.8, 1.3], [-18.1, -17.9, 0], [18.2, 18.4, 0.95], [19, 20, 1.05], [21.3, 22, 1.68]],
     lower: [[-28, -26, 1.75], [-26, -24.5, 2.1], [-24, -23, 2.95], [-22.5, -21.5, 0], [-21, -19, 1.5], [19, 20, 1.3], [21.3, 22, 0], [24, 27, 0]], // (right aft, outside the sweep of the tiller)
-    middle: [[-30, -26, 0], [-20, -19.8, 1.5], [-26, -15.7, 2.9], [18, 20, 1.45], [21, 22, 2.05]],
+    middle: [[24, 27, 0], [-30, -26, 0], [-20, -19.8, 1.5], [-26, -15.7, 2.9], [18, 20, 1.45], [21, 22, 2.05]],
     upper: [[-30, -26, 0], [-26, -16, 1.75], [19, 20, 0.9], [21.3, 22, 1.2], [23, 24.5, 0.78]],
     qd: [[-30, -26, 0], [-26, -21.55, 1.3], [-21.6, -17, 1.75]],
   };

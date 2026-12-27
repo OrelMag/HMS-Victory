@@ -57,10 +57,10 @@ bs = RIG['bowsprit']; th = math.radians(bs['steeve']); a = Asset('bowsprit', FRE
 m = Matrix.Translation((bs['x'], bs['y'], 0)) @ rot(0, 0, th)
 with a.mat(m):
     rodx = lambda x0, x1, y, r0, r1, mat, seg=14: a.rod((x0, y, 0), (x1, y, 0), r0, r1, mat, seg)
-    f0 = bs['from']; rodx(f0, 22.6, 0, .47 - .0062 * f0, .33, 'pine', 24); rodx(16.4, 32.5, .6, .2, .12, 'pine'); rodx(29.8, 38.8, .9, .11, .06, 'pine', 10)
-    for x in (f0 + .3, 7.4, 12, 14, 16, 18, 20): a.cyl(.485 - .0065 * x, .09, x, 0, 0, 'iron', axis='x', seg=18)
-    a.extrude([(-.32, -.35), (.32, -.35), (.36, .3), (.25, 1.0), (-.25, 1.0), (-.36, .3)], .36, 22.1, 0, 0, 'slate', ry=pi / 2, c=.03); a.extrude([(-.2, .4), (.2, .4), (.17, 1.1), (-.17, 1.1)], .28, 32, 0, 0, 'slate', ry=pi / 2, c=.02); a.rod((22.3, -.2, 0), (22.3, -2.8, 0), .085, .05, 'slate', 8); [a.torus(.24, .02, x, .6, 0, 'iron', 12, 4, axis='x') for x in (18, 26)]
-    for s in (1, -1): a.rod((10.2, 1.25, s * .55), (21.8, 1.0, s * .5), .022, mat='rope', seg=4); [a.rod((x, .2, s * .38), (x, 1.2, s * .54), .02, mat='iron', seg=4) for x in (10.2, 13, 16, 19, 21.6)]
+    f0 = bs['from']; rodx(f0, 24.6, 0, .47 - .0062 * f0, .33, 'pine', 24); rodx(18.4, 34.5, .6, .2, .12, 'pine'); rodx(31.8, 40.8, .9, .11, .06, 'pine', 10)
+    for x in (f0 + .3, 7.4, 12, 14, 16, 18, 20, 22): a.cyl((.47 - .0062 * f0) + (.33 - .47 + .0062 * f0) * (x - f0) / (24.6 - f0) + .014, .09, x, 0, 0, 'iron', axis='x', seg=24)
+    a.extrude([(-.32, -.35), (.32, -.35), (.36, .3), (.25, 1.0), (-.25, 1.0), (-.36, .3)], .36, 24.1, 0, 0, 'slate', ry=pi / 2, c=.03); a.extrude([(-.2, .4), (.2, .4), (.17, 1.1), (-.17, 1.1)], .28, 34, 0, 0, 'slate', ry=pi / 2, c=.02); a.rod((24.3, -.2, 0), (24.3, -2.8, 0), .085, .05, 'slate', 8); [a.torus(.24, .02, x, .6, 0, 'iron', 12, 4, axis='x') for x in (20, 28)]
+    for s in (1, -1): a.rod((10.2, 1.25, s * .55), (23.8, 1.0, s * .5), .022, mat='rope', seg=4); [a.rod((x, .2, s * .38), (x, 1.2, s * .54), .02, mat='iron', seg=4) for x in (10.2, 13, 16, 19, 21.6, 23.6)]
 
 
 a = Asset('yard_sprit', FREE, aod=.6); spar(a, bs['spritL'], bs['spritR']); [a.torus(bs['spritR'] * 1.1, .025, 0, 0, z, 'tar', 12, 4, axis='z') for z in (-.2, -.1, .1, .2)]
