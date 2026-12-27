@@ -60,7 +60,7 @@ export function touches(S) {
   put('dice_game', 'lower', -5.3, 3.0, 0.3, small); man('m_sit_deck', 'lower', -5.9, 3.5, 0.6); man('m_sit_deck', 'lower', -4.5, 3.4, 2.7);
   put('oakum_pile', 'lower', -12.6, 2.6, 1, small); man('m_sit_deck', 'lower', -11.8, 3.0, 2.8); put('mess_kids', 'lower', 10.3, 4.4, 0.2); put('broom', 'lower', -2.45, 0.74, 0, small);
   put('laundry', 'lower', -11.6, -2.9, 0.4, { nudge: 1.2 }); lay('peelings', 'lower', -9.8, -3.2); lay('rope_ends', 'lower', 18.0, -2.9); put('grape_shot', 'lower', 7.9, 1.8, 0); put('bar_shot', 'lower', -10.0, 2.4, 0.2, small);
-  put('rat_trap', 'lower', 21.7, -3.4, 0.6, small); put('sea_boots', 'lower', -24.3, 0.9, 2, small); S.side('chart_rack', 'lower', -26.4, -1, 1.1);
+  put('rat_trap', 'lower', 20.9, -3.4, 0.6, small); put('sea_boots', 'lower', -24.3, 0.9, 2, small); S.side('chart_rack', 'lower', -26.4, -1, 1.1);
 
   // ================= Middle gun deck =================
   // The galley: tomorrow's coal and yesterday's ash, slush, peelings, kids waiting to be filled.
@@ -79,7 +79,7 @@ export function touches(S) {
   // ================= Upper gun deck =================
   sternCurtains('upper', 'day');
   { const t = near('table_round', 'upper', -27.0, 3.7); if (t) S.on(t, 'decanter_tray', -0.12, 0.755, -0.28, 0.5); }
-  put('charts_floor', 'upper', -25.3, -3.2, 0.5, { ...small, small: true }); S.fix('chart_wall', 'upper', -23.69, -3.6, 1.3, -H); S.fix('chart_rack', 'upper', -23.5, -4.2, 1.35, H); { const c = near('armchair', 'upper', -26.4, 3.2); if (c) S.on(c, 'parrot', 0, 0.955, -0.33, -H, { state: 'day', minor: false }); } // on the back of a chair
+  put('charts_floor', 'upper', -27.0, -3.2, 0.5, { ...small, small: true }); S.fix('chart_wall', 'upper', -23.69, -3.6, 1.3, -H); S.fix('chart_rack', 'upper', -23.5, -4.2, 1.35, H); { const c = near('armchair', 'upper', -26.4, 3.2); if (c) S.on(c, 'parrot', 0, 0.955, -0.33, -H, { state: 'day', minor: false }); } // on the back of a chair
   put('sea_boots', 'upper', -17.2, 6.2, 1, small); put('shaving_stand', 'upper', -17.9, 5.4, 2, { nudge: 0.9 }); S.fix('sword_rack', 'upper', -18.5, 5.0, 1.35, H); lay('letters', 'upper', -15.4, -2.2, 0.4); put('charts_floor', 'upper', -15.3, -0.5, 0, { ...small, s: 0.7 });
   // The waist: the carpenter's, cooper's and butcher's mess, and the cow that keeps the officers in milk.
   lay('sawdust', 'upper', 1.6, -3.0, 0.2); lay('sawdust', 'upper', 2.5, -3.1, 1.4); lay('shavings', 'upper', 0.9, -3.5); lay('oak_chips', 'upper', 11.6, 3.3); lay('shavings', 'upper', 12.4, 2.7); S.on(put('hewn_spar', 'upper', -7.9, -2.5, 0.05), 'm_adze', 0.2, 0, -0.72, -Math.PI / 2, { minor: false, state: 'day', color: pick(SHIRTS) });  lay('oak_chips', 'upper', -8.4, -2.4); lay('oak_chips', 'upper', -7.3, -2.6);
@@ -93,10 +93,10 @@ export function touches(S) {
   sternCurtains('qd', 'day');
   put('watch_stand', 'qd', POOP_FWD + 0.62, 1.2, 1.3, { nudge: 0.4 }); for (const [m, l] of [['mizzen', 'poop'], ['main', 'upper']]) { const { x, rake } = MASTS[m], y = deckY(l, x) + 1.1; S.fix('pikes_mast', l, x - Math.tan(rake) * y, 0, 0, 0, { s: l === 'upper' ? 0.74 : 1 }); } // the masts lean aft
   S.fix('chart_wall', 'qd', -25.29, -4.6, 1.25, -H, { s: 0.9 }); S.fix('chart_rack', 'qd', -25.1, -1.2, 1.3, H); put('charts_floor', 'qd', -27.2, 2.2, 0.3, small); lay('letters', 'qd', -20.4, -3.3, 1.2); put('sea_boots', 'qd', -24.8, 4.6, 2, small); put('shaving_stand', 'qd', -22.3, 3.5, 0, { nudge: 0.7 }); lay('letters', 'qd', -20.4, 3.3, 0.5);
-  { const t = near('table_round', 'qd', -23.3, -1.2); if (t) S.on(t, 'decanter_tray', -0.12, 0.755, -0.28, 0.2); }
+  { const t = near('table_round', 'qd', -24.35, -2.1); if (t) S.on(t, 'decanter_tray', -0.12, 0.755, -0.28, 0.2); }
   put('deck_buckets', 'qd', -4.6, 2.9, 0.1, small); put('deck_buckets', 'qd', -6.6, -1.9, 0, small); put('signal_open', 'qd', -3.6, 3.1, 0.2, { ...small, lift: 0.05 }); lay('rope_ends', 'qd', -1.4, -2.4);
-  put('wash_place', 'qd', 23.05, 3.0, H, { nudge: 0.5 });
-  both((s) => put('anchor_buoy', 'qd', s > 0 ? 24.4 : 23.6, s * (s > 0 ? 4.0 : 3.4), s * 0.3, { nudge: 1.2, lift: 0.02 })); put('fish_tub', 'qd', 20.6, 3.0, 0.4, { nudge: 0.9 }); man('m_sit_deck', 'qd', 21.7, 2.8, 2.9); put('laundry', 'qd', 25.2, 2.7, 1.1, { nudge: 0.6 }); put('deck_buckets', 'qd', 15.0, -2.4, 0.4, { ...small, nudge: 1.1 }); lay('rope_ends', 'qd', 24.3, -2.6); lay('oak_chips', 'qd', 17.6, 2.4); put('oakum_pile', 'qd', 17.2, 0.7, 0.6, small); put('dice_game', 'qd', 22.7, -2.6, 0.7, small);
+  put('wash_place', 'qd', 22.45, 4.6, H, { nudge: 0.9 });
+  both((s) => put('anchor_buoy', 'qd', s > 0 ? 16.2 : 17.4, s * 4.4, s * 0.3, { nudge: 1.2, lift: 0.02 })); put('fish_tub', 'qd', 20.6, 3.0, 0.4, { nudge: 0.9 }); man('m_sit_deck', 'qd', 21.7, 2.8, 2.9); put('laundry', 'qd', 25.2, 2.7, 1.1, { nudge: 0.6 }); put('deck_buckets', 'qd', 15.0, -2.4, 0.4, { ...small, nudge: 1.1 }); lay('rope_ends', 'qd', 24.3, -2.6); lay('oak_chips', 'qd', 17.6, 2.4); put('oakum_pile', 'qd', 17.2, 0.7, 0.6, small); put('dice_game', 'qd', 22.7, -2.6, 0.7, small);
   put('hewn_spar', 'qd', 16.8, -2.7, 0, { nudge: 1.0 });
   put('signal_open', 'poop', -25.5, 0.9, 0.3, { ...small, lift: 0.05 }); put('signal_open', 'poop', -22.8, -2.0, 2.2, { ...small, lift: 0.05 }); put('deck_buckets', 'poop', -18.0, 2.7, 0.2, small); put('deck_buckets', 'poop', -27.9, -2.6, 1.2, small); put('mop_bucket', 'poop', -18.0, -4.2, 1, small); put('hen_ladder', 'poop', -25.5, 1.0, 1.0, small); lay('straw_litter', 'poop', -24.3, 0.4, 0, { s: 0.7 }); lay('rope_ends', 'poop', -19.6, -2.8); put('kit_heap', 'poop', -20.8, 2.6, 0.7, small); put('dice_game', 'poop', -18.9, 3.6, 0.5, small);
   both((s) => { for (const x of [-26.0, -23.0]) S.fix('swivel', 'poop', x, s * (inside(x, deckY('poop', x) + 0.3) + 0.1), 0.4, s > 0 ? -H : H, { s: 0.8 }); });
@@ -112,7 +112,7 @@ export function touches(S) {
   [-8.6, -4.4, -0.2, 4.0, 8.2, 12.2].forEach((x, i) => S.side('lantern_side', 'orlop', x, i % 2 ? 1 : -1, 1.0, 0.06)); // along the carpenter's walks, turn about
   // Aft: the cockpit and its berths, the stores and the workshops.
   S.fix('surgeon_shelf', 'orlop', -17.12, 4.6, 1.15, H); S.fix('surgeon_shelf', 'orlop', -21.12, 4.6, 1.2, H); { const c = put('chest', 'orlop', -11.7, 1.15, 0, { solid: true, nudge: 0.7 }); S.on(c, 'saw_roll', 0, 0.45, 0, 0.05, { state: 'battle' }); } put('basket_linen', 'orlop', -16.1, 1.2, 0, small);
-  { const c = near('chest', 'orlop', -5.95, -5.3); if (c) S.on(c, 'berth_litter', 0, 0.45, 0.02); } put('sea_boots', 'orlop', -6.6, -5.7, 1, small); put('shoes', 'orlop', -8.4, -5.8, 2, small); S.hang('ham_net', 'orlop', -6.3, -5.7, 0, small); lay('letters', 'orlop', -8.1, -2.7, 1);
+  { const c = near('chest', 'orlop', -5.95, -5.3); if (c) S.on(c, 'berth_litter', 0, 0.45, 0.02); } put('sea_boots', 'orlop', -6.6, -5.7, 1, { ...small, state: 'day' }); put('shoes', 'orlop', -8.4, -5.8, 2, { ...small, state: 'day' }); S.hang('ham_net', 'orlop', -6.1, -4.1, 0, small); lay('letters', 'orlop', -8.1, -2.7, 1);
   S.fix('coat_marine', 'orlop', -12.32, -4.6, 1.5, H, { state: 'all' }); S.fix('coat_marine', 'orlop', -12.32, -5.4, 1.5, H, { state: 'all' }); S.hang('ham_net', 'orlop', -22.3, 4.2, 0, small); S.hang('mess_net', 'orlop', -22.4, 2.8, H, small); lay('straw_litter', 'orlop', -21.8, 2.4, 0, { s: 0.8 });
   lay('shavings', 'orlop', 15.7, 3.0); lay('shavings', 'orlop', 14.9, 2.6, 2); lay('sawdust', 'orlop', 16.6, 3.3); lay('oak_chips', 'orlop', 15.2, 2.5); lay('rope_ends', 'orlop', 16.1, -3.1); S.hang('nippers_hung', 'orlop', 17.9, -1.6, H, small);
 

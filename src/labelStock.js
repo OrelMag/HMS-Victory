@@ -171,6 +171,8 @@ export function WORDS_ABOARD(add) {
   add('medicine_chest surgeon_shelf', 'Medicines', 'Bottles, jars and splints.', 'They treat fevers, wounds and stomach illness.', 'More sailors died of disease than of battle.');
   add('operating_tub', 'Tub', 'A tub beside the surgeon\'s table.', 'It takes what is cut away, and the bloody water.', 'The cockpit was often painted red, it is said, so that the blood showed less.');
   add('bandages', 'Bandages', 'Rolls of linen and lint.', 'They stop bleeding and cover wounds.', 'They were washed and used again.');
+  add('m_below_nelson', 'Nelson', 'Vice-Admiral Lord Nelson, on a bed in the midshipmen\'s berth, under a sheet.', 'He was carried down here a few minutes after he was hit, at about a quarter past one, and died at half past four.', 'He asked for drink and for air: they gave him lemonade, and fanned him with a paper.');
+  add('m_below_friends', 'With Nelson at the end', 'Burke the purser, who held up the bed under his shoulders; Scott the chaplain, who rubbed his breast; and Chevalier, his steward.', 'They stayed with him till he died, by the account of Beatty the surgeon. How they looked is assumed.', 'Captain Hardy came down to him twice, between his duties on deck.');
   add('pallet', 'Pallet', 'A straw mattress on the deck.', 'The wounded are laid on it.', 'In the battle the whole cockpit was filled with them.');
   add('scales', 'Scales', 'A balance with pans and weights.', "It weighs out food and stores.", "The purser's pound had fourteen ounces for a long time; the rest was his allowance. The mutiny of 1797 ended that.");
 

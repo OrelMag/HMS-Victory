@@ -107,6 +107,15 @@ def lying(name, y, bed, mat='wool', turned='linen', blood=False, kit='bare', kin
     return a
 lying('m_wounded', .14, .09, turned=None, blood=True); lying('m_patient', -.78, .09, kind=HANG)
 lying('m_operated', .7, .13, 'canvas', None, blood=True)
+# Nelson dying in the midshipmen's berth, after Beatty: stripped, under a sheet; Burke the purser bears up the bed under his shoulders, Scott the
+# chaplain rubs his breast, and Chevalier his steward stands by. (Head at -x, the men on the side of +z. Their looks are assumed.)
+lying('m_below_nelson', .2, .09, 'linen', None, kit=dict(KIT['bare'], hair='hairf', kerch=None, onearm=True, cuff='shirt'))
+a = Asset('m_below_friends', GROUND, alive=False)
+KNEEL = dict(feet=((-.44, .1, .11), (-.42, .1, -.11)), knee=(.6, -1, 0), toes=((-.3, -1, 0), (-.3, -1, 0)), grip=False)
+black = dict(KIT['officer'], hat=None, tails=None, short=True, top='ink', sleeve='ink', cuff='ink', vest='ink', legs='ink')
+for x_, z_, r_, kit_, h_, l_, n_ in ((-1.4, 0, 0, dict(KIT['officer'], hat=None, tails=None, short=True), ((.5, .27, .24), (.5, .27, -.24)), .55, (.35, 0)), (-.25, .74, pi / 2, black, ((.58, .48, .07), (.55, .46, -.1)), .48, (.35, .25))):
+    with a.at(x_, 0, z_, ry=r_): figure(a, kit_, pelvis=(0, .5, 0), lean=l_, hands=h_, head=n_, **KNEEL)
+with a.at(.95, 0, .8, ry=2.68): figure(a, dict(KIT['cap'], hat=None, shoe='bleather', legs='linen'), hands=((.2, 1.0, .06), (.2, .98, -.07)), head=(.4, 0), lean=.08)
 # --- gun crew
 ram = lambda x: (x, 1.048 - .0634 * x, .27 - .22 * x)  # the rammer passes his right side, clear of his hip, and across before him (src/stage.js and crew.js keep room for it)
 a = man('m_ram', 'gun', pelvis=(-.1, .86, 0), lean=.35, tips=(ram(.2), ram(.5)), feet=((.32, .07, .1), (-.36, .07, -.14)), twist=.1); a.rod(ram(-.5), ram(1.55), .018, mat='pine'); a.rod(ram(-.63), ram(-.47), .06, mat='elm', seg=8)

@@ -185,24 +185,29 @@ def coat(f, d):
 R0 = [coat(f, .0) for f in np.linspace(0, 1, n)]; R1 = [coat(f, .018) for f in np.linspace(0, 1, n)]
 a.loft(R0 + R1[::-1] + [R0[0]], 'slate', caps=False, smooth=70)
 # --- the head: knee, cheeks, rails and gratings before the beakhead bulkhead
-fx, fy = 33.35, deckY('upper', 30) + 2.3; yU = BEAK_Y + sheer(29); BX = BEAK['x']
+fx, fy = 34.85, deckY('upper', 30) + 2.3; yU = BEAK_Y + sheer(29); BX = BEAK['x']
 def bez(p, q, r, n=8): return [((1 - t) ** 2 * p[0] + 2 * t * (1 - t) * q[0] + t * t * r[0], (1 - t) ** 2 * p[1] + 2 * t * (1 - t) * q[1] + t * t * r[1]) for t in np.linspace(0, 1, n + 1)[1:]]
 def volute(a, c, u, v, R=.3, turns=1.6, r=.045, tail=0, mat='gold'):
     c, u, v = V(*c), V(*u), V(*v); n = 26; a.tube([c + u * (math.cos(q * turns * TAU) * R * (1 - .82 * q) - tail * (1 - q) ** 3) + v * (math.sin(q * turns * TAU) * R * (1 - .82 * q)) for q in np.linspace(0, 1, n)], [r * (1 - .55 * q) for q in np.linspace(0, 1, n)], mat, 6)
 def leaf(a, L=.4, w=.13, mat='gold', curl=.3): a.loft([[(-w * k * .5, y * L, curl * L * y * y), (-w * k * .2, y * L, curl * L * y * y + .03 * k), (0, y * L, curl * L * y * y + .012), (w * k * .2, y * L, curl * L * y * y + .03 * k), (w * k * .5, y * L, curl * L * y * y), (0, y * L, curl * L * y * y - .015)] for y, k in ((0, .5), (.25, 1), (.5, .95), (.75, .6), (1, .08))], mat)
-# the knee of the head: one deep timber from the keel to the figure's feet, thinner toward its fore edge
-FRONT = [(KEEL - .34, 24.95), (-6.0, 26.1), (-4.6, 27.35), (-2.8, 28.55), (-1, 29.5), (.6, 30.25), (2.2, 31.15), (3.8, 32.05), (5.2, 32.7), (6.6, 33.12), (7.6, 33.24), (fy + .06, 33.2)]
+# the knee of the head: one deep timber from the keel to the figure's feet, thinner toward its fore edge; hollowed out above, between the stem and
+# the figure, so that it curves up to it like a horn (figure 5 of the museum's conservation plan; that timber is of 1922-65, made to look as in 1805)
+FRONT = [(KEEL - .34, 24.95), (-6.0, 26.1), (-4.6, 27.35), (-2.8, 28.55), (-1, 29.45), (.06, 30.11), (1.2, 30.97), (2.17, 32.05), (3.09, 33.22), (4.06, 34.15), (4.97, 34.68), (6.12, 34.97), (7.2, 35.05), (7.8, 34.95), (fy + .06, 34.8)]
 kf = lambda h: float(np.interp(h, SPY, SPX)); _s = spline([V(x, h, 0) for h, x in FRONT], 6); SPY, SPX = [p.y for p in _s], [p.x for p in _s]
-TOP0 = yU + .02; kb = lambda h: xBow(max(h, KEEL)) - .12 if h < TOP0 else lerp(29.2, 32.75, (h - TOP0) / (fy + .06 - TOP0))  # its after edge: on the stem, then rising to the figure
-kt = lambda x, h: lerp(.25, .14, clamp01((x - 29.2) / 4))  # half its thickness
-a = next(q for q in ASSETS if q.name == 'hull_keel_tex'); rows = []
-for h in fill({FRONT[0][0], KEEL, TOP0, fy + .06}, .45):
-    b, f = kb(h), kf(h); m = lerp(b, f, .55); rows.append([(b, h, -kt(b, h)), (m, h, -kt(m, h) - .006), (f - .05, h, -kt(f, h)), (f, h, -kt(f, h) * .6), (f, h, kt(f, h) * .6), (f - .05, h, kt(f, h)), (m, h, kt(m, h) + .006), (b, h, kt(b, h))])
-a.loft(rows, 'plain', smooth=30, tone=1)
+TOP0 = yU + .02; kb = lambda h: xBow(max(h, KEEL)) - .12  # its after edge, on the stem
+HOLLOW = [(4.33, 29.95), (4.37, 30.3), (4.63, 31.2), (5.14, 32.11), (5.77, 32.91), (6.8, 33.31), (7.66, 33.48), (8.23, 33.71), (fy + .06, 33.95)]; kh_ = lambda h: float(np.interp(h, *zip(*HOLLOW)))  # and above the hollow
+ktop = lambda x: float(np.interp(x, [p[1] for p in HOLLOW], [p[0] for p in HOLLOW]))
+kt = lambda x, h: lerp(.25, .14, clamp01((x - 29.2) / 5))  # half its thickness
+a = next(q for q in ASSETS if q.name == 'hull_keel_tex')
+for hs_, kb0, kf0 in (({FRONT[0][0], KEEL, 4.4}, kb, kf), ({4.33, 4.45, fy + .06}, kh_, kf), ({4.3, 6.1}, kb, lambda h: float(np.interp(h, (4.3, 4.6, 5.8, 6.1), (30.1, 29.8, 29.68, 29.4))))):  # up to the hollow; before it, to the figure; and abaft it, up the stem
+  rows = []
+  for h in fill(hs_, .45 if kb0 is kb else .2):
+    b, f = kb0(h), kf0(h); m = lerp(b, f, .55); rows.append([(b, h, -kt(b, h)), (m, h, -kt(m, h) - .006), (f - .05, h, -kt(f, h)), (f, h, -kt(f, h) * .6), (f, h, kt(f, h) * .6), (f - .05, h, kt(f, h)), (m, h, kt(m, h) + .006), (b, h, kt(b, h))])
+  a.loft(rows, 'plain', smooth=30, tone=1)
 a = A('hull_head', FREE, aod=1.0, **ip)
 def cheek(pts, off): return [V(p.x, p.y, max(kt(p.x, p.y) + off, halfBreadth(min(p.x, xBow(p.y) - .002), p.y) + off if p.x < xBow(p.y) else 0)) for p in spline([V(*p, 0) for p in pts], 7)]
-LOW = [(27.0, 3.62), (28.2, 3.66), (29.1, 3.76), (30.2, 4.1), (31.3, 4.85), (32.2, 5.95), (32.8, 7.0), (33.0, 7.75)]
-UPP = [(27.0, 4.74), (28.2, 4.78), (29.15, 4.86), (30.2, 5.15), (31.2, 5.85), (32.0, 6.75), (32.5, 7.6), (32.72, 8.15)]
+LOW = [(27.0, 2.12), (28.2, 2.12), (29.1, 2.14), (30.2, 2.18), (31.2, 2.27), (32.3, 2.8), (33.3, 3.8), (33.95, 5.2), (34.25, 6.6), (34.35, 7.7)]
+UPP = [(27.0, 3.42), (28.2, 3.36), (29.15, 3.28), (30.2, 3.22), (31.2, 3.22), (32.2, 3.8), (33.1, 4.9), (33.55, 6.3), (33.78, 7.6), (33.98, 8.15)]
 def strake(q, w, h, mat, bead=True):
     """A moulded rail along q (its far side is the mirror image), w deep and h high, with a gilt bead."""
     for s in (1, -1):
@@ -222,12 +227,13 @@ off_ = lambda p, o: V(p.x, p.y, max(p.z, halfBreadthRaw(min(p.x, xBow(p.y) - .00
 ZB_ = halfBreadthRaw(BX, 8.8); R3 = [[(BX + .03, 9.02, ZB_ + .02), (27.9, 8.15, 3.5), (29.2, 7.5, 2.7), (30.6, 7.28, 1.85), (31.9, 7.65, 1.0), (32.7, 8.3, .46), (33.05, 8.95, .3)],
     [(BX + .03, 7.75, ZB_ + .12), (27.9, 7.25, 3.45), (29.2, 6.85, 2.6), (30.6, 6.75, 1.68), (31.8, 7.15, .9), (32.55, 7.8, .42), (32.9, 8.4, .26)],
     [(BX + .03, 6.75, ZB_ + .22), (27.9, 6.4, 3.4), (29.2, 6.14, 2.45), (30.6, 6.2, 1.5), (31.7, 6.65, .78), (32.4, 7.3, .38), (32.75, 7.9, .24)]]
-RL = [[off_(p, .1) for p in spline([V(*p) for p in q], 6)] for q in R3]
+OUT = lambda x: x + 1.5 * clamp01((x - 29.3) / 3.75)  # (drawn out to the figure)
+RL = [[off_(p, .1) for p in spline([V(OUT(p[0]), *p[1:]) for p in q], 6)] for q in R3]
 strake(RL[0], .2, .24, 'ochre'); strake(RL[1], .14, .16, 'ochre'); strake(RL[2], .14, .16, 'ochre')
 for s in (1, -1):
-    volute(a, (33.0, 8.98, s * .33), (-1, 0, 0), (0, .95, .25 * s), .17, 1.4, .05)
+    volute(a, (34.5, 8.98, s * .33), (-1, 0, 0), (0, .95, .25 * s), .17, 1.4, .05)
     for i in range(8, len(RL[0]) - 5, 5):  # head timbers, from the knee up through the rails
-        t, m, b = (RL[k][i] for k in range(3)); x = b.x + .1; y = min(b.y - .25, kb_ := lerp(5.35, 7.0, clamp01((x - 29.3) / 3.2))) if x > 29.3 else b.y - .3; z = kt(x, y) + .02 if x > 29.3 else halfBreadth(min(x, xBow(y) - .01), y) + .02
+        t, m, b = (RL[k][i] for k in range(3)); x = b.x + .1; y = min(b.y - .25, ktop(x) - .16) if x > 29.3 else b.y - .3; z = kt(x, y) + .02 if x > 29.3 else halfBreadth(min(x, xBow(y) - .01), y) + .02
         a.tube([(t.x, t.y + .02, s * (t.z - .03)), (m.x, m.y, s * (m.z - .03)), (b.x, b.y, s * (b.z - .03)), (x, y, s * z)], [.075, .078, .08, .07], 'slate', 8, res=4, flat=.8, up=(1, 0, 0))
     # gratings between the rails and the knee, on beams; and the men's seats of ease, three a side along the rail, each open to the sea below
     P = [p for p in RL[2] if 29.15 < p.x < 32.0]; yg = lambda x: yU + .05 + .55 * clamp01((x - 29.2) / 3); railZ = lambda x: float(np.interp(x, [p.x for p in RL[2]], [p.z for p in RL[2]])); SEATS = []
@@ -243,7 +249,7 @@ for s in (1, -1):
             if not drop(*at_(i)): on = i if on is None else on
             elif on is not None: out.append((at_(on), at_(i - 1))); on = None
         return [(u, v) for u, v in out + ([(at_(on), q)] if on is not None else []) if math.dist(u, v) > .06]
-    for x in np.arange(29.3, 31.9, .11): w = railZ(x) - .06; z0 = kt(x, 6.5) - .02; w > z0 + .1 and [a.box(.05, .05, v[1] - u[1], x, yg(x), s * (u[1] + v[1]) / 2, 'oak', c=.005) for u, v in runs((x, z0), (x, w))]
+    for x in np.arange(29.3, 31.9, .11): w = railZ(x) - .06; z0 = 0; w > z0 + .1 and [a.box(.05, .05, v[1] - u[1], x, yg(x), s * (u[1] + v[1]) / 2, 'oak', c=.005) for u, v in runs((x, z0), (x, w))]
     for z in np.arange(.32, 2.3, .11): X = [x for x in np.arange(29.3, 31.9, .11) if railZ(x) - .1 > z]; len(X) > 2 and [a.beam((u[0], yg(u[0]) - .012, s * z), (v[0], yg(v[0]) - .012, s * z), .045, .045, 'oak', c=.004) for u, v in runs((X[0], z), (X[-1], z))]
     for x in (29.45, 30.25, 31.3): w = railZ(x); a.beam((x, yg(x) - .1, 0), (x, yg(x) - .1, s * (w + .02)), .14, .12, 'oak', c=.012)
     for q, r, w in SEATS:
@@ -275,13 +281,14 @@ for s in (1, -1):  # an arcade across the forecastle bulwark
 bs = RIG['bowsprit']; th = math.radians(bs['steeve'])
 for d in (9.35, 10.75):
     for k in range(7):
-        q = d + k * .075; c = V(bs['x'] + q * math.cos(th), bs['y'] + q * math.sin(th), 0); r = .47 - .0062 * q + .03; x1 = 29.75 + (d - 9.35) * .8 + k * .07; yk = np.interp(x1, [29.2, 32.75], [TOP0, fy + .06]) - .42; up = V(-math.sin(th), math.cos(th), 0)
+        q = d + k * .075; c = V(bs['x'] + q * math.cos(th), bs['y'] + q * math.sin(th), 0); r = .47 - .0062 * q + .03; x1 = 29.67 + (d - 9.35) * .857 + k * .07; yk = np.interp(x1, [29.88, 31.08], [3.6, 3.92]);  # (the slots where that plan has them)
+        up = V(-math.sin(th), math.cos(th), 0)
         a.tube([c + up * (r * math.cos(w)) + V(0, 0, r * math.sin(w)) for w in np.linspace(-2.0, 2.0, 13)], .03, 'tar', 6)
         for s in (1, -1): a.rod(c + up * (r * math.cos(2.0)) + V(0, 0, s * r * math.sin(2.0)), (x1, yk, s * (kt(x1, yk) + .015)), .03, mat='tar', seg=6)
     for s in (1, -1): a.box(.62, .1, .03, x1 - .2, yk - .02, s * (kt(x1, yk) + .005), 'ink', c=.01)
 # eyebolts and plates where her head rigging is set up
 for y in (1.6, 3.4):
-    x = kf(y); a.torus(.085, .028, x + .05, y, 0, 'iron', 16, 8, axis='z')
+    x = kf(y); print('EYEBOLT', y, round(x + .05, 3)); a.torus(.085, .028, x + .05, y, 0, 'iron', 16, 8, axis='z')
     for s in (1, -1): a.box(.62, .16, .03, x - .28, y, s * (kt(x, y) + .012), 'iron', c=.01); [a.ball(.026, x - q, y, s * (kt(x, y) + .028), 'iron', 8, 5) for q in (.12, .3, .48)]
 for s in (1, -1):
     for x, y in ((26.3, 5.3), (25.5, 5.3), (26.6, deckY('qd', 26.6) - .6)):

@@ -311,7 +311,7 @@ export class Rigging {
     R.tag = 'bowsprit rigging';
 
     // Bowsprit rigging: bobstays, shrouds, martingale.
-    const KNEE = [30.94, 31.97];
+    const KNEE = [31.43, 33.6];
     const knee = (y) => V(y < 2 ? KNEE[0] : KNEE[1], y, 0); // the eyebolts in the fore edge of the knee (blender/libs/hull.py)
     R.tag = 'bobstay';
     R.add(bs.P(21, -0.33), knee(1.6), 0.07);

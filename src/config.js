@@ -151,7 +151,7 @@ export const TIERS = [
   { name: 'upper', deck: 'upper', xs: [-24.9, -21.6, -18.3, -14.85, -11.35, -7.85, -4.3, 1.35, 4.85, 8.25, 11.75, 15.2, 18.75, 22.75], cy: 0.74, w: 0.85, h: 0.8, lid: true, bore: 0.12, len: 2.6, reach: 1.3 },
   { name: 'qd', deck: 'qd', xs: [-27.05, -23.25, -19.15, -15.8, -12.7, -9.15], cy: 0.68, w: 0.75, h: 0.7, lid: false, bore: 0.12, len: 2.2, reach: 1.19 },
   { name: 'fc', deck: 'qd', xs: [20.6], cy: 0.68, w: 0.75, h: 0.7, lid: false, bore: 0.12, len: 2.2, reach: 1.19 },
-  { name: 'carronade', deck: 'qd', xs: [24.3], cy: 0.66, w: 0.85, h: 0.75, lid: false, bore: 0.2, len: 1.6, reach: 1.25, carronade: true },
+  { name: 'carronade', deck: 'qd', xs: [24.3], cy: 0.655, w: 0.85, h: 0.75, lid: false, bore: 0.2, len: 1.6, reach: 1.25, carronade: true },
 ];
 
 export function portList() {
@@ -257,7 +257,7 @@ export const COPPER_TOP = 0.45; // absolute height of the copper sheathing
 
 // Deck beams, which carry each deck: rounded up like the deck itself. The first of them, their spacing, and how far
 // their under side lies below the top of the deck (the poop is a light deck, on lighter beams).
-export const BEAMS = { orlop: [-25.5, 25.5], lower: [-26.5, 27.3], middle: [-29.6, 27.4], upper: [-29.8, 26.7], qd: [-30, 26.7], poop: [-30.3, POOP_FWD] };
+export const BEAMS = { orlop: [-25.5, 25.5], lower: [-26.5, 27.3], middle: [-29, 27.4], upper: [-29.8, 26.7], qd: [-30, 26.7], poop: [-30.3, POOP_FWD] };
 // Where the tiller ropes come down from the wheel (+-z), and the elm-tree pump stands on the lower deck, its pipe going on down.
 export const WHEEL_ROPES = { x: POOP_FWD - 1.0, z: 0.27 }, ELM_PUMP = { x: -3.6, z: -1.03 };
 // Her steering gear (after the plan and section in the museum's conservation plan). The rudder turns about the line of its pintles, which

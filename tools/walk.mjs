@@ -31,7 +31,7 @@ const out = await p.evaluate(() => {
   // 6. Doorway: from Nelson's dining cabin aft into the great cabin through the bulkhead door.
   at('upper', -23.0, 0.0); walk(-1, 0, 4); report('through doorway into the great cabin (x<-23.8)', s.x < -23.8 ? 'upper' : 'X');
   // 7a. Out through the ship's side into the quarter galleries, by all four doors.
-  for (const l of ['upper', 'middle']) for (const e of [1, -1]) { at(l, -24.55, e * 5.9); walk(0, e, 2.5); report(`${l} deck, ${e > 0 ? 'starboard' : 'larboard'} quarter gallery (|z|>7.2)`, Math.abs(s.z) > 7.2 ? l : 'X'); }
+  for (const l of ['upper', 'middle']) for (const e of [1, -1]) { at(l, -28.55, e * 5.9); walk(0, e, 2.5); report(`${l} deck, ${e > 0 ? 'starboard' : 'larboard'} quarter gallery (|z|>7.2)`, Math.abs(s.z) > 7.2 ? l : 'X'); }
   // 7b. Every door opens for him before he reaches it, from either side, and shuts when he has gone.
   { const { doors } = window.__victory; let bad = [], low = 9; const run = (secs, who) => { for (let t = 0; t < secs; t += 1 / 30) doors.update(1 / 30, who); };
     s.map.sync(ship); run(3, []);

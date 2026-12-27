@@ -139,7 +139,7 @@ export class Ship {
     // Things that are struck down when clearing for action (rooms register here too).
     this.clearables = [];
     this.isCleared = null;
-    this.when = { cleared: false, night: false, riding: false }; // see present() in stage.js
+    this.when = { cleared: false, night: false, riding: false }; this.below = null; // see present() in stage.js. below: where Nelson is once he is hit: 'berth', or 'gone'
     this.hammocks = hull.getObjectByName('hull_hammocks');
     this.layoutVersion = 0; // bumps whenever what stands on the decks changes
     // Sails press against (and drape round) the standing rigging of their own mast.
@@ -413,8 +413,8 @@ export class Ship {
       this.when.changed = true;
     }
     const night = this.night > 0.9, riding = S.cables > 0.5, breezy = riding && !night && !cleared && !this.wet && !this.strike?.active, w = this.when;
-    if (w.changed || w.night !== night || w.riding !== riding || w.air !== breezy) {
-      this.when = { cleared, night, riding, air: breezy }; this.fittings.fishDavit.visible = riding;
+    if (w.changed || w.night !== night || w.riding !== riding || w.air !== breezy || w.below !== this.below) {
+      this.when = { cleared, night, riding, air: breezy, below: this.below }; this.crew.below = this.below; this.fittings.fishDavit.visible = riding;
       this.stock.setWhen(this.when);
       this.hammocks.visible = cleared || !night; // by day they are stowed in the nettings along the rail
       for (const m of this.tops) m.visible = m.name === 'm_aloft1' || !night || cleared; // by night only the lookouts

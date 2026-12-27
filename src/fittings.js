@@ -159,7 +159,7 @@ export class Fittings {
     this.stowed = []; // left out with the decks they are lashed to
     // Sheet anchors (one each side) and the spare (starboard) stowed outside, abaft the fore channels.
     // With them, on the larboard side, the stream anchor and the kedge.
-    for (const [x, side, s] of [[17.6, 1, 1], [17.6, -1, 1], [9.4, 1, 1], [10.6, -1, 0.6], [6.4, -1, 0.42]]) {
+    for (const [x, side, s] of [[17.6, 1, 1], [17.6, -1, 1], [9.4, 1, 1], [10.15, -1, 0.6], [6.4, -1, 0.42]]) {
       const a = anchor(); a.scale.setScalar(s); this.stowed.push(a);
       // Shank fore and aft, a fluke resting on the wale, the stock up and down; lashed to the rail and the side.
       const y = deckY('upper', x) - 0.35, z = Math.max(halfBreadth(x, y), halfBreadth(x - 1.5, y)) + 2.02 * s, ring = x - 5.0 * s;

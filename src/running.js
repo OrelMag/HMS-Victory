@@ -2,7 +2,7 @@
 // Steel's Art of Rigging (1806, pp. 73-90), and of Lever's Sheet Anchor (read in the printing of 1827) where Steel leaves a choice. Which pin or cleat each
 // is belayed to on the mast is assumed. Laid afresh each frame, for it follows the yards and the sails.
 import * as THREE from 'three';
-import { deckY, railTop, halfBreadth, BOOMKIN, MAST_BITTS, FC_AFT } from './config.js';
+import { deckY, railTop, halfBreadth, BOOMKIN, MAST_BITTS, FC_AFT, STERN, sternX } from './config.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), SKIN = 0.36; // (as in the hull: how thick her side is, this high up)
 const outside = (x, y, s, o = 0.05) => V(x, y, s * (halfBreadth(x, y) + o));
@@ -157,7 +157,7 @@ export function layRunning(G, sails, state, W) {
     p[8] = hi; lead('boom topping lift', 0.03, [...p, ...down(Mz, s, 4)], [8], 0.8);
     quarter('gaff vang', 0.022, s, outside(...EYES.vang, s));
   }
-  lead('spanker sheet', 0.035, [of(rig.boom.group, rig.boom.L - 9, -0.18, 0), V(-31.75, railTop(-31.6) + 0.05, 0)]);
+  lead('spanker sheet', 0.035, [of(rig.boom.group, rig.boom.L - 9, -0.18, 0), ((y) => V(sternX(0, y) + STERN + 0.02, y, 0))(railTop(-31.4) - 0.6)]);
   const jaw = at(Mz, -Mz.r.lower * 0.85 - 0.05, Mz.h.lowerHead - 0.4, 0), cheek = at(Mz, -Mz.r.lower * 0.85 - 0.05, Mz.h.lowerHead - 0.65, 0.16);
   lead('peak halyard', 0.028, [of(rig.gaff.group, rig.gaff.L * 0.72, 0.15, 0), jaw, peak(), cheek, ...down(Mz, 1, 6)], [1, 3], 0.9);
   lead('throat halyard', 0.028, [of(rig.gaff.group, 0.45, 0.18, 0), at(Mz, -Mz.r.lower - 0.2, Mz.h.topY + 0.02, 0)], [1], 0.9);
