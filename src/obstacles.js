@@ -1,7 +1,7 @@
 // Everything fixed that stands on a deck, as flat shapes: used both by the layout (nothing may be
 // put where something already stands) and by the sailor's walk map.
 import {
-  BEAK, HEAD_DOOR, ELM_PUMP, WHEEL_ROPES, holesIn, SKYLIGHT, POOP_LIGHT, CAPSTANS, GALLERY, holdY, MASTS, PILLARS, PILLAR_R, CHIMNEY, FLUE, QD_FWD, FC_AFT, POOP_FWD, portList, halfBreadth, deckY,
+  BEAK, HEAD_DOOR, ELM_PUMP, WHEEL_ROPES, holesIn, POOP_LIGHT, CAPSTANS, GALLERY, holdY, MASTS, PILLARS, PILLAR_R, CHIMNEY, FLUE, QD_FWD, FC_AFT, POOP_FWD, portList, halfBreadth, deckY,
 } from './config.js';
 import { flights } from './climb.js';
 import { mastSpec } from './rigspec.js';
@@ -52,7 +52,7 @@ export function obstacles() {
   for (const [l, r] of [['lower', 0.25], ['orlop', 0.18], ['hold', 0.16]]) out[l].fixed.push(box(ELM_PUMP.x, ELM_PUMP.z, r, r, 0, 'elm-tree pump'));
   // Quarterdeck and forecastle fittings.
   const Q = out.qd.fixed;
-  Q.push(box(POOP_FWD - 1, 0, 0.67, 0.82, 0, 'wheel'), box(POOP_FWD + 0.6, 0, 0.32, 0.68, 0, 'binnacle'), box(SKYLIGHT.x, 0, SKYLIGHT.w / 2 + 0.25, SKYLIGHT.d / 2 + 0.25, 0, 'skylight'),
+  Q.push(box(POOP_FWD - 1, 0, 0.67, 0.82, 0, 'wheel'), box(POOP_FWD + 0.6, 0, 0.32, 0.68, 0, 'binnacle'),
     box(FC_AFT + 0.8, 0, 0.55, 0.55, 0, 'belfry'), box(CHIMNEY.x, CHIMNEY.z, 0.36, 0.36, 0, 'chimney'), box(MASTS.main.x, 0, 1.02, 1.12, 0, 'fife rail'), box(MASTS.fore.x, 0, 1.12, 1.12, 0, 'fife rail'));
   Q.push(box(25.35, 0, 1.4, 0.52, 0, 'bowsprit'));
   out.poop.fixed.push(box(POOP_LIGHT.x, 0, POOP_LIGHT.w / 2 + 0.25, POOP_LIGHT.d / 2 + 0.25, 0, 'poop skylight'));

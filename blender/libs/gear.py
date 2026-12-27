@@ -126,7 +126,7 @@ e = V(FX - .5, railTop(FX - .5) + .07, halfBreadth(FX - .5, railTop(FX - .5)) - 
 a = Asset('mast_bitts', solid=True)
 for s in (1, -1):
     a.box(.24, 1.12, .24, 0, .56, s * .62, 'oak', c=.02); a.box(.3, .1, .3, 0, 1.14, s * .62, 'oak', c=.03); a.box(.12, .22, .06, .1, .3, s * .62, 'ink', c=.004); a.cyl(.1, .05, .09, .3, s * .62, 'brass', axis='z', seg=14)
-    a.extrude([(-.5, 0), (-.1, 0), (-.1, .55)], .16, 0, 0, s * .62, 'oak', c=.015)  # a standard abaft each
+    a.extrude([(-.36, 0), (-.1, 0), (-.1, .55)], .16, 0, 0, s * .62, 'oak', c=.015)  # a standard abaft each
     for k in range(3): a.torus(.185, .024, 0, .84 + k * .045, s * .62, 'rope', 20, 6)
 a.box(.2, .2, 1.95, .1, .72, 0, 'oak', c=.02)
 for z in (-.3, 0, .3): a.lathe([(.014, -.2), (.02, 0), (.026, .06), (.018, .13), (.024, .16), (0, .18)], 8, .1, .86, z, 'elm')

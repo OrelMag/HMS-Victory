@@ -26,8 +26,8 @@ export const TOUR = [
   { title: 'The great guns', deck: 'lower', at: [8.5, 1.5, 2.4], to: [0, 0.8, 5], drift: [-0.6, 0, 0], ...IN_ACTION,
     text: 'The same deck where the men were eating. The mess tables are gone, and the 32-pounders, the heaviest guns of her main battery, stand run out through ports barely 1.4 m above the water.' },
   { room: 'Where Nelson fell', at: [-3.9, 1.65, -0.4], to: [-7.7, 1.15, 2.2], drift: [-0.6, 0, -0.5], ...IN_ACTION },
-  { room: 'Cockpit', at: [-10.6, 1.5, 0.3], to: [-13.5, 0.85, 0], drift: [-0.7, 0, -0.2], ...IN_ACTION },
-  { room: "Midshipmen's berth (where Nelson died)", title: 'Where Nelson died', at: [-12, 1.45, -2.4], to: [-15, 0.6, -4.8], drift: [-0.5, 0, -0.2], ...IN_ACTION },
+  { room: 'Cockpit', at: [-11.3, 1.5, -0.5], to: [-13.8, 0.85, 0.2], drift: [-0.7, 0, -0.2], ...IN_ACTION },
+  { room: "Midshipmen's berth (where Nelson died)", title: 'Where Nelson died', at: [-6.1, 1.45, -2.5], to: [-8.4, 0.6, -4.7], drift: [-0.5, 0, -0.2], ...IN_ACTION },
   { title: 'Evening', at: [84, 12, 44], to: [0, 21, 0], drift: [-6, 2, -16], fov: 40, ...UNDER_WAY, time: 'dusk',
     text: 'That is the round of the ship. End the tour to look about for yourself: peel back her decks, set her sails to any wind, or walk her decks as Captain Hardy.' },
 ].map((s) => {
