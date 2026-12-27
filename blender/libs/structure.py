@@ -108,15 +108,15 @@ def framing(lo, y_of, hs, spans, name):
             c = mx + s * (r + .13); a.box(.2, foot - DTH - .06, 2 * r + .2, c, deckY(name, c) + .1 - (foot + DTH) / 2, 0, 'cream', c=.015)
             a.box(2 * r + .22, .12, .1, mx, deckY(name, mx) + .13, s * (r + .06), 'oak', c=.02); a.box(.1, .12, 2 * r + .06, mx + s * (r + .06), deckY(name, mx) + .13, 0, 'oak', c=.02)
     # the clamp: a thick strake along the side, on which the ends of the beams rest
-    CL = C['CLAMP']; X0, X1 = max(spans[0][0], xStern(deckY(name, -29) - .6) + .5), min(spans[-1][1], (BEAK['x'] - .2) if name in ('qd', 'upper') else xBow(DECK[name] - .6) - 1.0); gd = C['GALLERY']['door']
+    CL = C['CLAMP']; X0, X1 = max(spans[0][0], xStern(deckY(name, -28.4) - .6) + .5), min(spans[-1][1], (BEAK['x'] - .2) if name in ('qd', 'upper') else xBow(DECK[name] - .6) - 1.0); gd = C['GALLERY']['door']
     for u, v in ([(X0, gd['x'] - gd['w'] / 2 - .1), (gd['x'] + gd['w'] / 2 + .1, X1)] if name in ('upper', 'qd') else [(X0, X1)]):
         n = max(2, math.ceil((v - u) / .7)); top = lambda x: under(x, liner(x, deckY(name, x) - foot)) - .006 + DTH - foot + .03; low = lambda x: top(x) - CL['deep'] - .03
         for s in (1, -1): a.loft([[(x, low(x), s * (liner(x, low(x)) + .03)), (x, low(x), s * max(.02, liner(x, low(x)) - CL['proud'] + .02)), (x, low(x) + .02, s * max(.02, liner(x, low(x) + .02) - CL['proud'])), (x, top(x), s * max(.02, liner(x, top(x)) - CL['proud'])), (x, top(x), s * (liner(x, top(x)) + .03))] for x in np.linspace(u, v, n + 1)], 'cream', smooth=20)
     # waterway: a heavy timber in the angle of deck and side
     if name != 'poop':
-        X = np.arange(max(-29.4, xStern(deckY(name, -28.5)) + 1.0), BEAK['x'] - .15 if name in ('upper', 'qd') else min(27.2, xBow(DECK[name]) - 1.2), .7)
+        X = np.arange(max(-28.8, xStern(deckY(name, -28)) + 1.0), BEAK['x'] - .15 if name in ('upper', 'qd') else min(27.2, xBow(DECK[name]) - 1.2), .7)
         for s in (1, -1): a.loft([[(x, deckY(name, x) + yy, s * min(inner(x, deckY(name, x) + .2) - dz, inner(x, deckY(name, x) + yy) + .06 - dz * .5)) for dz, yy in ((-.08, -.02), (.2, -.02), (.2, .07), (.09, .2), (-.08, .2))] for x in X], 'oak' if name not in ('qd',) else 'ochre', caps=True, smooth=30)
-framing(0, 0, holes('orlop'), [(-26.2, 26.8)], 'orlop'); framing(0, 0, holes('lower'), [(-26.5, 27.3)], 'lower'); framing(0, 0, holes('middle'), [(-29, 27.4)], 'middle'); framing(0, 0, holes('upper'), [(-29.8, 26.7)], 'upper'); framing(0, 0, holes('qd'), [(-30, 26.7)], 'qd'); framing(0, 0, [], [(-30.3, POOP_FWD)], 'poop')
+framing(0, 0, holes('orlop'), [(-26.2, 26.8)], 'orlop'); framing(0, 0, holes('lower'), [(-26.5, 27.3)], 'lower'); framing(0, 0, holes('middle'), [(-28.5, 27.4)], 'middle'); framing(0, 0, holes('upper'), [(-29.2, 26.7)], 'upper'); framing(0, 0, holes('qd'), [(-29.4, 26.7)], 'qd'); framing(0, 0, [], [(-29.7, POOP_FWD)], 'poop')
 # the bowsprit's step on the upper deck, before the foremast, and its partners in the forecastle
 def hook(a, y, reach=2.4, thick=.36, h=.3, mat='oak'):
     """A breast hook: a great knee laid across the bow inside, from side to side."""

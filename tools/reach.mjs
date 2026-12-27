@@ -80,7 +80,7 @@ await Promise.all(poses.map(async (pose) => {
         const has = q.filter((c) => near[l][c] < Infinity), sealed = SEALED.some(([L, x, z]) => L === l && q.some((c) => Math.hypot(X(c) - x, Z(c) - z) < 2)); if (sealed) continue;
         floor += q.length; got += has.length; if (q.length < 100) continue;
         const mx = q.reduce((a, c) => a + X(c), 0) / q.length, mz = q.reduce((a, c) => a + Z(c), 0) / q.length, name = `${(q.length / 100).toFixed(1)} m2 of ${l} about ${mx.toFixed(1)}, ${mz.toFixed(1)}`;
-        if (!has.length) shut.push(name); else goals.push({ name, l, c: has.reduce((a, c) => (Math.hypot(X(c) - mx, Z(c) - mz) < Math.hypot(X(a) - mx, Z(a) - mz) ? c : a)) });
+        if (!has.length) shut.push(name); else goals.push({ name, l, c: ((a) => (a.length ? a : has))(has.filter((c) => !ladderside[l][c])) /* (not at the head of a ladder: it would take him off) */.reduce((a, c) => (Math.hypot(X(c) - mx, Z(c) - mz) < Math.hypot(X(a) - mx, Z(a) - mz) ? c : a)) });
       }
     }
     // To each from the quarterdeck: he is stood back there every time, so that one failure does not spoil the next.

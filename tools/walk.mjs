@@ -29,9 +29,9 @@ const out = await p.evaluate(() => {
   // 5. Collision: walk into a gun on the lower deck; must stop short of the side.
   at('lower', -9.0, 2.0); walk(0, 1, 4); report(`stopped by gun/side (z<6)`, s.z < 6 ? 'lower' : 'X');
   // 6. Doorway: from Nelson's dining cabin aft into the great cabin through the bulkhead door.
-  at('upper', -23.0, 0.0); walk(-1, 0, 4); report('through doorway into the great cabin (x<-23.8)', s.x < -23.8 ? 'upper' : 'X');
+  at('upper', -24.4, 0.0); walk(-1, 0, 4); report('through doorway into the great cabin (x<-25.2)', s.x < -25.2 ? 'upper' : 'X');
   // 7a. Out through the ship's side into the quarter galleries, by all four doors.
-  for (const l of ['upper', 'middle']) for (const e of [1, -1]) { at(l, -28.55, e * 5.9); walk(0, e, 2.5); report(`${l} deck, ${e > 0 ? 'starboard' : 'larboard'} quarter gallery (|z|>7.2)`, Math.abs(s.z) > 7.2 ? l : 'X'); }
+  for (const l of ['upper', 'middle']) for (const e of [1, -1]) { at(l, -27.9, e * 5.9); walk(0, e, 2.5); report(`${l} deck, ${e > 0 ? 'starboard' : 'larboard'} quarter gallery (|z|>7.2)`, Math.abs(s.z) > 7.2 ? l : 'X'); }
   // 7b. Every door opens for him before he reaches it, from either side, and shuts when he has gone.
   { const { doors } = window.__victory; let bad = [], low = 9; const run = (secs, who) => { for (let t = 0; t < secs; t += 1 / 30) doors.update(1 / 30, who); };
     s.map.sync(ship); run(3, []);
@@ -40,7 +40,7 @@ const out = await p.evaluate(() => {
       const open = Math.abs(d.turn); low = Math.min(low, open); run(3, []);
       if (open < 0.9 || d.turn !== 0) bad.push(`${d.level} ${d.mid.x.toFixed(1)},${d.mid.z.toFixed(1)} ${w > 0 ? '+' : '-'} opens ${(open * 57.3).toFixed(0)} deg`);
     }
-    log.push(`${bad.length || doors.list.length !== 51 ? 'FAIL' : 'PASS'}  ${doors.list.length} doors open for him both ways (the least ${(low * 57.3).toFixed(0)} deg) and shut again${bad.length ? ': ' + bad.join('; ') : ''}`); }
+    log.push(`${bad.length || doors.list.length !== 53 ? 'FAIL' : 'PASS'}  ${doors.list.length} doors open for him both ways (the least ${(low * 57.3).toFixed(0)} deg) and shut again${bad.length ? ': ' + bad.join('; ') : ''}`); }
   // 8. Down the long ladder into the hold, and back up.
   at('orlop', 0.8, 2.4); walk(0, -1, 6); report('orlop -> hold', 'hold');
   walk(0, -1, 0.8); walk(0, 1, 8); report('hold -> orlop', 'orlop');

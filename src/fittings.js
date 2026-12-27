@@ -61,7 +61,7 @@ export class Fittings {
     // Quarter boats on davits.
     const falls = []; this.knots = []; // where a rope is made fast: [point, name], for tools/moor.mjs
     for (const side of [1, -1]) {
-      const x = -26.4, y = railTop(x) + 0.95, z = halfBreadth(x, y) + 2.0;
+      const x = -26.4, y = railTop(x) + 0.95, z = halfBreadth(x, y) + 2.2;
       put('boat_cutter', x, y, side * z);
       for (const dx of [-2.6, 2.6]) {
         // Straight timbers, each stepped in a shoe on her side and guyed fore and aft to the rail.
@@ -98,7 +98,7 @@ export class Fittings {
     // Three poop lanterns on the taffrail.
     this.lanterns = [];
     {
-      const xt = xStern(railTop(-31.5)) + 0.5, y0 = railTop(-31.5) + 0.1;
+      const xt = xStern(railTop(-30.9)) + 0.5, y0 = railTop(-30.9) + 0.1;
       for (const [z, s] of [[0, 1.25], [4.7, 0.9], [-4.7, 0.9]]) {
         const l = put('poop_lantern', xt - 0.3, y0 + 0.4, z);
         l.scale.setScalar(s);
@@ -122,8 +122,8 @@ export class Fittings {
     };
     {
       const long = (rig.masts.main.h.lowerHead - MAST_FOOT.main) / 3;
-      const xt = xStern(railTop(-31.5)) + 0.6;
-      this.ensignStaff = staff(V(xt, railTop(-31.5) - 0.5, 0.85), V(-0.27, 1, 0), long + 0.5, 1.35);
+      const xt = xStern(railTop(-30.9)) + 0.6;
+      this.ensignStaff = staff(V(xt, railTop(-30.9) - 0.5, 0.85), V(-0.27, 1, 0), long + 0.5, 1.35);
       const c = rig.bowsprit.cap.clone().add(V(0, 0.4, 0));
       this.jackStaff = staff(c, V(0.14, 1, 0), long / 2, 0.8);
     }
@@ -159,7 +159,7 @@ export class Fittings {
     this.stowed = []; // left out with the decks they are lashed to
     // Sheet anchors (one each side) and the spare (starboard) stowed outside, abaft the fore channels.
     // With them, on the larboard side, the stream anchor and the kedge.
-    for (const [x, side, s] of [[17.6, 1, 1], [17.6, -1, 1], [9.4, 1, 1], [10.15, -1, 0.6], [6.4, -1, 0.42]]) {
+    for (const [x, side, s] of [[17.6, 1, 1], [17.6, -1, 1], [10.4, 1, 1], [10.15, -1, 0.6], [6.0, -1, 0.42]]) {
       const a = anchor(); a.scale.setScalar(s); this.stowed.push(a);
       // Shank fore and aft, a fluke resting on the wale, the stock up and down; lashed to the rail and the side.
       const y = deckY('upper', x) - 0.35, z = Math.max(halfBreadth(x, y), halfBreadth(x - 1.5, y)) + 2.02 * s, ring = x - 5.0 * s;

@@ -63,7 +63,7 @@ export class Steering {
     for (const s of [1, -1]) {
       run(lower, 'tiller_rope', 14, 0.02, M.rope, (a) => { const from = a - s * 0.14 / R, to = -s * STEER.block; return Array.from({ length: 14 }, (_, i) => V(tillerAt(lerp(R - 0.12, STEER.rope, Math.min(1, i / 2)), lerp(from, to, i / 13)))); });
       // The chains of the rudder hang slack, to hold it if the pintles should break.
-      const y = 0.62, at = new THREE.Vector3(axisX(y) - 0.42, y - 0.06, s * 0.2), x = -28.8, up = new THREE.Vector3(x, 2.86, s * 3.2);
+      const y = 0.62, at = new THREE.Vector3(axisX(y) - 0.42, y - 0.06, s * 0.2), x = -28.15, up = new THREE.Vector3(x, 2.86, s * 3.2);
       run(hull, 'rudder_chain', 12, 0.028, M.iron, (a) => between(12, turned(at, a), up, 0.42), 6);
     }
     // Relieving tackles, from the tiller to her sides: the men in the gunroom steer with them when the wheel is shot away.

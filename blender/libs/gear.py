@@ -103,7 +103,10 @@ a = Asset('anchor_linings', FREE, **ip); X0, X1, N_ = 23.02, 25.1, 8; LO, HI, TH
 for i in range(N_):
     u0, u1 = X0 + (X1 - X0) * i / N_ + .004, X0 + (X1 - X0) * (i + 1) / N_ - .004
     marks = sorted({LO, HI, *[b_ + sheer(24) for B_ in C['BANDS'] for b_ in B_ if LO < b_ + sheer(24) < HI]})
+    um = (u0 + u1) / 2; gaps = [(p_['y'] - p_['tier']['h'] / 2 - .06, p_['y'] + p_['tier']['h'] * 1.5 + .1) for p_ in portList() if abs(p_['x'] - um) < p_['tier']['w'] / 2 + .2]  # (none over a port, nor where its lid hangs)
+    marks = sorted(set(marks) | {min(HI, max(LO, v_)) for g_ in gaps for v_ in g_})
     for lo, hi in zip(marks[:-1], marks[1:]):
+        if hi - lo < .1 or any(a_ < (lo + hi) / 2 < b_ for a_, b_ in gaps): continue
         tone = 'ochre' if any(p_ < (lo + hi) / 2 - sheer(24) < q_ for p_, q_ in C['BANDS']) else 'slate'; ys = np.linspace(lo, hi, 5)
         for s in (1, -1):
             f = lambda x, y, o: (x, y, s * (halfBreadth(x, y) + o)); th = lambda y: TH if LO + .12 < y < HI - .12 else TH * .55

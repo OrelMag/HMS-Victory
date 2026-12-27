@@ -13,7 +13,7 @@ const VIEWS = {
   framing: 'pose=anchor&cut=0.6&cam=-6,3,14,-7,2,0', section: 'pose=sail&view=section', room: 'pose=anchor&room=Great', xray: 'pose=sail&xray=1&cam=3,7,30,3,4,0', below: 'pose=anchor&cam=0,3,1.5,9,2.2,-2', sailor: 'pose=anchor&mode=sailor&sl=lower&sx=3&sz=0', hold: 'pose=anchor&mode=sailor&sl=hold&sx=-8&sz=-1',
 };
 // How many of each timber there must be, from the plan the models are built on: so that none goes by the name of another.
-const DUE = { hold_frame: { rider: RIDERS.length, mastStep: 3, breastHook: 3, crutch: 3, keelson: 1, ballastBoards: 2 }, waist: { skidBeam: SKIDS.length }, hull_keel_tex: { keel: 1, falseKeel: 1, stem: 1, sternpost: 1, kneeOfHead: 1 }, hull_head: { seatOfEase: 90 } };
+const DUE = { hold_frame: { rider: RIDERS.length, mastStep: 3, breastHook: 3, crutch: 3, keelson: 1, ballastBoards: 2 }, waist: { skidBeam: SKIDS.length }, hull_keel_tex: { keel: 1, falseKeel: 1, stem: 1, sternpost: 1, kneeOfHead: 3 /* the timber under the bowsprit, the horn up to the figure, and the piece up the stem */ }, hull_head: { seatOfEase: 90 } };
 for (const [d, list] of Object.entries(BEAMS_AT)) {
   const gun = ['lower', 'middle', 'upper'].includes(d), wide = (x) => { const y = deckY(d, x) - 0.39; return halfBreadth(x, y) - skin(x, y) + 0.03 >= 1.6; }; // (as in blender/libs/structure.py)
   DUE[`frame_${d}`] = { beam: list.filter((q) => !q.z0).length, halfBeam: 2 * list.filter((q) => q.z0).length, forkBeam: gun ? 2 * FORKS.length : 0, hangingKnee: 2 * KNEES[d].filter((k, i) => k && wide(list[i].x)).length, waterway: d === 'poop' ? 0 : 2,

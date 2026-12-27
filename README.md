@@ -43,7 +43,8 @@ All of these are drawn by the page itself; `node tools/gallery.mjs` renders them
 - 104-gun first-rate hull with three gun decks, stern and quarter galleries
 - Bow and stern as she carries them at Portsmouth, where she was restored to her 1805 state: the flat beakhead bulkhead with its
   roundhouses and the open head before it, the knee of the head carried down to the keel, three storeys of quarter galleries in one
-  with the stern, and a round tuck under the counter (`BEAK`, `GALLERY` and `wEnd` in `src/config.js`)
+  with the stern, a round tuck under the counter, bulwarks that drop at the waist and rise to the poop, and the stern chase ports with
+  their lids down (`BEAK`, `GALLERY`, `RAILS` and `wEnd` in `src/config.js`)
 - 1805 "Nelson chequer" livery as read from the dockyard accounts by Goodwin: slate-grey "black",
   pale yellow bands, black port lids, no red paint
 - 104 guns: 30 x 32-pdr, 28 x 24-pdr, 30 x 12-pdr, 12 x 12-pdr on the quarterdeck, and on the
@@ -214,7 +215,9 @@ gallery windows and the poop lanterns glow, and the lanterns below decks light t
 looking at (the nearest eight cast light). The colours come down, the hammocks leave the nettings
 along the rail, and all but the watch on deck sleep in them; by day the decks
 are for messing and work. In action the surgeon's table is set up in the cockpit, and Nelson, who
-writes in his great cabin by day, is on the quarterdeck with Hardy.
+writes in his great cabin by day, is on the quarterdeck with Hardy. At Trafalgar, once he has been hit, he lies propped against
+the ship's side in the midshipmen's berth on the orlop, with Scott the chaplain, Burke the purser and Chevalier his steward by him, as Beatty
+tells it.
 
 ### Sea, weather and sound
 - The big waves move the ship; on top of them each pixel of water carries wind chop, short waves spread either
@@ -342,7 +345,11 @@ Not modelled: bowlines, reef tackles, breast and shifting backstays, trusses and
 Sail carried follows Beaufort's scale, speed the 8 to 9 knots she was known for (11 at most), and the
 swell, wind and course at Trafalgar the ships' logs. How far the yards brace is measured against this
 model's own rigging. The shapes of the head, galleries, davits and rudder irons were read off photographs of the ship (Wikimedia Commons),
-by eye, not from a survey; the galleries are about a metre and a half longer than hers, to keep the doors and closets where they are. The wheel's place, its size, the length of the poop
+by eye, not from a survey. Her outline follows the museum's conservation plan: the rake of the sternpost and the stern, the drop of the bulwark at
+the mainmast, the poop's rail and the knee of the head off the side view (figure 5), and the gunports deck by deck off the deck plans (figure 11). Figure 5
+is scanned across the fold of a book, which hides about 1.4 m by the mainmast, so lengths along her are taken from the deck plans. Two things differ:
+the stern stands 0.35 m farther aft than the plan has it, to keep the recorded length of the gundeck with this bow, and it is broader at the upper deck (about 5.9 m from the
+middle line against 4.4). The plan's foremost port on the lower deck, which has no gun, is left out. The knee of the head is that of the restoration of 1922 to 1965, which sought her look of 1805. The wheel's place, its size, the length of the poop
 and the captain's bulkhead abaft the mizzen are measured off the plan of the ship as she is now, and the wheel's shape is that of the one she carries today: the wheel of 1805 was shot to pieces.
 The tiller's length, the head of the rudder in the wardroom and the want of a bulkhead before the gunroom follow the same plan; how far the rudder went over (27 degrees here), the sweep's shape, the canvas coat
 and the relieving tackles used once the wheel is shot away are general practice. Her mizzen stands 0.35 m before the place Steel's rule gives, and still about 0.4 m abaft where the plan has it, to keep it midway between two beams. Striking the colours at sunset is assumed from later custom; no 1805 rule was found.
@@ -367,8 +374,10 @@ William James (*Naval History of Great Britain*) gives the second union, at the 
 half that, follow a rule found only at second hand. Assumed: how the unions hang from their stays, that the ensign staff stands to starboard of the boom, and the sizes of the French ensign and of the British 74s'.
 The Spanish one has the size, colours and oval arms of San Ildefonso's, at Greenwich; the widths of its bands, and the size and place of the arms, are not taken from a measured source. Not flown: signal No. 16, "Engage the enemy more closely", which James has made fast at Victory's main topgallant masthead as she went into action; nor the two unions on the stays of
 the other British ships. With the wind aft and the royals set, Nelson's flag lies along the fore royal: the pole above that yard is too short for it to blow clear.
+The stern chase ports follow Goodwin's account of 1805: two in the lower counter, two on the middle deck, three each on the upper deck and the quarterdeck,
+covered inside, with lids that hang below the lights. She carried no guns for them, and they are shown shut.
 Not modelled: entry ports on the middle deck (the National Museum of the Royal Navy
-marks hers as not there at Trafalgar); stern chase ports (nothing was found on how they were in 1805).
+marks hers as not there at Trafalgar).
 
 ## Running it
 Open `index.html` in a browser (the built bundle is in `dist/`). To rebuild after changing

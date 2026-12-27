@@ -36,7 +36,7 @@ export function company(men) {
   // Cabins as the rooms are named: the first lieutenant's to starboard of the wardroom, the master's to larboard of the wheel.
   const cabins = of('officer').map((m) => m.berth), near = (l, x, z) => cabins.reduce((a, b) => { const d = (q) => (q.level === l ? 0 : 99) + Math.hypot(q.x - x, q.z - z); return d(b) < d(a) ? b : a; });
   const lodge = (m, b) => { const was = m.berth, n = b.man; if (n === m) return; for (const [q, c] of [[m, b], [n, was]]) { q.berth = c; c.man = q; for (const p of q.plan) if (p.berth) p.berth = c; } };
-  lodge(first, near('middle', -24.4, 5)); lodge(master, near('qd', -19, -5.3)); lodge(guns[3], near('lower', -24.6, -4.3)); lodge(post('officer', /glass/, 'poop')[0], near('qd', -19, 5.3));
+  lodge(first, near('middle', -24.4, 5)); lodge(master, near('qd', -19.9, -5.0)); lodge(guns[3], near('lower', -22.95, -4.6)); lodge(post('officer', /glass/, 'poop')[0], near('qd', -19.9, 5.0));
 
   // ---- Master's mates and midshipmen ----
   make(post('mid', /./, 'qd')[0], "Master's mate, the captain's secretary in the battle", hardy, { name: 'Thomas Goble', source: ROLL });

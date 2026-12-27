@@ -4,7 +4,7 @@ from lib.kit import *
 from lib.ship import *
 from lib.figure import headskin, complexion, facex
 ip = dict(inplace=True); A = Asset
-HD = C['HEAD_DOOR']; ports = portList(); XL, XR = -29.1, 26.75; GA = C['GALLERY']; GD = GA['door']
+HD = C['HEAD_DOOR']; ports = portList(); XL, XR = -28.45, 25.7; GA = C['GALLERY']; GD = GA['door']
 # --- a grid whose lines run along every port edge
 rowset = {round(DECK[t['deck']] + t['cy'] + s * t['h'] / 2, 4) for t in TIERS for s in (1, -1)} | {DECK['upper'], DECK['qd'], .6, .3, BEAK_Y, round(BEAK_Y + HD['h'], 4)} | {round(DECK[n] + GD[k], 4) for n in GA['decks'] for k in ('lo', 'hi')} | {1.55, 1.7, 1.85, 2.0, 2.15}  # (the last: round the turn of the counter)
 def fill(v, step):
@@ -22,10 +22,10 @@ def height(x, j):
     return sheer(x) + (f(hsr[j]) if j < len(hsr) else lerp(f(HS_TOP), top, (j - len(hsr) + 1) / NT))
 def column(X, h):
     """Where a column that stands at X among the ports runs at height h: under them, those at either end gather to the sternpost and the stem."""
-    if X < -25.6: return -25.6 + (X + 25.6) * min(1, (-26.2 - xStern(h)) / 3.5)
+    if X < -25.2: return -25.2 + (X + 25.2) * min(1, (-25.8 - xStern(h)) / 3.25)
     if X > 22: return 22 + (X - 22) * min(1, (xBow(h) - 22.9) / 6.05)
     return X
-NJ = NB + len(hsr) + NT; NI = len(xc) + 2 * NE; NB1 = 1; IB = NE + len(xc) + NB1 - 1; JB = NB + min(range(len(hsr)), key=lambda q: abs(hsr[q] - BEAK_Y))  # (IB, JB: the column and the row where the beakhead is cut out)
+NJ = NB + len(hsr) + NT; NI = len(xc) + 2 * NE; NB1 = 2; IB = NE + len(xc) + NB1 - 1; JB = NB + min(range(len(hsr)), key=lambda q: abs(hsr[q] - BEAK_Y))  # (IB, JB: the column and the row where the beakhead is cut out)
 def point(i, j):
     if NE <= i < NE + len(xc):
         x = xc[i - NE]
@@ -39,7 +39,7 @@ def point(i, j):
     for _ in range(12): h = height(x, j); x = lerp(column(XL, h), xStern(h), s)
     return x, h, halfBreadthRaw(max(x, xStern(h) + 1e-6), h)
 G = [[point(i, j) for i in range(NI)] for j in range(NJ)]
-for r in G: r[-1] = (*r[-1][:2], 0.); r[0] = (*r[0][:2], r[0][2] if r[0][2] > .012 else 0.)  # both sides meet on the stem and the sternpost,
+for r in G: r[NI - 5:-1] = [(x, y, max(z, .012)) for x, y, z in r[NI - 5:-1]]; r[-1] = (*r[-1][:2], 0.); r[0] = (*r[0][:2], r[0][2] if r[0][2] > .012 else 0.)  # both sides meet on the stem and the sternpost,
 G[0] = [(x, y, 0.) for x, y, z in G[0]]  # and along the keel
 def isport(i, j):
     """A gunport here, or the door of a quarter gallery?"""
@@ -129,7 +129,7 @@ def between(hs):
     return [(u, v) for u, v in zip(q[::2], q[1::2]) if v - u > .05]
 a = A('hull_trim', FREE, ao=False, **ip); top = [G[NJ - 1][i] for i in range(IB + 1) if G[NJ - 1][i][2] > .5]
 for s in (1, -1): a.loft([[(x, y - .02, s * (z + .06)), (x, y + .07, s * (z + .05)), (x, y + .07, s * (z - SKIN - .04)), (x, y - .02, s * (z - SKIN - .05))] for x, y, z in top], 'slate', smooth=30); [a.tube([(x, sheer(x) + hs, s * (halfBreadth(x, sheer(x) + hs) + .012)) for x in np.linspace(xa, xb, max(2, round((xb - xa) / .6)))], .035, 'ochre', 4) for hs in (8.12,) for xa, xb in between(hs)]
-ex = -1.35  # (between the ports of all three decks) the way up her side: moulded steps from the water to the gangway, between fenders, with man-ropes from the rail
+ex = -1.45  # (between the ports of all three decks) the way up her side: moulded steps from the water to the gangway, between fenders, with man-ropes from the rail
 for s in (1, -1):
     tp = railTop(ex) - .25; h = .75
     while h < tp: a.box(.62, .09, .16, ex, h, s * (halfBreadth(ex, h) + .11), 'slate' if not any(p_ < h - sheer(ex) < q_ for p_, q_ in C['BANDS']) else 'ochre', c=.02); h += .3
@@ -479,7 +479,7 @@ for s in (1, -1):
     slabs = [(lambda x, n=n: deckY(n, x) - .09, lambda x, n=n: deckY(n, x), 'scrub') for n in GA['decks']] + [(lambda x: DECK['qd'] + s0 - .02, lambda x: DECK['qd'] + s0 + .05, 'cream')]
     for y0, y1, m in slabs: X = np.linspace(aft(y0(-28)) + WL / 2, fore(y1(x1)) - .03, 27); a.loft([[(x, y0(x), s * (halfBreadth(x, y0(x)) - .02)), (x, y0(x), s * out(x, y1(x))), (x, y1(x), s * out(x, y1(x))), (x, y1(x), s * (halfBreadth(x, y1(x)) - .02))] for x in X], m, smooth=30)
     for n in GA['decks']:
-        d0 = DECK[n]; XX = fill({-30.7, x1 - .1, GD['x'] - GD['w'] / 2, GD['x'] + GD['w'] / 2}, .4); HH = [d0, d0 + GD['lo'], d0 + .9, d0 + GD['hi'], d0 + 1.98]; k = len(XX)
+        d0 = DECK[n]; XX = fill({-30.05, x1 - .1, GD['x'] - GD['w'] / 2, GD['x'] + GD['w'] / 2}, .4); HH = [d0, d0 + GD['lo'], d0 + .9, d0 + GD['hi'], d0 + 1.98]; k = len(XX)
         fs = [[j * k + i, j * k + i + 1, (j + 1) * k + i + 1, (j + 1) * k + i] for j in range(4) for i in range(k - 1) if not (abs((XX[i] + XX[i + 1]) / 2 - GD['x']) < GD['w'] / 2 and 0 < j < 3)]
         lx = lambda x, h: max(x, xStern(h + sheer(x)) + .05); lining.part([(lx(x, h), h + sheer(x), s * (halfBreadth(lx(x, h), h + sheer(x)) + .02)) for h in HH for x in XX], [f[::-1] for f in fs] if s < 0 else fs, 'cream', smooth=60)  # (a face only: seen from the ship there is nothing before the room)
         q = lambda x, h, o: (x, d0 + h + sheer(x), s * (halfBreadth(x, d0 + h + sheer(x)) + o)); dl, dr = GD['x'] - GD['w'] / 2, GD['x'] + GD['w'] / 2
@@ -489,7 +489,7 @@ for s in (1, -1):
         def fitted(xa, xb, y0, y1, m, o=.0):
             """A block that fills the gallery from side to window between xa and xb."""
             v = np.linspace(xa, xb, 6); f = deckY(n, (xa + xb) / 2); ring = [(x, s * (halfBreadth(x, f + .3) + .02)) for x in v] + [(x, s * (out(x, f + .3) - .045 + o)) for x in v[::-1]]; a.loft([[(x, f + y, z) for x, z in ring] for y in (y0, y1)], m, smooth=25)
-        xa = aft(deckY(n, -30)) + WL + .02; fitted(xa, -29.12, -.02, .4, 'cream'); fitted(xa, -29.09, .4, .435, 'mahog'); xq = -29.42; f = deckY(n, xq); z = halfBreadth(xq, f + .3) + .42
+        xa = aft(deckY(n, -30)) + WL + .02; fitted(xa, -28.47, -.02, .4, 'cream'); fitted(xa, -28.44, .4, .435, 'mahog'); xq = -28.77; f = deckY(n, xq); z = halfBreadth(xq, f + .3) + .42
         a.cyl(.15, .022, xq, f + .446, s * z, 'mahogd', seg=22, c=.006); a.ball(.018, xq, f + .468, s * z, 'brass', 9, 6)
         xw = x1 - .5; fitted(xw, xw + .32, -.02, .74, 'cream'); fitted(xw - .03, xw + .32, .74, .77, 'mahog'); xq = xw + .15; f = deckY(n, xq) + .77; z = halfBreadth(xq, f) + .22; a.lathe([(.0, .004), (.06, .004), (.075, .012), (.12, .06), (.15, .085), (.155, .09), (.145, .088), (.11, .055), (.06, .018), (0, .014)], 22, xq, f, s * z, 'china', smooth=60)
         a.lathe([(0, 0), (.045, 0), (.062, .05), (.05, .12), (.03, .16), (.036, .19), (.028, .19), (.02, .16), (0, .1)], 14, xq - .06, f, s * (z + .22), 'china', smooth=60)
