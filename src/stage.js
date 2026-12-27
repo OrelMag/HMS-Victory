@@ -51,8 +51,9 @@ export function onDeck(deck, x, z, ry = 0, s = 1, lift = 0, cx = x, cz = z) {
 // When something is there: 'all' always, 'day' until the ship clears for action, 'battle' only then.
 // Uncleared she keeps two watches: 'sun' by daylight only, 'dark' after hammocks are piped down.
 // 'riding' and 'passage': with the cables bent to the anchors, or stowed below for an ocean passage.
+// 'dying': in action, once Nelson has been carried down to the midshipmen's berth (battle.js says when).
 // 'air': by day, in harbour and in dry weather, when windsails are rigged down the main hatch; 'shut': whenever they are not.
-export function present(state, { cleared, night, riding, air }) {
+export function present(state, { cleared, night, riding, air, below }) {
   if (state === 'all') return true;
   if (state === 'wash') return false; // (a man at work before breakfast: crew.js knows when)
   if (state === 'riding') return riding;
@@ -60,9 +61,10 @@ export function present(state, { cleared, night, riding, air }) {
   if (state === 'shut') return !air;
   if (state === 'passage') return !riding;
   if (state === 'battle') return cleared;
+  if (state === 'dying') return cleared && below === 'berth';
   return !cleared && (state === 'day' || (state === 'dark') === night);
 }
-const TIMES = [{ cleared: true }, { night: false, air: true }, { night: true }].map((c) => ({ riding: true, cleared: false, ...c }));
+const TIMES = [{ cleared: true }, { cleared: true, below: 'berth' }, { night: false, air: true }, { night: true }].map((c) => ({ riding: true, cleared: false, ...c }));
 const together = (a, b) => { const q = (s) => (s === 'wash' ? 'sun' : s); return TIMES.some((c) => present(q(a), c) && present(q(b), c)); };
 // After dark the hands below are in their hammocks, not at mess or at work.
 const watchBelow = (name, level, state) => (state === 'day' && ['lower', 'middle', 'upper'].includes(level) && /^m_(?!hammock|patient|marine|officer|nelson|surgeon)/.test(name) ? 'sun' : state);
@@ -79,7 +81,7 @@ function room(name, x, z, ry) {
 }
 const touch = (A, B) => A.some(([x, z, r]) => B.some(([u, v, q]) => Math.hypot(x - u, z - v) < r + q));
 const BREAKS = [1.2, 3.05, 15.6]; // the ends of the waist: posts and sills across the upper deck
-const CREW = /^(m_|hammock_(empty|low_empty)$)/;
+const CREW = /^(m_(?!below_)|hammock_(empty|low_empty)$)/;
 const meta = (name) => { if (!isPose(name)) return model(name).meta; const h = tall(pose(name)) * poseOf(name).s; return { lo: [-0.25, 0, -0.27], sc: [0.5, h, 0.54], clear: true, solid: false }; };
 
 export class Stage {

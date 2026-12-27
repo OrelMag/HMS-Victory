@@ -3,7 +3,7 @@
 // metres for each point, so they stay sharp at arm's length and never repeat; the grain, brush marks
 // and weave come from the detail layers (detail.js).
 import * as THREE from 'three';
-import { TEX_X0, TEX_X1, TEX_H0, TEX_H1, BANDS, COPPER_TOP, DECK, deckY } from './config.js';
+import { TEX_X0, TEX_X1, TEX_H0, TEX_H1, BANDS, COPPER_TOP, DECK, STERN_AT, deckY } from './config.js';
 import { COLORS } from './textures.js';
 import { detail, DETAIL_GLSL } from './detail.js';
 
@@ -78,7 +78,7 @@ vec2 m = vec2(vMapUv.x * ${f(TEX_X1 - TEX_X0)}, vMapUv.y * ${f(TEX_H1 - TEX_H0)}
 painted(c, m, 0.24, 0.85); gRough += 0.15; diffuseColor.rgb = c;`,
   },
   // The stern from the cabins: painted boards. Over the poop deck it is the inside of the taffrail, painted like the bulwarks.
-  transom: { pars: PAINTED, body: `vec3 c = vDet.y > ${f(deckY('poop', -28.5) - 0.02)} ? ${lin(COLORS.ochre)} : diffuseColor.rgb; painted(c, vec2(vDet.z, vDet.y), 0.24, 0.6); diffuseColor.rgb = c;` },
+  transom: { pars: PAINTED, body: `vec3 c = vDet.y > ${f(deckY('poop', STERN_AT) - 0.02)} ? ${lin(COLORS.ochre)} : diffuseColor.rgb; painted(c, vec2(vDet.z, vDet.y), 0.24, 0.6); diffuseColor.rgb = c;` },
   stern: {
     pars: PAINTED + COPPERED,
     body: `

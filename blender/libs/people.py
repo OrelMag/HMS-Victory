@@ -95,10 +95,10 @@ def sleeper(name, drop=0, full=True):
         headshape(a, T(-.43, -.315, 0) @ rot(0, 0, 1.3) @ rot(0, .35, 0), dict(KIT['bare'], hat='cap'), a.r)
         a.tube([(-.31, -.33, .14), (-.1, top(-.1, .15) + .035, .15), (.06, top(.06, .03) + .05, .03)], [.052, .046, .036], 'shirt', 9, res=3); a.ball(.036, .09, top(.09, 0) + .045, .01, 'skin', 9, 6, s=(1.3, .7, 1))
 sleeper('m_hammock'); sleeper('m_hammock_low', DROP); sleeper('hammock_empty', 0, False); sleeper('hammock_low_empty', DROP, False)
-def lying(name, y, bed, mat='wool', turned='linen', blood=False, kit='bare', kind=GROUND, **m):
+def lying(name, y, bed, mat='wool', turned='linen', blood=False, kit='bare', kind=GROUND, lean=0, **m):
     """On his back, his head on the pillow at -x; bed: how far the mattress is below the middle of him."""
     a = Asset(name, kind, alive=False, **m)
-    with a.at(-.05, y, 0, rz=pi / 2): figure(a, kit, pelvis=(0, 0, 0), hands=((.13, .22, .1), (.02, -.05, -.235)), feet=((.02, -.83, .1), (.0, -.83, -.1)), head=(.35, .2), toes=((1, -.2, .2), (1, -.2, -.2)))
+    with a.at(-.05, y, 0, rz=pi / 2): figure(a, kit, pelvis=(0, 0, 0), lean=lean, hands=((.13 + .2 * lean, .22, .1), (.02, -.05, -.235)), feet=((.02, -.83, .1), (.0, -.83, -.1)), head=(.35, .2), toes=((1, -.2, .2), (1, -.2, -.2)))
     lie = lambda x: np.interp(x, (-.2, .0, .15, .4, .55, .66, .76, .82, .875, .912), (.15, .165, .205, .205, .17, .18, .255, .265, .25, .12)); f = y - bed
     W = lambda x: np.interp(x, (.7, .875, .912), (.33, .322, .3))
     def top(x, z): v = abs(z) / W(x); k = np.interp(x, (-.17, .12), (1, 0)); return f + .018 + (bed + lie(x)) * ((1 - k) * (1 - v ** np.interp(x, (.5, .85), (3, 2.2))) + k * max(1 - min(1, abs(z) / .215) ** 2.6, .75 * (1 - v ** 6))) - .03 * math.exp(-(z / .045) ** 2) * min(1, max(0, (x - .05) / .2))
@@ -107,6 +107,17 @@ def lying(name, y, bed, mat='wool', turned='linen', blood=False, kit='bare', kin
     return a
 lying('m_wounded', .14, .09, turned=None, blood=True); lying('m_patient', -.78, .09, kind=HANG)
 lying('m_operated', .7, .13, 'canvas', None, blood=True)
+# Nelson dying in the midshipmen's berth, after Beatty: stripped, under a sheet; Burke the purser bears up the bed under his shoulders, Scott the
+# chaplain rubs his breast, and Chevalier his steward stands by. (Head at -x, the men on the side of +z. Their looks are assumed.)
+a = lying('m_below_nelson', .2, .09, 'linen', None, kit=dict(KIT['bare'], hair='hairf', kerch=None, onearm=True, cuff='shirt'), lean=.42)
+a.extrude([(-.06, .09), (-.9, .09), (-.9, .44), (-.86, .47), (-.1, .13)], .58, mat='canvasd', c=.03)  # the bed, borne up under his shoulders
+with a.at(-.72, .405, 0, rz=-.42): pillow(a, .3, .42, .08)
+a = Asset('m_below_friends', GROUND, alive=False)
+KNEEL = dict(feet=((-.44, .1, .11), (-.42, .1, -.11)), knee=(.6, -1, 0), toes=((-.3, -1, 0), (-.3, -1, 0)), grip=False)
+black = dict(KIT['officer'], hat=None, tails=None, short=True, top='ink', sleeve='ink', cuff='ink', vest='ink', legs='ink')
+for x_, z_, r_, kit_, h_, l_, n_ in ((-1.4, 0, 0, dict(KIT['officer'], hat=None, tails=None, short=True), ((.5, .36, .27), (.5, .36, -.27)), .5, (.35, 0)), (-.25, .74, pi / 2, black, ((.58, .48, .07), (.55, .46, -.1)), .48, (.35, .25))):
+    with a.at(x_, 0, z_, ry=r_): figure(a, kit_, pelvis=(0, .5, 0), lean=l_, hands=h_, head=n_, **KNEEL)
+with a.at(.95, 0, .8, ry=2.68): figure(a, dict(KIT['cap'], hat=None, shoe='bleather', legs='linen'), hands=((.2, 1.0, .06), (.2, .98, -.07)), head=(.4, 0), lean=.08)
 # --- gun crew
 ram = lambda x: (x, 1.048 - .0634 * x, .27 - .22 * x)  # the rammer passes his right side, clear of his hip, and across before him (src/stage.js and crew.js keep room for it)
 a = man('m_ram', 'gun', pelvis=(-.1, .86, 0), lean=.35, tips=(ram(.2), ram(.5)), feet=((.32, .07, .1), (-.36, .07, -.14)), twist=.1); a.rod(ram(-.5), ram(1.55), .018, mat='pine'); a.rod(ram(-.63), ram(-.47), .06, mat='elm', seg=8)

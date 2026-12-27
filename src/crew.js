@@ -176,7 +176,7 @@ export class Crew {
   // A place to stop: not in a doorway or at a ladder, nor on another man's toes.
   mayStop(m, x, z) { return !(m.beat && this.slot === BATTLE && (x < m.beat[0] || x > m.beat[1])) && !(m.level === 'hold' && Math.abs(z) > 1) && !(m.level === 'lower' && x < -23.5 && Math.abs(z) < 0.8) && !(m.level === 'qd' && x > 24 && Math.abs(z) > 3.2) && !(OPEN.has(m.level) && (Math.abs(z) > halfBreadth(x, deckY(m.level, x) + 1) - 1.0 || Math.abs(x - 15.5) < 0.8 || Math.abs(x - 1.3) < 0.8)) && [[0.28, 0], [-0.28, 0], [0, 0.28], [0, -0.28]].every(([a, b]) => this.paths.free(m.level, x + a, z + b)) && !this.paths.extra.shapes[m.level].some((b) => b.soft && Math.hypot(b.cx - x, b.cz - z) < 0.5) && !obstacles()[m.level].keep.some((b) => { const dx = x - b.cx, dz = z - b.cz; return Math.abs(dx * b.c + dz * b.s) < b.hx + 0.3 && Math.abs(-dx * b.s + dz * b.c) < b.hz + 0.3; }) && !this.men.some((q) => q !== m && q.placed && q.level === m.level && (Math.hypot(q.x - x, q.z - z) < 0.85 || (q.to && Math.hypot(q.to.x - x, q.to.z - z) < 0.85))); }
   place(m) {
-    for (let k = 0; k < 500; k++) { const x = -26 + this.r() * 51, z = (this.r() - 0.5) * 12; if (this.paths.free(m.level, x, z) && this.paths.clear(m.level, x - (k < 250 ? 0.5 : 0), z, x + (k < 250 ? 0.5 : 0), z) && this.mayStop(m, x, z)) { m.x = x; m.z = z; m.y = floor(m.level, x, z); m.ry = this.r() * 6; m.placed = true; return; } }
+    for (let k = 0; k < 500; k++) { const x = -26 + this.r() * 51, z = (this.r() - 0.5) * 12; if (this.paths.free(m.level, x, z) && this.paths.near(m.level, x, z, 0) /* (not where he is shut in) */ && this.paths.clear(m.level, x - (k < 250 ? 0.5 : 0), z, x + (k < 250 ? 0.5 : 0), z) && this.mayStop(m, x, z)) { m.x = x; m.z = z; m.y = floor(m.level, x, z); m.ry = this.r() * 6; m.placed = true; return; } }
     m.placed = false;
   }
   // Men with a load walk to and fro with it by their post.
@@ -311,6 +311,7 @@ export class Crew {
   visible(m, shown = this.shown) {
     if (m.strike && !m.strike.shown) return false;
     if (this.sailor && m.group === 'captain') return false; // (there is one Captain Hardy, and the visitor is he)
+    if (this.below && (m.group === 'admiral' || (m.group === 'purser' && this.below === 'berth'))) return false; // (they are in the midshipmen's berth: stage.js)
     if (!m.placed || this.aloft.has(m) || m.hold?.p?.aloft || !(shown(m.level) || (m.climb && shown(m.climb.to)))) return false;
     if (this.stock.sparse && m.id % 3 === 0 && m.level !== this.stock.whole && m.group === 'hand') return false; // (a slow device)
     return !(this.eye && Math.hypot(this.eye.x - m.x, this.eye.z - m.z) < 0.9 && Math.abs(this.eye.y - m.y - 1) < 1.2); // nobody walks through the visitor's head

@@ -34,11 +34,12 @@ export function deckY(name, x) {
 }
 
 // Top of the hull side (bulwark rail).
+// In the waist it lies lower, between a square hance in line with the mainmast (Goodwin) and the break of the forecastle; along the poop it
+// is only a low rail over the deck. The heights are the frames' in the museum's conservation plan, figure 5, to about 0.2 m.
+export const RAILS = { deck: 8.65, waist: 7.72, poop: 9.5, hance: [-2.12, -2.04], fore: [FC_AFT - 0.1, FC_AFT - 0.02], poopHance: [POOP_FWD - 0.25, POOP_FWD + 0.25], taffrail: [-29.8, -30.8, 0.95] }; // (taffrail: it rises again right aft)
 export function railTop(x) {
-  let y = 8.65 + sheer(x);
-  y += 1.9 * smoothstep(POOP_FWD + 1.0, POOP_FWD - 1.0, x);
-  y += 0.35 * smoothstep(-25, -29.5, x);
-  return y;
+  const step = ([a, b]) => clamp01((x - a) / (b - a)), { deck, waist, poop } = RAILS;
+  return sheer(x) + lerp(poop, deck, step(RAILS.poopHance)) + (waist - deck) * (step(RAILS.hance) - step(RAILS.fore)) + RAILS.taffrail[2] * smoothstep(...RAILS.taffrail.slice(0, 2), x);
 }
 
 // Stem profile: x of the bow at height h.
@@ -50,14 +51,15 @@ export function xBow(h) {
   return 29.05 + 0.06 * (h - 2);
 }
 
-// Stern profile: sternpost below the wing transom, raking counter above.
-export const WING = 1.6; // height of the wing transom
+// Stern profile, after figure 5 of the museum's plan: the sternpost, which stands nearly upright, up to the wing transom; the lower counter,
+// running out almost flat; the upper counter; and the stern above it, which overhangs all the way up. [height where it begins, how far aft it
+// goes for each metre up from there, over what height the corner is rounded off]
+export const WING = 2.6; // height of the wing transom
+export const POST_FOOT = -26.55, POST_RAKE = 0.1075, COUNTER = [[WING, 2.2, 0.2], [3.1, 0.629, 0.2], [4.5, 0.281, 0.4]];
 export function xStern(h) {
-  if (h < WING) {
-    const t = clamp01((h - KEEL) / (WING - KEEL));
-    return lerp(-25.75, -27.65, t);
-  }
-  return -27.65 - 1.1 * smoothstep(WING, 4.5, h) - 0.11 * Math.max(0, h - 4.5);
+  let x = POST_FOOT - POST_RAKE * Math.max(0, h - KEEL), was = POST_RAKE;
+  for (const [at, rake, r] of COUNTER) { x -= (rake - was) * (h < at - r ? 0 : h > at + r ? h - at : (h - at + r) ** 2 / (4 * r)); was = rake; }
+  return x;
 }
 
 // Midship section half-breadth at height h.
@@ -74,21 +76,21 @@ export function bSec(h) {
 // Fraction of the stern end that stays open (transom) at height h. Below the counter the planking of her run sweeps in to the
 // sternpost (a round tuck).
 export function wEnd(h) {
-  return 0.8 * smoothstep(0.35, 2.5, h);
+  return 0.8 * smoothstep(0.35, 2.6, h);
 }
 
 // The stern is bowed out amidships and STERN thick.
 export const STERN = 0.25;
 export function sternX(z, h) {
   const w = bSec(h) * wEnd(h);
-  return xStern(h) - 0.45 * smoothstep(1, 3, h) * (1 - (w > 0 ? Math.min(1, (z / w) ** 2) : 1));
+  return xStern(h) - 0.3 * smoothstep(2.6, 3.4, h) * (1 - (w > 0 ? Math.min(1, (z / w) ** 2) : 1));
 }
 
 // Her stern windows, three tiers of nine, each an opening through the stern: lo..hi in height, z0..z1 across.
 // The end ones stand clear of the ship's sides, which are thicker than the piers between them.
-export const STERN_PIER = 0.27;
+export const STERN_PIER = 0.27, STERN_AT = -30; // (STERN_AT: where the decks' heights are taken at the stern)
 export const STERN_WINDOWS = [['middle', 0.45, 1.75], ['upper', 0.45, 1.75], ['qd', 0.4, 1.6]].map(([deck, a, b]) => {
-  const y = deckY(deck, -28.5), lo = y + a, hi = y + b, w = bSec((lo + hi) / 2) * wEnd((lo + hi) / 2) - 0.55, step = (2 * w + STERN_PIER) / 9;
+  const y = deckY(deck, STERN_AT), lo = y + a, hi = y + b, w = bSec((lo + hi) / 2) * wEnd((lo + hi) / 2) - 0.55, step = (2 * w + STERN_PIER) / 9;
   return { deck, lo, hi, step, panes: Array.from({ length: 9 }, (_, i) => [-w + i * step, -w + (i + 1) * step - STERN_PIER]) };
 });
 
@@ -96,7 +98,7 @@ export const STERN_WINDOWS = [['middle', 0.45, 1.75], ['upper', 0.45, 1.75], ['q
 // upper deck) are closets out over the water and the third, beside the captain's cabin, is there for show. x0..x1 along her side at
 // the upper deck, `out` deep, rounded off over the last `round` metres forward; `rake`: how far the fore end draws aft for each metre up.
 // A door through the side leads to each closet: its middle, width, and sill and head over the deck.
-export const GALLERY = { x0: -28.4, x1: -23.45, out: 1.0, round: 1.0, rake: 0.08, wall: 0.08, decks: ['middle', 'upper'], door: { x: -24.55, w: 0.84, lo: 0.2, hi: 1.63 }, floor: [-26.85, -24.2] };
+export const GALLERY = { x0: -29.55, x1: -26.3, out: 1.0, round: 1.0, rake: 0.2, wall: 0.08, decks: ['middle', 'upper'], door: { x: -27.9, w: 0.84, lo: 0.2, hi: 1.63 }, floor: [-28.2, -27.1] };
 export const galleryDepth = (x) => (x > GALLERY.x1 ? 0 : GALLERY.out * Math.sqrt(1 - clamp01((x - GALLERY.x1 + GALLERY.round) / GALLERY.round) ** 2));
 
 // Waterline shape: fraction of bSec at normalised length u (0 stern .. 1 bow).
@@ -137,27 +139,27 @@ export function halfBreadthRaw(x, h) {
 }
 
 // Hull texture mapping: u along the length, v by height relative to the sheer.
-export const TEX_X0 = -31, TEX_X1 = 31, TEX_H0 = -10, TEX_H1 = 14;
+export const TEX_X0 = -33, TEX_X1 = 33, TEX_H0 = -10, TEX_H1 = 14;
 export const texU = (x) => (x - TEX_X0) / (TEX_X1 - TEX_X0);
 export const texV = (x, h) => (h - sheer(x) - TEX_H0) / (TEX_H1 - TEX_H0);
 
-// Gun tiers. Heights are port centres relative to the sheer line. reach: how far the gun travels from housed to run out.
+// Gun tiers. xs: the middles of the ports, from aft forward, after the museum's conservation plan: the deck plans (figures 11 and 12) for how many and how far apart,
+// the frames (figure 5) for how the rows stand one over another: a scan of two pages, about 1.4 m by the mainmast is lost in the fold between them. The two were brought
+// together on the sternpost, the stem and the lower ports. The aftermost of the quarterdeck would come 0.35 m farther aft, into our gallery. The lower deck has one
+// port more on each side, right forward at 26.7, that had no gun: it is left out. Heights are port centres relative to the sheer line. reach: how far the gun travels from housed to run out.
 export const TIERS = [
-  { name: 'lower', deck: 'lower', count: 15, x0: -20.4, dx: 3.0, cy: 0.82, w: 1.05, h: 0.95, lid: true, bore: 0.165, len: 3.0, reach: 1.4 },
-  { name: 'middle', deck: 'middle', count: 14, x0: -21.0, dx: 3.05, cy: 0.78, w: 0.95, h: 0.86, lid: true, bore: 0.15, len: 2.9, reach: 1.38 },
-  { name: 'upper', deck: 'upper', count: 15, x0: -21.0, dx: 3.05, cy: 0.74, w: 0.85, h: 0.8, lid: true, bore: 0.12, len: 2.6, reach: 1.3 },
-  { name: 'qd', deck: 'qd', count: 6, x0: -20.4, dx: 3.0, cy: 0.68, w: 0.75, h: 0.7, lid: false, bore: 0.12, len: 2.2, reach: 1.19 },
-  { name: 'fc', deck: 'qd', count: 1, x0: 18.6, dx: 3.0, cy: 0.68, w: 0.75, h: 0.7, lid: false, bore: 0.12, len: 2.2, reach: 1.19 },
-  { name: 'carronade', deck: 'qd', count: 1, x0: 21.4, dx: 3.0, cy: 0.66, w: 0.85, h: 0.75, lid: false, bore: 0.2, len: 1.6, reach: 1.25, carronade: true },
+  { name: 'lower', deck: 'lower', xs: [-24.6, -21.25, -17.95, -14.55, -11.2, -7.75, -4.4, -0.35, 3.1, 6.45, 9.8, 13.2, 16.6, 20.0, 23.4], cy: 0.82, w: 1.05, h: 0.95, lid: true, bore: 0.165, len: 3.0, reach: 1.4 },
+  { name: 'middle', deck: 'middle', xs: [-22.8, -19.45, -16.1, -12.7, -9.35, -6.0, 1.45, 4.85, 8.3, 11.6, 15.0, 18.35, 21.7, 25.1], cy: 0.78, w: 0.95, h: 0.86, lid: true, bore: 0.15, len: 2.9, reach: 1.38 },
+  { name: 'upper', deck: 'upper', xs: [-24.2, -21.0, -17.85, -14.4, -11.0, -7.6, -4.2, -0.6, 2.9, 6.2, 9.5, 12.9, 16.25, 19.6, 23.4], cy: 0.74, w: 0.85, h: 0.8, lid: true, bore: 0.12, len: 2.6, reach: 1.3 },
+  { name: 'qd', deck: 'qd', xs: [-25.95, -22.55, -18.45, -15.35, -12.25, -8.85], cy: 0.68, w: 0.75, h: 0.7, lid: false, bore: 0.12, len: 2.2, reach: 1.19 },
+  { name: 'fc', deck: 'qd', xs: [20.7], cy: 0.68, w: 0.75, h: 0.7, lid: false, bore: 0.12, len: 2.2, reach: 1.19 },
+  { name: 'carronade', deck: 'qd', xs: [24.3], cy: 0.655, w: 0.85, h: 0.75, lid: false, bore: 0.2, len: 1.6, reach: 1.25, carronade: true },
 ];
 
 export function portList() {
   const ports = [];
   for (const t of TIERS) {
-    for (let i = 0; i < t.count; i++) {
-      const x = t.x0 + i * t.dx;
-      ports.push({ tier: t, x, y: DECK[t.deck] + t.cy + sheer(x) });
-    }
+    t.xs.forEach((x, i) => ports.push({ tier: t, i, x, y: DECK[t.deck] + t.cy + sheer(x) }));
   }
   return ports;
 }
@@ -166,7 +168,7 @@ export function portList() {
 // and the three gun decks, whose beams stand over one another there within a hand or two, so that a pillar stands over a pillar all the way
 // down to the keelson. No hatchway cuts one: each opening fills the bay between two. The upper works have the same line, with a lighter beam
 // more in every bay. (On the orlop one is in halves, by the main hatch.)
-const LINE = [-26.4, -24.9, -23.3, -21.6, -19.9, -18.0, -16.5, -14.65, -12.8, -11.2, -9.7, -7.8, -6.2, -4.2, -0.9, 2.5, 4.6, 6.2, 8.2, 9.8, 11.5, 13.5, 15.1, 16.75, 18.3, 19.8, 21.9, 24.25, 26.0];
+const LINE = [-28.75, -26.4, -24.9, -23.3, -21.6, -19.9, -18.0, -16.5, -14.65, -12.8, -11.2, -9.7, -7.8, -6.2, -4.2, -0.9, 2.5, 4.6, 6.2, 8.2, 9.8, 11.5, 13.5, 15.1, 16.75, 18.3, 19.8, 21.9, 24.25, 26.0];
 const MORE = [-25.65, -24.1, -22.45, -20.75, -16.95, -15.6, -13.7, -12.0, -10.45, -7.0, -5.2, 14.3, 15.9, 17.5, 20.85, 23.5, 25.1];
 const CUT = 0.75, EDGE = 0.8; // a beam in halves on the orlop, by the main hatch; a half-beam more under each gangway
 // How broad they are, and how thick the planks upon them: heaviest under the 32-pounders, lighter the higher they lie. The breadths are
@@ -257,15 +259,15 @@ export const COPPER_TOP = 0.45; // absolute height of the copper sheathing
 
 // Deck beams, which carry each deck: rounded up like the deck itself. The first of them, their spacing, and how far
 // their under side lies below the top of the deck (the poop is a light deck, on lighter beams).
-export const BEAMS = { orlop: [-25.5, 25.5], lower: [-26.5, 27.3], middle: [-26.8, 27.4], upper: [-27, 26.7], qd: [-27.5, 26.7], poop: [-28.2, POOP_FWD] };
+export const BEAMS = { orlop: [-25.5, 25.5], lower: [-26.5, 27.3], middle: [-28.5, 27.4], upper: [-29.2, 26.7], qd: [-29.4, 26.7], poop: [-29.7, POOP_FWD] };
 // Where the tiller ropes come down from the wheel (+-z), and the elm-tree pump stands on the lower deck, its pipe going on down.
 export const WHEEL_ROPES = { x: POOP_FWD - 1.0, z: 0.27 }, ELM_PUMP = { x: -3.6, z: -1.03 };
 // Her steering gear (after the plan and section in the museum's conservation plan). The rudder turns about the line of its pintles, which
 // rakes with the sternpost: `at` is where that line meets the tiller, `axis` its direction. The tiller, R long from there and falling `drop`
 // to its fore end with the deck above, runs on the sweep, an arc of timber (its radii, half its depth, and how far it goes to either side).
 // max: hard over, as far as the pillars allow. barrel: the wheel's, to the middle of the rope; block: where the ropes leave the sweep.
-const POST = (yy) => lerp(-25.75, -27.65, (yy - KEEL) / (WING - KEEL)) - 0.097;
-export const STEER = { at: [POST(3.33), 3.33], axis: [-0.20654, 0.97844], R: 6.95, drop: 0.2, max: 0.48, sweep: [7.03, 7.2], deep: 0.09, end: 0.512, block: 0.535, rope: 6.99, barrel: 0.252 };
+const POST = (yy) => POST_FOOT - POST_RAKE * (yy - KEEL) - 0.097;
+export const STEER = { at: [POST(3.33), 3.33], axis: [-0.10688, 0.99427], R: 6.95, drop: 0.2, max: 0.48, sweep: [7.03, 7.2], deep: 0.09, end: 0.512, block: 0.535, rope: 6.99, barrel: 0.252 };
 // A point of the tiller: r along it from the rudder's axis, up over its middle line, w to starboard of it, when it lies a radians to larboard.
 export function tillerAt(r, a, up = 0, w = 0) {
   const { at: [x0, y0], axis: [ax, ay], R, drop } = STEER, L = Math.hypot(R, drop), dx = R / L * r + drop / L * up, dy = -drop / L * r + R / L * up;
@@ -347,10 +349,10 @@ export const PILLARS = (() => {
   const MOVED = {
     hold: [[-26, -24.5, 0], [15, 15.2, 0], [18.2, 18.4, 0], [24, 27, 0]],
     orlop: [[-26, -24.5, 0], [-20, -19.8, 1.3], [-18.1, -17.9, 0], [18.2, 18.4, 0.95], [19, 20, 1.05], [21.3, 22, 1.68]],
-    lower: [[-28, -26, 1.75], [-26, -24.5, 2.1], [-24, -23, 2.95], [-22.5, -21.5, 4.1], [-21, -19, 1.5], [19, 20, 1.3], [21.3, 22, 0], [24, 27, 0]], // (right aft, outside the sweep of the tiller)
-    middle: [[-28, -26, 0], [-20, -19.8, 1.5], [-26, -15.7, 2.9], [18, 20, 1.45], [21, 22, 2.05]],
-    upper: [[-28, -26, 0], [-26, -16, 1.75], [19, 20, 0.9], [21.3, 22, 1.2], [23, 24.5, 0.78]],
-    qd: [[-28, -26, 0], [-26, -21.55, 1.3], [-21.6, -17, 1.75]],
+    lower: [[-28, -26, 1.75], [-26, -24.5, 2.1], [-24, -23, 2.95], [-22.5, -21.5, 0], [-21, -19, 1.5], [19, 20, 1.3], [21.3, 22, 0], [24, 27, 0]], // (right aft, outside the sweep of the tiller)
+    middle: [[-30, -26, 0], [-20, -19.8, 1.5], [-26, -15.7, 2.9], [18, 20, 1.45], [21, 22, 2.05]],
+    upper: [[-30, -26, 0], [-26, -16, 1.75], [19, 20, 0.9], [21.3, 22, 1.2], [23, 24.5, 0.78]],
+    qd: [[-30, -26, 0], [-26, -21.55, 1.3], [-21.6, -17, 1.75]],
   };
   for (const [lo, hi] of Object.entries(over)) {
     out[lo] = [];

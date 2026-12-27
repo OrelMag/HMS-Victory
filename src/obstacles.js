@@ -46,7 +46,7 @@ export function obstacles() {
   }
   const cap = { middle: [0.92, 0.7], lower: [0.79, 0.61] };
   for (const [l, [a, b]] of Object.entries(cap)) CAPSTANS.forEach(([, x], i) => out[l].fixed.push(box(x, 0, [a, b][i] * 0.93, [a, b][i] * 0.93, 0, 'capstan')));
-  out.middle.fixed.push(box(-28.4, 0, 0.55, 0.56, 0, "rudder's head"));
+  out.middle.fixed.push(box(-28.1, 0, 0.55, 0.56, 0, "rudder's head"));
   // The tiller ropes, on their way down from the wheel, and the elm-tree pump with its pipe (blender/libs/gear.py).
   for (const l of ['upper', 'middle']) out[l].fixed.push(box(WHEEL_ROPES.x, 0, 0.08, WHEEL_ROPES.z + 0.06, 0, 'tiller ropes'));
   for (const [l, r] of [['lower', 0.25], ['orlop', 0.18], ['hold', 0.16]]) out[l].fixed.push(box(ELM_PUMP.x, ELM_PUMP.z, r, r, 0, 'elm-tree pump'));

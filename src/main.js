@@ -132,7 +132,7 @@ function start() {
     stern: [[-84, 20, -46], [-14, 16, 0]],
     deck: [[-21, 15.5, 7], [10, 9, 0]],
     aloft: [[30, 76, 52], [0, 30, 0]],
-    galleries: [[-44, 9, 24], [-26, 7, 0]],
+    galleries: [[-44, 9, 24], [-28.5, 7, 0]],
     head: [[44, 9, 16], [30, 8, 0]],
     inside: [[-26, 34, 46], [0, 2, 0]],
     section: [[2.5, 5.5, 62], [2.5, 3.6, 0]],
@@ -322,7 +322,7 @@ function start() {
         setWeather(was.weather, true);
         ship.stock.setWhole(null);
         fleet.set(null);
-        ship.damage.set(); ship.signal.show(false);
+        ship.damage.set(); ship.below = null; ship.signal.show(false);
         ship.readyGuns();
         ship.setPose(was.pose, true);
         ui?.setPose(was.pose);
@@ -342,7 +342,7 @@ function start() {
     },
     state(s, instant) {
       fleet.set(s.fleet ?? null);
-      ship.damage.set(s.hurt); ship.signal.show(!!s.signal);
+      ship.damage.set(s.hurt); ship.below = s.below ?? null; ship.signal.show(!!s.signal);
       const turned = ship.pose !== s.pose;
       if (turned || (instant && ship.tween)) ship.setPose(s.pose, instant);
       ship.readyGuns();

@@ -17,7 +17,7 @@ await Promise.all(poses.map(async (pose) => {
   await p.goto(`${pathToFileURL(resolve('index.html')).href}?quality=low&ui=0&t=12&pose=${pose === 'night' ? 'anchor' : pose}${pose === 'night' ? '&time=night' : ''}&mode=first`);
   await p.waitForFunction(() => window.__ready === true, null, { timeout: 120000 });
   const r = await p.evaluate(({ SEALED }) => {
-    const { ship, iso, ROOMS, PLACES } = window.__victory, s = iso.sailor, M = s.map, NX = 620, NZ = 172, X0 = -31, Z0 = -8.6, C = 0.1;
+    const { ship, iso, ROOMS, PLACES } = window.__victory, s = iso.sailor, M = s.map, NX = 640, NZ = 172, X0 = -32, Z0 = -8.6, C = 0.1;
     window.requestAnimationFrame = () => 0; // the test keeps the time from here
     const X = (c) => X0 + (c % NX + 0.5) * C, Z = (c) => Z0 + (Math.floor(c / NX) + 0.5) * C, levels = Object.keys(M.grids), size = NX * NZ;
     Object.assign(s, { level: 'qd', x: -9.5, z: 2.4, climb: null, crouch: false }); M.sync(ship); s.settle();
@@ -80,7 +80,7 @@ await Promise.all(poses.map(async (pose) => {
         const has = q.filter((c) => near[l][c] < Infinity), sealed = SEALED.some(([L, x, z]) => L === l && q.some((c) => Math.hypot(X(c) - x, Z(c) - z) < 2)); if (sealed) continue;
         floor += q.length; got += has.length; if (q.length < 100) continue;
         const mx = q.reduce((a, c) => a + X(c), 0) / q.length, mz = q.reduce((a, c) => a + Z(c), 0) / q.length, name = `${(q.length / 100).toFixed(1)} m2 of ${l} about ${mx.toFixed(1)}, ${mz.toFixed(1)}`;
-        if (!has.length) shut.push(name); else goals.push({ name, l, c: has.reduce((a, c) => (Math.hypot(X(c) - mx, Z(c) - mz) < Math.hypot(X(a) - mx, Z(a) - mz) ? c : a)) });
+        if (!has.length) shut.push(name); else goals.push({ name, l, c: ((a) => (a.length ? a : has))(has.filter((c) => !ladderside[l][c])) /* (not at the head of a ladder: it would take him off) */.reduce((a, c) => (Math.hypot(X(c) - mx, Z(c) - mz) < Math.hypot(X(a) - mx, Z(a) - mz) ? c : a)) });
       }
     }
     // To each from the quarterdeck: he is stood back there every time, so that one failure does not spoil the next.

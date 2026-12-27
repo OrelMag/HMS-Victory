@@ -16,7 +16,7 @@ export const TOUR = [
   { title: 'Figurehead', at: [44, 8.5, 15], to: [30, 7.5, 0], drift: [-3, 0.6, 4], fov: 40, ...UNDER_WAY,
     text: 'Two cupids hold up the royal arms under a crown. This is a plainer figurehead, fitted in her great repair of 1800 to 1803. The oversized original had figures for the four continents.', source: 'Wikipedia, "HMS Victory"' },
   { room: 'Wheel', at: [-15.2, 1.7, 2.4], to: [-17.8, 0.9, -0.2], drift: [-0.3, 0, -0.2], ...UNDER_WAY },
-  { room: 'Great cabin', at: [-24.1, 1.55, 0.6], to: [-27, 0.95, -0.5], drift: [0, 0, -0.6], ...UNDER_WAY },
+  { room: 'Great cabin', at: [-25.4, 1.55, 0.6], to: [-28.3, 0.95, -0.5], drift: [0, 0, -0.6], ...UNDER_WAY },
   { room: 'Galley (Brodie stove)', at: [16.5, 1.5, 3.7], to: [18.5, 0.9, 0], drift: [0.9, 0, 0.1], ...UNDER_WAY },
   { room: 'Crew messes', at: [-2.8, 1.5, 2.7], to: [-8, 0.8, 5], drift: [0.4, 0, 0], ...UNDER_WAY },
   { room: 'Grand magazine: the pallating flat', title: 'The grand magazine', at: [19.3, 1.85, 2.3], to: [17.8, 1.1, -1.2], drift: [0, 0, -0.4], ...UNDER_WAY },

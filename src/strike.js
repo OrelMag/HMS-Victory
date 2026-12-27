@@ -126,7 +126,8 @@ export class Strike {
       const mine = [];
       for (const j of [...s.jobs].sort((u, v) => u.t0 - v.t0)) {
         let team = null;
-        for (const q of mine) { const l = q.jobs[q.jobs.length - 1], a = ends(l), b = starts(j), slack = (j.t0 - l.t2 - 0.7) * EMPTY; if (slack > Math.hypot(a.x - b.x, a.z - b.z) * 1.35 + 3) { team = q; break; } }
+        // (measured along the way he will really go)
+        for (const q of mine) { const l = q.jobs[q.jobs.length - 1], a = ends(l), b = starts(j), slack = (j.t0 - l.t2 - 0.7) * EMPTY; if (slack > Math.hypot(a.x - b.x, a.z - b.z) && slack > walk(s.deck, a, b).length + 1) { team = q; break; } }
         if (!team) { const reach = (j.t0 + 5) * EMPTY * 0.75, men = [this.call(pool, s.deck, j.p, reach), this.call(pool, s.deck, j.p, reach)]; if (!men[0] || !men[1]) { team = mine.sort((u, v) => u.jobs.at(-1).t2 - v.jobs.at(-1).t2)[0]; if (!team) return false; const l = team.jobs.at(-1), late = l.t2 + 0.7 + (l.run * 1.4 + 8) / EMPTY - j.t0; if (late > 0) for (const q of s.jobs) if (q.t0 >= j.t0) { q.t0 += late; q.t1 += late; q.t2 += late; } } else { team = { men, jobs: [] }; mine.push(team); teams.push(team); } }
         team.jobs.push(j); j.team = team;
       }

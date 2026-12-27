@@ -25,20 +25,21 @@ export const SAILOR_LEVELS = { poop: DECK.poop + 2.1 };
 // Daylight through the open ports: each is a pane of sky in the ship's side, and lights what stands before it.
 // Worked out at the points of each mesh, for it changes slowly. The three ports nearest along each side are summed; tiers 0 lower, 1 middle, 2 upper.
 const GUNDECKS = TIERS.slice(0, 3), num = (v) => v.toFixed(3);
-const PORT_Z = GUNDECKS.flatMap((t) => Array.from({ length: t.count }, (_, i) => { const x = t.x0 + i * t.dx; const y = DECK[t.deck] + t.cy + sheer(x); return halfBreadth(x, y) - skin(x, y); }));
+const PORT_AT = GUNDECKS.flatMap((t) => t.xs.map((x) => { const y = DECK[t.deck] + t.cy + sheer(x); return new THREE.Vector2(x, halfBreadth(x, y) - skin(x, y)); }));
+const EVEN = GUNDECKS.map((t) => ({ x0: t.xs[0], dx: (t.xs[t.xs.length - 1] - t.xs[0]) / (t.xs.length - 1), count: t.xs.length, w: t.w, h: t.h })); // (they stand evenly to within half a space: enough to find the nearest)
 const PORTS_GLSL = `
 uniform vec3 uPortSky, uPortOpen; uniform float uBelow; varying vec3 vPortLight;
-uniform float uPortZ[${PORT_Z.length}]; // the inner face of the side at each port
+uniform vec2 uPortAt[${PORT_AT.length}]; // each port: x, and the inner face of the side
 vec3 portLight(vec3 p, vec3 n) {
   float up = p.y - 0.85 * pow((p.x - 2.0) / 28.0, 2.0);
   if (up < 0.95 || up > 7.2) return vec3(0.0);
-  int d = up < 3.05 ? 0 : up < 5.15 ? 1 : 2, first = d == 0 ? 0 : d == 1 ? ${GUNDECKS[0].count} : ${GUNDECKS[0].count + GUNDECKS[1].count};
-  ${['x0', 'dx', 'count', 'w', 'h'].map((k) => `float ${k} = d == 0 ? ${num(GUNDECKS[0][k])} : d == 1 ? ${num(GUNDECKS[1][k])} : ${num(GUNDECKS[2][k])};`).join(' ')}
+  int d = up < 3.05 ? 0 : up < 5.15 ? 1 : 2, first = d == 0 ? 0 : d == 1 ? ${EVEN[0].count} : ${EVEN[0].count + EVEN[1].count};
+  ${['x0', 'dx', 'count', 'w', 'h'].map((k) => `float ${k} = d == 0 ? ${num(EVEN[0][k])} : d == 1 ? ${num(EVEN[1][k])} : ${num(EVEN[2][k])};`).join(' ')}
   float cy = d == 0 ? ${num(DECK.lower + GUNDECKS[0].cy)} : d == 1 ? ${num(DECK.middle + GUNDECKS[1].cy)} : ${num(DECK.upper + GUNDECKS[2].cy)}, near = floor((p.x - x0) / dx + 0.5), sum = 0.0;
   for (int k = -1; k <= 1; k++) {
     float i = near + float(k);
-    float is = step(-0.5, i) * step(i, count - 0.5), z = uPortZ[first + int(clamp(i, 0.0, count - 1.0))];
-    vec3 l = vec3(x0 + i * dx, p.y - up + cy, z) - p, m = vec3(l.xy, -z - p.z); // starboard, larboard
+    float is = step(-0.5, i) * step(i, count - 0.5), z; vec2 at = uPortAt[first + int(clamp(i, 0.0, count - 1.0))]; z = at.y;
+    vec3 l = vec3(at.x, p.y - up + cy, z) - p, m = vec3(l.xy, -z - p.z); // starboard, larboard
     float a = dot(l, l), b = dot(m, m); l *= inversesqrt(a); m *= inversesqrt(b);
     sum += is * w * h * (max(0.0, dot(n, l) * 0.85 + 0.15) * max(0.0, l.z) / (3.1416 * a + w * h) + max(0.0, dot(n, m) * 0.85 + 0.15) * max(0.0, -m.z) / (3.1416 * b + w * h));
   }
@@ -188,7 +189,7 @@ export class Cutaway {
       sh.uniforms.uCutSide = U.uCutSide;
       sh.uniforms.uBelow = U.uBelow;
       sh.uniforms.uWet = U.uWet;
-      if (!depth) Object.assign(sh.uniforms, { uPortSky: U.uPortSky, uPortOpen: U.uPortOpen, uPortZ: { value: PORT_Z } });
+      if (!depth) Object.assign(sh.uniforms, { uPortSky: U.uPortSky, uPortOpen: U.uPortOpen, uPortAt: { value: PORT_AT } });
       sh.vertexShader = sh.vertexShader
         .replace('#include <common>', '#include <common>\nuniform mat4 uShipInv;\nvarying vec3 vCutPos;' + (people ? '\nvarying vec3 vMan;' : '') + (crew ? '\nattribute vec3 aMan;' : '') + (ports ? PORTS_GLSL : ''))
         .replace('#include <project_vertex>', `#include <project_vertex>
@@ -361,7 +362,7 @@ if (uRoomK > 0.01) {
     this.showSections();
     if (this.shellCutY.value < 100) { // where the ship's side lies at the height of the cut
       const d = this.side.image.data, y = (x) => this.shellCutY.value + sheer(x);
-      for (let i = 0; i < SIDE_N; i++) { const x = -31 + 62 * i / (SIDE_N - 1), z = halfBreadth(x, y(x)), s = (halfBreadth(x + 0.05, y(x)) - halfBreadth(x - 0.05, y(x))) * 10; d[i * 4] = z; d[i * 4 + 1] = z - skin(x, y(x)) * Math.hypot(1, s); }
+      for (let i = 0; i < SIDE_N; i++) { const x = -33 + 66 * i / (SIDE_N - 1), z = halfBreadth(x, y(x)), s = (halfBreadth(x + 0.05, y(x)) - halfBreadth(x - 0.05, y(x))) * 10; d[i * 4] = z; d[i * 4 + 1] = z - skin(x, y(x)) * Math.hypot(1, s); }
       this.side.needsUpdate = true;
     }
     this.culled = null;
@@ -382,7 +383,7 @@ if (uRoomK > 0.01) {
   update(camera) {
     this.uniforms.uShipInv.value.copy(this.ship.body.matrixWorld).invert();
     const p = this.ship.body.worldToLocal(camera.position.clone());
-    const inboard = this.level === 'all' && p.x > -29 && p.x < 29 && p.y < Math.min(railTop(p.x), deckY('qd', p.x) + 1.4) && Math.abs(p.z) < halfBreadth(p.x, p.y);
+    const inboard = this.level === 'all' && p.x > -31 && p.x < 29 && p.y < Math.min(railTop(p.x), deckY('qd', p.x) + 1.4) && Math.abs(p.z) < halfBreadth(p.x, p.y);
     this.inboard = inboard; this.eye = p;
     const key = `${this.box?.level}|${this.level}|${this.cutZ < 50}|${this.xray}|${inboard}|${this.ship.portsOpen > 0.02}`;
     if (key === this.culled) return;
@@ -412,7 +413,7 @@ function sawn(kind, side, hang = false, capped = false) {
       .replace('#include <map_fragment>', `${SAWN}
 ${capped ? `${prop ? 'sawnBack += (1.0 - sawnBack) * 2e-4; ' : ''}atCut(); // (what stands on a timber, a hair before it where both are cut)` : wall ? `gl_FragDepth = gl_FragCoord.z;
 if (level) { // mouldings and racks let into the side must not show through its sawn top: give that its true depth
-  float i = (sawnAt.x + 31.0) / 62.0 * ${(SIDE_N - 1).toFixed(1)}; vec2 w = mix(texelFetch(uSide, ivec2(int(i), 0), 0).xy, texelFetch(uSide, ivec2(int(i) + 1, 0), 0).xy, fract(i));
+  float i = (sawnAt.x + 33.0) / 66.0 * ${(SIDE_N - 1).toFixed(1)}; vec2 w = mix(texelFetch(uSide, ivec2(int(i), 0), 0).xy, texelFetch(uSide, ivec2(int(i) + 1, 0), 0).xy, fract(i));
   if (i > 0.0 && i < ${(SIDE_N - 1).toFixed(1)} && abs(sawnAt.z) < w.x && abs(sawnAt.z) > w.y) atCut();
 }` : stone ? `gl_FragDepth = gl_FragCoord.z; if (sawnAt.y < ${(HOLD_FLOOR + 0.03).toFixed(2)}) atCut(); // it lies in the hold's lining, which must not show before it` : ''}
 { vec2 m = level ? sawnAt.xz : sawnAt.xy; float tone = hash1(vec2(floor(sawnAt.x / 0.55), 3.0));

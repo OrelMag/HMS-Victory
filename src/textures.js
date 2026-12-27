@@ -1,7 +1,7 @@
 // Procedural canvas textures: hull paint, decks, stern, sails, flags, water detail.
 import * as THREE from 'three';
 import {
-  TEX_X0, TEX_X1, TEX_H0, TEX_H1, sheer, portList, BANDS, COPPER_TOP, DECK,
+  TEX_X0, TEX_X1, TEX_H0, TEX_H1, sheer, STERN_AT, portList, BANDS, COPPER_TOP, DECK,
   STERN_WINDOWS, SCUPPERS,
 } from './config.js';
 
@@ -117,7 +117,7 @@ export const STERN_H0 = -2.4, STERN_H1 = 13.6;
 export function sternTexture(widthAt) {
   const W = 2048, H = 2048, c = canvas(W, H), g = c.getContext('2d');
   const py = (h) => (STERN_H1 - h) / (STERN_H1 - STERN_H0) * H;
-  const s0 = sheer(-28.5);
+  const s0 = sheer(STERN_AT);
   g.fillStyle = COLORS.black;
   g.fillRect(0, 0, W, H);
 
@@ -329,7 +329,7 @@ export function shieldTexture() {
 // Quarter galleries: the paint; their windows are openings, with sashes and glass of their own.
 export function galleryTexture() {
   // (Heights as in blender/libs/hull.py: the finishing hangs from hD to hB, the roof goes from hT up to hM.)
-  const hB = DECK.middle + sheer(-28.5) - 0.12, hT = STERN_WINDOWS[2].hi + 0.2, hM = hT + 0.5, hD = hB - 1.7;
+  const hB = DECK.middle + sheer(STERN_AT) - 0.12, hT = STERN_WINDOWS[2].hi + 0.2, hM = hT + 0.5, hD = hB - 1.7;
   const c = canvas(64, 1024), g = c.getContext('2d'), band = (a, b, col) => { const V = (h) => (hM - h) / (hM - hD) * 1024; g.fillStyle = col; g.fillRect(0, V(b), 64, V(a) - V(b)); };
   band(hD, hM, COLORS.ochre);
   band(hD, hB - 0.88, COLORS.black);

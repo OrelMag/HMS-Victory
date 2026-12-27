@@ -97,7 +97,7 @@ function head(b) {
   const { c, s, lo, hi, across } = b, z = Math.max(Math.abs(lo.z), Math.abs(hi.z)), pin = Math.max(s.x, s.y, s.z) < 0.7, floor = 6.29 + 0.55 * Math.min(1, Math.max(0, (c.x - 29.2) / 3)); // (the gratings: see blender/libs/hull.py)
   if (c.x < 27.1 && c.x > 24.4 && z > 5 && c.y > 6.4 && c.y < 10 && Math.abs(c.x - 25.6) < 1.7 && z > halfBreadth(25.6, c.y) - 1.2 && (s.z > 1.2 || c.z * b.side > halfBreadth(25.6, c.y) + 0.4)) return ['cathead', 'c'];
   if (c.x < 29.2 && c.y < 3.4 && c.y > 2 && pin) return ['hawse', 'h'];
-  if (pin && (c.y < 4 || (c.x < 27 && c.y < 6.9))) return ['headEyebolt', `${Math.round(c.y)}`];
+  if (pin && !(s.y < 0.12 && s.x > 0.5) && (c.y < 4 || (c.x < 27 && c.y < 6.9))) return ['headEyebolt', `${Math.round(c.y)}`];
   if (across && s.z > 0.6 && s.z < 1.1 && c.y > 9) return ['gammoning', 'g'];
   if (s.y > 2.4 && s.x < 1.2 && z < 0.7 && c.x > 28.5) return ['gammoning', 'g'];
   if (c.x < 27.75 && c.y > 5.2 && s.x < 1.3) {
@@ -106,7 +106,7 @@ function head(b) {
     if (Math.abs(Math.abs(c.z) - 0.66) < 0.05 && s.y > 2) return ['knighthead'];
     return ['beakBulkhead', 'b'];
   }
-  if (s.x > 0.5 && s.x < 0.7 && s.z < 0.05 && s.y < 0.12 && z < 0.4 && c.y > 6) return ['gammoning', 'g']; // (its plates on the knee)
+  if (s.x > 0.5 && s.x < 0.7 && s.z < 0.05 && s.y < 0.12 && z < 0.4 && c.y > 3.4) return ['gammoning', 'g']; // (its plates on the knee)
   if (c.x > 28.6 && c.x < 32 && z > 0.5 && s.x < 0.45 && s.z < 0.45 && ((s.y < 0.05 && c.y > 5.5 && c.y < floor - 0.08) || (s.y > 0.3 && s.y < 0.45 && c.y > floor && c.y < floor + 0.4))) return ['seatOfEase', `${Math.round(c.x * 1.2)}`];
   if (c.x > 28.6 && c.x < 32 && s.x > 0.4 && s.z > 0.4 && s.z < 0.9 && s.y < 0.06 && c.y > floor + 0.25) return ['seatOfEase', `${Math.round(c.x * 1.2)}`]; // (its board)
   if (c.x > 29 && c.x < 32 && s.z < 0.06 && Math.abs(c.y - floor) < 0.12 && s.y < 0.6) return ['headGrating', 'g'];
@@ -126,7 +126,7 @@ function head(b) {
 function keel({ c, s }) {
   if (s.x > 40) return [c.y < KEEL - 0.25 ? 'falseKeel' : 'keel'];
   if (c.x < 0) return ['sternpost'];
-  return [s.x > 6 || c.x > 28 ? 'kneeOfHead' : 'stem'];
+  return s.x > 6 || c.x > 28 ? ['kneeOfHead'] : ['stem'];
 }
 
 function sternwork({ c, lo, hi }) {
@@ -164,20 +164,20 @@ const PORTS = portList();
 function ports({ c }) {
   const p = PORTS.find((q) => Math.abs(q.x - c.x) < q.tier.w / 2 + 0.25 && Math.abs(q.y - c.y) < q.tier.h / 2 + 0.25);
   if (p) return ['gunport', `${p.tier.name}${p.x.toFixed(1)}|${Math.sign(c.z)}`];
-  if (c.x < -27.4) return ['sternWindow', 's'];
-  if (c.x < -23 && c.x > -25.5 && c.y > 3 && c.y < 7.2) return ['galleryRoom', 'd'];
+  if (c.x < -28.7) return ['sternWindow', 's'];
+  if (c.x < -27.2 && c.x > -28.6 && c.y > 3 && c.y < 7.2) return ['galleryRoom', 'd'];
   return ['railCap', 'r'];
 }
 
 const SPLIT = {
-  hull_trim: ({ c, s }) => (Math.abs(c.x - 2) < 0.75 && s.x < 0.8 ? ['sideSteps', 's'] : s.x > 40 ? ['railCap'] : ['moulding']),
+  hull_trim: ({ c, s }) => (Math.abs(c.x + 1.45) < 0.75 && s.x < 0.8 ? ['sideSteps', 's'] : s.x > 40 ? ['railCap'] : ['moulding']),
   hull_wales_tex: ({ c }) => (c.y < 2 ? ['mainWale'] : c.y < 4.3 ? ['middleWale'] : c.y < 6.5 ? ['channelWale'] : ['moulding']),
   hull_keel_tex: keel, hull_keel: ({ c }) => ['gudgeons', `${Math.round((c.y + 6.8) / 1.6)}`], hull_head: head, hull_ports: ports,
   hull_scuppers: ({ c }) => ['scupper', `${Math.round(c.x)}|${Math.round(c.y)}`],
   hull_nettings: () => ['nettings', 'n'], hull_hammocks: () => ['stowedHammocks'],
   anchor_linings: () => ['anchorLining', 'a'], boomkins: () => ['boomkin', 'b'],
   stern_carving: sternwork,
-  gallery_room: ({ c }) => (c.x < -26.8 && c.y - deckY('middle', c.x) > 0.02 && c.y < 8 ? ['officerSeat', `${Math.round(c.y / 2)}`] : c.x > -24.15 && c.y < 8 ? ['galleryWash', `${Math.round(c.y / 2)}`] : ['galleryRoom', 'r']),
+  gallery_room: ({ c }) => (c.x < -28.35 && c.y - deckY('middle', c.x) > 0.02 && c.y < 8 ? ['officerSeat', `${Math.round(c.y / 2)}`] : c.x > -27 && c.y < 8 ? ['galleryWash', `${Math.round(c.y / 2)}`] : ['galleryRoom', 'r']),
   hold_frame: ({ c, s }) => (s.x > 40 ? ['keelson'] : s.x < 0.15 ? ['ballastBoards'] : s.y > 5.5 ? ['rider'] : c.x > 23.5 ? ['breastHook'] : c.x < -21 ? ['crutch'] : ['mastStep']),
   bowsprit, waist, yard_sprit: yard,
   poop_rail: ({ s }) => (s.z > 9 ? ['deckEdge', 'p'] : ['breastRail', 'p']),
