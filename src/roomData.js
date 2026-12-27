@@ -7,6 +7,8 @@
 // plans (shipsofscale "Inside Out", Henk van Luinen). Sides and exact positions mostly rest on the
 // modellers' readings, so they are approximate.
 
+import { HANGING } from './config.js';
+
 export const DECK_ABOVE = { hold: 'orlop', orlop: 'lower', lower: 'middle', middle: 'upper', upper: 'qd', qd: 'poop' };
 export const LEVEL_OF = { qd: 'quarterdeck', upper: 'upper', middle: 'middle', lower: 'lower', orlop: 'orlop', hold: 'hold' };
 export const DECK_NAMES = {
@@ -104,8 +106,8 @@ export const ROOMS = [
     note: 'Right aft, lined to keep out damp and rats: ship\'s biscuit for months at sea.', source: S.mckay },
   { deck: 'orlop', name: 'Flour room', x0: -23.5, x1: -21.2, z0: -6.5, z1: 6.5, walls: [['fore', 7.35]],
     note: 'Flour for the cook, by the bread room.', source: S.cmp },
-  { deck: 'orlop', name: 'After hanging magazine', x0: -10.9, x1: -8.1, z0: -1.7, z1: 1.7, walls: ['aft', ['fore', 1.0], 'port', 'stbd'],
-    note: 'Filled cartridges, ready for the after guns: brought here from the grand magazine before a fight, so that no loose powder was handled near the guns.', source: S.cmp },
+  { deck: 'orlop', name: 'After hanging magazine', x0: -10.925, x1: -8.1, z0: -1.55, z1: 1.55, deep: HANGING.deep, walls: ['aft', ['fore', 1.05], 'port', 'stbd'],
+    note: 'Filled cartridges, ready for the after guns: brought here from the grand magazine before a fight, so that no loose powder was handled near the guns. It hangs down through the orlop into the hold, well below the water, where no shot could reach it. A few steps lead down from the door.', source: S.cmp },
   { deck: 'orlop', name: "Steward's room", x0: -21.2, x1: -18.2, z0: -6.5, z1: -1.6, walls: [['fore', 3.2], 'stbd'],
     note: 'The steward issued provisions from here, by the bread room and the flour.', source: S.cmp },
   { deck: 'orlop', name: 'Dispensary', x0: -21.2, x1: -18.2, z0: 1.6, z1: 6.5, walls: [['fore', 1.7], 'port'],
@@ -145,8 +147,10 @@ export const ROOMS = [
     note: "The gunner's gear: tackles, rammers, sponges, locks and wads. It lies next to the way down to the magazine, which was his charge.", source: S.cmp },
   { deck: 'orlop', name: 'Magazine lobby', x0: 18.7, x1: 23.6, z0: -2.1, z1: 2.1, walls: [['aft', 2.1], 'fore', 'port', 'stbd'],
     note: 'The one way down to the grand magazine: a hatch and a ladder, kept under guard, among the gunner\'s stores. The hatch is shown on the middle line; on the plan it lies a little to starboard.', source: S.cmp },
-  { deck: 'orlop', name: 'Fore hanging magazine', x0: 8.5, x1: 11.2, z0: -1.7, z1: 1.7, walls: [['aft', 1.7], 'fore', 'port', 'stbd'],
-    note: 'Filled cartridges, ready for the forward guns, between the cable tiers. Boys carried them from here to the guns, one at a time in a closed box.', source: S.cmp },
+  { deck: 'orlop', name: 'Fore hanging magazine', x0: 8.475, x1: 11.31, z0: -1.55, z1: 1.55, deep: HANGING.deep, walls: ['aft', 'fore', 'port', ['stbd', 2.27]],
+    note: 'Filled cartridges, ready for the forward guns, between the cable tiers. Boys carried them from here to the guns, one at a time in a closed box. Like the after one it hangs down into the hold, its floor 0.8 m below the deck. The plan has its way in at the fore corners; here the door is in the side, beside the landing.', source: S.cmp },
+  { deck: 'orlop', name: 'Sail room amidships', x0: 4.75, x1: 8.05, z0: -1.3, z1: 1.3, slats: true, walls: [['aft', 1.3], 'fore', 'port', 'stbd'],
+    note: 'Spare sails, between the cable tiers. Its walls are of open battens, so that the air passes through and the canvas does not rot.', source: S.cmp },
 
   // ---- Hold ----
   { deck: 'hold', name: 'Lower bread room', x0: -20.6, x1: -17.5, z0: -3, z1: 3, walls: [], ly: 1.4,

@@ -1,7 +1,7 @@
 // The layout engine: puts models about the ship, refuses anything that would stand in a gun, a
 // bulkhead, a hatchway, the ship's side or something else, and draws them as instances per deck.
 import * as THREE from 'three';
-import { FORKS, holesIn, BEAK, DECK_THICK, PILLARS, baysOf, GANGWAY, BEAM_FOOT, KNEES, FC_AFT, POOP_FWD, QD_FWD, CLAMP, beamNear, deckY, halfBreadth, xBow, xStern, holdY } from './config.js';
+import { FORKS, holesIn, sunk, BEAK, DECK_THICK, PILLARS, baysOf, GANGWAY, BEAM_FOOT, KNEES, FC_AFT, POOP_FWD, QD_FWD, CLAMP, beamNear, deckY, halfBreadth, xBow, xStern, holdY } from './config.js';
 import { model, copies, surface } from './models.js';
 import { obstacles, overlap, LEVEL_ORDER } from './obstacles.js';
 import { skin } from './walls.js';
@@ -12,15 +12,15 @@ const GUN_DECKS = new Set(['lower', 'middle', 'upper', 'qd']);
 export const ABOVE = { hold: 'orlop', orlop: 'lower', lower: 'middle', middle: 'upper', upper: 'qd', qd: 'poop' };
 const UP = new THREE.Vector3(0, 1, 0);
 
-// Height of a deck at (x, z), with its camber.
-export function floor(deck, x, z) {
-  if (deck === 'hold') return holdY(x);
+// Height of a deck at (x, z), with its camber; floor: what one stands on there, which in the hanging magazines lies lower.
+export const floor = (deck, x, z) => (deck === 'hold' ? holdY(x) : planking(deck, x, z) - (deck === 'orlop' ? sunk(x, z) : 0));
+export function planking(deck, x, z) {
   const y = deckY(deck, x), w = Math.max(0.5, halfBreadth(x, y + 0.25) - 0.1);
   return y + 0.1 * (1 - Math.min(1, (z / w) ** 2));
 }
 export const inside = (x, y) => halfBreadth(x, y) - skin(x, y); // inner face of the ship's side
 // The under side of the beams over a deck (they are rounded up like the deck they carry).
-export const beamUnder = (deck, x, z = 9) => floor(ABOVE[deck], x, z) - BEAM_FOOT[ABOVE[deck]] - 0.005;
+export const beamUnder = (deck, x, z = 9) => planking(ABOVE[deck], x, z) - BEAM_FOOT[ABOVE[deck]] - 0.005;
 // Is there a beam overhead within r of here, to hang things from or to knock a man's head on?
 export function beamOver(deck, x, r = 0.3) {
   const up = ABOVE[deck]; if (!up || (up === 'poop' && x > POOP_FWD) || (up === 'qd' && x > QD_FWD && x < FC_AFT)) return false;
@@ -36,7 +36,7 @@ export function headroom(deck, x, z) {
   // (beside a hatchway overhead, and under the forked beams, it is the timber that counts)
   const by = holesIn(up).some((h) => Math.abs(x - h.x) < h.w / 2 + 0.2 && Math.abs(Math.abs(z) - h.d / 2 - 0.1) < 0.42) || (/lower|middle|upper/.test(up) && FORKS.some(([x0, z0, x1]) => { const q = (Math.abs(z) - z0) / (halfBreadth(x1, deckY(up, x1)) - z0); return q > -0.1 && Math.abs(x0 + (x1 - x0) * Math.min(1, Math.max(0, q / 0.62)) - x) < 0.6; }));
   if (by) return beamUnder(deck, x, z) - floor(deck, x, z) - 0.03;
-  const planks = floor(ABOVE[deck], x, z) - DECK_THICK[ABOVE[deck]] - 0.13 - floor(deck, x, z); // (under the ledges)
+  const planks = planking(ABOVE[deck], x, z) - DECK_THICK[ABOVE[deck]] - 0.13 - floor(deck, x, z); // (under the ledges)
    return beamOver(deck, x, 0.5) ? beamUnder(deck, x, Math.abs(z) > 4 ? 9 : z) - floor(deck, x, z) - 0.03 : planks;
 }
 // How a thing stands on a deck: square to it, for the deck slopes with the sheer and is cambered. (cx, cz) is the middle of

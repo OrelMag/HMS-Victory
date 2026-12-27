@@ -65,7 +65,7 @@ const inner = (level, x) => {
 };
 
 // The box for part of a deck.
-export function boxFor(level, x0, x1, z0, z1) {
+export function boxFor(level, x0, x1, z0, z1, deep = 0) { // (deep: how far its floor lies below the deck)
   const at = level === 'hold' ? holdY((x0 + x1) / 2) + 1 : deckY(level, 0) + 1;
   x0 = Math.max(x0, xStern(at) + 0.3) + INSET; x1 = Math.min(x1, level === 'upper' || level === 'qd' ? BEAK.x - 0.15 : xBow(at) - 0.5) - INSET;
   const xc = (x0 + x1) / 2, flat = level === 'hold';
@@ -74,7 +74,7 @@ export function boxFor(level, x0, x1, z0, z1) {
   const top = level === 'poop' ? 2.1 : TOP[level] - 0.52 + sheer(xc) - (base + slope * xc);
   return {
     level, lit: 1, deck: new THREE.Vector2(base, slope), side: new THREE.Vector2(b0 - bs * x0 - 0.05, bs),
-    lo: new THREE.Vector3(x0, -0.02, Math.max(z0 + INSET, -wide)), hi: new THREE.Vector3(x1, top, Math.min(z1 - INSET, wide)),
+    lo: new THREE.Vector3(x0, -0.02 - deep, Math.max(z0 + INSET, -wide)), hi: new THREE.Vector3(x1, top, Math.min(z1 - INSET, wide)),
   };
 }
 
@@ -95,5 +95,5 @@ export function boxForRoom(r) {
     const xc = (x0 + x1) / 2, zc = (z0 + z1) / 2, hx = Math.max(3.5, (x1 - x0) / 2), hz = Math.max(3.5, (z1 - z0) / 2);
     x0 = xc - hx; x1 = xc + hx; z0 = zc - hz; z1 = zc + hz;
   }
-  return boxFor(r.deck, x0, x1, z0, z1);
+  return boxFor(r.deck, x0, x1, z0, z1, r.deep);
 }
