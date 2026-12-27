@@ -9,7 +9,7 @@ const outside = (x, y, s, o = 0.05) => V(x, y, s * (halfBreadth(x, y) + o));
 // Eyebolts in her side that ropes are made fast to: [x, y].
 export const EYES = {
   foreSheet: [5.3, railTop(5.3) - 0.75], mainSheet: [-16.6, deckY('upper', -16.6) + 1.6],
-  mainBrace: [-28.6, railTop(-28.6) - 0.4], vang: [-28.2, railTop(-28.2) - 0.4],
+  mainBrace: [-30.1, railTop(-30.1) - 0.4], vang: [-29.7, railTop(-29.7) - 0.4],
 };
 // The chesstree: a timber up her side with a sheave for the main tack, as far before the mainmast as she is broad, or nearly: it stands clear of the ports.
 export const CHESSTREE = { x: 11, lo: deckY('upper', 11) - 0.2, hi: railTop(11) - 0.12, out: 0.22 };
@@ -70,7 +70,7 @@ export function layRunning(G, sails, state, W) {
       } else if (m === Mn) {
         if (y.name === 'course') {
           // To the quarter-piece, and in over the gunwale abaft.
-          const x = -27.6; lead(brace, 0.026, [outside(...EYES.mainBrace, s), arm, V(x, railTop(x) + 0.17, s * (halfBreadth(x, railTop(x)) - 0.12)), rail(x + 0.3, s)], [1, 2], big);
+          const x = -29.1; lead(brace, 0.026, [outside(...EYES.mainBrace, s), arm, V(x, railTop(x) + 0.17, s * (halfBreadth(x, railTop(x)) - 0.12)), rail(x + 0.3, s)], [1, 2], big);
         } else if (y.name === 'topsail') lead(brace, 0.024, [on('mizzen stay', 4.5, s * 0.12), arm, on('mizzen stay', 5, s * 0.2), at(Mz, 0, Mz.h.topY - 0.05, s * (Mz.r.lower + 0.27)), ...clear(Mz, s, 0), belay(Mz, s, 0)], [1, 2, 3], big);
         else if (y.name === 'topgallant') lead(brace, 0.02, [on('mizzen topmast stay', 1.4, s * 0.08), arm, on('mizzen topmast stay', 1.8, s * 0.12), shroud(Mz, s, 0.6), ...down(Mz, s, 1)], [1, 2, 3], 0.7);
         else lead(brace, 0.016, [arm, at(Mz, Mz.dTg, Mz.h.poleHead - 0.05, s * 0.12), shroud(Mz, s, 0.8), ...down(Mz, s, 2)], [1], 0.6);
@@ -157,7 +157,7 @@ export function layRunning(G, sails, state, W) {
     p[8] = hi; lead('boom topping lift', 0.03, [...p, ...down(Mz, s, 4)], [8], 0.8);
     quarter('gaff vang', 0.022, s, outside(...EYES.vang, s));
   }
-  lead('spanker sheet', 0.035, [of(rig.boom.group, rig.boom.L - 9, -0.18, 0), V(-29.8, railTop(-29.5) + 0.05, 0)]);
+  lead('spanker sheet', 0.035, [of(rig.boom.group, rig.boom.L - 9, -0.18, 0), V(-31.75, railTop(-31.6) + 0.05, 0)]);
   const jaw = at(Mz, -Mz.r.lower * 0.85 - 0.05, Mz.h.lowerHead - 0.4, 0), cheek = at(Mz, -Mz.r.lower * 0.85 - 0.05, Mz.h.lowerHead - 0.65, 0.16);
   lead('peak halyard', 0.028, [of(rig.gaff.group, rig.gaff.L * 0.72, 0.15, 0), jaw, peak(), cheek, ...down(Mz, 1, 6)], [1, 3], 0.9);
   lead('throat halyard', 0.028, [of(rig.gaff.group, 0.45, 0.18, 0), at(Mz, -Mz.r.lower - 0.2, Mz.h.topY + 0.02, 0)], [1], 0.9);

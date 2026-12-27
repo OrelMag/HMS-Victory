@@ -26,17 +26,17 @@ const S = {
 
 export const ROOMS = [
   // ---- Quarter galleries (out: the side they hang from); before the cabins, whose bounds they overlap ----
-  { deck: 'upper', name: "Admiral's quarter gallery (starboard)", out: 1, x0: -27.2, x1: -23.8, z0: 7.0, z1: 8.4,
+  { deck: 'upper', name: "Admiral's quarter gallery (starboard)", out: 1, x0: -29.1, x1: -27.4, z0: 7.0, z1: 8.4,
     note: "A glazed closet hung out over the water, reached by a door from the great cabin. Quarter galleries gave officers light, a view along the ship's side, and a private privy: the seat of ease at the after end emptied straight into the sea.", source: 'general practice in ships of the period; the fittings shown are assumed' },
-  { deck: 'upper', name: "Admiral's quarter gallery (larboard)", out: -1, x0: -27.2, x1: -23.8, z0: -8.4, z1: -7.0,
+  { deck: 'upper', name: "Admiral's quarter gallery (larboard)", out: -1, x0: -29.1, x1: -27.4, z0: -8.4, z1: -7.0,
     note: "The larboard twin of the admiral's gallery, with its seat of ease aft and a washstand forward. The men had only the open seats at the ship's head.", source: 'general practice in ships of the period; the fittings shown are assumed' },
-  { deck: 'middle', name: 'Wardroom quarter gallery (starboard)', out: 1, x0: -27.2, x1: -23.8, z0: 7.0, z1: 8.4,
+  { deck: 'middle', name: 'Wardroom quarter gallery (starboard)', out: 1, x0: -29.1, x1: -27.4, z0: 7.0, z1: 8.4,
     note: "The lower storey of the starboard gallery, opening from the First Lieutenant's cabin, who had the use of it.", source: 'general practice in ships of the period; the fittings shown are assumed' },
-  { deck: 'middle', name: 'Wardroom quarter gallery (larboard)', out: -1, x0: -27.2, x1: -23.8, z0: -8.4, z1: -7.0,
+  { deck: 'middle', name: 'Wardroom quarter gallery (larboard)', out: -1, x0: -29.1, x1: -27.4, z0: -8.4, z1: -7.0,
     note: "The lower storey of the larboard gallery, opening from the lieutenants' cabins.", source: 'general practice in ships of the period; the fittings shown are assumed' },
 
   // ---- Quarterdeck, under the poop ----
-  { deck: 'qd', name: "Captain Hardy's day cabin", x0: -28.6, x1: -25.2, z0: -7, z1: 7, walls: [['fore', 7]],
+  { deck: 'qd', name: "Captain Hardy's day cabin", x0: -31, x1: -25.2, z0: -7, z1: 7, walls: [['fore', 7]],
     note: "The aftermost part of the quarterdeck, under the poop, lit by the stern windows. Hardy's day cabin held two guns, cleared away like the rest of the ship for battle.", source: `${S.wp}; photo captions` },
   { deck: 'qd', name: "Captain's dining cabin", x0: -25.2, x1: -21.2, z0: -7, z1: 1.3, walls: [],
     note: 'Where the captain dined, often with his officers: to larboard, as the ship is shown today.', source: `photo captions; ${S.mckay}` },
@@ -54,7 +54,7 @@ export const ROOMS = [
     note: 'Two 12-pounders and two 68-pounder carronades, the belfry and the galley chimney. The bell struck the half-hours of each watch.', source: S.wp },
 
   // ---- Upper gun deck: Nelson's quarters aft ----
-  { deck: 'upper', name: 'Great cabin', x0: -28.9, x1: -23.6, z0: -7.4, z1: 7.4, walls: [['fore', 7.4]],
+  { deck: 'upper', name: 'Great cabin', x0: -30.7, x1: -23.6, z0: -7.4, z1: 7.4, walls: [['fore', 7.4]],
     note: "Nelson's day cabin and office at the stern windows, where he wrote his last prayer on the morning of the battle. With the dining cabin and sleeping quarters it took up about a quarter of the deck. His coffin later stood in the after part of this cabin.", source: `${S.hv}; ${S.beatty}` },
   { deck: 'upper', name: 'Dining cabin', x0: -23.6, x1: -18.55, z0: -7.4, z1: 7.4, walls: [['fore', 5.5]],
     note: "Where Nelson entertained his captains: the 'Band of Brothers' dined here before Trafalgar.", source: S.hv },
@@ -66,7 +66,7 @@ export const ROOMS = [
     note: 'Forward, in the bow under the forecastle, where the air was best. Cots hung over the guns; the surgeon worked just forward of the foremast. In battle the wounded were taken below to the cockpit instead. The side is uncertain.', source: `${S.nmrn}; ${S.mckay}` },
 
   // ---- Middle gun deck ----
-  { deck: 'middle', name: 'Wardroom', x0: -29.2, x1: -18.25, z0: -2.9, z1: 2.9, walls: [['fore', 4.75]],
+  { deck: 'middle', name: 'Wardroom', x0: -30, x1: -18.25, z0: -2.9, z1: 2.9, walls: [['fore', 4.75]],
     note: "The commissioned officers' mess, aft, with a long table over the rudder head and the officers' cabins along both sides.", source: `${S.wp}; ${S.mckay}` },
   { deck: 'middle', name: "First Lieutenant's cabin", x0: -26.4, x1: -22.4, z0: 2.9, z1: 7.6, walls: [['port', 2.3], 'fore'],
     note: 'On the starboard side, with the use of the starboard quarter gallery.', source: `${S.mckay} (low-medium confidence)` },

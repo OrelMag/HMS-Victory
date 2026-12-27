@@ -88,7 +88,7 @@ for (const pose of ['anchor', 'night', 'sail', 'action']) {
     ship.update(12, 0.01);
     const s = iso.sailor;
     s.rebuild(ship);
-    const M = s.map, X0 = -31, Z0 = -8.6, C = 0.1, NX = 620, NZ = 172;
+    const M = s.map, X0 = -32, Z0 = -8.6, C = 0.1, NX = 640, NZ = 172;
     const seen = Object.fromEntries(Object.keys(M.grids).map((l) => [l, new Uint8Array(NX * NZ)]));
     const queue = [];
     const push = (l, x, z) => {

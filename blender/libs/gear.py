@@ -110,7 +110,7 @@ for i in range(N_):
             a.loft([[f(u0, y, -.04), f(u1, y, -.04), f(u1, y, th(y)), f(u0, y, th(y))][::s] for y in ys], tone, smooth=20)
 
 # --- the fish davit, rigged while she rides to her anchor: it swings the flukes up and in when the ring is at the cathead
-a = Asset('fish_davit', FREE, **ip); FX = 23.95; fy = railTop(FX) - .8; fz = halfBreadth(FX, fy)
+a = Asset('fish_davit', FREE, **ip); FX = 22.45; fy = railTop(FX) - .8; fz = halfBreadth(FX, fy)
 p, q = V(FX, fy, fz + .12), V(FX + .1, fy + 3.0, fz + 3.0); d = (q - p).normalized(); a.beam(p, q, .24, .24, 'oak', c=.02)
 a.box(.42, .34, .26, FX, fy - .06, fz + .1, 'iron', c=.02)
 for t in (.12, .55, .93): m = p.lerp(q, t); a.beam(m - d * .03, m + d * .03, .27, .27, 'iron', c=.01)

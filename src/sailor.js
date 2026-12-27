@@ -13,7 +13,7 @@ import { flights, Climb } from './climb.js';
 
 export const EYE = 1.58;        // his eyes over his feet
 const RADIUS = 0.24;            // a man's body, on the walk map
-const X0 = -31, Z0 = -8.6, CELL = 0.1, NX = 620, NZ = 172;
+const X0 = -32, Z0 = -8.6, CELL = 0.1, NX = 640, NZ = 172;
 
 // ---------- Walkability map ----------
 function deckRange(level) {

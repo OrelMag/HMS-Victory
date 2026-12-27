@@ -17,20 +17,22 @@ def sheer(x): return 0.85 * ((x - 2) / 28) ** 2
 def deckY(n, x): return DECK[n] + sheer(x)
 def holdY(x): return C['MAGAZINE']['floor'] if x > C['MAGAZINE']['x0'] else C['HOLD_FLOOR']
 def railTop(x):
-    return 8.65 + sheer(x) + 1.9 * smoothstep(POOP_FWD + 1, POOP_FWD - 1, x) + 0.35 * smoothstep(-25, -29.5, x)
+    R = C['RAILS']; step = lambda q: clamp01((x - q[0]) / (q[1] - q[0]))
+    return sheer(x) + lerp(R['poop'], R['deck'], step(R['poopHance'])) + (R['waist'] - R['deck']) * (step(R['hance']) - step(R['fore'])) + R['taffrail'][2] * smoothstep(*R['taffrail'][:2], x)
 def xBow(h):
     if h < 2:
         t = clamp01((h - KEEL) / (2 - KEEL)); return 24.75 + 4.3 * (1 - (1 - t) ** 2)
     return 29.05 + 0.06 * (h - 2)
 def xStern(h):
-    if h < WING: return lerp(-25.75, -27.65, clamp01((h - KEEL) / (WING - KEEL)))
-    return -27.65 - 1.1 * smoothstep(WING, 4.5, h) - 0.11 * max(0, h - 4.5)
+    x = C['POST_FOOT'] - C['POST_RAKE'] * max(0, h - KEEL); was = C['POST_RAKE']
+    for at, rake, r in C['COUNTER']: x -= (rake - was) * (0 if h < at - r else h - at if h > at + r else (h - at + r) ** 2 / (4 * r)); was = rake
+    return x
 def bSec(h):
     if h <= KEEL: return 0.0
     if h < ZB:
         r = (ZB - h) / (ZB - KEEL); return BM * max(0, 1 - r ** 2.4) ** (1 / 2.4)
     return BM * (1 - TUMBLE * ((h - ZB) / (ZTOP - ZB)) ** 1.6)
-def wEnd(h): return 0.8 * smoothstep(.35, 2.5, h)
+def wEnd(h): return 0.8 * smoothstep(.35, 2.6, h)
 def wShape(u, h):
     s = smoothstep(KEEL + .9, 1.5, h); ub = lerp(.58, .73, s)
     if u > ub:
@@ -68,7 +70,7 @@ STERN = C['STERN']  # thickness of the stern
 def sternW(h): return bSec(h) * wEnd(h)
 def sternX(z, h):
     """The stern, bowed out amidships."""
-    w = sternW(h); return xStern(h) - .45 * smoothstep(1, 3, h) * (1 - (min(1, (z / w) ** 2) if w > 0 else 1))
+    w = sternW(h); return xStern(h) - .3 * smoothstep(2.6, 3.4, h) * (1 - (min(1, (z / w) ** 2) if w > 0 else 1))
 def side_x(z, y):
     """Where the bow is z wide on each side at height y."""
     lo, hi = 24, xBow(y)
@@ -82,7 +84,7 @@ def tillerAt(r, a, up=0, w=0):
 def texU(x): return (x - C['TEX_X0']) / (C['TEX_X1'] - C['TEX_X0'])
 def texV(x, h): return (h - sheer(x) - C['TEX_H0']) / (C['TEX_H1'] - C['TEX_H0'])
 def portList():
-    return [dict(tier=t, x=t['x0'] + i * t['dx'], y=DECK[t['deck']] + t['cy'] + sheer(t['x0'] + i * t['dx'])) for t in TIERS for i in range(t['count'])]
+    return [dict(tier=t, x=x, y=DECK[t['deck']] + t['cy'] + sheer(x)) for t in TIERS for x in t['xs']]
 
 for x, h, hb, rt, sh, xb, xs in C['samples']:
     for a, b in ((halfBreadth(x, h), hb), (railTop(x), rt), (sheer(x), sh), (xBow(h), xb), (xStern(h), xs)):

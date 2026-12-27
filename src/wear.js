@@ -7,7 +7,7 @@ import { flights } from './climb.js';
 import { inside } from './stage.js';
 import { rng } from './textures.js';
 
-const X0 = -31, LX = 62, Z0 = -8.6, LZ = 17.2;
+const X0 = -33, LX = 66, Z0 = -8.6, LZ = 17.2;
 const DARK = '255,0,0', PALE = '0,255,0', WET = '0,0,255';
 // What drips, spills or sheds, by model name: [pattern, colour, reach in metres, strength].
 const MARKS = [
@@ -36,7 +36,7 @@ export function wearMaps(stage, px) {
     const w = (x) => inside(x, deckY(level, x) + 0.3);
 
     // Dirt gathers in the angle of the ship's side; the ways fore and aft are trodden pale.
-    const a = level === 'poop' ? -28 : -27, b = level === 'poop' ? -17.6 : 26;
+    const a = level === 'poop' ? -30.5 : -29, b = level === 'poop' ? -17.6 : 26;
     both((s) => {
       const side = [], lane = [];
       for (let x = a; x <= b; x += 0.5) { side.push([x, s * w(x)]); if (Math.abs(x) < 26) lane.push([x, s * Math.min(level === 'qd' && x > QD_FWD && x < FC_AFT ? w(x) - 1.1 : 2.15, w(x) - 1) + Math.sin(x * 0.9 + s) * 0.12]); }

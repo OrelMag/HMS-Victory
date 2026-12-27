@@ -17,7 +17,7 @@ await Promise.all(poses.map(async (pose) => {
   await p.goto(`${pathToFileURL(resolve('index.html')).href}?quality=low&ui=0&t=12&pose=${pose === 'night' ? 'anchor' : pose}${pose === 'night' ? '&time=night' : ''}&mode=first`);
   await p.waitForFunction(() => window.__ready === true, null, { timeout: 120000 });
   const r = await p.evaluate(({ SEALED }) => {
-    const { ship, iso, ROOMS, PLACES } = window.__victory, s = iso.sailor, M = s.map, NX = 620, NZ = 172, X0 = -31, Z0 = -8.6, C = 0.1;
+    const { ship, iso, ROOMS, PLACES } = window.__victory, s = iso.sailor, M = s.map, NX = 640, NZ = 172, X0 = -32, Z0 = -8.6, C = 0.1;
     window.requestAnimationFrame = () => 0; // the test keeps the time from here
     const X = (c) => X0 + (c % NX + 0.5) * C, Z = (c) => Z0 + (Math.floor(c / NX) + 0.5) * C, levels = Object.keys(M.grids), size = NX * NZ;
     Object.assign(s, { level: 'qd', x: -9.5, z: 2.4, climb: null, crouch: false }); M.sync(ship); s.settle();

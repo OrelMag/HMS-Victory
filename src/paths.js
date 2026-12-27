@@ -1,5 +1,5 @@
 // Finding the way about the ship: over the walk map of each deck (sailor.js), and by the ladders from deck to deck.
-const X0 = -31, Z0 = -8.6, C = 0.1, NX = 620, NZ = 172, SIZE = NX * NZ;
+const X0 = -32, Z0 = -8.6, C = 0.1, NX = 640, NZ = 172, SIZE = NX * NZ;
 const at = (c) => ({ x: X0 + (c % NX + 0.5) * C, z: Z0 + (Math.floor(c / NX) + 0.5) * C });
 
 export class Paths {

@@ -1,7 +1,7 @@
 // What is where: every room and deck, stocked. Models come from blender/libs; the Stage refuses
 // clashes, so positions here are intentions and small things may shift a hand's breadth.
 import * as THREE from 'three';
-import { HATCHES, beamNear, HOLD_FLOOR, MAGAZINE, lerp, MAST_BITTS, WHEEL_ROPES, MASTS, FC_AFT, POOP_FWD, QD_FWD, STERN, STEER, portList, deckY, halfBreadth, sternX, xStern, xBow, tillerAt } from './config.js';
+import { HATCHES, beamNear, HOLD_FLOOR, MAGAZINE, lerp, RAILS, MAST_BITTS, WHEEL_ROPES, MASTS, FC_AFT, POOP_FWD, QD_FWD, STERN, STEER, portList, deckY, halfBreadth, sternX, xStern, xBow, tillerAt } from './config.js';
 import { ABOVE, beamUnder, floor, inside, onDeck } from './stage.js';
 import { SCREEN_X } from './obstacles.js';
 import { reachOf } from './walls.js';
@@ -103,8 +103,8 @@ export function stock(S) {
   man('m_carry_bucket', 'lower', 19.3, 2.4, 0.2);
   // Gunroom.
   { const t = S.put('table_bare', 'lower', -26.0, -0.9, H); at(t, 'm_mid_sit', 0, 0, 0.78, H); at(t, 'm_mid_sit', -0.45, 0, -0.78, -H); for (const [x, z] of [[0, 0.72], [-0.45, -0.72], [0.45, -0.72], [0.5, 0.72]]) S.on(t, 'stool', x, 0, z, 0, { minor: false }); }
-  for (const [n, x, z, r] of [['musket_rack', -25.6, 3.4, 0], ['cutlass_rack', -26.9, -2.4, 0], ['officer_trunk', -24.4, 3.6, H], ['chest_blue', -24.4, -3.6, H], ['arms_chest', -26.7, 4.6, 0], ['pike_rack', -27.0, 1.4, 0]]) S.put(n, 'lower', x, z, r, n === 'pike_rack' ? { s: 0.7 } : n === 'musket_rack' ? { s: 0.9, nudge: 0.1 } : {});
-  S.hang('cot', 'lower', -24.57, -4.3, 0, { snap: false }); { const on = (n, z, h) => S.fix(n, 'lower', sternX(z, deckY('lower', -28) + h) + STERN + 0.06, z, h, H); on('pistol_board', -1.9, 0.94); } S.side('coat_pegs', 'lower', -25.4, 1, 1.3); S.put('cartridge_box', 'lower', -24.2, -1.5);
+  for (const [n, x, z, r] of [['musket_rack', -27.0, 3.4, H], ['cutlass_rack', -26.9, -2.4, 0], ['officer_trunk', -23.4, 4.0, H], ['chest_blue', -23.4, -3.2, H], ['arms_chest', -26.9, 4.7, H], ['pike_rack', -27.0, 1.4, 0]]) S.put(n, 'lower', x, z, r, n === 'pike_rack' ? { s: 0.7 } : n === 'musket_rack' ? { s: 0.9, nudge: 0.1 } : {});
+  S.hang('cot', 'lower', -23.35, -4.6, H, { snap: false }); { const on = (n, z, h) => S.fix(n, 'lower', sternX(z, deckY('lower', -28) + h) + STERN + 0.06, z, h, H); on('pistol_board', -1.9, 0.94); } S.side('coat_pegs', 'lower', -25.4, 1, 1.3); S.put('cartridge_box', 'lower', -24.2, -1.5);
   man('m_officer', 'lower', -25, 2.4, 2.2);
 
   // ================= Middle gun deck =================
@@ -128,12 +128,12 @@ export function stock(S) {
   const wt = S.put('table_wardroom', 'middle', -23.6, 0, 0, { nudge: 0.3 });
   for (let i = 0; i < 6; i++) both((s) => { S.on(wt, i % 2 ? 'chair' : 'chair_red', -2.15 + i * 0.86, 0, s * 0.86, s > 0 ? PI : 0, { minor: false }); if ((i * 3 + (s > 0 ? 1 : 0)) % 4 === 0) at(wt, pick(['m_officer_sit', 'm_officer_write']), -2.15 + i * 0.86, 0, s * 0.8, s > 0 ? H : -H); });
   S.put('sideboard', 'middle', -20.9, -2.45, 0, { nudge: 0.3 }); S.put('bookcase', 'middle', -21.8, 2.55, PI, { nudge: 0.3 }); S.put('wine_cooler', 'middle', -20.8, 2.35); S.put('floorcloth', 'middle', -23, 0, 0); S.put('floorcloth', 'middle', -26, 0, 0);
-  both((s) => S.put('locker_seat', 'middle', -27.7, s * 1.6, H, { nudge: 0.4 })); // (either side of the rudder's head)
+  both((s) => S.put('locker_seat', 'middle', -29.4, s * 1.6, H, { nudge: 0.4 })); // (either side of the rudder's head)
   S.fix('painting_sea', 'middle', -22.45, -2.86, 1.35, 0); S.fix('painting_lady', 'middle', -20.75, -2.86, 1.35, 0); S.fix('barometer', 'middle', -22.6, 2.86, 1.35, PI); S.fix('sword_rack', 'middle', -25.6, 2.86, 1.5, PI);
   man('m_officer', 'middle', -19.9, -1.6, 0.4); S.put('dog', 'middle', -22.6, -2.4, 0.8, { state: 'day' });
   // Officers' cabins: cot, trunk, washstand, desk, coats.
-  for (const [x, s] of [[-24.5, 1], [-24.6, -1], [-19.4, -1], [-16.4, -1]]) {
-    S.hang('cot', 'middle', x < -20 ? -24.36 : x, s * 5.0, x > -20 ? H : 0, { minor: false, snap: x > -20 }); S.put('officer_trunk', 'middle', x + 0.4, s * 6.1, 0, { nudge: 0.8 }); if (x === -19.4) S.put('washstand', 'middle', -18.98, -3.24, 0, { nudge: 0.2 }); else S.put('washstand', 'middle', x - 1.1, s * 3.5, 0, { nudge: 1.4 }); // (clear of the way in behind the gun)
+  for (const [x, s] of [[-25.1, 1], [-25.1, -1], [-21.65, -1], [-18.25, -1]]) {
+    S.hang('cot', 'middle', x, s * 5.0, x > -24 ? H : 0, { minor: false, snap: x > -24 }); S.put('officer_trunk', 'middle', x + 0.4, s * 6.1, 0, { nudge: 0.8 }); S.put('washstand', 'middle', x - 1.1, s * 3.5, 0, { nudge: 1.4 }); // (clear of the way in behind the gun)
     S.side('shelf_officer', 'middle', x, s, 1.35, 0.12); S.fix('coat_officer', 'middle', x + (x > -17 ? -0.62 : x < -20 ? 0.35 : 0.9), s * 2.98, 1.55, s > 0 ? 0 : PI); S.put('commode', 'middle', x + 1.2, s * 4.4, H, { nudge: 0.7, quiet: true });
   }
   { const d = S.put('desk', 'middle', -25.9, 5.75, H, { nudge: 0.9 }); at(d, 'm_officer_write', 0, 0, 0.95, H); S.on(d, 'chair', 0, 0, 0.95, PI, { minor: false }); }
@@ -141,13 +141,13 @@ export function stock(S) {
 
   // ================= Upper gun deck =================
   // The great cabin.
-  S.put('carpet', 'upper', -26.1, 0, H);
-  { const d = S.put('desk_writing', 'upper', -26.3, 0, H, { nudge: 0.2 }); S.on(d, 'armchair', 0, 0, -0.75, 0, { minor: false }); at(d, 'm_nelson_write', 0, 0, -0.68, -H); }
-  S.put('locker_seat', 'upper', -28.1, 2.0, H, { nudge: 0.4 }); S.put('locker_seat', 'upper', -28.1, -2.0, H, { nudge: 0.4 }); S.put('settee', 'upper', -26.2, -5.4, 0, { nudge: 0.6 }); S.put('globe', 'upper', -24.3, 2.2); S.put('bookcase', 'upper', -23.85, -2.6, -H, { nudge: 0.3 });
-  { const t = S.put('table_round', 'upper', -25.6, 4.3, 0); for (const a of [0.3, 2.4, 4.5]) S.on(t, 'armchair', Math.cos(a) * 0.95, 0, Math.sin(a) * 0.95, -a - H, { minor: false }); }
-  S.put('sideboard', 'upper', -23.95, -5.0, -H, { nudge: 0.4 }); S.put('sextant_table', 'upper', -27.9, 4.4, H); S.put('chronometer', 'upper', -24.0, 3.5, -H, { nudge: 0.4 }); S.put('officer_trunk', 'upper', -27.8, -3.9, H);
+  S.put('carpet', 'upper', -27.7, 0, H);
+  { const d = S.put('desk_writing', 'upper', -27.7, 0, H, { nudge: 0.2 }); S.on(d, 'armchair', 0, 0, -0.75, 0, { minor: false }); at(d, 'm_nelson_write', 0, 0, -0.68, -H); }
+  S.put('locker_seat', 'upper', -30.1, 2.0, H, { nudge: 0.4 }); S.put('locker_seat', 'upper', -30.1, -2.0, H, { nudge: 0.4 }); S.put('settee', 'upper', -26.75, -5.5, 0, { nudge: 0.6 }); S.put('globe', 'upper', -24.3, 2.2); S.put('bookcase', 'upper', -23.85, -2.6, -H, { nudge: 0.3 });
+  { const t = S.put('table_round', 'upper', -27.0, 3.7, 0); for (const a of [0.3, 2.4, 4.5]) S.on(t, 'armchair', Math.cos(a) * 0.95, 0, Math.sin(a) * 0.95, -a - H, { minor: false }); }
+  S.put('sideboard', 'upper', -23.95, -5.0, -H, { nudge: 0.4 }); S.put('sextant_table', 'upper', -29.9, 4.4, H); S.put('chronometer', 'upper', -24.0, 3.5, -H, { nudge: 0.4 }); S.put('officer_trunk', 'upper', -29.8, -3.9, H);
   S.fix('painting_lady', 'upper', -23.69, 1.5, 1.35, -H); S.fix('barometer', 'upper', -23.69, -1.3, 1.2, -H); S.fix('painting_sea', 'upper', -23.69, 5.3, 1.35, -H); S.fix('coat_admiral', 'upper', -23.72, 2.5, 1.7, -H);
-  man('m_officer', 'upper', -25.0, -1.3, 2.7); S.put('dog_bed', 'upper', -27.2, -1.2);
+  man('m_officer', 'upper', -25.0, -1.3, 2.7); S.put('dog_bed', 'upper', -29.0, -1.4);
   // The dining cabin.
   { const t = S.put('table_dining_laid', 'upper', -21.02, 0, H, { nudge: 0.3 });
     for (let i = 0; i < 5; i++) both((s) => { S.on(t, 'chair_red', -1.35 + i * 0.68, 0, s * 0.88, s > 0 ? PI : 0, { minor: false }); if ((i + (s > 0 ? 0 : 1)) % 3 === 0) at(t, pick(['m_officer_sit', 'm_mid_sit']), -1.35 + i * 0.68, 0, s * 0.82, s > 0 ? H : -H); });
@@ -172,17 +172,17 @@ export function stock(S) {
   S.put('stool', 'upper', 25.4, 4.0); S.put('hawser_heap', 'upper', 22.9, -4.6, 0.5); S.put('sail_bundle', 'upper', 24.0, -2.7, 0.3); S.put('blocks', 'upper', 24.6, -1.1);
 
   // ================= Quarterdeck, under the poop =================
-  { const t = S.put('table_chart', 'qd', -26.9, 0, H, { nudge: 0.3 }); S.on(t, 'armchair', 0, 0, -0.95, 0, { minor: false }); S.on(t, 'chair', 0.5, 0, 0.9, PI, { minor: false }); at(t, 'm_officer_write', 0, 0, -0.92, -H); }
-  S.put('carpet', 'qd', -26.8, 0, H, { s: 0.68 }); S.put('locker_seat', 'qd', -28.4, 0, H, { nudge: 0.6 }); S.put('settee', 'qd', -26.4, 4.7, PI, { nudge: 0.8 }); S.put('bookcase', 'qd', -25.5, 2.4, -H, { nudge: 0.3 }); S.put('desk', 'qd', -26.2, -4.6, 0, { nudge: 0.8 }); S.put('globe', 'qd', -25.7, -2.0);
+  { const t = S.put('table_chart', 'qd', -28.4, 0, H, { nudge: 0.3 }); S.on(t, 'armchair', 0, 0, -0.95, 0, { minor: false }); S.on(t, 'chair', 0.5, 0, 0.9, PI, { minor: false }); at(t, 'm_officer_write', 0, 0, -0.92, -H); }
+  S.put('carpet', 'qd', -28.3, 0, H, { s: 0.68 }); S.put('locker_seat', 'qd', -30.5, 0, H, { nudge: 0.6 }); S.put('settee', 'qd', -29.1, 4.8, PI, { nudge: 0.8 }); S.put('bookcase', 'qd', -25.5, 2.4, -H, { nudge: 0.3 }); S.put('desk', 'qd', -29.0, -4.5, 0, { nudge: 0.8 }); S.put('globe', 'qd', -25.7, -2.0);
   S.fix('painting_sea', 'qd', -25.29, -2.0, 1.2, -H); S.fix('sword_rack', 'qd', -25.29, 3.7, 1.4, -H); S.fix('barometer', 'qd', -25.29, 0.85, 1.05, -H);
-  { const t = S.put('table_round', 'qd', -23.4, -3.0, 0, { nudge: 0.5 }); for (const a of [0.8, 2.4, 3.9, 5.5]) S.on(t, 'chair', Math.cos(a) * 0.88, 0, Math.sin(a) * 0.88, -a - H, { minor: false }); at(t, 'm_officer_sit', Math.cos(2.4) * 0.82, 0, Math.sin(2.4) * 0.82, -2.4 + PI); }
+  { const t = S.put('table_round', 'qd', -23.3, -1.2, 0, { nudge: 0.5 }); for (const a of [0.8, 2.4, 3.9, 5.5]) S.on(t, 'chair', Math.cos(a) * 0.88, 0, Math.sin(a) * 0.88, -a - H, { minor: false }); at(t, 'm_officer_sit', Math.cos(2.4) * 0.82, 0, Math.sin(2.4) * 0.82, -2.4 + PI); }
   S.put('sideboard', 'qd', -24.8, -3.9, H, { nudge: 0.6 }); S.put('wine_cooler', 'qd', -22.4, -5.0, 0, { nudge: 0.5 });
-  S.hang('cot', 'qd', -23.6, 4.6, H, { minor: false, beam: true }); S.put('washstand', 'qd', -22.3, 2.4, H, { nudge: 0.4 }); S.put('officer_trunk', 'qd', -24.6, 3.6, 0, { nudge: 0.6 }); S.fix('coat_officer', 'qd', -25.12, 2.2, 1.55, H);
+  S.hang('cot', 'qd', -24.6, 4.6, H, { minor: false, beam: true }); S.put('washstand', 'qd', -22.3, 2.4, H, { nudge: 0.4 }); S.put('officer_trunk', 'qd', -24.6, 3.6, 0, { nudge: 0.6 }); S.fix('coat_officer', 'qd', -25.12, 2.2, 1.55, H);
   both((s) => { const d = S.put('desk', 'qd', -18.45, s * 3.0, s > 0 ? 0 : PI, { nudge: 0.6 }); if (d) { S.on(d, 'windsor', 0, 0, 0.9, PI, { minor: false }); if (s > 0) at(d, 'm_officer_write', 0, 0, 0.92, H); } S.hang('cot', 'qd', -18.6, s * 5.3, H, { minor: false }); S.put('chest_green', 'qd', -20.7, s * 4.4, 0, { nudge: 0.9, quiet: true }); S.side('shelf_officer', 'qd', -18.9, s, 1.3, 0.12); });
   // ================= Quarterdeck, gangways and forecastle in the open =================
   both((s) => { const x = POOP_FWD - 1.83, z = s * 0.5; S.push('m_helm', 'qd', S.matrix(x, floor('qd', x, z), z, 0), 'all', { minor: true, ...dress('m_helm') }); }); // close up to the after wheel, a spoke in each hand
   man('m_nelson', 'qd', -7.9, 2.1, 0.5, 'battle'); man('m_captain', 'qd', -7.0, 2.9, 2.6, 'all', { nudge: 0.4 }); man('m_officer_glass', 'qd', -5.2, -2.6, -1.0, 'all'); man('m_mid', 'qd', -10.4, -2.3, 0.4, 'all'); man('m_marine', 'qd', POOP_FWD + 0.8, 2.3, 0, 'all'); man('m_marine', 'qd', POOP_FWD + 0.8, -2.0, 0, 'all');
-  S.put('log_reel', 'qd', -10.7, 1.5); S.put('flag_locker', 'poop', -27.4, 0, H, { nudge: 0.8 });
+  S.put('log_reel', 'qd', -10.7, 1.5); S.put('flag_locker', 'poop', -29.6, 0, H, { nudge: 0.8 });
   for (const [n, x, z] of [['shot_garland_12', -9.9, 2.8], ['shot_garland_12', -9.9, -2.8], ['fire_bucket', -4.0, 1.7], ['fire_bucket', -4.0, -1.7], ['flemish_coil', -1.0, 2.0], ['flemish_coil', -1.0, -2.0], ['bucket_sand', -6.3, 1.9]]) S.put(n, 'qd', x, z, 0);
   man('m_coil', 'qd', -3.0, -2.9, 1.2); man('m_swab', 'qd', -6.8, -3.2, 2.0);
   for (const [n, x, s, r] of [['m_rail', 4.5, 1, -H], ['m_pipe', 5.4, 1, 0.6], ['m_marine', 2.2, 1, -H], ['m_carry_cask', 9, 1, 0], ['m_stand', 12.4, 1, 2.4], ['m_carry_sack', 6.0, -1, 0], ['m_rail', 10.2, -1, H], ['m_point', 11.0, -1, 0.9], ['m_sit_deck', 12.0, -1, 1.4], ['m_marine', 2.2, -1, H]]) man(n, 'qd', x, s * (inside(x, deckY('qd', x) + 1) - (n === 'm_rail' ? 0.75 : 1.1)), r, n.includes('marine') ? 'all' : 'day', { nudge: n === 'm_rail' ? 0.2 : 0.6 });
@@ -191,7 +191,7 @@ export function stock(S) {
   man('m_lookout', 'qd', 26.2, 1.5, 0.15, 'all'); man('m_coil', 'qd', 16.9, -2.0, 0.6); seated('m_sit_sew', 'qd', 18.1, -1.2, 2.2); { const st = S.put('stool', 'qd', 24.7, 2.3, 0.4, { nudge: 0.8 }); at(st, 'm_shave', 0, 0, 0, 0, { state: 'day' }); at(st, 'm_barber', -0.17, 0, 0.66, H, { state: 'day' }); } man('m_talk', 'qd', 20.0, -2.6, -2); man('m_arms', 'qd', 19.1, -2.8, 0.2);
   // ================= Poop =================
   for (const [n, x, z, r] of [['arms_chest', -21.5, 1.2, 0], ['arms_chest', -21.42, -1.2, 0], ['flemish_coil', -25.2, 2.4, 0], ['flemish_coil', -25.2, -2.4, 0], ['coop', -25.6, 0, 0], ['signal_bundle', -26.4, 1.5, 0.4], ['rope_coil', -18.3, 1.9, 0], ['rope_coil', -18.3, -1.9, 0], ['telescope', -21.4, 1.2, 0.3]]) S.put(n, 'poop', x, z, r, n === 'telescope' ? { lift: 0.63 } : {});
-  man('m_mid', 'poop', -26.2, -1.4, 2.8, 'all'); man('m_officer_glass', 'poop', -24.5, 3.4, 2.4, 'all'); man('m_marine', 'poop', -28.0, 1.8, PI, 'all'); man('m_marine_rest', 'poop', -19.3, 3.2, -0.7); man('m_marine_rest', 'poop', -18.5, 3.9, 2.2); man('m_rail', 'poop', -22.5, -inside(-22.5, deckY('poop', -22.5) + 1) + 0.72, H, 'day', { nudge: 0.15 });
+  man('m_mid', 'poop', -26.2, -1.4, 2.8, 'all'); man('m_officer_glass', 'poop', -24.5, 3.4, 2.4, 'all'); man('m_marine', 'poop', -30.0, 1.8, PI, 'all'); man('m_marine_rest', 'poop', -19.3, 3.2, -0.7); man('m_marine_rest', 'poop', -18.5, 3.9, 2.2); man('m_rail', 'poop', -22.5, -inside(-22.5, deckY('poop', -22.5) + 1) + 0.72, H, 'day', { nudge: 0.15 });
   for (const [n, x, z] of [['hen', -26.5, 0.5], ['hen_white', -25.4, -1.0]]) S.put(n, 'poop', x, z, S.r() * 6, { state: 'day' });
 
   // ================= Orlop =================
@@ -274,7 +274,7 @@ export function stock(S) {
     const t = p.tier, level = t.deck, short = t.reach - reachOf(p) /* they stand by the carriage, wherever it stops */, o = new THREE.Vector3(...((d) => [-d, 0, s])((halfBreadth(p.x + 0.05, p.y) - halfBreadth(p.x - 0.05, p.y)) / 0.1)).normalize();
     const ry = Math.atan2(-o.z, o.x), base = halfBreadth(p.x, p.y), a = new THREE.Vector3(-o.z, 0, o.x);
     const spot = (n, back, off, turn = 0, k = {}) => { const x = p.x + o.x * -back + a.x * off, z = s * base + o.z * -back + a.z * off; return man(n, level, x, z, ry + turn, 'battle', { nudge: 0.35, ...k }); };
-    const idx = Math.round((p.x - t.x0) / t.dx);
+    const idx = p.i;
     if ((idx + (s > 0 ? 0 : 1)) % 2) { spot('m_spike', t.len * 0.8 + short, -Math.max(1.05, t.bore * 2.62 + 0.69) /* so that his lever bears on the cheek of the carriage, not through it */, t.bore > 0.14 ? -0.44 : -0.5); return; }
     const gun = (on) => ({ port: p, side: s, on });
     holds(spot('m_lanyard', t.len + 1.8, 0.1), gun('lock')); /* clear of the recoil */ if (level !== 'qd' || p.x < 19) holds(spot('m_tackle', t.len * 0.7 + short, 1.15), gun('tackle')); /* (forward the side is in the way: one hand less) */ holds(spot('m_tackle', t.len * 0.7 + short, -1.15), gun('tackle')); spot('m_shot', 1.45, 1.6, -0.6); spot('m_ram', t.name === 'fc' ? 2.6 : 2.3 /* (room for the carronade's crew beside him) */, -1.95, 0.0);
@@ -302,8 +302,7 @@ export function stock(S) {
   const qp = portList().filter((p) => p.tier.deck === 'qd').map((p) => p.x).sort((a, b) => a - b);
   both((s) => {
     for (let i = 0; i < qp.length - 1; i++) { const a = qp[i] + 0.65, b = qp[i + 1] - 0.65; if (b - a > 0.8 && a > POOP_FWD + 0.3 && b - a < 4) pinRail(a, b, s); }
-    pinRail(QD_FWD + 1.4, FC_AFT - 0.4, s); pinRail(qp[qp.length - 1] + 0.7, xBow(8) - 4.6, s); pinRail(xStern(10) + 3.0, POOP_FWD - 0.8, s);
-    for (let x = -27; x < POOP_FWD - 2.2; x += 1.75) S.side('fire_buckets', 'poop', x, s, 0.62, 0.05, { s: 0.92 });
+    pinRail(-8.3, RAILS.hance[0] - 0.5, s); pinRail(FC_AFT + 0.9, qp[qp.length - 2] - 0.9, s); // (none in the waist nor on the poop: the side is too low there)
   });
   // Hands on the braces and halyards: hauling on a rope that is led to the pin rail, one behind the other.
   const hauling = (level, x, s, names) => {

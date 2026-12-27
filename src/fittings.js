@@ -61,11 +61,11 @@ export class Fittings {
     // Quarter boats on davits.
     const falls = []; this.knots = []; // where a rope is made fast: [point, name], for tools/moor.mjs
     for (const side of [1, -1]) {
-      const x = -26.4, y = railTop(x) - 0.12, z = halfBreadth(x, y) + 2.0;
+      const x = -26.4, y = railTop(x) + 0.95, z = halfBreadth(x, y) + 2.0;
       put('boat_cutter', x, y, side * z);
       for (const dx of [-2.6, 2.6]) {
         // Straight timbers, each stepped in a shoe on her side and guyed fore and aft to the rail.
-        const q = x + dx, hy = railTop(q) - 0.75, heel = V(q, hy, side * (halfBreadth(q, hy) + 0.09)), head = V(x + dx * 0.94, y + 1.75, side * (z + 0.05));
+        const q = x + dx, hy = railTop(q) - 0.2, heel = V(q, hy, side * (halfBreadth(q, hy) + 0.09)), head = V(x + dx * 0.94, y + 1.75, side * (z + 0.05));
         const d = put('davit', heel.x, heel.y, heel.z), u = head.clone().sub(heel), L = u.length();
         d.quaternion.setFromUnitVectors(V(0, 1, 0), u.divideScalar(L)); d.scale.y = L / 3;
         put('davit_shoe', heel.x, heel.y, heel.z, side > 0 ? 0 : Math.PI);
@@ -98,7 +98,7 @@ export class Fittings {
     // Three poop lanterns on the taffrail.
     this.lanterns = [];
     {
-      const xt = xStern(railTop(-29.4)) + 0.5, y0 = railTop(-29.4) + 0.1;
+      const xt = xStern(railTop(-31.5)) + 0.5, y0 = railTop(-31.5) + 0.1;
       for (const [z, s] of [[0, 1.25], [4.7, 0.9], [-4.7, 0.9]]) {
         const l = put('poop_lantern', xt - 0.3, y0 + 0.4, z);
         l.scale.setScalar(s);
@@ -122,8 +122,8 @@ export class Fittings {
     };
     {
       const long = (rig.masts.main.h.lowerHead - MAST_FOOT.main) / 3;
-      const xt = xStern(railTop(-29.4)) + 0.6;
-      this.ensignStaff = staff(V(xt, railTop(-29.4) - 0.5, 0.85), V(-0.27, 1, 0), long + 0.5, 1.35);
+      const xt = xStern(railTop(-31.5)) + 0.6;
+      this.ensignStaff = staff(V(xt, railTop(-31.5) - 0.5, 0.85), V(-0.27, 1, 0), long + 0.5, 1.35);
       const c = rig.bowsprit.cap.clone().add(V(0, 0.4, 0));
       this.jackStaff = staff(c, V(0.14, 1, 0), long / 2, 0.8);
     }

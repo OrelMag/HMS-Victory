@@ -171,9 +171,9 @@ export class Rigging {
         channels.push(beamBetween(V(x0, yc, side * (za + 0.5)), V(x1, yc, side * (zb + 0.5)), 1.2, 0.2));
         const shrouds = [], staves = [];
         // The deadeyes are gathered between the upper-deck ports, so that no chainplate crosses one.
-        const up = TIERS[2], gap = (x) => Math.round((x - up.x0) / up.dx - 0.5), even = Array.from({ length: n }, (_, k) => x0 - 0.3 - k * (x0 - x1 - 0.6) / (n - 1));
+        const up = TIERS[2].xs, gap = (x) => up.filter((p) => p < x).length - 1, mid = (g) => (g < 0 ? up[0] - 1.6 : g > up.length - 2 ? up[up.length - 1] + 1.6 : (up[g] + up[g + 1]) / 2), free = (g) => (g < 0 || g > up.length - 2 ? 1.0 : (up[g + 1] - up[g]) / 2 - 0.605), even = Array.from({ length: n }, (_, k) => x0 - 0.3 - k * (x0 - x1 - 0.6) / (n - 1));
         const placed = even.map((x) => {
-          const g = gap(x), mates = even.filter((q) => gap(q) === g), gc = up.x0 + (g + 0.5) * up.dx, hi = Math.min(gc + 0.92, x0 - 0.3), lo = Math.max(gc - 0.92, x1 + 0.3);
+          const g = gap(x), mates = even.filter((q) => gap(q) === g), gc = mid(g), hi = Math.min(gc + free(g), x0 - 0.3), lo = Math.max(gc - free(g), x1 + 0.3);
           return mates.length < 2 ? Math.max(lo, Math.min(hi, x)) : hi - mates.indexOf(x) * (hi - lo) / (mates.length - 1);
         });
         for (let k = 0; k < n; k++) {
@@ -185,7 +185,7 @@ export class Rigging {
           R.tag = `${mast.name} lanyard`;
           R.add(lower, upper, 0.025); // lanyard
           // Snap the foot of each chainplate into the gap between upper-deck ports.
-          const gc = up.x0 + (gap(x) + 0.5) * up.dx, bx = gc + Math.max(-0.85, Math.min(0.85, x - gc));
+          const g = gap(x), gc = mid(g), bx = gc + Math.max(0.07 - free(g), Math.min(free(g) - 0.07, x - gc));
           const zh = halfBreadth(bx, yc - 2.6) + 0.12;
           chain.push([lower.clone().add(V(0, -0.15, 0)), V(bx, yc - 2.6, side * zh)]);
           // They go up through the lubber's hole, bear on the trestle-trees, and their eyes lie over one another round the masthead.
