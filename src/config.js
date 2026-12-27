@@ -143,14 +143,15 @@ export const TEX_X0 = -33, TEX_X1 = 33, TEX_H0 = -10, TEX_H1 = 14;
 export const texU = (x) => (x - TEX_X0) / (TEX_X1 - TEX_X0);
 export const texV = (x, h) => (h - sheer(x) - TEX_H0) / (TEX_H1 - TEX_H0);
 
-// Gun tiers. xs: the middles of the ports, from aft forward, after the deck plans in the museum's conservation plan (figure 11), and
-// for the quarterdeck its frames (figure 5, a scan of two pages: about 1.4 m by the mainmast is lost in the fold between them). The lower deck has one
+// Gun tiers. xs: the middles of the ports, from aft forward, after the museum's conservation plan: the deck plans (figures 11 and 12) for how many and how far apart,
+// the frames (figure 5) for how the rows stand one over another: a scan of two pages, about 1.4 m by the mainmast is lost in the fold between them. The two were brought
+// together on the sternpost, the stem and the lower ports. The aftermost of the quarterdeck would come 0.35 m farther aft, into our gallery. The lower deck has one
 // port more on each side, right forward at 26.7, that had no gun: it is left out. Heights are port centres relative to the sheer line. reach: how far the gun travels from housed to run out.
 export const TIERS = [
   { name: 'lower', deck: 'lower', xs: [-24.6, -21.25, -17.95, -14.55, -11.2, -7.75, -4.4, -0.35, 3.1, 6.45, 9.8, 13.2, 16.6, 20.0, 23.4], cy: 0.82, w: 1.05, h: 0.95, lid: true, bore: 0.165, len: 3.0, reach: 1.4 },
   { name: 'middle', deck: 'middle', xs: [-22.8, -19.45, -16.1, -12.7, -9.35, -6.0, 1.45, 4.85, 8.3, 11.6, 15.0, 18.35, 21.7, 25.1], cy: 0.78, w: 0.95, h: 0.86, lid: true, bore: 0.15, len: 2.9, reach: 1.38 },
-  { name: 'upper', deck: 'upper', xs: [-23.85, -20.65, -17.5, -14.0, -10.65, -7.25, -3.9, -0.25, 3.2, 6.5, 9.8, 13.2, 16.55, 19.9, 23.7], cy: 0.74, w: 0.85, h: 0.8, lid: true, bore: 0.12, len: 2.6, reach: 1.3 },
-  { name: 'qd', deck: 'qd', xs: [-25.95, -22.2, -18.1, -15.0, -11.9, -8.5], cy: 0.68, w: 0.75, h: 0.7, lid: false, bore: 0.12, len: 2.2, reach: 1.19 },
+  { name: 'upper', deck: 'upper', xs: [-24.2, -21.0, -17.85, -14.4, -11.0, -7.6, -4.2, -0.6, 2.9, 6.2, 9.5, 12.9, 16.25, 19.6, 23.4], cy: 0.74, w: 0.85, h: 0.8, lid: true, bore: 0.12, len: 2.6, reach: 1.3 },
+  { name: 'qd', deck: 'qd', xs: [-25.95, -22.55, -18.45, -15.35, -12.25, -8.85], cy: 0.68, w: 0.75, h: 0.7, lid: false, bore: 0.12, len: 2.2, reach: 1.19 },
   { name: 'fc', deck: 'qd', xs: [20.7], cy: 0.68, w: 0.75, h: 0.7, lid: false, bore: 0.12, len: 2.2, reach: 1.19 },
   { name: 'carronade', deck: 'qd', xs: [24.3], cy: 0.655, w: 0.85, h: 0.75, lid: false, bore: 0.2, len: 1.6, reach: 1.25, carronade: true },
 ];

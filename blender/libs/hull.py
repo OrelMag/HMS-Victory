@@ -129,7 +129,7 @@ def between(hs):
     return [(u, v) for u, v in zip(q[::2], q[1::2]) if v - u > .05]
 a = A('hull_trim', FREE, ao=False, **ip); top = [G[NJ - 1][i] for i in range(IB + 1) if G[NJ - 1][i][2] > .5]
 for s in (1, -1): a.loft([[(x, y - .02, s * (z + .06)), (x, y + .07, s * (z + .05)), (x, y + .07, s * (z - SKIN - .04)), (x, y - .02, s * (z - SKIN - .05))] for x, y, z in top], 'slate', smooth=30); [a.tube([(x, sheer(x) + hs, s * (halfBreadth(x, sheer(x) + hs) + .012)) for x in np.linspace(xa, xb, max(2, round((xb - xa) / .6)))], .035, 'ochre', 4) for hs in (8.12,) for xa, xb in between(hs)]
-ex = -1.45  # (between the ports of all three decks) the way up her side: moulded steps from the water to the gangway, between fenders, with man-ropes from the rail
+ex = -1.6  # (between the ports of all three decks) the way up her side: moulded steps from the water to the gangway, between fenders, with man-ropes from the rail
 for s in (1, -1):
     tp = railTop(ex) - .25; h = .75
     while h < tp: a.box(.62, .09, .16, ex, h, s * (halfBreadth(ex, h) + .11), 'slate' if not any(p_ < h - sheer(ex) < q_ for p_, q_ in C['BANDS']) else 'ochre', c=.02); h += .3

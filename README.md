@@ -346,10 +346,9 @@ Sail carried follows Beaufort's scale, speed the 8 to 9 knots she was known for 
 swell, wind and course at Trafalgar the ships' logs. How far the yards brace is measured against this
 model's own rigging. The shapes of the head, galleries, davits and rudder irons were read off photographs of the ship (Wikimedia Commons),
 by eye, not from a survey. Her outline follows the museum's conservation plan: the rake of the sternpost and the stern, the drop of the bulwark at
-the mainmast, the poop's rail and the knee of the head off the side view (figure 5), and the gunports deck by deck off the deck plans (figure 11). Figure 5
-is scanned across the fold of a book, which hides about 1.4 m by the mainmast, so lengths along her are taken from the deck plans. Two things differ:
-the stern stands 0.35 m farther aft than the plan has it, to keep the recorded length of the gundeck with this bow, and it is broader at the upper deck (about 5.9 m from the
-middle line against 4.4). The plan's foremost port on the lower deck, which has no gun, is left out. The knee of the head is that of the restoration of 1922 to 1965, which sought her look of 1805. The wheel's place, its size, the length of the poop
+the mainmast, the poop's rail and the knee of the head off the side view (figure 5), and the gunports off the deck plans (figures 11 and 12) and the same side view. Figure 5
+is scanned across the fold of a book, which hides about 1.4 m by the mainmast; it was set against the deck plans on the sternpost, the stem and the lower ports, which agree to about 0.2 m.
+She is broader at the stern on the upper deck (about 5.9 m from the middle line against 4.4), and the aftermost port of the quarterdeck stands about 0.35 m farther forward, clear of the gallery. The plan's foremost port on the lower deck, which has no gun, is left out. The knee of the head is that of the restoration of 1922 to 1965, which sought her look of 1805. The wheel's place, its size, the length of the poop
 and the captain's bulkhead abaft the mizzen are measured off the plan of the ship as she is now, and the wheel's shape is that of the one she carries today: the wheel of 1805 was shot to pieces.
 The tiller's length, the head of the rudder in the wardroom and the want of a bulkhead before the gunroom follow the same plan; how far the rudder went over (27 degrees here), the sweep's shape, the canvas coat
 and the relieving tackles used once the wheel is shot away are general practice. Her mizzen stands 0.35 m before the place Steel's rule gives, and still about 0.4 m abaft where the plan has it, to keep it midway between two beams. Striking the colours at sunset is assumed from later custom; no 1805 rule was found.
