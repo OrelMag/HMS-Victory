@@ -15,6 +15,7 @@ def smoothstep(a, b, x):
     t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t)
 def sheer(x): return 0.85 * ((x - 2) / 28) ** 2
 def deckY(n, x): return DECK[n] + sheer(x)
+def holdY(x): return C['MAGAZINE']['floor'] if x > C['MAGAZINE']['x0'] else C['HOLD_FLOOR']
 def railTop(x):
     return 8.65 + sheer(x) + 1.9 * smoothstep(POOP_FWD + 1, POOP_FWD - 1, x) + 0.35 * smoothstep(-25, -29.5, x)
 def xBow(h):
@@ -31,7 +32,7 @@ def bSec(h):
     return BM * (1 - TUMBLE * ((h - ZB) / (ZTOP - ZB)) ** 1.6)
 def wEnd(h): return 0.8 * smoothstep(.35, 2.5, h)
 def wShape(u, h):
-    s = smoothstep(-6.5, 1.5, h); ub = lerp(.58, .73, s)
+    s = smoothstep(KEEL + .9, 1.5, h); ub = lerp(.58, .73, s)
     if u > ub:
         r = clamp01((u - ub) / (1 - ub)); return max(0, 1 - r ** lerp(1.7, 2.2, s)) ** lerp(1.05, .46, s)
     us = lerp(.44, .24, s)
@@ -56,7 +57,7 @@ def skin(x, h):
 def inward(x, h):
     """The inner face of the side: set in by its thickness, square to the planking (and no thinner under the bottom)."""
     e = .04; T = skin(x, h); z = halfBreadthRaw(x, h); dx = (halfBreadthRaw(min(x + e, xBow(h) - 1e-4), h) - halfBreadthRaw(max(x - e, xStern(h) + 1e-4), h)) / (2 * e); l = math.hypot(dx, 1); zi = z - T / l
-    if h < -5.2: zi = min(zi, halfBreadthRaw(x, h - T))
+    if h < KEEL + 1.5: zi = min(zi, halfBreadthRaw(x, h - T))
     return x + dx / l * T, max(0., zi) if zi > .02 else 0.
 def liner(x, h):
     """Half-breadth between the inner faces, just here."""

@@ -1,6 +1,6 @@
 // What the player's feet and head meet, for real heights: the decks and the ship's head to stand on, low things to step or
 // climb onto, what hangs low to stoop under. (The crew keep to the flat walk map: sailor.js, paths.js.)
-import { BEAK, HEAD_DOOR, deckY, halfBreadthRaw, sheer, xBow, HOLD_FLOOR } from './config.js';
+import { BEAK, HEAD_DOOR, deckY, halfBreadthRaw, sheer, xBow, holdY } from './config.js';
 import { BOWSPRIT } from './rigspec.js';
 import { floor, headroom } from './stage.js';
 
@@ -39,7 +39,7 @@ export const deckAt = (level, x, z) => (atHead(level, x) ? headFloor(x) : floor(
 // The height of what is over his head there.
 export function overhead(level, x, z) {
   if (level === 'upper' && x > IN) return x < BEAK.x + 0.12 && x > BEAK.x - 0.3 ? beakY(BEAK.x) + HEAD_DOOR.h : x > BEAK.x ? bowsprit(x, z) : floor(level, x, z) + headroom(level, IN, z);
-  return (level === 'hold' ? HOLD_FLOOR : floor(level, x, z)) + headroom(level, x, z);
+  return (level === 'hold' ? holdY(x) : floor(level, x, z)) + headroom(level, x, z);
 }
 
 // Some things are not the box that holds them. In their own axes: [x, z, half x, half z, from, to] over their foot, for him to pass between.

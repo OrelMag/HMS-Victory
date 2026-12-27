@@ -1,7 +1,7 @@
 // The layout engine: puts models about the ship, refuses anything that would stand in a gun, a
 // bulkhead, a hatchway, the ship's side or something else, and draws them as instances per deck.
 import * as THREE from 'three';
-import { FORKS, holesIn, BEAK, DECK_THICK, PILLARS, baysOf, GANGWAY, BEAM_FOOT, KNEES, FC_AFT, POOP_FWD, QD_FWD, CLAMP, beamNear, deckY, halfBreadth, xBow, xStern, HOLD_FLOOR } from './config.js';
+import { FORKS, holesIn, BEAK, DECK_THICK, PILLARS, baysOf, GANGWAY, BEAM_FOOT, KNEES, FC_AFT, POOP_FWD, QD_FWD, CLAMP, beamNear, deckY, halfBreadth, xBow, xStern, holdY } from './config.js';
 import { model, copies, surface } from './models.js';
 import { obstacles, overlap, LEVEL_ORDER } from './obstacles.js';
 import { skin } from './walls.js';
@@ -14,7 +14,7 @@ const UP = new THREE.Vector3(0, 1, 0);
 
 // Height of a deck at (x, z), with its camber.
 export function floor(deck, x, z) {
-  if (deck === 'hold') return HOLD_FLOOR;
+  if (deck === 'hold') return holdY(x);
   const y = deckY(deck, x), w = Math.max(0.5, halfBreadth(x, y + 0.25) - 0.1);
   return y + 0.1 * (1 - Math.min(1, (z / w) ** 2));
 }
@@ -111,7 +111,7 @@ export class Stage {
     for (const b of this.solids) if (b.level === level && together(b.state, state) && overlap(f, b, slack)) return b.name;
     for (const sx of [1, -1]) for (const sz of [1, -1]) {
       const x = f.cx + f.c * f.hx * sx - f.s * f.hz * sz, z = f.cz + f.s * f.hx * sx + f.c * f.hz * sz;
-      const y = level === 'hold' ? HOLD_FLOOR : deckY(level, x);
+      const y = level === 'hold' ? holdY(x) : deckY(level, x);
       if (x > (level === 'upper' || level === 'qd' ? BEAK.x - 0.2 : xBow(y + 0.5) - 0.6) || x < xStern(y + 0.5) + 0.5) return 'end of the ship';
       const w = Math.min(inside(x, y + 0.02) - 0.2, inside(x, y + 0.25) - 0.16, inside(x, y + Math.min(1.9, Math.max(0.3, f.y1 - f.y0))));
       if (Math.abs(z) > w + 0.05) return "ship's side";
@@ -225,7 +225,7 @@ export class Stage {
   }
   // On the ship's side: clear of the beams overhead, and standing off just as far as the curve of the side asks.
   side(name, level, x, s, h, out = 0.1, o = {}) {
-    const { lo, sc } = model(name).meta; let k = o.s ?? 1; const base = (q) => (level === 'hold' ? HOLD_FLOOR : deckY(level, q)), up = ABOVE[level];
+    const { lo, sc } = model(name).meta; let k = o.s ?? 1; const base = (q) => (level === 'hold' ? holdY(q) : deckY(level, q)), up = ABOVE[level];
     if (up) {
       const over = beamUnder(level, x) - base(x), top = () => h + (lo[1] + sc[1]) * k;
       h = Math.min(h, over - 0.03 - (lo[1] + sc[1]) * k);

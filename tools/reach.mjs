@@ -7,7 +7,7 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 // Shut in on purpose: nobody goes there. [deck, x, z, why]
-const SEALED = [['hold', -2.5, 0, 'the well, boarded up all round the foot of the mainmast']];
+const SEALED = [['hold', -2.5, 0, 'the well, boarded up all round the foot of the mainmast'], ['hold', 24.3, 0, 'the lamp room of the magazine, entered by a way of its own that is not shown'], ...[4.1, -4.1].map((z) => ['hold', 17.8, z, 'the wing of the magazine, between its wall and the side of the ship'])];
 const named = process.argv.slice(2), poses = named.length ? named : ['anchor', 'night', 'sail', 'action'];
 const b = await chromium.launch({ channel: process.env.SHOT_CHANNEL || 'msedge', headless: true, args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
 let failed = 0;

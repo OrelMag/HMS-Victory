@@ -8,7 +8,8 @@ export const smoothstep = (e0, e1, x) => {
   return t * t * (3 - 2 * t);
 };
 
-export const KEEL = -7.4;   // underside of keel amidships
+// (Keel, floor timbers and keelson lie as deep under the lower deck as in the section of the museum's conservation plan, figure 4, to about 0.2 m.)
+export const KEEL = -6.7;   // underside of keel amidships
 export const BM = 7.9;      // maximum half-breadth (beam 15.8 m)
 export const ZB = 1.6;      // height of maximum breadth
 export const ZTOP = 13.0;   // reference height for tumblehome
@@ -16,7 +17,7 @@ export const TUMBLE = 0.17; // fraction the side draws in by ZTOP
 
 // Deck heights amidships (above waterline); decks rise toward the ends with the sheer.
 // Lower-deck port sills sit about 1.35 m above the water (recorded: 4 ft 6 in).
-export const DECK = { hold: -5.75, orlop: -1.15, lower: 1.0, middle: 3.1, upper: 5.2, qd: 7.25, poop: 9.15 };
+export const DECK = { hold: -5.05, orlop: -1.15, lower: 1.0, middle: 3.1, upper: 5.2, qd: 7.25, poop: 9.15 };
 
 // Fore-and-aft extents of the raised decks.
 export const QD_FWD = -0.45;    // forward edge of the quarterdeck, just before the mainmast (this and the next from the museum's plans)
@@ -100,7 +101,7 @@ export const galleryDepth = (x) => (x > GALLERY.x1 ? 0 : GALLERY.out * Math.sqrt
 
 // Waterline shape: fraction of bSec at normalised length u (0 stern .. 1 bow).
 export function wShape(u, h) {
-  const s = smoothstep(-6.5, 1.5, h); // 0 deep (fine) .. 1 high (bluff)
+  const s = smoothstep(KEEL + 0.9, 1.5, h); // 0 deep (fine) .. 1 high (bluff)
   const ub = lerp(0.58, 0.73, s);
   if (u > ub) {
     const r = clamp01((u - ub) / (1 - ub));
@@ -176,7 +177,7 @@ export const BEAM_SIDE = { orlop: 0.37, lower: 0.4, middle: 0.37, upper: 0.32, q
 // below. x is given only to say which bay it fills. (After the same plans and those of figures 11 and 12. The gratings of the galley's hatch
 // are on the forecastle. Openings the plans show but do not name are left out.)
 const OPEN = {
-  orlop: [['after hatch', -5.2, 2.1], ['main hatch', 0.8, 2.2], ['fore hatch', 12.5, 2.1]],
+  orlop: [['after hatch', -5.2, 2.1], ['main hatch', 0.8, 2.2], ['fore hatch', 12.5, 2.1], ['magazine hatch', 20.85, 1.6]],
   lower: [['mizzen hatch', -17.2, 2.1], ['after ladderway', -15.6, 2.2, 1], ['pump ladderway', -5.2, 2.2, 1], ['main hatch', 0.8, 2.2], ['fore hatch', 12.5, 2.1], ['fore ladderway', 14.3, 2.2, 1]],
   middle: [['mizzen hatch', -17.2, 2.1], ['after ladderway', -15.6, 2.2, 1], ['steerage hatch', -13.7, 2.1], ['quarterdeck ladderway', -8.75, 2.2, 1], ['after hatch', -5.2, 2.1], ['main hatch', 0.8, 2.2], ['main ladderway', 3.55, 2.2, 1], ['waist ladderway', 9.0, 2.2, 1], ['forward hatch', 10.65, 2.1], ['fore hatch', 12.5, 2.1]],
   upper: [['steerage hatch', -12.0, 2.1], ['quarterdeck ladderway', -8.75, 2.2, 1], ['after hatch', -5.2, 2.1], ['main hatch', 0.8, 2.2], ['main ladderway', 3.55, 2.2, 1], ['jeer hatch', 7.2, 2.1], ['waist hatch', 9.0, 2.1], ['waist ladderway', 10.65, 2.2, 1], ['fore hatch', 12.5, 2.1]],
@@ -219,19 +220,24 @@ export const FLIGHTS = [['orlop', 'lower', 'after ladderway', 1], ['lower', 'mid
 });
 
 // The long ladder from the hold up through the main hatch, coming out on the starboard side, its foot in the clear middle of the hold.
-export const HOLD_FLOOR = -5.7;
+export const HOLD_FLOOR = -5.0;
+// The grand magazine, in the fore part of the hold, stands on a floor of its own, higher than the hold's (both after the section and the
+// plan of the hold in the museum's conservation plan, figures 4 and 12). x0: the bulkhead that shuts it off; floor: its height.
+export const MAGAZINE = { x0: 16.3, floor: -3.6 };
+export const holdY = (x) => (x > MAGAZINE.x0 ? MAGAZINE.floor : HOLD_FLOOR);
 // The bottom of the ship: solid from the keel to the top of the floor timbers; upon these the keelson (half width, and its top, which
 // climbs over the deadwood to either end), and about it the ballast, up to the floor of the hold, between two stout boardings. Before
-// it the magazine and the filling room stand on a platform of their own.
-export const FLOOR_TOP = KEEL + 0.75;
-export const KEELSON = { half: 0.24, top: [[-25, -4.7], [-24, -5.4], [-22, -6.1], [-21, -6.2], [19.5, -6.2], [21, -6.05], [22.75, -5.8], [24.2, -5.2], [25.1, -4.5]] };
-export const BALLAST = [-20.9, 15.0], PLATFORM = [15.05, 23.9];
+// it the magazine stands on a platform of its own.
+export const FLOOR_TOP = KEEL + 0.95;
+export const KEELSON = { half: 0.24, top: [[-25, -3.8], [-24, -4.5], [-22, -5.2], [-21, -5.3], [19.5, -5.3], [21, -5.15], [22.75, -4.9], [24.2, -4.3], [25.1, -3.6]] };
+export const BALLAST = [-20.9, 16.2], PLATFORM = [16.32, 25.3];
 // How far down each mast goes: all three stand in steps on the keelson. (For the mizzen in 1805 that is assumed.)
-export const MAST_FOOT = { fore: -5.65, main: -5.95, mizzen: -5.95 };
-export function holdLadder() {
-  const h = hatchOf('orlop', 'main hatch'), zTop = h.d / 2 - 0.14;
-  return { x: h.x, zFoot: zTop - 1.9, zTop, side: 1, hatch: h };
-}
+export const MAST_FOOT = { fore: -4.75, main: -5.25, mizzen: -5.25 };
+// And the magazine's own, down from its lobby on the orlop: there was no way into it from the hold.
+export const holdLadders = () => [['main hatch', 1.9], ['magazine hatch', 1.3]].map(([name, run]) => {
+  const h = hatchOf('orlop', name), zTop = h.d / 2 - 0.14;
+  return { x: h.x, y: holdY(h.x), zFoot: zTop - run, zTop, side: 1, hatch: h };
+});
 
 // Companion ladders at the deck breaks: foot at x on the lower deck, rising `run` metres (sign =
 // direction) to the edge of the deck above; one each side at +/-z.
@@ -277,8 +283,9 @@ export const BEAM_FOOT = { orlop: 0.5, lower: 0.46, middle: 0.42, upper: 0.38, q
 export const DECK_THICK = { orlop: 0.075, lower: 0.1, middle: 0.09, upper: 0.08, qd: 0.075, poop: 0.065 };
 // The clamp, a thick strake along the side that carries the ends of the beams: its depth, and how far it stands out from the lining.
 export const CLAMP = { deep: 0.3, proud: 0.07 };
-// The galley's chimney on the forecastle; its flue comes up from the stove between the beams.
-export const CHIMNEY = { x: 19.1, z: 1.6 }, FLUE = { x: 20.275, z: 0 };
+// The galley's chimney on the forecastle; its flue comes straight up from the stove between the beams, on the middle line, about 4.8 m abaft
+// the foremast (the museum's conservation plan, figures 4 and 11).
+export const CHIMNEY = { x: 17.9, z: 0 }, FLUE = { x: 17.9, z: 0 };
 
 // Masts: x position, heights above waterline, rake (radians, aft).
 // Positions follow Steel's (1794) rule from the stem: fore 1/9, main 5/9, mizzen 17/20 of the gundeck, but that the mizzen stands 0.35 m
@@ -339,9 +346,9 @@ export const PILLARS = (() => {
   // (in the wardroom and the cabins they stand in the partitions) [from, to, how far out the pair stands; 0: none at all, for want of room]
   const MOVED = {
     hold: [[-26, -24.5, 0], [15, 15.2, 0], [18.2, 18.4, 0], [24, 27, 0]],
-    orlop: [[-26, -24.5, 0], [-20, -19.8, 1.3], [-18.1, -17.9, 0], [19, 20, 0.6], [21.3, 22, 1.68]],
+    orlop: [[-26, -24.5, 0], [-20, -19.8, 1.3], [-18.1, -17.9, 0], [18.2, 18.4, 0.95], [19, 20, 1.05], [21.3, 22, 1.68]],
     lower: [[-28, -26, 1.75], [-26, -24.5, 2.1], [-24, -23, 2.95], [-22.5, -21.5, 4.1], [-21, -19, 1.5], [19, 20, 1.3], [21.3, 22, 0], [24, 27, 0]], // (right aft, outside the sweep of the tiller)
-    middle: [[-28, -26, 0], [-20, -19.8, 1.5], [-26, -15.7, 2.9], [19, 20, 1.45], [21, 22, 2.05]],
+    middle: [[-28, -26, 0], [-20, -19.8, 1.5], [-26, -15.7, 2.9], [18, 20, 1.45], [21, 22, 2.05]],
     upper: [[-28, -26, 0], [-26, -16, 1.75], [19, 20, 0.9], [21.3, 22, 1.2], [23, 24.5, 0.78]],
     qd: [[-28, -26, 0], [-26, -21.55, 1.3], [-21.6, -17, 1.75]],
   };

@@ -1,6 +1,6 @@
 // Every bulkhead as a segment on its deck, with its doorway. Plain data: used by the sailor's walk
 // map here and by the Blender script that models the bulkheads.
-import { deckY, halfBreadth, sheer } from './config.js';
+import { deckY, holdY, halfBreadth, sheer } from './config.js';
 import { ROOMS } from './roomData.js';
 
 export const SKIN = 0.36; // thickness of the ship's side from the upper deck up
@@ -45,7 +45,7 @@ export const DOOR = 0.5;  // half-width of a doorway
 
 // Clamp a z to the inside of the hull at x on a deck.
 const inHull = (deck, x, z) => {
-  const y = deckY(deck, x) + 1.0, w = halfBreadth(x, y) - skin(x, y);
+  const y = (deck === 'hold' ? holdY(x) : deckY(deck, x)) + 1.0, w = halfBreadth(x, y) - skin(x, y);
   return Math.max(-w, Math.min(w, z));
 };
 
@@ -61,11 +61,14 @@ export function roomWallSegments() {
         b = { x, z: inHull(r.deck, x, r.z1) };
         shift = a.z - r.z0; // doorway offsets are measured from the room's edge, not the trimmed wall end
       } else {
-        const z = side === 'stbd' ? r.z1 : r.z0;
-        a = { x: r.x0, z: inHull(r.deck, r.x0, z) };
-        b = { x: r.x1, z: inHull(r.deck, r.x1, z) };
+        // (taper: how far from the middle line the side walls stand at the after and the fore end, where they close in with the ship)
+        const [za, zb] = r.taper ? r.taper.map((q) => (side === 'stbd' ? q : -q)) : side === 'stbd' ? [r.z1, r.z1] : [r.z0, r.z0];
+        a = { x: r.x0, z: inHull(r.deck, r.x0, za) };
+        b = { x: r.x1, z: inHull(r.deck, r.x1, zb) };
       }
-      out.push({ deck: r.deck, a, b, door: door == null ? null : door - shift });
+      // copper: which faces are sheathed with it, inward ('in'), outward ('out') or both; as signs along the wall's normal (-uz, ux).
+      const c = r.copper?.[side], inward = side === 'fore' || side === 'port' ? 1 : -1;
+      out.push({ deck: r.deck, a, b, door: door == null ? null : door - shift, ...(c ? { copper: c === 'both' ? [1, -1] : [c === 'in' ? inward : -inward] } : {}) });
     }
   }
   return out;

@@ -2,7 +2,7 @@
 // taken apart here into its separate bodies, and each is told by its shape and place, which come from config.js as the models themselves do.
 // Gives an id, whose words are in labelData.js. Used by the label mode (labels.js) only.
 import * as THREE from 'three';
-import { DECK, HATCHES, MASTS, SKIDS, COPPER_TOP, STERN_WINDOWS, FLIGHTS, COMPANIONS, BANDS, deckY, sheer, halfBreadth, portList } from './config.js';
+import { DECK, KEEL, HATCHES, MASTS, SKIDS, COPPER_TOP, STERN_WINDOWS, FLIGHTS, COMPANIONS, BANDS, deckY, sheer, halfBreadth, portList } from './config.js';
 import { mastSpec } from './rigspec.js';
 import { roomWallSegments } from './walls.js';
 
@@ -124,7 +124,7 @@ function head(b) {
 }
 
 function keel({ c, s }) {
-  if (s.x > 40) return [c.y < -7.65 ? 'falseKeel' : 'keel'];
+  if (s.x > 40) return [c.y < KEEL - 0.25 ? 'falseKeel' : 'keel'];
   if (c.x < 0) return ['sternpost'];
   return [s.x > 6 || c.x > 28 ? 'kneeOfHead' : 'stem'];
 }

@@ -2,7 +2,7 @@
 // the eye and that box is left out: decks above, the near side, the near bulkheads, even the sea.
 // The cut runs along the lines of sight, so its own faces are never seen, and the rest stays whole.
 import * as THREE from 'three';
-import { BEAK, DECK, GALLERY, HOLD_FLOOR, sheer, deckY, halfBreadth, xBow, xStern } from './config.js';
+import { BEAK, DECK, GALLERY, holdY, sheer, deckY, halfBreadth, xBow, xStern } from './config.js';
 import { skin } from './walls.js';
 
 const TOP = { hold: DECK.orlop, orlop: DECK.lower, lower: DECK.middle, middle: DECK.upper, upper: DECK.qd, qd: DECK.poop };
@@ -59,17 +59,17 @@ export function roomCut(p, head = 0) {
 }
 
 const inner = (level, x) => {
-  const y = level === 'hold' ? HOLD_FLOOR : deckY(level, x);
+  const y = level === 'hold' ? holdY(x) : deckY(level, x);
   const e = level === 'hold' ? 0.12 : 0.5; // (in the hold the bilge comes in fast)
   return Math.min(halfBreadth(x, y + e) - skin(x, y + e), halfBreadth(x, y + 1.7) - skin(x, y + 1.7));
 };
 
 // The box for part of a deck.
 export function boxFor(level, x0, x1, z0, z1) {
-  const at = level === 'hold' ? HOLD_FLOOR + 1 : deckY(level, 0) + 1;
+  const at = level === 'hold' ? holdY((x0 + x1) / 2) + 1 : deckY(level, 0) + 1;
   x0 = Math.max(x0, xStern(at) + 0.3) + INSET; x1 = Math.min(x1, level === 'upper' || level === 'qd' ? BEAK.x - 0.15 : xBow(at) - 0.5) - INSET;
   const xc = (x0 + x1) / 2, flat = level === 'hold';
-  const slope = flat ? 0 : (sheer(x1) - sheer(x0)) / (x1 - x0), base = flat ? HOLD_FLOOR : deckY(level, xc) - slope * xc;
+  const slope = flat ? 0 : (sheer(x1) - sheer(x0)) / (x1 - x0), base = flat ? holdY(xc) : deckY(level, xc) - slope * xc;
   const b0 = inner(level, x0), b1 = inner(level, x1), bs = (b1 - b0) / (x1 - x0), wide = Math.max(b0, b1, inner(level, xc));
   const top = level === 'poop' ? 2.1 : TOP[level] - 0.52 + sheer(xc) - (base + slope * xc);
   return {

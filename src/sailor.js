@@ -1,6 +1,6 @@
 // The sailor you steer, from above or through his own eyes: figure, walk map of every deck, ladders; how he runs, jumps and crouches.
 import {
-  BEAK, DECK, GALLERY, galleryDepth, GANGWAY, QD_FWD, FC_AFT, POOP_FWD, HOLD_FLOOR,
+  BEAK, DECK, GALLERY, galleryDepth, GANGWAY, QD_FWD, FC_AFT, POOP_FWD, holdY,
   deckY, halfBreadth, xStern, xBow,
 } from './config.js';
 import { present } from './stage.js';
@@ -18,7 +18,7 @@ const X0 = -31, Z0 = -8.6, CELL = 0.1, NX = 620, NZ = 172;
 // ---------- Walkability map ----------
 function deckRange(level) {
   switch (level) {
-    case 'hold': return [-20.6, 19.6];
+    case 'hold': return [-20.6, 23.4];
     case 'orlop': return [xStern(DECK.orlop) + 0.5, xBow(DECK.orlop) - 0.7];
     case 'lower': case 'middle': return [xStern(DECK[level]) + 0.45, xBow(DECK[level]) - 0.6];
     case 'upper': return [xStern(DECK.upper) + 0.8, BEAK.x - 0.4];
@@ -81,7 +81,7 @@ export class WalkMap {
       for (let i = 0; i < NX; i++) {
         const x = X0 + (i + 0.5) * CELL;
         const inX = x > xa && x < xb;
-        const y = l === 'hold' ? HOLD_FLOOR : deckY(name, x);
+        const y = l === 'hold' ? holdY(x) : deckY(name, x);
         const hw = Math.min(halfBreadth(x, y + 0.5) - skin(x, y + 0.5) - 0.32, l === 'hold' ? 99 : halfBreadth(x, y + 0.05) - skin(x, y + 0.05) - 0.24); // (right aft the side comes in at a man's feet)
         for (let j = 0; j < NZ; j++) {
           const z = Z0 + (j + 0.5) * CELL;

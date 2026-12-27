@@ -17,11 +17,12 @@ The whole ship cut open down the middle, from the poop to the keel, with the cre
 
 | | |
 |---|---|
-| [![The after part cut open: the cabins, the wardroom and the gunroom](screenshots/section-aft.jpg)](screenshots/4k/section-aft.jpg)<br>The after part cut open: the cabins, the wardroom and the gunroom | [![The fore part cut open, from the belfry to the casks in the hold](screenshots/section-fore.jpg)](screenshots/4k/section-fore.jpg)<br>The fore part cut open, from the belfry to the casks in the hold |
+| [![The after part cut open: the cabins, the wardroom and the gunroom](screenshots/section-aft.jpg)](screenshots/4k/section-aft.jpg)<br>The after part cut open: the cabins, the wardroom and the gunroom | [![The fore part cut open, from the belfry to the grand magazine in the hold](screenshots/section-fore.jpg)](screenshots/4k/section-fore.jpg)<br>The fore part cut open, from the belfry to the grand magazine in the hold |
 | [![The upper gun deck with the decks above lifted off, Nelson's cabins nearest](screenshots/upper-deck.jpg)](screenshots/4k/upper-deck.jpg)<br>The upper gun deck with the decks above lifted off, Nelson's cabins nearest | [![The stern and quarter galleries, at anchor](screenshots/stern.jpg)](screenshots/4k/stern.jpg)<br>The stern and quarter galleries, at anchor |
 | [![The figurehead and the rails of the head](screenshots/figurehead.jpg)](screenshots/4k/figurehead.jpg)<br>The figurehead and the rails of the head | [![Nelson at the desk in the great cabin](screenshots/great-cabin.jpg)](screenshots/4k/great-cabin.jpg)<br>Nelson at the desk in the great cabin |
 | [![The galley and its iron stove](screenshots/galley.jpg)](screenshots/4k/galley.jpg)<br>The galley and its iron stove | [![Trafalgar: "England expects" goes up, with the enemy along the horizon](screenshots/signal.jpg)](screenshots/4k/signal.jpg)<br>Trafalgar: "England expects" goes up, with the enemy along the horizon |
 | [![A rolling broadside, gun by gun from forward aft](screenshots/broadside.jpg)](screenshots/4k/broadside.jpg)<br>A rolling broadside, gun by gun from forward aft | [![Nelson and Hardy on the quarterdeck, alongside the Redoutable](screenshots/quarterdeck.jpg)](screenshots/4k/quarterdeck.jpg)<br>Nelson and Hardy on the quarterdeck, alongside the Redoutable |
+| [![The grand magazine: powder, filling room and lamp room, shut off from the hold](screenshots/magazine.jpg)](screenshots/4k/magazine.jpg)<br>The grand magazine: powder, filling room and lamp room, shut off from the hold | |
 | [![Sailing into the sunset](screenshots/evening.jpg)](screenshots/4k/evening.jpg)<br>Sailing into the sunset | [![At anchor by night, with the stern lanterns lit](screenshots/night.jpg)](screenshots/4k/night.jpg)<br>At anchor by night, with the stern lanterns lit |
 
 <details><summary>More pictures</summary>
@@ -110,7 +111,7 @@ Both ends of every rope shown are fast to something, and the ropes lead as Steel
 - **Lower gun deck**: 32-pounders, hammocks and mess tables, gunroom, capstan, anchor cables led from
   the hawse holes round the bitts and below
 - **Orlop**: the carpenter's walk along both sides, surgeon's cockpit, midshipmen's berths, cable tiers, storerooms
-- **Hold**: casks, bread and spirit rooms, shot locker, ballast, pumps, powder magazines
+- **Hold**: casks, shot locker, ballast, pumps, coal hole, and the grand magazine: its powder store, filling room and lamp room
 
 The planking shows its use: truck tracks behind the guns, trodden ways, damp by the pumps, tar and
 soot where they belong. Go between decks with the free camera and the daylight falls away, leaving
@@ -295,7 +296,11 @@ up; beside a hatchway or a capstan there is a pair of them, in the wardroom and 
 by the mainmast, the main hatch and the foremast forked half-beams curve out to the side;
 lighter carlings and ledges fill the bays. Each beam rests on a clamp along her side, with a hanging knee below and a lodging knee behind it. No hanging knee stands in a gunport:
 it goes on whichever face of its beam is clear, or is cast to one side. The skid beams under the boats stand on pillars of their own. Breast hooks bind the bow, crutches the stern, and riders
-cross the keelson and run up to the lower deck. `node tools/frames.mjs` follows every timber to its bearings. The ballast is iron pigs under shingle between two boardings; the filling room and the magazine stand on a platform of their own.
+cross the keelson and run up to the lower deck. `node tools/frames.mjs` follows every timber to its bearings. The ballast is iron pigs under shingle between two boardings; the grand magazine stands on a platform of its own, 1.4 m above the floor of the hold.
+
+The galley and the magazines stand where the museum's conservation plan has them (figures 3, 4, 11 and 12: the ship as restored, which is taken for 1805). The range is under the forecastle with its flue on the middle line, 4.8 m abaft the foremast.
+The grand magazine (`MAGAZINE` in `src/config.js`) runs from abaft forward: coal hole, pallating flat, filling room about the foremast, lamp room before it. Its only way in is a hatch in the orlop, shown on the middle line though the plan has it a little to starboard.
+The two hanging magazines are on the orlop, before and abaft the mainmast. The copper sheathing follows accounts of the replica; the number of barrels (fewer than she carried), the racks, the light boxes and the doors are judged. The lamp room's own entrance is not shown.
 Her frames are not modelled one by one: planking, frames and lining are one solid side.
 
 Lanterns hang along the decks, in the cabins and by the carpenter's walks, a few in the hold, and none in the magazines, which a light-room serves. In action more are hung between the guns.
@@ -350,7 +355,7 @@ The breadth of the beams is measured off the same plans. No depth of them was fo
 is the figure commonly given, and how it, the decks and the beams grow lighter upward is judged. The beams and pillars were tried in a calculation of all six decks together, under guns, boats, men and stores:
 the worst stress in a beam is about 13 MPa if the knees hold its ends rigid and 20 if they do not hold them at all, against about 11.5 taken as safe for ever and 30 as the strength of ordinary oak. Those limits, the boats' weights and the stores' are
 assumed, and racking as she rolls was not tried. Falconer puts the mizzen's step "usually" on the lower deck; here it is on the keelson, as the plan in the
-museum's conservation plan suggests, which is assumed for 1805. The hold is 6.7 m deep against 6.55 recorded. The ballast is about 240 cubic metres; one account gives 257 tons of iron, the shingle is not recorded. She has 231 pillars
+museum's conservation plan suggests, which is assumed for 1805. The hold is 6.65 m deep from the lower deck's beams to the floor timbers, against 6.55 recorded, and 3.85 m clear from the ballast to the orlop, as the section in that plan has it. The ballast is about 215 cubic metres; one account gives 257 tons of iron, the shingle is not recorded. She has 231 pillars
 against the museum's 173. The slanting riders between her gun decks, 35 a side on a plan of about 1787, are not modelled, nor are the transoms of the stern.
 Nelson's signal is flown in its twelve hoists with the numeral flags of 1803-1810 as W. G. Perrin gives them (*British Flags*, 1922, plate XIII);
 the mast and the diagonal of the telegraph flag are uncertain (`src/signal.js`).

@@ -1,7 +1,7 @@
 // Everything fixed that stands on a deck, as flat shapes: used both by the layout (nothing may be
 // put where something already stands) and by the sailor's walk map.
 import {
-  BEAK, HEAD_DOOR, ELM_PUMP, WHEEL_ROPES, holesIn, SKYLIGHT, POOP_LIGHT, CAPSTANS, GALLERY, HOLD_FLOOR, MASTS, PILLARS, PILLAR_R, CHIMNEY, FLUE, QD_FWD, FC_AFT, POOP_FWD, portList, halfBreadth, deckY,
+  BEAK, HEAD_DOOR, ELM_PUMP, WHEEL_ROPES, holesIn, SKYLIGHT, POOP_LIGHT, CAPSTANS, GALLERY, holdY, MASTS, PILLARS, PILLAR_R, CHIMNEY, FLUE, QD_FWD, FC_AFT, POOP_FWD, portList, halfBreadth, deckY,
 } from './config.js';
 import { flights } from './climb.js';
 import { mastSpec } from './rigspec.js';
@@ -37,7 +37,7 @@ export function obstacles() {
   for (const p of portList()) for (const s of [1, -1]) out[tierLevel(p.tier)].fixed.push(gunBox(p, s));
   for (const [n, m] of Object.entries(MASTS)) {
     const r = mastSpec(n).rl0 + 0.1; // with the partners about its foot
-    for (const l of LEVEL_ORDER) if (!(l === 'poop' && m.x > POOP_FWD)) out[l].fixed.push(box(m.x - (l === 'hold' ? HOLD_FLOOR : deckY(l, m.x)) * Math.sin(m.rake), 0, l === 'hold' ? 0.76 : r, l === 'hold' ? 0.66 : r, 0, `${n} mast`));
+    for (const l of LEVEL_ORDER) if (!(l === 'poop' && m.x > POOP_FWD)) out[l].fixed.push(box(m.x - (l === 'hold' ? holdY(m.x) : deckY(l, m.x)) * Math.sin(m.rake), 0, l === 'hold' ? 0.76 : r, l === 'hold' ? 0.66 : r, 0, `${n} mast`));
   }
   for (const [l, xs] of Object.entries(PILLARS)) for (const [x, z] of xs) out[l].fixed.push(box(x, z, PILLAR_R[l] * 1.2, PILLAR_R[l] * 1.2, 0, 'pillar'));
   { // the flue from the galley crosses the upper deck

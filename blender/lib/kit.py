@@ -44,7 +44,8 @@ def shell_(a, L, R, hoop, wood, seg, open_=None):
         with a.at(0, y, 0, rx=0 if s > 0 else pi): a.lathe([(at(0) - .003, 0), (lip, 0), (lip, -abs(d - y)), (at(0) - .003, -abs(d - y)), (at(0) - .003, 0)], seg, mat=wood, tone=g * .9, smooth=20)
         if not (open_ and s > 0): boards(a, lip + .003, d + s * .004, 5 if R > .3 else 4, wood, s, g * .9)
     # What is in it, seen when the cut goes through: water in the ground tier, powder in the magazine.
-    top = .86 if open_ else .95; a.lathe([(0, L * .05)] + [(at(t) - .034, t * L) for t in (.05, .2, .35, .5, .65, .8, top)] + [(0, L * top)], seg, mat=open_ or ('coal' if a.name.startswith('powder') else 'water'), smooth=60, tone=1 if open_ else 1.7)
+    top = .86 if open_ else min(.95, 1 - .05 / L);  # (below the head, in a small cask too)
+    a.lathe([(0, L * .05)] + [(at(t) - .034, t * L) for t in (.05, .2, .35, .5, .65, .8, top)] + [(0, L * top)], seg, mat=open_ or ('coal' if a.name.startswith('powder') else 'water'), smooth=60, tone=1 if open_ else 1.7)
 def cask(a, L=1.0, R=.36, hoop='iron', wood='oak', seg=14, bung=True):
     """Lying along x, on y = 0."""
     with a.at(-L / 2, R, 0, rz=-pi / 2): shell_(a, L, R, hoop, wood, seg)
