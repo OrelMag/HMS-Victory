@@ -288,12 +288,12 @@ export class Rigging {
     }
     // Where they are set up. The fore topmast stay and its preventer go through the bees and down to the bow; those that come to a mast
     // go through a block or a thimble in a collar there, and down: to the deck, the top, or a second collar.
-    const bees = rig.bowsprit.P(20.9, 0.27), down = (tag, r, ...p) => { R.tag = tag; for (let i = 1; i < p.length; i++) R.add(p[i - 1], p[i], r); };
+    const bees = rig.bowsprit.P(22.9, 0.27), down = (tag, r, ...p) => { R.tag = tag; for (let i = 1; i < p.length; i++) R.add(p[i - 1], p[i], r); };
     const collar = (mast, p, up, r = 0.035) => { const q = mast.group.worldToLocal(this.space.localToWorld(p.clone())), w = Math.abs(q.x) - 0.1; R.tag = 'stay collar'; for (const s of [1, -1]) { R.add(p, this.L(mast, V(0, q.y + up, s * w)), r); R.add(this.L(mast, V(0, q.y + up, s * w)), this.L(mast, V(w * 0.8, q.y + up, 0)), r); } };
     for (const s of [1, -1]) {
-      channels.push(beamBetween(rig.bowsprit.P(20.2, 0.3).add(V(0, 0, s * BEE)), rig.bowsprit.P(21.6, 0.3).add(V(0, 0, s * BEE)), 0.3, 0.1, bs.P(0, 1).sub(bs.P(0, 0))));
+      channels.push(beamBetween(rig.bowsprit.P(22.2, 0.3).add(V(0, 0, s * BEE)), rig.bowsprit.P(23.6, 0.3).add(V(0, 0, s * BEE)), 0.3, 0.1, bs.P(0, 1).sub(bs.P(0, 0))));
       const e = V(27.6, 5.55, s * (halfBreadth(27.6, 5.55) + 0.05)); if (s < 0) continue; // (her preventer stay, which would go through the other bee, is not modelled)
-      eyes.push([e, s]); down('fore topmast stay fall', 0.03, bees.clone().add(V(0, 0, s * BEE)), bs.P(20.6, -0.05).add(V(0, 0, s * 0.44)), e);
+      eyes.push([e, s]); down('fore topmast stay fall', 0.03, bees.clone().add(V(0, 0, s * BEE)), bs.P(22.6, -0.05).add(V(0, 0, s * 0.44)), e);
     }
     const end = (n) => this.stayLines[n][1].clone(), deckAt = (x, z = 0) => V(x, deckY('qd', x) + 0.1, z);
     collar(F, end('main topmast stay'), 0.12); down('main topmast stay fall', 0.04, end('main topmast stay'), this.L(F, V(-0.62, F.h.topY - 1, 0)), deckAt(F.x - 0.8));
@@ -311,21 +311,21 @@ export class Rigging {
     R.tag = 'bowsprit rigging';
 
     // Bowsprit rigging: bobstays, shrouds, martingale.
-    const KNEE = [31.43, 33.6];
-    const knee = (y) => V(y < 2 ? KNEE[0] : KNEE[1], y, 0); // the eyebolts in the fore edge of the knee (blender/libs/hull.py)
+    const KNEE = [32.35, 33.73];
+    const knee = (y) => V(y < 3 ? KNEE[0] : KNEE[1], y, 0); // the eyebolts in the fore edge of the knee (blender/libs/hull.py)
     R.tag = 'bobstay';
-    R.add(bs.P(21, -0.33), knee(1.6), 0.07);
-    R.add(bs.P(19.6, -0.35), knee(3.4), 0.07);
+    R.add(bs.P(23, -0.33), knee(2.4), 0.07);
+    R.add(bs.P(21.6, -0.35), knee(3.6), 0.07);
     for (const side of [1, -1]) {
       R.tag = 'bowsprit shroud';
-      R.add(bs.P(20.4, 0).add(V(0, 0, side * 0.36)), V(26.3, 5.3, side * (halfBreadth(26.3, 5.3) + 0.1)), 0.055); // (outside the head rails)
-      R.add(bs.P(19.0, 0).add(V(0, 0, side * 0.37)), V(25.5, 5.3, side * (halfBreadth(25.5, 5.3) + 0.1)), 0.055);
+      R.add(bs.P(22.4, 0).add(V(0, 0, side * 0.36)), V(26.3, 5.3, side * (halfBreadth(26.3, 5.3) + 0.1)), 0.055); // (outside the head rails)
+      R.add(bs.P(21, 0).add(V(0, 0, side * 0.37)), V(25.5, 5.3, side * (halfBreadth(25.5, 5.3) + 0.1)), 0.055);
       R.tag = 'martingale back rope';
       R.add(bs.striker, V(26.6, deckY('qd', 26.6) - 0.6, side * halfBreadth(26.6, deckY('qd', 26.6) - 0.6)), 0.04);
     }
     this.fixed.push({ p: bs.striker, tag: 'martingale back rope', r: 0.04 });
     R.tag = 'martingale stay';
-    R.add(bs.P(32.3, 0.72), bs.striker, 0.04);
+    R.add(bs.P(34.3, 0.72), bs.striker, 0.04);
     R.add(bs.flyEnd, bs.striker, 0.035);
     R.end();
 

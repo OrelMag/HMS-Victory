@@ -57,9 +57,9 @@ export function obstacles() {
   const Q = out.qd.fixed;
   Q.push(box(POOP_FWD - 1, 0, 0.67, 0.82, 0, 'wheel'), box(POOP_FWD + 0.6, 0, 0.32, 0.68, 0, 'binnacle'),
     box(FC_AFT + 0.8, 0, 0.55, 0.55, 0, 'belfry'), box(CHIMNEY.x, CHIMNEY.z, 0.36, 0.36, 0, 'chimney'), box(MASTS.main.x, 0, 1.02, 1.12, 0, 'fife rail'), box(MASTS.fore.x, 0, 1.12, 1.12, 0, 'fife rail'));
-  Q.push(box(25.35, 0, 1.4, 0.52, 0, 'bowsprit'));
   out.poop.fixed.push(box(POOP_LIGHT.x, 0, POOP_LIGHT.w / 2 + 0.25, POOP_LIGHT.d / 2 + 0.25, 0, 'poop skylight'));
-  out.upper.fixed.push(box(23.62, 0, 0.24, 0.5, 0, 'bowsprit step'));
+  out.upper.fixed.push(box(26.3, 0, 0.75, 0.72, 0, 'bowsprit'));
+  out.middle.fixed.push(box(25.7, 0, 1.65, 0.52, 0, 'bowsprit')); // (from its step up to where one can walk under it)
   for (const x of [QD_FWD + 0.02, FC_AFT - 0.02]) for (const z of [-2, 2]) out.upper.fixed.push(box(x, z, 0.1, 0.1, 0, 'post')); // the turned posts at either end of the waist (blender/libs/structure.py)
   // The doors of the quarter galleries: their two leaves stand open into the cabin.
   for (const l of GALLERY.decks) for (const s of [1, -1]) {

@@ -5,7 +5,7 @@
 //   knee stands clear of its beam or the side, or hangs across a gunport or the door of a quarter gallery.
 import { readPack } from './solid.mjs';
 import { tree, inBody, nearest } from './through.mjs';
-import { BEAMS_AT, BEAM_FOOT, BEAM_SIDE, GALLERY, KNEES, PILLARS, RIDERS, SKIDS, deckY, halfBreadth, portList } from '../src/config.js';
+import { BEAK, BEAMS_AT, BEAM_FOOT, BEAM_SIDE, GALLERY, KNEES, PILLARS, RIDERS, SKIDS, deckY, halfBreadth, portList } from '../src/config.js';
 import { skin } from '../src/walls.js';
 const LIMIT = 0.02; // m: a gap no wider than this counts as a joint
 const pack = readPack(new URL('../assets/structure.vmesh', import.meta.url));
@@ -55,7 +55,7 @@ for (const deck of Object.keys(BEAMS_AT)) {
     if (out) { const g = least(b, clamps, b.x - side, b.x + side, Math.min(u, v), Math.max(u, v)); if (g > LIMIT && !(['upper', 'qd'].includes(deck) && Math.abs(b.x - door.x) < door.w / 2 + 0.1 + side / 2)) fail(`${deck}: beam off its clamp`, b.x, e, g); }
     else { const g = least(b, [...big, ...edges], b.x - side, b.x + side, e - 0.2, e + 0.2); if (g > LIMIT) fail(`${deck}: half-beam that no carling carries`, b.x, e, g); }
   }
-  for (const c of along) for (const e of [c.lo[0], c.hi[0]]) { const g = least(c, big.includes(c) ? whole : beams, e - 0.15, e + 0.15, -99, 99); if (g > LIMIT) fail(`${deck}: carling ends in the air`, e, (c.lo[2] + c.hi[2]) / 2, g); }
+  for (const c of along) for (const e of [c.lo[0], c.hi[0]]) { if (deck === 'upper' && Math.abs(e - BEAK.x + 0.16) < 0.03) continue; /* let into the beakhead bulkhead, beside the bowsprit */ const g = least(c, big.includes(c) ? whole : beams, e - 0.15, e + 0.15, -99, 99); if (g > LIMIT) fail(`${deck}: carling ends in the air`, e, (c.lo[2] + c.hi[2]) / 2, g); }
   // Knees: the timbers that hang below the beams at the side.
   const ports = portList(), nKnee = KNEES[deck].filter(Boolean).length; let seen = 0;
   for (const k of all.filter((q) => q.d[1] > 0.4 && q.d[0] < 0.9 && q.d[2] > 0.3 && q.d[2] < 2 && !beams.includes(q) && q.hi[1] < deckY(deck, q.lo[0]) - BEAM_FOOT[deck] + 0.15)) {

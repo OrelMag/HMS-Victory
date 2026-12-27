@@ -120,7 +120,7 @@ def framing(lo, y_of, hs, spans, name):
         X = np.arange(max(-28.8, xStern(deckY(name, -28)) + 1.0), BEAK['x'] - .15 if name in ('upper', 'qd') else min(27.2, xBow(DECK[name]) - 1.2), .7)
         for s in (1, -1): a.loft([[(x, deckY(name, x) + yy, s * min(inner(x, deckY(name, x) + .2) - dz, inner(x, deckY(name, x) + yy) + .06 - dz * .5)) for dz, yy in ((-.08, -.02), (.2, -.02), (.2, .07), (.09, .2), (-.08, .2))] for x in X], 'oak' if name not in ('qd',) else 'ochre', caps=True, smooth=30)
 framing(0, 0, holes('orlop'), [(-26.2, 26.8)], 'orlop'); framing(0, 0, holes('lower'), [(-26.5, 27.3)], 'lower'); framing(0, 0, holes('middle'), [(-28.5, 27.4)], 'middle'); framing(0, 0, holes('upper'), [(-29.2, 26.7)], 'upper'); framing(0, 0, holes('qd'), [(-29.4, 26.7)], 'qd'); framing(0, 0, [], [(-29.7, POOP_FWD)], 'poop')
-# the bowsprit's step on the upper deck, before the foremast, and its partners in the forecastle
+# the bowsprit's step on the middle deck, before the foremast, and its partners in the upper deck
 def hook(a, y, reach=2.4, thick=.36, h=.3, mat='oak'):
     """A breast hook: a great knee laid across the bow inside, from side to side."""
     P = []
@@ -133,11 +133,14 @@ def hook(a, y, reach=2.4, thick=.36, h=.3, mat='oak'):
     line = side + [(tip, V(-1, 0, 0), thick)] + [(V(p.x, y, -p.z), V(d.x, 0, -d.z), t) for p, d, t in side[::-1]]
     a.loft([[p + V(0, -h / 2, 0), p + d * t + V(0, -h / 2, 0), p + d * t + V(0, h / 2, 0), p + V(0, h / 2, 0)] for p, d, t in line], mat, smooth=30)
 for n_, y_ in (('lower', .7), ('middle', 3.45)): hook(next(q for q in ASSETS if q.name == f'frame_{n_}'), y_, mat='cream')
-bsp = RIG['bowsprit']; bt = math.radians(bsp['steeve']); hx_ = bsp['x'] + bsp['from'] * math.cos(bt); hy_ = bsp['y'] + bsp['from'] * math.sin(bt); a = next(q for q in ASSETS if q.name == 'frame_upper')
-for s in (1, -1): y = deckY('upper', hx_); a.box(.34, hy_ + .42 - y, .3, hx_ - .02, (y + hy_ + .42) / 2 - .02, s * .34, 'oak', c=.025)
-y = deckY('upper', hx_); a.box(.3, .3, .98, hx_ + .02, hy_ - .62, 0, 'oak', c=.025); a.box(.24, .16, .98, hx_ - .02, hy_ + .5, 0, 'oak', c=.02)
-a = next(q for q in ASSETS if q.name == 'frame_qd'); xc_ = bsp['x'] + (deckY('qd', 24.6) + .1 - bsp['y']) / math.tan(bt); y = deckY('qd', xc_) + .14
-for s in (1, -1): a.box(2.5, .16, .2, xc_, y, s * .58, 'oak', c=.02); a.box(.2, .16, .98, xc_ + s * 1.16, y, 0, 'oak', c=.02)
+bsp = RIG['bowsprit']; bt = math.radians(bsp['steeve']); hx_ = bsp['x'] + bsp['from'] * math.cos(bt); hy_ = bsp['y'] + bsp['from'] * math.sin(bt); a = next(q for q in ASSETS if q.name == 'frame_middle'); xb_ = 24.25; y0 = deckY('middle', xb_) + .07; y1 = deckY('upper', xb_) - C['BEAM_FOOT']['upper'] + .1
+for s in (1, -1): a.box(.34, y1 - y0, .3, xb_, (y0 + y1) / 2, s * .34, 'oak', c=.025)  # two posts, from deck to beam, that its heel is tenoned between
+a.box(.5, .16, .98, hx_ + .16, deckY('middle', hx_) + .15, 0, 'oak', c=.025); a.box(.24, .16, .98, xb_ - .02, hy_ + .62, 0, 'oak', c=.02)
+a = next(q for q in ASSETS if q.name == 'frame_upper'); UF = C['BEAM_FOOT']['upper']; xe_ = BEAK['x'] - .17
+for s in (1, -1):
+    a.box(xe_ - 25.6, .16, .2, (xe_ + 25.6) / 2, deckY('upper', 26.2) + .16, s * .6, 'oak', c=.02)
+    a.beam((24.25, deckY('upper', 24.25) - (UF + .02) / 2, s * .65), (xe_, deckY('upper', xe_) - (UF + .02) / 2, s * .65), .2, UF - .06, 'cream', c=.02)  # carlings, from the last whole beam to the beakhead bulkhead, into which they are let
+a.box(.2, .16, 1.0, 25.7, deckY('upper', 25.7) + .16, 0, 'oak', c=.02)
 # --- ladders
 LD = C['LADDER']
 def ladder(a, p0, p1, w=LD['width']):

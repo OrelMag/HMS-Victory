@@ -32,8 +32,10 @@ export function mastSpec(name) {
   return { name, x: cfg.x, scale: s, rake: cfg.rake, foot: MAST_FOOT[name], d0, h, rl0, rl1, rt0, rt1, rg0, rg1, dTop, dTg, yards };
 }
 
-// The bowsprit: a point on its line (x, y), its steeve, and how far along from there its heel begins, stepped before the foremast.
-export const BOWSPRIT = { x: 21.2, y: deckY('qd', 21.2) - 2.1, from: 3.0, steeve: 33, spritL: 19.66, spritR: 0.2 };
+// The bowsprit: a point on its line (x, y), its steeve, and how far along from there its heel begins. It is stepped on the middle deck close
+// before the foremast, comes up through the upper deck at the beakhead bulkhead, and rests on the stem (the museum's conservation plan, figure 4).
+// From the knightheads to the end of the flying jib-boom it comes to 33.9 m (34.3 m by a published table of her spars).
+export const BOWSPRIT = { x: 21.2, y: 2.38, from: 3.87, steeve: 30.8, spritL: 19.66, spritR: 0.2 };
 export const GAFF_L = 13.9, BOOM_L = 22.25;
 
 export function rigSpec() {

@@ -276,18 +276,19 @@ for s in (1, -1):  # an arcade across the forecastle bulwark
         a.tube([(BX + .035, y, s * zc + x) for x, y in ring[1:]] + [(BX + .035, ya, s * zc - hw)], .026, 'gold', 6)
     for k in range(N + 1): z = z0 + dw * k; a.box(.07, yr - yd - .2, .1, BX + .025, (yr + yd) / 2, s * z, 'ochre', c=.012)
     a.box(.4, .13, W - .6, BX - .06, yr + .03, s * (W + .62) / 2, 'slate', c=.025)  # the rail
+    s > 0 and a.box(.4, .13, 1.24, BX - .06, yr + .03, 0, 'slate', c=.025)
     kh = 1.35; a.extrude([(-.2, yb - .1), (.2, yb - .1), (.2, yr + .1), (.12, yr + .32), (-.12, yr + .32), (-.2, yr + .1)], .3, BX + .19, 0, s * .66, 'slate', ry=pi / 2, c=.03)  # a knighthead on each side of the bowsprit
 # gammoning: the bowsprit lashed down to the knee
 bs = RIG['bowsprit']; th = math.radians(bs['steeve'])
-for d in (9.35, 10.75):
+for d in (10.1, 11.5):
     for k in range(7):
-        q = d + k * .075; c = V(bs['x'] + q * math.cos(th), bs['y'] + q * math.sin(th), 0); r = .47 - .0062 * q + .03; x1 = 29.67 + (d - 9.35) * .857 + k * .07; yk = np.interp(x1, [29.88, 31.08], [3.6, 3.92]);  # (the slots where that plan has them)
+        q = d + k * .075; c = V(bs['x'] + q * math.cos(th), bs['y'] + q * math.sin(th), 0); r = .47 - .0062 * q + .03; x1 = 29.67 + (d - 10.1) * .857 + k * .07; yk = np.interp(x1, [29.88, 31.08], [3.6, 3.92]);  # (the slots where that plan has them)
         up = V(-math.sin(th), math.cos(th), 0)
         a.tube([c + up * (r * math.cos(w)) + V(0, 0, r * math.sin(w)) for w in np.linspace(-2.0, 2.0, 13)], .03, 'tar', 6)
         for s in (1, -1): a.rod(c + up * (r * math.cos(2.0)) + V(0, 0, s * r * math.sin(2.0)), (x1, yk, s * (kt(x1, yk) + .015)), .03, mat='tar', seg=6)
     for s in (1, -1): a.box(.62, .1, .03, x1 - .2, yk - .02, s * (kt(x1, yk) + .005), 'ink', c=.01)
 # eyebolts and plates where her head rigging is set up
-for y in (1.6, 3.4):
+for y in (2.4, 3.6):
     x = kf(y); print('EYEBOLT', y, round(x + .05, 3)); a.torus(.085, .028, x + .05, y, 0, 'iron', 16, 8, axis='z')
     for s in (1, -1): a.box(.62, .16, .03, x - .28, y, s * (kt(x, y) + .012), 'iron', c=.01); [a.ball(.026, x - q, y, s * (kt(x, y) + .028), 'iron', 8, 5) for q in (.12, .3, .48)]
 for s in (1, -1):
@@ -301,7 +302,7 @@ for s in (1, -1):
         x = side_x(z, HAWSE_Y); y = HAWSE_Y; n = V(halfBreadth(x - .05, y) - halfBreadth(x + .05, y), 0, s * .1).normalized()
         with a.mat(Matrix.Translation((x, y, s * z)) @ V(0, 1, 0).rotation_difference(n).to_matrix().to_4x4()): a.lathe([(.17, .08), (.26, .06), (.3, 0), (.3, -.05)], 14, mat='lead', smooth=60); a.cyl(.17, .02, 0, .045, 0, 'ink', seg=14)
 # --- figurehead: the royal arms, crowned, between two cherubs
-F = T(fx - .2, fy, 0, rz=-.28); S = 1.45
+F = T(fx + .08, fy - .75, 0, rz=-.28) @ Matrix.Scale(.8, 4); S = 1.45  # (its crown comes close under the bowsprit)
 def shield(a, w, top, waist, bot, d): return [(-w, top), (-w, waist)] + bez((-w, waist), (-w, bot * .74), (0, bot)) + bez((0, bot), (w, bot * .74), (w, waist)) + [(w, top)]
 def shieldtex(name, m, w, top, waist, bot, d, uvf):
     a = A(name, FREE, ao=False, **ip)

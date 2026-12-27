@@ -25,6 +25,7 @@ const headFloor = (x) => (x < GRATE ? beakY(x) : beakY(29) + 0.075 + 0.55 * clam
 export function headThings() {
   const box = (cx, cz, hx, hz, y1, tag, rot = 0) => ({ cx, cz, hx, hz, c: Math.cos(rot), s: Math.sin(rot), y0: 0, y1, tag }), out = [], fy = deckY('upper', 30) + 2.36, kneeY = beakY(29) + 0.02;
   for (let x = 29.35; x < 32.6; x += 0.25) out.push(box(x, 0, 0.13, 0.25, kneeY + (fy - kneeY) * clamp01((x + 0.12 - 29.2) / 3.55), 'knee of the head'));
+  for (let x = BEAK.x + 0.15; x < 31.6; x += 0.3) { const y = BOWSPRIT.y + (x - BOWSPRIT.x) * Math.tan(BOWSPRIT.steeve * Math.PI / 180); out.push(box(x, 0, 0.16, 0.47, y + 0.55, 'bowsprit')); }
   for (const [x, l] of [[29.95, 0.3], [31.08, 0.28]]) out.push(box(x, 0, l, 0.34, 99, 'gammoning'));
   for (const s of [1, -1]) {
     for (const x of [29.28, 30.05, 31.12]) { const m = (railZ(x + 0.15) - railZ(x - 0.15)) / 0.3, l = Math.hypot(1, m), q = x + m / l * 0.37; out.push(box(q, s * (railZ(x) - 0.37 / l), 0.27, 0.27, headFloor(q) + 0.44, 'seat of ease', Math.atan(m) * s)); }
