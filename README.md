@@ -215,7 +215,7 @@ gallery windows and the poop lanterns glow, and the lanterns below decks light t
 looking at (the nearest eight cast light). The colours come down, the hammocks leave the nettings
 along the rail, and all but the watch on deck sleep in them; by day the decks
 are for messing and work. In action the surgeon's table is set up in the cockpit, and Nelson, who
-writes in his great cabin by day, is on the quarterdeck with Hardy. At Trafalgar, once he has been hit, he lies propped against
+writes in his great cabin by day, is on the quarterdeck with Hardy. At Trafalgar, once he has been hit, he lies propped up by
 the ship's side in the midshipmen's berth on the orlop, with Scott the chaplain, Burke the purser and Chevalier his steward by him, as Beatty
 tells it.
 
