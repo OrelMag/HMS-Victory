@@ -132,7 +132,7 @@ def skylight(NM, L, W, H, R):
     a.box(L, .07, .09, 0, H + R + .04, 0, 'mahog')
     a = A(NM + '_glass', FREE, ao=False)  # its two slopes, looked at from above
     for s in (1, -1): q = [(x, y, z) for y, z in ((H + .02, s * W / 2), (H + R + .02, 0)) for x in (-L / 2 + .05, L / 2 - .05)]; a.part(q, [[0, 1, 3, 2] if s > 0 else [1, 0, 2, 3]], 'winglass', uv=[(0, 0), (L, 0), (0, ln), (L, ln)], tone=1)
-SL, PL = C['SKYLIGHT'], C['POOP_LIGHT']; skylight('skylight', SL['w'] + .4, SL['d'] + .4, .55, .45); skylight('poop_skylight', PL['w'] + .3, PL['d'] + .3, .5, .32)
+PL = C['POOP_LIGHT']; skylight('poop_skylight', PL['w'] + .3, PL['d'] + .3, .5, .32)
 a = A('shot_hole', FREE, ao=False)  # a round shot has gone in: a dark hole, its edge crushed and splintered (looking out along z)
 a.part([(.088 * (1 + .16 * math.sin(k * 2.3)) * math.cos(k * TAU / 18), .088 * (1 + .16 * math.sin(k * 2.3)) * math.sin(k * TAU / 18), .006) for k in range(18)], [list(range(18))], 'ink')
 for k in range(22):
@@ -179,7 +179,7 @@ def grating(name, w, d, coam=True):
     for j in range(m): a.box(w, .04, .05, 0, .17, -d / 2 + (j + .5) * d / m, 'oak', c=.006)
 grating('grating_a', 1.6, 2.2); grating('grating_b', 1.8, 2.4)
 for h_ in HATCHES:
-    if not h_['ladder'] and h_['name'] not in ('skylight', 'magazine hatch'): grating(f"hatch_grate_{h_['deck']}_{h_['name'].replace(' ', '_')}", h_['w'] - .02, h_['d'] - .02, coam=False)
+    if not h_['ladder'] and h_['name'] != 'magazine hatch': grating(f"hatch_grate_{h_['deck']}_{h_['name'].replace(' ', '_')}", h_['w'] - .02, h_['d'] - .02, coam=False)
 # a davit: a straight tapered timber, heel at the origin, 3 m long up y, with iron bands and a sheave let into its head
 a = A('davit', FREE); a.beam((0, -.02, 0), (0, 3.0, 0), .2, .22, 'slate', up=(0, 0, 1), c=.035)
 for y in (.3, 1.55, 2.62): a.box(.222, .055, .242, 0, y, 0, 'iron', c=.012)

@@ -181,10 +181,10 @@ const OPEN = {
   lower: [['mizzen hatch', -17.2, 2.1], ['after ladderway', -15.6, 2.2, 1], ['pump ladderway', -5.2, 2.2, 1], ['main hatch', 0.8, 2.2], ['fore hatch', 12.5, 2.1], ['fore ladderway', 14.3, 2.2, 1]],
   middle: [['mizzen hatch', -17.2, 2.1], ['after ladderway', -15.6, 2.2, 1], ['steerage hatch', -13.7, 2.1], ['quarterdeck ladderway', -8.75, 2.2, 1], ['after hatch', -5.2, 2.1], ['main hatch', 0.8, 2.2], ['main ladderway', 3.55, 2.2, 1], ['waist ladderway', 9.0, 2.2, 1], ['forward hatch', 10.65, 2.1], ['fore hatch', 12.5, 2.1]],
   upper: [['steerage hatch', -12.0, 2.1], ['quarterdeck ladderway', -8.75, 2.2, 1], ['after hatch', -5.2, 2.1], ['main hatch', 0.8, 2.2], ['main ladderway', 3.55, 2.2, 1], ['jeer hatch', 7.2, 2.1], ['waist hatch', 9.0, 2.1], ['waist ladderway', 10.65, 2.2, 1], ['fore hatch', 12.5, 2.1]],
-  qd: [['quarterdeck ladderway', -8.75, 2.2, 1], ['skylight', -10.4, 1.6], ['galley hatch', 19.05, 1.3]],
+  qd: [['quarterdeck ladderway', -8.75, 2.2, 1], ['aft grating', 15.9, 1.3], ['galley hatch', 19.05, 1.3], ['fore grating', 20.3, 1.3]],
 };
 export const HATCHES = Object.entries(OPEN).flatMap(([deck, list]) => list.map(([name, at, d, ladder]) => {
-  const line = deck === 'qd' ? [...LINE, ...MORE.filter((x) => x !== -10.45)] : LINE, a = Math.max(...line.filter((x) => x < at)), b = Math.min(...line.filter((x) => x > at));
+  const line = deck === 'qd' ? [...LINE, ...MORE.filter((x) => x !== 15.9)] : LINE, a = Math.max(...line.filter((x) => x < at)), b = Math.min(...line.filter((x) => x > at));
   return { deck, name, x: (a + b) / 2, w: b - a - BEAM_SIDE[deck] - 0.02, d, ladder: !!ladder };
 }));
 export const hatchOf = (deck, name) => HATCHES.find((h) => h.deck === deck && h.name === name);
@@ -201,9 +201,9 @@ export const BOATS = {
   jolly: { L: 5.49, B: 1.75, D: 0.68, x: 6.7, z: 0 }, // the 18 ft cutter, stowed inside the launch
 };
 
-// The skylight on the quarterdeck, that lets light down to the deck below; and the one on the poop, over the captain's cabin: this is a
-// lantern set over the beams, which run on beneath it (the plank alone is cut away).
-export const SKYLIGHT = hatchOf('qd', 'skylight'), POOP_LIGHT = { name: 'poop skylight', x: -23.3, w: 2.8, d: 1.4 };
+// The skylight on the poop, over the captain's cabin: a lantern set over the beams, which run on beneath it (the plank alone is cut away).
+// (The quarterdeck has none: its gratings on the middle line were taken away in 1800-03, at Nelson's wish, says Goodwin.)
+export const POOP_LIGHT = { name: 'poop skylight', x: -23.3, w: 2.8, d: 1.4 };
 
 // Ladders: the rise from tread to tread, their width, the man-ropes over the treads (and their sag), and the
 // top of the hatch coamings, which their heads reach and the gratings lie level with.
@@ -278,7 +278,7 @@ export const SCUPPERS = Object.fromEntries(['lower', 'middle', 'upper'].map((d) 
 // The boomkins, one each side of the head, that the fore tacks are hauled down to: heel, stepped against the knighthead, over the head of the door beside it, and outer end (z: mirrored to larboard).
 export const BOOMKIN = { heel: [27.4, 8.05, 0.74], end: [30.0, 9.0, 4.7] };
 // The topsail-sheet bitts at the main and the fore mast: deck, x, and which way they face.
-export const MAST_BITTS = [['qd', -2.45 + 1.59, 0], ['qd', 22.75 - 1.9, Math.PI], ['upper', -2.45 + 1.05, 0], ['upper', 22.75 - 1.1, Math.PI]];
+export const MAST_BITTS = [['qd', -2.45 + 1.59, 0], ['qd', 22.75 - 1.49, Math.PI], ['upper', -2.45 + 1.05, 0], ['upper', 22.75 - 1.1, Math.PI]];
 export const BEAM_FOOT = { orlop: 0.5, lower: 0.46, middle: 0.42, upper: 0.38, qd: 0.32, poop: 0.25 };
 export const DECK_THICK = { orlop: 0.075, lower: 0.1, middle: 0.09, upper: 0.08, qd: 0.075, poop: 0.065 };
 // The clamp, a thick strake along the side that carries the ends of the beams: its depth, and how far it stands out from the lining.

@@ -272,8 +272,8 @@ The complexions and the share of each are assumed, as are the patterns of the sh
 
 ### Solid timber
 Her 27 stern windows are openings through the stern, with sashes and clear glass (`src/glass.js`; the layout is `STERN_WINDOWS` in
-`src/config.js`): you see into the cabins from outside and the sea from within. The skylight on the quarterdeck is open to the deck
-below (it is kept to light the cabin, though it is not true to 1805: Nelson had it taken out, and it was put back in 1830, by Wikipedia's account). The quarter galleries are rooms too: a door through the side on the middle and the upper deck leads to each, and the storey above them is blind (`GALLERY`).
+`src/config.js`): you see into the cabins from outside and the sea from within. The quarterdeck has no skylight or grating
+on its middle line: they were taken away in 1800-03, at Nelson's wish (Goodwin). The quarter galleries are rooms too: a door through the side on the middle and the upper deck leads to each, and the storey above them is blind (`GALLERY`).
 
 The ship is built of closed bodies, not sheets: a side of nearly 60 cm at the water (wale and all) that tapers
 to 36 cm from the upper deck up, a stern of 25 cm, decks of 10 cm under the heaviest guns down to 6.5 cm on the poop, on beams rounded up like them, boats with planking and lining, casks of whole staves with what is in them. A cut
@@ -300,7 +300,8 @@ cross the keelson and run up to the lower deck. `node tools/frames.mjs` follows 
 
 The galley and the magazines stand where the museum's conservation plan has them (figures 3, 4, 11 and 12: the ship as restored, which is taken for 1805). The range is under the forecastle with its flue on the middle line, 4.8 m abaft the foremast.
 The grand magazine (`MAGAZINE` in `src/config.js`) runs from abaft forward: coal hole, pallating flat, filling room about the foremast, lamp room before it. Its only way in is a hatch in the orlop, shown on the middle line though the plan has it a little to starboard.
-The two hanging magazines are on the orlop, before and abaft the mainmast. The copper sheathing follows accounts of the replica; the number of barrels (fewer than she carried), the racks, the light boxes and the doors are judged. The lamp room's own entrance is not shown.
+The two hanging magazines are on the orlop, before and abaft the mainmast. The cabins and stores either side of the cockpit, and those forward (boatswain and sails to larboard, carpenter and gunner to starboard), follow the same plan.
+The spirit room and the fish room in the hold are named by Goodwin; their size is judged. The midshipmen's berth where Nelson died is put forward of the cabins to larboard, after Goodwin's argument in his thesis on the ship (St Andrews, 1998); its walls and exact place are judged. The copper sheathing follows accounts of the replica; the number of barrels (fewer than she carried), the racks, the light boxes and the doors are judged. The lamp room's own entrance is not shown.
 Her frames are not modelled one by one: planking, frames and lining are one solid side.
 
 Lanterns hang along the decks, in the cabins and by the carpenter's walks, a few in the hold, and none in the magazines, which a light-room serves. In action more are hung between the guns.
@@ -350,7 +351,7 @@ Timbers and lanterns follow Falconer's *Universal Dictionary of the Marine* (176
 square, and Steel's rule for the orlop of a ship of her rate: twenty beams, from 25 ft before the after perpendicular to 10 ft abaft the fore one. She has those, and three more abaft them, added at some time. It also shows
 knees cast to one side. The other decks follow the orlop. The beams, the hatchways and their ladders, the capstans, the ends of the quarterdeck and the forecastle, and the skylight on the poop follow the museum's plans of the ship as she is now
 (conservation plan, figures 9, 11 and 12), much of it timber of 1814 to 1816 and of the last century: that she was so in 1805 is assumed. The plans have 28, 29 and 31 beams on the gun decks, 29 on each here; 49 on the quarterdeck, waist and forecastle, 46 here;
-18 on the poop, 11 here; most lie within a hand or two of theirs, some of the upper ones up to 0.8 m off, to stand over a pillar. Left out: openings the plans do not name, the gratings beside the mainmast, and a companionway before the foremast, where our bowsprit comes in.
+18 on the poop, 11 here; most lie within a hand or two of theirs, some of the upper ones up to 0.8 m off, to stand over a pillar. The gratings on the forecastle fill whole spaces between beams, so they come within half a metre of the plan's. Left out: openings the plans do not name, the gratings beside the mainmast, and a companionway before the foremast, where our bowsprit comes in.
 The breadth of the beams is measured off the same plans. No depth of them was found, nor any other size: the side's 60 cm
 is the figure commonly given, and how it, the decks and the beams grow lighter upward is judged. The beams and pillars were tried in a calculation of all six decks together, under guns, boats, men and stores:
 the worst stress in a beam is about 13 MPa if the knees hold its ends rigid and 20 if they do not hold them at all, against about 11.5 taken as safe for ever and 30 as the strength of ordinary oak. Those limits, the boats' weights and the stores' are

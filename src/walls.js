@@ -57,9 +57,10 @@ export function roomWallSegments() {
       let a, b, shift = 0;
       if (side === 'fore' || side === 'aft') {
         const x = side === 'fore' ? r.x1 : r.x0;
-        a = { x, z: inHull(r.deck, x, r.z0) };
-        b = { x, z: inHull(r.deck, x, r.z1) };
-        shift = a.z - r.z0; // doorway offsets are measured from the room's edge, not the trimmed wall end
+        const [z0, z1] = r.wide?.[side] ?? [r.z0, r.z1]; // (wide: a bulkhead that runs on past the room)
+        a = { x, z: inHull(r.deck, x, z0) };
+        b = { x, z: inHull(r.deck, x, z1) };
+        shift = a.z - z0; // doorway offsets are measured from the room's edge, not the trimmed wall end
       } else {
         // (taper: how far from the middle line the side walls stand at the after and the fore end, where they close in with the ship)
         const [za, zb] = r.taper ? r.taper.map((q) => (side === 'stbd' ? q : -q)) : side === 'stbd' ? [r.z1, r.z1] : [r.z0, r.z0];
