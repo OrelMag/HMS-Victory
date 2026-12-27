@@ -51,7 +51,7 @@ const HATS = new Set(['sailor', 'marine', 'officer', 'captain', 'admiral', 'mid'
 
 // ---------- The roll ----------
 export function muster(posts, seats, berths) {
-  const r = rng(1758), men = [], group = (n) => (n.sick || WHOLE.test(n.name) || n.aloft ? 'hand' : /^m_(boy|basket|sit_deck)$/.test(n.name) ? 'boy' : GROUP[poseOf(n.name).kit] ?? poseOf(n.name).kit);
+  const r = rng(1758), men = [], group = (n) => (n.sick || WHOLE.test(n.name) || n.aloft ? 'hand' : /^m_(boy|sit_deck)$/.test(n.name) ? 'boy' : GROUP[poseOf(n.name).kit] ?? poseOf(n.name).kit);
   for (const p of posts) p.group = group(p);
   const count = (g, k) => posts.filter((p) => p.group === g && active(p, k)).length, cots = berths.filter((b) => b.cot && b.cot !== 'sick'), hams = berths.filter((b) => !b.cot);
   const size = {}; for (const g of KINDS) size[g] = count(g, BATTLE);

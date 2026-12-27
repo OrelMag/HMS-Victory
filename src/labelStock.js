@@ -75,7 +75,7 @@ export function WORDS_ABOARD(add) {
   add('cartridge_rack', 'Cartridge racks', 'Shelves with filled flannel cartridges.', 'Charges lie ready here, each for its kind of gun.', 'They were turned now and then, so that the powder did not cake.');
   add('powder powder_open', 'Powder barrel', 'A cask with copper or wooden hoops, for 90 pounds of gunpowder.', 'It fills the cartridges for the guns. She carried about 35 tons.', 'No iron is near it, for fear of a spark.', 'weight of powder as commonly given');
   add('filling_table', 'Filling table', 'A table with measures, scoops and flannel bags.', 'Here the gunner and his mates fill the cartridges.', 'They worked in felt slippers and left all metal outside.');
-  add('light_room', 'Light room', 'A closet with lamps, behind double glass.', 'It lights the magazine without any flame inside.', 'It is entered by another way than the magazine.');
+  add('light_room', 'Light box', 'A box with a lamp behind thick glass, in the wall of the lamp room.', 'It lights the filling room without any flame inside.', 'The lamps are tended from the lamp room, which has an entrance of its own.');
   add('felt_slippers', 'Felt slippers', 'Soft shoes.', 'They are worn in the magazine, since nails in a shoe can strike a spark.', 'They stand by its door.');
   add('musket_rack', 'Musket rack', 'Muskets with their bayonets, standing in a rack.', "They are the marines' weapons, and arm the sailors for boarding.", 'A trained man could fire two or three times in a minute.');
   add('pistol_board', 'Pistols', 'Sea-service pistols on a board.', 'They are for boarding, one shot at arm\'s length.', 'After that, the brass-bound butt is a club.');

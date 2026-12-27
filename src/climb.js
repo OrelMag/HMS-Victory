@@ -1,6 +1,6 @@
 // The ladders between decks, foothold by foothold, and how a man goes up and down them: a foot on every
 // tread, hands on the man-ropes, facing the ladder both ways as seamen do.
-import { HATCHES, COMPANIONS, FLIGHTS, LEDGE, hatchOf, LADDER, HOLD_FLOOR, holdLadder, deckY } from './config.js';
+import { HATCHES, COMPANIONS, FLIGHTS, LEDGE, hatchOf, LADDER, holdLadders, deckY } from './config.js';
 import { floor } from './stage.js';
 
 // Every ladder. lo, hi: its decks; a, b: its foot and head; foot, top: where to stand to use it; upDir, downDir:
@@ -22,9 +22,9 @@ export function flights() {
     const before = q ? [at(lo, x, -s * (q.d / 2 + 0.56)), ...[-(q.d / 2 + 0.09), -(q.d / 2 - LEDGE + 0.12)].map((z) => ({ x, y, z: s * z }))] : [at(lo, x, zFoot - s * 0.5), at(lo, x, zFoot - s * 0.1)];
     add(lo, hi, { x, y, z: zFoot }, { x, y: deckY(hi, x) + C, z: zTop }, before, overCoaming(hi, x, h, s));
   }
-  {
-    const L = holdLadder(), s = L.side;
-    add('hold', 'orlop', { x: L.x, y: HOLD_FLOOR, z: L.zFoot }, { x: L.x, y: deckY('orlop', L.x) + C, z: L.zTop }, [at('hold', L.x, L.zFoot - s * 0.5), at('hold', L.x, L.zFoot - s * 0.1)], overCoaming('orlop', L.x, L.hatch, s));
+  for (const L of holdLadders()) {
+    const s = L.side;
+    add('hold', 'orlop', { x: L.x, y: L.y, z: L.zFoot }, { x: L.x, y: deckY('orlop', L.x) + C, z: L.zTop }, [at('hold', L.x, L.zFoot - s * 0.5), at('hold', L.x, L.zFoot - s * 0.1)], overCoaming('orlop', L.x, L.hatch, s));
   }
   for (const c of COMPANIONS) for (const s of [1, -1]) {
     const d = Math.sign(c.run), z = s * c.z, xt = c.x + c.run;

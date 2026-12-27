@@ -1,7 +1,7 @@
 // Doors that open: every doorway in the bulkheads has a leaf that swings away from whoever comes up to it and shuts
 // behind him, and the quarter galleries have a pair, opening into the cabin. (Models in blender/libs/structure.py.)
 import * as THREE from 'three';
-import { BEAK, HEAD_DOOR, sheer, GALLERY, HOLD_FLOOR, POOP_FWD, deckY, halfBreadth } from './config.js';
+import { BEAK, HEAD_DOOR, sheer, GALLERY, holdY, POOP_FWD, deckY, halfBreadth } from './config.js';
 import { copies } from './models.js';
 import { roomWallSegments, skin } from './walls.js';
 import { LEVEL_ORDER } from './obstacles.js';
@@ -13,7 +13,7 @@ export class Doors {
   constructor(rooms, ship) {
     this.ship = ship;
     this.list = [];
-    const y0 = (l, x) => (l === 'hold' ? HOLD_FLOOR : deckY(l, x)), rough = (l) => ['hold', 'orlop', 'lower'].includes(l);
+    const y0 = (l, x) => (l === 'hold' ? holdY(x) : deckY(l, x)), rough = (l) => ['hold', 'orlop', 'lower'].includes(l);
     // hinge: where it hangs; u: along the wall from the hinge; mid: the middle of the doorway; wide: half the doorway.
     const add = (level, model, hx, hz, ux, uz, mid, o = {}) => {
       const e = 0.4, slope = (y0(level, hx + ux * e) - y0(level, hx)) / e;

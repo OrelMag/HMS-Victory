@@ -157,7 +157,7 @@ a = A('hull_keel', FREE, **ip)
 rd = A('rudder', FREE, **ip)
 for y in (3.12, 3.56, 4.5): rd.box(.55, .1, .37, PX(y) - .29, y, 0, 'iron', c=.012)  # hoops round its head, above and below the tiller
 for s in (1, -1): rd.torus(.07, .02, PX(.62) - .42, .62, s * .19, 'iron', 14, 7, axis='z')  # the rings of the rudder chains
-for y in (-6.6, -5.0, -3.4, -1.9, -.5, .9):  # its irons: gudgeons strapped forward along her run, pintles on the rudder
+for y in (KEEL + .8, -4.7, -3.4, -1.9, -.5, .9):  # its irons: gudgeons strapped forward along her run, pintles on the rudder
     x = xStern(y); w = {True: 1.3, False: .72}[y < .2]
     rd.box(w - .13, .15, .4, x - .165 - w / 2, y, 0, 'brass', c=.012, tone=.3); rd.box(.2, .15, .13, x - .15, y, 0, 'brass', c=.012, tone=.3); a.box(.4, .15, .44, x + .1, y - .16, 0, 'brass', c=.012, tone=.3); rd.cyl(.07, .34, PX(y - .08), y - .08, 0, 'brass', seg=12, tone=.35)
     for s in (1, -1):
@@ -183,7 +183,7 @@ def volute(a, c, u, v, R=.3, turns=1.6, r=.045, tail=0, mat='gold'):
     c, u, v = V(*c), V(*u), V(*v); n = 26; a.tube([c + u * (math.cos(q * turns * TAU) * R * (1 - .82 * q) - tail * (1 - q) ** 3) + v * (math.sin(q * turns * TAU) * R * (1 - .82 * q)) for q in np.linspace(0, 1, n)], [r * (1 - .55 * q) for q in np.linspace(0, 1, n)], mat, 6)
 def leaf(a, L=.4, w=.13, mat='gold', curl=.3): a.loft([[(-w * k * .5, y * L, curl * L * y * y), (-w * k * .2, y * L, curl * L * y * y + .03 * k), (0, y * L, curl * L * y * y + .012), (w * k * .2, y * L, curl * L * y * y + .03 * k), (w * k * .5, y * L, curl * L * y * y), (0, y * L, curl * L * y * y - .015)] for y, k in ((0, .5), (.25, 1), (.5, .95), (.75, .6), (1, .08))], mat)
 # the knee of the head: one deep timber from the keel to the figure's feet, thinner toward its fore edge
-FRONT = [(KEEL - .34, 24.95), (-6.6, 26.1), (-5, 27.35), (-3, 28.55), (-1, 29.5), (.6, 30.25), (2.2, 31.15), (3.8, 32.05), (5.2, 32.7), (6.6, 33.12), (7.6, 33.24), (fy + .06, 33.2)]
+FRONT = [(KEEL - .34, 24.95), (-6.0, 26.1), (-4.6, 27.35), (-2.8, 28.55), (-1, 29.5), (.6, 30.25), (2.2, 31.15), (3.8, 32.05), (5.2, 32.7), (6.6, 33.12), (7.6, 33.24), (fy + .06, 33.2)]
 kf = lambda h: float(np.interp(h, SPY, SPX)); _s = spline([V(x, h, 0) for h, x in FRONT], 6); SPY, SPX = [p.y for p in _s], [p.x for p in _s]
 TOP0 = yU + .02; kb = lambda h: xBow(max(h, KEEL)) - .12 if h < TOP0 else lerp(29.2, 32.75, (h - TOP0) / (fy + .06 - TOP0))  # its after edge: on the stem, then rising to the figure
 kt = lambda x, h: lerp(.25, .14, clamp01((x - 29.2) / 4))  # half its thickness

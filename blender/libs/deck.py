@@ -179,7 +179,7 @@ def grating(name, w, d, coam=True):
     for j in range(m): a.box(w, .04, .05, 0, .17, -d / 2 + (j + .5) * d / m, 'oak', c=.006)
 grating('grating_a', 1.6, 2.2); grating('grating_b', 1.8, 2.4)
 for h_ in HATCHES:
-    if not h_['ladder'] and h_['name'] != 'skylight': grating(f"hatch_grate_{h_['deck']}_{h_['name'].replace(' ', '_')}", h_['w'] - .02, h_['d'] - .02, coam=False)
+    if not h_['ladder'] and h_['name'] not in ('skylight', 'magazine hatch'): grating(f"hatch_grate_{h_['deck']}_{h_['name'].replace(' ', '_')}", h_['w'] - .02, h_['d'] - .02, coam=False)
 # a davit: a straight tapered timber, heel at the origin, 3 m long up y, with iron bands and a sheave let into its head
 a = A('davit', FREE); a.beam((0, -.02, 0), (0, 3.0, 0), .2, .22, 'slate', up=(0, 0, 1), c=.035)
 for y in (.3, 1.55, 2.62): a.box(.222, .055, .242, 0, y, 0, 'iron', c=.012)

@@ -15,7 +15,7 @@ XM = xStern(DECK['middle']) + .25; PXH = C['STEER']['at'][0] - .22 * .95  # wher
 DTHS = C['DECK_THICK']  # four inches at most
 def deck(name, x0, x1, hs, zfn=None, bulw=0):
     a = A(f'deck_{name}', FREE, ao=False, **ip) if isinstance(name, str) else name[0]; dn = name if isinstance(name, str) else name[1]
-    xs = {round(x0, 4), round(x1, 4)} | {round(h['x'] + s * h['w'] / 2, 4) for h in hs for s in (1, -1)}; xs = sorted(x for x in xs if x0 <= x <= x1)
+    xs = {round(x0, 4), round(x1, 4)} | {round(h['x'] + s * h['w'] / 2, 4) for h in hs for s in (1, -1)}; xs = sorted(x for x in xs if x0 - 1e-3 <= x <= x1 + 1e-3)  # (rounded, so an end may lie a hair outside)
     X = []; DTH = DTHS[dn]
     for u, v in zip(xs, xs[1:]): n = max(1, math.ceil((v - u) / .8)); X += [u + (v - u) * i / n for i in range(n)]
     X.append(xs[-1]); zs = sorted({round(s * h['d'] / 2, 3) for h in hs for s in (1, -1)} | {0}); m = max([abs(z) for z in zs] + [.5]); out = 7
@@ -179,7 +179,7 @@ def flights_from(a, n):
         [a.box(.052, .055, d, x - w / 2 + (i + .5) * w / nx, y - .03, zc, 'oak', c=.005) for i in range(nx)]; [a.box(w, .045, .05, x, y - .03, zc - d / 2 + (j + .5) * d / nz, 'oak', c=.004) for j in range(nz)]
         a.box(w + .1, .16, .09, x, y - .13, zc + s * (d / 2 - .03), 'oak', c=.01)
 for n in stk[:3]: a = A(f'ladders_{n}', FREE, **ip); flights_from(a, n)
-a = A('ladders_hold', FREE, **ip); q = C['HOLDLAD']; ladder(a, (q['x'], HOLD, q['zFoot']), (q['x'], deckY('orlop', q['x']) + COAM, q['zTop']))
+a = A('ladders_hold', FREE, **ip); [ladder(a, (q['x'], q['y'], q['zFoot']), (q['x'], deckY('orlop', q['x']) + COAM, q['zTop'])) for q in C['HOLDLAD']]
 for n in ('upper', 'qd'):
     a = A(f'ladders_{n}', FREE, **ip)
     if n == 'upper': flights_from(a, n)
@@ -201,7 +201,7 @@ AB = dict(hold='orlop', orlop='lower', lower='middle', middle='upper', upper='qd
 def bulkhead(a, w, only=None):
     """Panelled framing both sides of thin boarding; ends that meet the ship's side follow its curve. only: from where to where along it, for one of the panels it comes apart into."""
     dk = w['deck']; rough = dk in ('hold', 'orlop', 'lower'); P0, P1 = V(w['a']['x'], 0, w['a']['z']), V(w['b']['x'], 0, w['b']['z']); L = (P1 - P0).length; u = (P1 - P0) / L; n = V(-u.z, 0, u.x)
-    y0 = lambda x: (HOLD if dk == 'hold' else deckY(dk, x)); y1 = lambda x: deckY(AB[dk], x) - (.4 if dk != 'hold' else .45)
+    y0 = lambda x: (holdY(x) if dk == 'hold' else deckY(dk, x)); y1 = lambda x: deckY(AB[dk], x) - (.4 if dk != 'hold' else .45)
     ath = abs(u.z) > .5; D = w['door']; dw = C['DOOR']
     def ends(q, t):  # height q (0..1), distance t along: pull in to the hull where it curves
         p = P0 + u * t; y = lerp(y0(p.x), y1(p.x), q); lim = inner(p.x, y) - .0
@@ -231,7 +231,12 @@ def bulkhead(a, w, only=None):
         if rough:  # vertical boards with ledges
             k = max(1, round((t1 - t0) / .24)); 
             for i in range(k): slab(lerp(t0, t1, i / k) + .003, lerp(t0, t1, (i + 1) / k) - .003, 0, 1, .035, 'pine', M=3, tone=.82 + .3 * a.r.random())
-            [slab(t0, t1, q, q + .055, .085, 'oak', N=max(1, round((t1 - t0) / 1.2))) for q in (.1, .5, .9)]
+            sheets = w.get('copper') or []; bare = [s for s in (1, -1) if s not in sheets]  # a wall of the magazine is sheathed with copper on that face, over the boards, and has its ledges on the other
+            for q in (.1, .5, .9) if bare else (): slab(t0, t1, q, q + .055, .085 if len(bare) == 2 else .044, 'oak', 0 if len(bare) == 2 else bare[0] * .0205, N=max(1, round((t1 - t0) / 1.2)))
+            for s in sheets:
+                m = max(1, round((t1 - t0) / 1.2))
+                for i in range(m):
+                    for j in range(3): slab(lerp(t0, t1, i / m) + .004, lerp(t0, t1, (i + 1) / m) - .004, j / 3 + .003, (j + 1) / 3 - .003, .012, 'copper', s * .022, N=2, M=2, tone=.42 + .12 * a.r.random())
         else:
             slab(t0, t1, 0, 1, .03, 'white', N=max(1, round((t1 - t0) / .8)), M=5); k = max(1, round((t1 - t0) / .72)); sw = .05
             [slab(t0, t1, q0, q1, .07, 'cream', N=k) for q0, q1 in ((0, .07), (.36, .41), (.93, 1))]; slab(t0, t1, .955, 1, .12, 'ochre', N=k)
@@ -328,11 +333,15 @@ for x in np.linspace(B0, B1, 60):
     low = [(max(.05, liner(x, y)) + .02, y - .02) for y in np.linspace(HOLD - .2, FLOOR, 6)]; rings.append(top + [(x, y, z) for z, y in low] + [(x, y, -z) for z, y in low[::-1]])
 a.loft(rings, 'plain', uv=[(p[0] / 4, p[2] / 4) for r in rings for p in r], smooth=45, tone=1)
 a = A('hold_platform', FREE, **ip)  # boards athwart on bearers, sparkless: pegged with wood
-n = round((Q1 - Q0) / .24)
+MF = C['MAGAZINE']['floor']; n = round((Q1 - Q0) / .24)
 for i in range(n):
-    x0, x1 = (Q0 + (Q1 - Q0) * (i + q) / n for q in (.01, .99)); z = max(.1, min(liner(x, HOLD - .05) for x in (x0, x1)) + .02); a.box(x1 - x0, .05, 2 * z, (x0 + x1) / 2, HOLD - .025, 0, 'pine', c=.004, grain=2 if False else None, tone=.85 + .3 * a.r.random())
-for z in (.62, -.62, 1.4, -1.4, 0):
-    e = max((x for x in np.linspace(Q0, Q1, 40) if liner(x, HOLD - .17) > abs(z) + .06), default=Q0); e > Q0 + 1 and a.beam((Q0, HOLD - .11, z), (e, HOLD - .11, z), .12, .12, 'oak', c=.01)
+    x0, x1 = (Q0 + (Q1 - Q0) * (i + q) / n for q in (.01, .99)); z = max(.1, min(liner(x, MF - .05) for x in (x0, x1)) + .02); a.box(x1 - x0, .05, 2 * z, (x0 + x1) / 2, MF - .025, 0, 'pine', c=.004, grain=2 if False else None, tone=.85 + .3 * a.r.random())
+for z in (.62, -.62, 1.7, -1.7, 2.8, -2.8):  # and these on posts, that stand on the floor timbers or, further out, on her lining
+    e = max((x for x in np.linspace(Q0, Q1, 40) if liner(x, MF - .17) > abs(z) + .06), default=Q0)
+    if e < Q0 + 1: continue
+    a.beam((Q0, MF - .11, z), (e, MF - .11, z), .12, .12, 'oak', c=.01)
+    for x in np.arange(Q0 + .25, e - .1, 1.45):
+        foot = next(y for y in np.linspace(FLOOR - .03, MF - .17, 60) if liner(x, y) > abs(z) + .03 or y > MF - .18) - .03; MF - .16 - foot > .08 and a.box(.14, MF - .16 - foot, .14, x, (MF - .16 + foot) / 2, z, 'oak', c=.012)
 # --- the tiller under the beams of the middle deck, and the sweep on which its fore end travels (src/steering.js turns the tiller)
 SG = C['STEER']; a = A('tiller', FREE, **ip); R = SG['R']
 def tbar(r0, r1, w0, w1, h0, h1, mat, c=0): a.loft([[tillerAt(r, 0, u * h, v * w) for u, v in ((-1, -1), (-1, 1), (1, 1), (1, -1))] for r, w, h in ((r0, w0, h0), (r1, w1, h1))], mat, smooth=20)
