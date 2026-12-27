@@ -215,7 +215,7 @@ export class Crew {
     const a = this.paths.near(m.level, m.x, m.z, 2.6), b = this.paths.near(target.level, target.x, target.z, 2.6), legs = a && b ? this.paths.route(m.level, a, target.level, b, (i) => this.men.reduce((n, q) => n + (q.go && q.go.legs.some((l, j) => j >= q.go.i && l.portal === i) ? 4 : 0), 0)) : null;
     if (!legs) return this.set(m, plan);
     if (this.crowded(legs)) { call.legs = legs; return false; }
-    this.freeze(m); m.task = plan; m.load = null; m.hold = null; m.go = { out: a, legs, i: 0, j: 0, k: 0, x0: m.x, y0: m.y, z0: m.z, next: legs.find((l) => l.portal != null)?.portal ?? -1, plan, p, since: 0 };
+    this.freeze(m); m.task = plan; m.load = null; m.hold = null; m.to = null; /* (nor does he later take a ladder he had in mind on another deck) */ m.go = { out: a, legs, i: 0, j: 0, k: 0, x0: m.x, y0: m.y, z0: m.z, next: legs.find((l) => l.portal != null)?.portal ?? -1, plan, p, since: 0 };
     m.go.next = -1; m.k = 0;
   }
   crowded(legs) { let first = true; return legs.some((l) => { if (l.portal == null) return false; const far = first ? 1 : 9, most = first ? 8 : 16; first = false; return this.men.reduce((n, q) => n + (q.go && q.go.legs.some((k, j) => j >= q.go.i && j <= q.go.i + far && k.portal === l.portal && k.up === l.up) ? 1 : 0), 0) >= most; }); }

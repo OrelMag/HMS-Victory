@@ -166,7 +166,7 @@ export function portList() {
 
 // Where the beams lie, after the framing plans of every deck in the museum's conservation plan (figure 9): one line of them for the orlop
 // and the three gun decks, whose beams stand over one another there within a hand or two, so that a pillar stands over a pillar all the way
-// down to the keelson. No hatchway cuts one: each opening fills the bay between two. The upper works have the same line, with a lighter beam
+// down to the keelson. No hatchway cuts one: each opening fills the bay between two (the hanging magazines alone cut one each). The upper works have the same line, with a lighter beam
 // more in every bay. (On the orlop one is in halves, by the main hatch.)
 const LINE = [-28.75, -26.4, -24.9, -23.3, -21.6, -19.9, -18.0, -16.5, -14.65, -12.8, -11.2, -9.7, -7.8, -6.2, -4.2, -0.9, 2.5, 4.6, 6.2, 8.2, 9.8, 11.5, 13.5, 15.1, 16.75, 18.3, 19.8, 21.9, 24.25, 26.0];
 const MORE = [-25.65, -24.1, -22.45, -20.75, -16.95, -15.6, -13.7, -12.0, -10.45, -7.0, -5.2, 14.3, 15.9, 17.5, 20.85, 23.5, 25.1];
@@ -189,6 +189,15 @@ export const HATCHES = Object.entries(OPEN).flatMap(([deck, list]) => list.map((
   const line = deck === 'qd' ? [...LINE, ...MORE.filter((x) => x !== 15.9)] : LINE, a = Math.max(...line.filter((x) => x < at)), b = Math.min(...line.filter((x) => x > at));
   return { deck, name, x: (a + b) / 2, w: b - a - BEAM_SIDE[deck] - 0.02, d, ladder: !!ladder };
 }));
+// The two hanging magazines: boxes let down through the orlop into the hold, their floor `deep` below its deck, with a landing at the level of
+// the deck at their fore end and steps down from it (the museum's conservation plan, figures 4 and 12). x0: the after end; edge: where the
+// landing breaks off; z: half the breadth inside; run: how far the steps go, and half how broad they are; thick: of the boards.
+export const HANGING = { deep: 0.8, z: 1.525, thick: 0.05, run: 0.77, step: 0.4, boxes: [{ name: 'fore', x0: 8.5, edge: 10.08 }, { name: 'after', x0: -10.9, edge: -8.95 }] };
+// How far below the orlop the floor lies at a place: nothing but in these.
+export function sunk(x, z) {
+  const H = HANGING, b = Math.abs(z) < H.z && H.boxes.find((q) => x > q.x0 && x < q.edge);
+  return b ? H.deep * (Math.abs(z) < H.step ? Math.min(1, (b.edge - x) / H.run) : 1) : 0;
+}
 export const hatchOf = (deck, name) => HATCHES.find((h) => h.deck === deck && h.name === name);
 
 // Her six boats, by length L, breadth B and depth D in metres (34, 32, 28, 25, 25 and 18 ft long). The lengths are recorded; breadths and
@@ -315,6 +324,7 @@ export const BEAMS_AT = Object.fromEntries(Object.entries(BEAMS).map(([deck, [a,
   const xs = [...LINE.map((x) => (deck === 'poop' && x === -19.9 ? -20.05 : x)), /* clear of the mast, which rakes */ ...(top ? MORE : []), ...(deck === 'orlop' ? [CUT] : []), ...(deck === 'qd' ? [EDGE] : [])].sort((p, q) => p - q);
   return [deck, xs.filter((x) => x > a && x < b && !open.some((h) => Math.abs(x - h.x) < h.w / 2 && MORE.includes(x))).map((x) => {
     const light = !LINE.includes(x) && x !== -20.05;
+    if (deck === 'orlop' && HANGING.boxes.some((b) => x > b.x0 && x < b.edge)) return { x, z0: HANGING.z + HANGING.thick + 0.13, light }; // cut for a hanging magazine
     if (deck === 'orlop' && x === CUT) return { x, z0: hatchOf('orlop', 'main hatch').d / 2 + 0.18, light };
     if (deck === 'qd' && x > QD_FWD && x < FC_AFT) return { x, z0: halfBreadth(x, deckY('qd', x) + 0.4) - 0.32 - GANGWAY - 0.06, light }; // under the gangways
     return { x, z0: 0, light };

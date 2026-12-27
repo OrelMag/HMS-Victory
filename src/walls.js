@@ -69,7 +69,7 @@ export function roomWallSegments() {
       }
       // copper: which faces are sheathed with it, inward ('in'), outward ('out') or both; as signs along the wall's normal (-uz, ux).
       const c = r.copper?.[side], inward = side === 'fore' || side === 'port' ? 1 : -1;
-      out.push({ deck: r.deck, a, b, door: door == null ? null : door - shift, ...(c ? { copper: c === 'both' ? [1, -1] : [c === 'in' ? inward : -inward] } : {}) });
+      out.push({ deck: r.deck, a, b, door: door == null ? null : door - shift, ...(r.slats ? { slats: 1 } : {}), ...(c ? { copper: c === 'both' ? [1, -1] : [c === 'in' ? inward : -inward] } : {}) });
     }
   }
   return out;

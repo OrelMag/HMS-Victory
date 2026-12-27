@@ -145,7 +145,7 @@ export { tree, inBody, nearest };
 
 // ---------- What may touch ----------
 export const LIMIT = 0.025; // m: chocks, camber and cloth give this much
-const SHIP = /^(deck_|frame_|pillars_|walls_|bulkheads|hull|stern|wales|quarterGalleries|ballast|hold_frame|hold_platform|waist|screen_qd|poop_rail|gallery|keel|rudder|mast_|figurehead|fig_)/;
+const SHIP = /^(deck_|frame_|pillars_|walls_|bulkheads|hull|stern|wales|quarterGalleries|ballast|hold_frame|hold_platform|hanging_magazines|waist|screen_qd|poop_rail|gallery|keel|rudder|mast_|figurehead|fig_)/;
 // [one, the other, how deep (m), why]
 const ALLOW = [
   [SHIP, SHIP, 9, 'timbers are jointed into each other'],

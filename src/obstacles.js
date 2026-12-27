@@ -1,7 +1,7 @@
 // Everything fixed that stands on a deck, as flat shapes: used both by the layout (nothing may be
 // put where something already stands) and by the sailor's walk map.
 import {
-  BEAK, HEAD_DOOR, ELM_PUMP, WHEEL_ROPES, holesIn, POOP_LIGHT, CAPSTANS, GALLERY, holdY, MASTS, PILLARS, PILLAR_R, CHIMNEY, FLUE, QD_FWD, FC_AFT, POOP_FWD, portList, halfBreadth, deckY,
+  BEAK, HEAD_DOOR, ELM_PUMP, WHEEL_ROPES, holesIn, HANGING, POOP_LIGHT, CAPSTANS, GALLERY, holdY, MASTS, PILLARS, PILLAR_R, CHIMNEY, FLUE, QD_FWD, FC_AFT, POOP_FWD, portList, halfBreadth, deckY,
 } from './config.js';
 import { flights } from './climb.js';
 import { mastSpec } from './rigspec.js';
@@ -40,6 +40,9 @@ export function obstacles() {
     for (const l of LEVEL_ORDER) if (!(l === 'poop' && m.x > POOP_FWD)) out[l].fixed.push(box(m.x - (l === 'hold' ? holdY(m.x) : deckY(l, m.x)) * Math.sin(m.rake), 0, l === 'hold' ? 0.76 : r, l === 'hold' ? 0.66 : r, 0, `${n} mast`));
   }
   for (const [l, xs] of Object.entries(PILLARS)) for (const [x, z] of xs) out[l].fixed.push(box(x, z, PILLAR_R[l] * 1.2, PILLAR_R[l] * 1.2, 0, 'pillar'));
+  for (const { edge } of HANGING.boxes) for (const s of [1, -1]) { // the boarding along the landing of a hanging magazine, and the sides of its steps
+    const { z, step, run } = HANGING; out.orlop.fixed.push(box(edge + 0.03, s * (z + step) / 2, 0.03, (z - step) / 2, 0, 'magazine landing'), box(edge - run / 2, s * (step + 0.03), run / 2, 0.03, 0, 'magazine steps'));
+  }
   { // the flue from the galley crosses the upper deck
     const dx = CHIMNEY.x - FLUE.x, dz = CHIMNEY.z - FLUE.z;
     out.upper.fixed.push(box((CHIMNEY.x + FLUE.x) / 2, (CHIMNEY.z + FLUE.z) / 2, Math.hypot(dx, dz) / 2 + 0.2, 0.22, Math.atan2(dz, dx), 'flue'));

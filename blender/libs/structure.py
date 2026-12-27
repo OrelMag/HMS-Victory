@@ -9,7 +9,10 @@ ip = dict(inplace=True)
 hw = lambda x, y: max(0, halfBreadth(x, y + .25) - .1)
 inner = lambda x, y: max(.05, halfBreadth(x, y) - skin(x, y))
 cam = lambda x, z, y, w: y + .1 * (1 - min(1, (z / max(.5, w)) ** 2))
-def holes(n): return [h for h in HATCHES if h['deck'] == n]
+HG = C['HANGING']; HT = HG['thick']
+# (the hanging magazines are let down through openings of their own, which have no coaming)
+WELLS = [dict(x=(b['x0'] + b['edge']) / 2, w=b['edge'] - b['x0'] + 2 * HT, d=2 * (HG['z'] + HT), well=True) for b in HG['boxes']]
+def holes(n): return [h for h in HATCHES if h['deck'] == n] + (WELLS if n == 'orlop' else [])
 XM = xStern(DECK['middle']) + .25; PXH = C['STEER']['at'][0] - .22 * .95  # where the middle deck begins, and the rudder's axis there
 # --- decks: a grid whose lines run along the hatch edges, so the hatchways are clean openings
 DTHS = C['DECK_THICK']  # four inches at most
@@ -57,7 +60,7 @@ def framing(lo, y_of, hs, spans, name):
         h = d / 2; n = max(1, math.ceil(abs(z1 - z0) / .5)); e_ = max(abs(z0), abs(z1)); y = lambda z: under(x, z) - .006 + DTH - foot + up * (1 - smoothstep(e_ - 1.2, e_ - .55, abs(z))); a.loft([[(x - h, y(z) + .02, z), (x - h + .02, y(z), z), (x + h - .02, y(z), z), (x + h, y(z) + .02, z), (x + h, under(x, z), z), (x - h, under(x, z), z)] for z in np.linspace(z0, z1, n + 1)], 'cream', smooth=20)
     for h in hs:
         y = deckY(name, h['x']) + .1; hx, hz = h['w'] / 2 + .09, h['d'] / 2 + .09
-        for s in (1, -1): a.box(h['w'] + .36, .3, .18, h['x'], y + .06, s * hz, 'dark', c=.018); a.box(.18, .3, h['d'], h['x'] + s * hx, y + .06, 0, 'dark', c=.018); a.box(h['w'] + .36, .012, .03, h['x'], y + .213, s * hz, 'iron', c=0)
+        for s in () if h.get('well') else (1, -1): a.box(h['w'] + .36, .3, .18, h['x'], y + .06, s * hz, 'dark', c=.018); a.box(.18, .3, h['d'], h['x'] + s * hx, y + .06, 0, 'dark', c=.018); a.box(h['w'] + .36, .012, .03, h['x'], y + .213, s * hz, 'iron', c=0)
         fl = [q['x'] for q in C['BEAMS_AT'][name] if not q['z0']]; xa, xb = max(q for q in fl if q < h['x']), min(q for q in fl if q > h['x'])
         for s in (1, -1):  # carlings along either side of the opening, let into the whole beams before and abaft it, on which its coaming stands at either end
             a.beam((xa, deckY(name, xa) - (foot + .02) / 2, s * (h['d'] / 2 + .1)), (xb, deckY(name, xb) - (foot + .02) / 2, s * (h['d'] / 2 + .1)), .2, foot - .06, 'cream', c=.02)
@@ -229,6 +232,11 @@ def bulkhead(a, w, only=None):
     for t0, t1 in spans:
         if t1 - t0 < .06: continue
         if rough:  # vertical boards with ledges
+            if w.get('slats'):  # open battens on three rails
+                k = max(1, round((t1 - t0) / .19))
+                for i in range(k): slab(lerp(t0, t1, (i + .5) / k) - .045, lerp(t0, t1, (i + .5) / k) + .045, 0, 1, .035, 'pine', M=3, tone=.82 + .3 * a.r.random())
+                for q in (.1, .5, .9): slab(t0, t1, q, q + .055, .085, 'oak', N=max(1, round((t1 - t0) / 1.2)))
+                continue
             k = max(1, round((t1 - t0) / .24)); 
             for i in range(k): slab(lerp(t0, t1, i / k) + .003, lerp(t0, t1, (i + 1) / k) - .003, 0, 1, .035, 'pine', M=3, tone=.82 + .3 * a.r.random())
             sheets = w.get('copper') or []; bare = [s for s in (1, -1) if s not in sheets]  # a wall of the magazine is sheathed with copper on that face, over the boards, and has its ledges on the other
@@ -342,6 +350,29 @@ for z in (.62, -.62, 1.7, -1.7, 2.8, -2.8):  # and these on posts, that stand on
     a.beam((Q0, MF - .11, z), (e, MF - .11, z), .12, .12, 'oak', c=.01)
     for x in np.arange(Q0 + .25, e - .1, 1.45):
         foot = next(y for y in np.linspace(FLOOR - .03, MF - .17, 60) if liner(x, y) > abs(z) + .03 or y > MF - .18) - .03; MF - .16 - foot > .08 and a.box(.14, MF - .16 - foot, .14, x, (MF - .16 + foot) / 2, z, 'oak', c=.012)
+# --- the hanging magazines: boxes of stout boards let down between the beams of the orlop, on bearers slung from posts, with a landing and steps
+a = A('hanging_magazines', FREE, **ip); HZ, HD = HG['z'], HG['deep']
+for b in HG['boxes']:
+    x0, xe = b['x0'], b['edge']; top = lambda x: deckY('orlop', x) + .092; low = lambda x: top(x) - HD; n = 8
+    for i in range(n):  # the floor, laid athwart
+        u, v = (lerp(x0, xe, (i + q) / n) for q in (.012, .988)); a.loft([[(u, low(u) - .05, z), (v, low(v) - .05, z), (v, low(v), z), (u, low(u), z)] for z in (-HZ + .002, HZ - .002)], 'pine', smooth=20, tone=.85 + .3 * a.r.random())
+    wall = lambda P, Q, o, up: a.loft([[(p[0], low(p[0]) - .05, p[1]), (p[0] + o[0], low(p[0]) - .05, p[1] + o[1]), (p[0] + o[0], top(p[0]) + up, p[1] + o[1]), (p[0], top(p[0]) + up, p[1])] for p in (P, Q)], 'pine', smooth=20, tone=.82 + .3 * a.r.random())
+    for s in (1, -1):
+        k = round((xe - x0) / .24)
+        for i in range(k): u, v = (lerp(x0, xe, (i + q) / k) for q in (.01, .99)); wall((u, s * HZ), (v, s * HZ), (0, s * HT), -.004)
+    k = round(2 * HZ / .24)
+    for i in range(k):
+        u, v = (lerp(-HZ - HT, HZ + HT, (i + q) / k) for q in (.01, .99)); wall((x0, u), (x0, v), (-HT, 0), -.004); wall((xe, u), (xe, v), (HT, 0), -.004)
+    for x in (x0 + .12, (x0 + xe) / 2, xe - .12): a.box(.13, .13, 2 * HZ + .52, x, low(x) - .115, 0, 'oak', c=.012)  # the bearers
+    for x in (x0 + .12, xe - .12):  # and the posts they hang from, up to the carlings beside the opening
+        for s in (1, -1): y1 = deckY('orlop', x) - C['BEAM_FOOT']['orlop'] + .1; y0 = low(x) - .17; a.box(.12, y1 - y0, .1, x, (y0 + y1) / 2, s * (HZ + HT + .055), 'oak', c=.012)
+    for s in (1, -1):  # boarded breast high along the landing, either side of the steps
+        k = 5
+        for i in range(k):
+            u, v = (s * lerp(HG['step'] + .06, HZ - .004, (i + q) / k) for q in (.01, .99)); a.loft([[(xe + .008, top(xe) - .01, z), (xe + .042, top(xe) - .01, z), (xe + .042, top(xe) + .95, z), (xe + .008, top(xe) + .95, z)] for z in (min(u, v), max(u, v))], 'pine', smooth=20, tone=.82 + .3 * a.r.random())
+        a.box(.09, .05, HZ - HG['step'] - .05, xe + .025, top(xe) + .97, s * (HZ + HG['step'] + .05) / 2, 'oak', c=.01); a.box(.08, 1.0, .08, xe + .025, top(xe) + .47, s * (HG['step'] + .05), 'oak', c=.01)
+        r = HG['run']; a.extrude([(xe - .002, top(xe) - .02), (xe - .16, top(xe) - .02), (xe - r - .03, low(xe - r) + .14), (xe - r - .03, low(xe - r) + .002), (xe - .002, low(xe) + .002)], .04, 0, 0, s * (HG['step'] + .03), 'oak', c=.006)
+    for i in range(1, 4): x = xe - i * r / 4 + .06; a.box(.23, .04, 2 * HG['step'] + .02, x - .04, top(xe) - i * HD / 4 - .02, 0, 'oak', c=.006)
 # --- the tiller under the beams of the middle deck, and the sweep on which its fore end travels (src/steering.js turns the tiller)
 SG = C['STEER']; a = A('tiller', FREE, **ip); R = SG['R']
 def tbar(r0, r1, w0, w1, h0, h1, mat, c=0): a.loft([[tillerAt(r, 0, u * h, v * w) for u, v in ((-1, -1), (-1, 1), (1, 1), (1, -1))] for r, w, h in ((r0, w0, h0), (r1, w1, h1))], mat, smooth=20)
